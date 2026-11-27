@@ -348,7 +348,8 @@ namespace Darklight
             {
                 CombatModel.ConfirmHit();
                 Color tint = arconte ? DarklightRemaster.ArconteLight : new Color(.65f,.78f,1f);
-                DarklightCombatFX.Impact(playerPos, attack.kind != StrikeKind.Light, tint);
+                DarklightCombatFX.Impact(playerPos, attack.kind != StrikeKind.Light, tint,
+                    arconte ? DarklightCombatFX.ImpactStyle.Arconte : DarklightCombatFX.ImpactStyle.Normal);
             }
             else if (parried)
             {

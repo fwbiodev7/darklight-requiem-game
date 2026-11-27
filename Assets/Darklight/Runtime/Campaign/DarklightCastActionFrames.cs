@@ -10,6 +10,24 @@ namespace Darklight
         static readonly Dictionary<string, Dictionary<string, Sprite>> Clips = new();
         public const float FallFrameTime = .112f;
 
+        // These two approved action sheets contain S/E/N only. Keep missing
+        // bearings on an authored whole figure instead of mirroring the weapon.
+        public static Sprite GetCampaignBoss(string character, string action, int direction, int phase)
+        {
+            var sprite = Get(character, action, direction, phase);
+            if (sprite != null) return sprite;
+            int bearing = direction == 3 || direction == 5 ? 4 : 0;
+            return Get(character, action, bearing, phase);
+        }
+
+        public static int EnemyAttackPhase(bool preparing, float remaining, float preparation,
+            float impact, float recovery)
+        {
+            if (preparing) return remaining > preparation * .64f ? 0 : 1;
+            if (remaining > recovery) return 2;
+            return remaining > recovery * .58f ? 3 : 4;
+        }
+
         public static Sprite Get(string character, string action, int direction, int phase)
         {
             string prefix = $"{character}_{action}";

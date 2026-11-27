@@ -27,6 +27,9 @@ namespace Darklight
         public bool PhaseLoading=>phaseLoading;
         public int LoadingChapter{get;private set;}=-1;
         public static string PhaseTeaser(int chapter)=>PhaseTeasers[Mathf.Clamp(chapter,0,PhaseTeasers.Length-1)];
+        RectTransform loadingChapterArt;
+        UnityEngine.UI.Image moonLake;
+        bool loadingFromTitle;
         void EnsureLoadingScreen()
         {
             if(loadingRoot!=null)return;
@@ -35,18 +38,20 @@ namespace Darklight
             var gothic=Resources.Load<Sprite>("Darklight/Loading/gothic-loading-20261117");
             bool themed=gothic!=null;
             if(themed){bg.sprite=gothic;bg.color=Color.white;bg.preserveAspect=true;loadingRailLeft=88;loadingRailTop=310;loadingRailWidth=504;loadingPulseHeight=5;}
-            ImageAt(loadingRoot,"LinhaSuperior",28,27,584,1,null).color=new Color(.34f,.23f,.38f);
-            var label=TextAt(loadingRoot,"ProximaFase",28,12,584,11,5);label.text="ATRAVESSANDO O VÉU  /  PRÓXIMA FASE";label.color=new Color(.75f,.61f,.78f);
-            loadingTitle=TextAt(loadingRoot,"Destino",28,38,584,20,11);loadingTitle.alignment=TextAnchor.MiddleCenter;
-            loadingChapter=TextAt(loadingRoot,"Capitulo",28,63,584,12,5);loadingChapter.alignment=TextAnchor.MiddleCenter;loadingChapter.color=new Color(.63f,.67f,.75f);
+            moonLake=ImageAt(loadingRoot,"LagoDoEclipse",0,0,640,360,DarklightCrimsonMenu.Artwork("MoonLake"));moonLake.material=null;
+            loadingChapterArt=RectAt(loadingRoot,"DestinoDaCampanha",0,0,640,360);
+            ImageAt(loadingChapterArt,"LinhaSuperior",28,27,584,1,null).color=new Color(.34f,.23f,.38f);
+            var label=TextAt(loadingChapterArt,"ProximaFase",28,12,584,11,5);label.text="ATRAVESSANDO O VÉU  /  PRÓXIMA FASE";label.color=new Color(.75f,.61f,.78f);
+            loadingTitle=TextAt(loadingChapterArt,"Destino",28,38,584,20,11);loadingTitle.alignment=TextAnchor.MiddleCenter;
+            loadingChapter=TextAt(loadingChapterArt,"Capitulo",28,63,584,12,5);loadingChapter.alignment=TextAnchor.MiddleCenter;loadingChapter.color=new Color(.63f,.67f,.75f);
             float mapX=themed?60:28,mapY=themed?77:84,mapW=themed?322:366,mapH=themed?207:232;
-            ImageAt(loadingRoot,"BordaDoMapa",mapX,mapY,mapW,mapH,null).color=new Color(.27f,.3f,.4f);
-            ImageAt(loadingRoot,"FundoDoMapa",mapX+1,mapY+1,mapW-2,mapH-2,null).color=new Color(.025f,.03f,.045f);
-            loadingPreview=ImageAt(loadingRoot,"PreviaDoMapa",mapX+1,mapY+1,mapW-2,mapH-2,null);loadingPreview.preserveAspect=true;loadingPreview.material=null;
+            ImageAt(loadingChapterArt,"BordaDoMapa",mapX,mapY,mapW,mapH,null).color=new Color(.27f,.3f,.4f);
+            ImageAt(loadingChapterArt,"FundoDoMapa",mapX+1,mapY+1,mapW-2,mapH-2,null).color=new Color(.025f,.03f,.045f);
+            loadingPreview=ImageAt(loadingChapterArt,"PreviaDoMapa",mapX+1,mapY+1,mapW-2,mapH-2,null);loadingPreview.preserveAspect=true;loadingPreview.material=null;
             loadingPreview.rectTransform.pivot=new Vector2(.5f,.5f);loadingPreview.rectTransform.anchoredPosition=new Vector2(mapX+mapW*.5f,-mapY-mapH*.5f);
             float teaserX=themed?408:416,teaserW=themed?164:192;
-            var omen=TextAt(loadingRoot,"TituloDoPressagio",teaserX,113,teaserW,13,5);omen.text="DO OUTRO LADO...";omen.color=new Color(.75f,.61f,.78f);
-            loadingTeaser=TextAt(loadingRoot,"Pressagio",teaserX,135,teaserW,themed?125:137,themed?7:8);loadingTeaser.alignment=TextAnchor.MiddleLeft;loadingTeaser.horizontalOverflow=HorizontalWrapMode.Wrap;loadingTeaser.verticalOverflow=VerticalWrapMode.Truncate;
+            var omen=TextAt(loadingChapterArt,"TituloDoPressagio",teaserX,113,teaserW,13,5);omen.text="DO OUTRO LADO...";omen.color=new Color(.75f,.61f,.78f);
+            loadingTeaser=TextAt(loadingChapterArt,"Pressagio",teaserX,135,teaserW,themed?125:137,themed?7:8);loadingTeaser.alignment=TextAnchor.MiddleLeft;loadingTeaser.horizontalOverflow=HorizontalWrapMode.Wrap;loadingTeaser.verticalOverflow=VerticalWrapMode.Truncate;
             if(themed)
             {
                 ImageAt(loadingRoot,"MolduraDoSelo",loadingRailLeft-2,loadingRailTop-2,loadingRailWidth+4,9,null).color=new Color(.49f,.28f,.56f);
@@ -69,7 +74,7 @@ namespace Darklight
         }
         void ShowLoadingScreen(int chapter)
         {
-            EnsureLoadingScreen();LoadingChapter=chapter;loadingReady=false;loadingContinue=false;loadingStarted=Time.unscaledTime;loadingProgress.Reset();
+            EnsureLoadingScreen();moonLake.gameObject.SetActive(loadingFromTitle);loadingChapterArt.gameObject.SetActive(!loadingFromTitle);LoadingChapter=chapter;loadingReady=false;loadingContinue=false;loadingStarted=Time.unscaledTime;loadingProgress.Reset();
             panel="Loading";lab.SetPaused(true);AudioDirector?.StopCombat();music.Pause();ambient.Pause();
             SetHUDVisible(false);overlay.gameObject.SetActive(false);loadingRoot.gameObject.SetActive(true);loadingRoot.SetAsLastSibling();
             loadingTitle.text=DarklightStory.Places[chapter].ToUpperInvariant();loadingChapter.text="CAPÍTULO "+(chapter+1)+"  ·  "+DarklightStory.Chapters[chapter];
@@ -90,15 +95,25 @@ namespace Darklight
         void BeginPhaseTransition(int chapter,Action load,Action ready)
         {
             if(phaseLoading)return;if(chapter<0||chapter>=DarklightStory.Chapters.Length)throw new ArgumentOutOfRangeException(nameof(chapter));
-            phaseLoading=true;StartCoroutine(PortalPhase(chapter,load,ready));
+            loadingFromTitle=CinematicFront;phaseLoading=true;StartCoroutine(PortalPhase(chapter,load,ready));
         }
         IEnumerator LoadPhase(int chapter,Action load,Action ready)
         {
             // Present the loading screen before the synchronous map construction begins.
             yield return null;yield return null;
             var preview=Resources.LoadAsync<Sprite>("Darklight/Loading/preview"+(chapter+1));yield return preview;
-            loadingPreview.sprite=preview.asset as Sprite;loadingPreview.enabled=loadingPreview.sprite!=null;SetLoadingProgress(.04f,"CARREGANDO O DESTINO");
-            var map=Resources.LoadAsync<Sprite>("Darklight/Maps/map"+(chapter+1));yield return map;SetLoadingProgress(.10f,"CENÁRIO CARREGADO");yield return null;
+            loadingPreview.sprite=chapter==2?DarklightCrimsonMenu.Artwork("Cathedral"):preview.asset as Sprite;loadingPreview.enabled=loadingPreview.sprite!=null;SetLoadingProgress(.04f,"CARREGANDO O DESTINO");
+            var approved=DarklightMapDefinition.ForChapter(chapter);
+            if(approved.Approved && chapter!=2)
+            {
+                loadingPreview.sprite=DarklightDeliveryAssets.Load<Sprite>(DarklightApprovedMaps.Folder(chapter)+"Map");
+                loadingPreview.enabled=loadingPreview.sprite!=null;
+            }
+            else if(!approved.Approved)
+            {
+                var map=Resources.LoadAsync<Sprite>("Darklight/Maps/map"+(chapter+1));yield return map;
+            }
+            SetLoadingProgress(.10f,"CENÁRIO CARREGADO");yield return null;
             Exception failure=null;string progressBefore=JsonUtility.ToJson(Progress);
             pendingMapChapter=-1;try{load();}catch(Exception ex){failure=ex;}
             if(failure==null&&pendingMapChapter>=0)yield return DarklightLoadingSequence.Run(BuildMapInStages(pendingMapChapter),error=>failure=error);

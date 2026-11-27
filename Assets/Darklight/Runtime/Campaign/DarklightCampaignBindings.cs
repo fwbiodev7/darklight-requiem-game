@@ -104,9 +104,10 @@ namespace Darklight
         }
         void BuildTransformations()
         {
-            heading.text="TRANSFORMACOES";bodyText.text="Normal, Ruptura e Serafim Carmesim estão disponíveis.\nEscolha a forma e pressione "+lab.Input.BindingLabel("Transform")+" durante o jogo.\nPressione novamente para voltar ao normal.\n\nCusto: 60 de sangue.\nDuracao minima: 3 minutos.\nDominio do Veu aumenta a duracao.";
+            gothicFormSelection=-1;heading.text="TRANSFORMAÇÕES";bodyText.text="";
+            Button("NORMAL",()=>{StopPower();Close();});
             for(int i=1;i<=DarklightPlayableScope.FinalForm;i++){int form=i;Button(DarklightPlayableScope.FormName(i)+(Progress.preferredForm==i?" [EQUIPADA]":""),()=>{Progress.preferredForm=form;SaveCheckpoint();RefreshPanel();});}
-            Button("VOLTAR",()=>Open("Pause"));
+            Button("VOLTAR",()=>Open("Character"));
         }
     }
 }

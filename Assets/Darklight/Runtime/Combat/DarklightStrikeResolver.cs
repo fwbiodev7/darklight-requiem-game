@@ -52,10 +52,8 @@ namespace Darklight
                         DarklightRuinFistsProfile.WeaponIndex => new Color(1f,.34f,.16f),
                         _ => null
                     };
-                    if(contactTint.HasValue&&game?.Form>0)
-                        contactTint=Color.Lerp(contactTint.Value,DarklightFormController.ColorRuptura,.65f);
                     DarklightCombatFX.Impact((Vector3)point+Vector3.up*(enemy?.AirHeight??0),
-                        attack.kind!=StrikeKind.Light,contactTint);
+                        attack.kind!=StrikeKind.Light,contactTint,DarklightCombatFX.StyleForForm(game?.PresentedForm??0));
                 }
             }
             if(hitstop>0)DarklightCombatLab.Instance.Hitstop(Mathf.Min(.065f,hitstop));

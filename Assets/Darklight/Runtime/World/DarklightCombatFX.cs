@@ -10,14 +10,38 @@ namespace Darklight
         Vector3 flightStart,flightEnd;
         DarklightMapDefinition flightMap;
         bool bulletFlight,bulletImpact;
-        public static void Impact(Vector3 position,bool heavy,Color? contactTint=null)
+        internal enum ImpactStyle { Normal, Ruptura, Serafim, Arconte }
+
+        internal static ImpactStyle StyleForForm(int form) => form switch
+        {
+            1 => ImpactStyle.Ruptura,
+            DarklightPlayableScope.FinalForm => ImpactStyle.Serafim,
+            _ => ImpactStyle.Normal
+        };
+
+        public static void Impact(Vector3 position,bool heavy,Color? contactTint=null) =>
+            Impact(position,heavy,contactTint,ImpactStyle.Normal);
+
+        internal static void Impact(Vector3 position,bool heavy,Color? contactTint,ImpactStyle style)
         {
             var game=DarklightCampaign.Instance;if(game==null)return;
             DarklightPixelContactBurst.TryEmit(position,heavy);
-            DarklightCombatImpacts.Emit(position,heavy);
-            if(contactTint.HasValue)
-                DarklightRemaster.ContactLight(position+Vector3.up*.55f,contactTint.Value,
-                    heavy?.93f:.62f,heavy?2.9f:2.1f,heavy?.20f:.13f);
+            DarklightCombatImpacts.Emit(position,heavy,style);
+            if(style==ImpactStyle.Normal)
+            {
+                if(contactTint.HasValue)
+                    DarklightRemaster.ContactLight(position+Vector3.up*.55f,contactTint.Value,
+                        heavy?.93f:.62f,heavy?2.9f:2.1f,heavy?.20f:.13f);
+            }
+            else
+            {
+                var color=DarklightCombatImpacts.StyleColor(style);
+                float strength=heavy?(style==ImpactStyle.Serafim?1.12f:.92f):.46f;
+                DarklightRemaster.ContactLight(position+Vector3.up*.28f,color,strength,
+                    heavy?(style==ImpactStyle.Serafim?3.15f:2.45f):1.55f,heavy?.18f:.10f);
+                if(heavy&&style==ImpactStyle.Arconte)
+                    DarklightRemaster.ContactLight(position+Vector3.up*.75f,DarklightRemaster.ArconteViolet,.40f,1.65f,.13f);
+            }
             DarklightCombatLab.Instance.WorldCamera.GetComponent<DarklightLabCamera>().Impulse(heavy?2:1);
         }
         public static void LadyShot(Vector2 muzzle, Vector2 target, bool hit)
@@ -39,8 +63,18 @@ namespace Darklight
             bullet.art.SetPropertyBlock(bullet.block);
             bullet.flightStart=muzzle;bullet.flightEnd=target;bullet.flightMap=game.Map;
             bullet.bulletFlight=true;bullet.bulletImpact=hit&&!reduced;
+            DarklightProjectilePresentation.Configure(bullet.art,travel,true);
         }
-        static Sprite LadyBulletSprite()
+        internal static void ProjectileContact(Vector2 position,Color tint)
+        {
+            var game=DarklightCampaign.Instance;
+            if(game==null||game.ReducedFlashes||game.extras?.Length<=5||game.extras[5]==null)return;
+            var spark=Create(game.extras[5],game.pixelMaterial,position,.16f,.11f,tint);
+            spark.art.sortingOrder=DarklightSorting.OrderForY(position.y)+1;
+            DarklightRemaster.ContactLight(position,tint,.33f,1.05f,.085f);
+        }
+
+        internal static Sprite LadyBulletSprite()
         {
             if(ladyBullet!=null)return ladyBullet;
             var texture=new Texture2D(9,3,TextureFormat.RGBA32,false){filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
@@ -88,6 +122,7 @@ namespace Darklight
             var obj=fx.gameObject;obj.transform.position=position;obj.transform.rotation=Quaternion.identity;obj.transform.localScale=Vector3.one;fx.age=0;fx.drift=Vector2.zero;fx.art.flipX=false;fx.art.sprite=sprite;fx.art.sharedMaterial=material;fx.art.sortingOrder=160;
             fx.tint=color;fx.art.color=color;fx.life=duration;
             fx.bulletFlight=fx.bulletImpact=false;fx.flightMap=null;
+            DarklightProjectilePresentation.Clear(fx.art);
             fx.block.Clear();fx.block.SetFloat("_ResonanceTint",1);fx.art.SetPropertyBlock(fx.block);
             if(height>0)obj.transform.localScale=Vector3.one*height/sprite.bounds.size.y;obj.SetActive(true);return fx;
         }

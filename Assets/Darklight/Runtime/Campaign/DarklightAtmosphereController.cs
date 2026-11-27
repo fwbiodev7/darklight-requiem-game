@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 namespace Darklight
 {
@@ -63,6 +64,9 @@ namespace Darklight
         readonly SpriteRenderer[] lampReflections = new SpriteRenderer[4];
         readonly Vector2[] reflectionPoints = new Vector2[4];
         int reflectionCount;
+        readonly List<(Light2D Light, Vector2 Foot)> modularReflectionSources = new();
+        readonly Light2D[] reflectionLights = new Light2D[4];
+        readonly float[] reflectionScores = new float[4];
         static readonly int Wetness = Shader.PropertyToID("_Wetness");
         static readonly int SurfaceClock = Shader.PropertyToID("_SurfaceClock");
         readonly Sprite[] fogArt = new Sprite[3], moonArt = new Sprite[3];
@@ -97,7 +101,7 @@ namespace Darklight
             game=owner; mapRoot=root; view=camera;
             var boundaryMap=root!=null&&root.name=="ArenaDeTreinamento"
                 ? DarklightMapDefinition.TrainingArena() : owner?.Map;
-            hasBoundary=boundaryMap!=null;
+            hasBoundary=boundaryMap!=null&&!DarklightModularMaps.IsActive(root);
             if(hasBoundary)
             {
                 boundaryBounds=boundaryMap.Bounds;
@@ -115,6 +119,19 @@ namespace Darklight
                 if(floors!=null) foreach(var renderer in floors.GetComponentsInChildren<SpriteRenderer>(true)) Capture(renderer);
             }
             reflectionCount=0;
+            modularReflectionSources.Clear();
+            if(DarklightModularMaps.IsActive(mapRoot))
+            {
+                var structures=mapRoot.Find("MapaModular3/Estruturas e objetos");
+                foreach(var light in DarklightModularMaps.ReadLamps(mapRoot))
+                {
+                    int delimiter=light.name.IndexOf(" · ",System.StringComparison.Ordinal);
+                    if(delimiter<0||structures==null)continue;
+                    var source=structures.Find(light.name.Substring(delimiter+3));
+                    if(source==null)continue;
+                    modularReflectionSources.Add((light,source.position));
+                }
+            }
             if(mapRoot!=null && mapRoot.name=="ArenaDeTreinamento")
             {
                 // Reuse actual arena braziers; never invent lamps at campaign coordinates.
@@ -122,12 +139,49 @@ namespace Darklight
                     if(child.name=="BrasasDaArena" && reflectionCount<reflectionPoints.Length)
                         reflectionPoints[reflectionCount++]=child.position;
             }
-            else if(game?.Map?.Checkpoints!=null)
+            else if(!DarklightModularMaps.IsActive(mapRoot)&&game?.Map?.Checkpoints!=null)
                 foreach(var checkpoint in game.Map.Checkpoints)
                     if(reflectionCount<reflectionPoints.Length)
                         reflectionPoints[reflectionCount++]=DarklightRemaster.LampPosition(checkpoint);
             ApplyRegion(region);
         }
+
+        void UpdateSourceReflections(Preset preset)
+        {
+            if(modularReflectionSources.Count==0)return;
+            System.Array.Clear(reflectionLights,0,reflectionLights.Length);
+            System.Array.Clear(reflectionScores,0,reflectionScores.Length);
+            foreach(var source in modularReflectionSources)
+            {
+                if(source.Light==null||!source.Light.isActiveAndEnabled)continue;
+                float score=1/(1+((Vector2)view.transform.position-source.Foot).sqrMagnitude);
+                int slot=reflectionLights.Length-1;
+                if(reflectionLights[slot]!=null&&score<=reflectionScores[slot])continue;
+                while(slot>0&&(reflectionLights[slot-1]==null||score>reflectionScores[slot-1]))
+                {
+                    reflectionLights[slot]=reflectionLights[slot-1];
+                    reflectionScores[slot]=reflectionScores[slot-1];
+                    reflectionPoints[slot]=reflectionPoints[slot-1];
+                    slot--;
+                }
+                reflectionLights[slot]=source.Light;
+                reflectionScores[slot]=score;
+                reflectionPoints[slot]=source.Foot;
+            }
+            for(int i=0;i<lampReflections.Length;i++)
+            {
+                var reflection=lampReflections[i];
+                var light=reflectionLights[i];
+                reflection.enabled=visible&&quality>0&&preset.Rain>0&&light!=null;
+                if(!reflection.enabled)continue;
+                reflection.transform.position=reflectionPoints[i]+Vector2.down*.40f;
+                Fit(reflection,.72f,1.15f);
+                Color color=light.color;
+                color.a=.18f*intensity*Mathf.Clamp01(preset.Rain/28f)*Mathf.Clamp01(light.intensity);
+                reflection.color=color;
+            }
+        }
+
         void Capture(SpriteRenderer renderer)
         {
             if(renderer==null) return;
@@ -338,6 +392,7 @@ namespace Darklight
             Vector3 center=view.transform.position; center.z=0;
             var preset=Presets[PresetIndex];
             UpdateBoundaryFog();
+            UpdateSourceReflections(preset);
             for(int i=0;i<fog.Length;i++)
             {
                 if(!fog[i].enabled) continue;

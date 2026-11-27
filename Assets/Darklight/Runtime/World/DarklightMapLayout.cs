@@ -9,6 +9,8 @@ namespace Darklight
         public static void Build(Transform root,int chapter,Sprite[] floors,Sprite[] architecture,Material material)
         {
             var authored=DarklightMapDefinition.ForChapter(chapter);
+            if (DarklightApprovedMaps.Build(root,chapter,authored)) return;
+            if (DarklightModularMaps.TryBuild(root, chapter, authored)) return;
             var image=Resources.Load<Sprite>("Darklight/Maps/map"+(chapter+1));
             if(authored.Art!=null&&image!=null){DarklightPaintedMap.Build(root,authored,image,material);return;}
             if(floors?.Length!=24||architecture?.Length!=24)throw new InvalidOperationException("Six map kits require 24 floor and architecture sprites.");

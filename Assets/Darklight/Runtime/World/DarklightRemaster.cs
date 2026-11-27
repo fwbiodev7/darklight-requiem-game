@@ -37,10 +37,20 @@ namespace Darklight
         readonly float[] contactDurations = new float[ContactCapacity];
         readonly float[] contactStrengths = new float[ContactCapacity];
         readonly List<Light2D> flames = new();
+        readonly List<Light2D> localSources = new();
+        readonly Light2D[] selectedSources = new Light2D[15];
+        readonly float[] selectedScores = new float[15];
+        const int ProjectileLightCapacity = 3;
+        readonly Light2D[] projectileLights = new Light2D[ProjectileLightCapacity];
+        readonly List<SpriteRenderer> luminousProjectiles = new();
+        readonly SpriteRenderer[] selectedProjectiles = new SpriteRenderer[ProjectileLightCapacity];
+        readonly float[] projectileScores = new float[ProjectileLightCapacity];
+        float nextLightSelection;
         readonly List<float> flameStrengths = new();
         static DarklightRemaster activeLighting;
         float nextScan;
         Light2D moon, weaponLight, arconteLight;
+        Light2D[] modularLamps = System.Array.Empty<Light2D>();
         Color ambientFrom, ambientTarget;
         float intensityFrom, intensityTarget, ambientBlend;
         public void Initialize(Camera camera,Transform player,Transform mapRoot,int chapter)
@@ -60,11 +70,16 @@ namespace Darklight
             foreach(var light in lamps)
                 if(light!=null&&light!=moon){light.enabled=false;Destroy(light.gameObject);}
             lamps.Clear();
+            modularLamps=DarklightModularMaps.ReadLamps(mapRoot);
+            luminousProjectiles.Clear();
+            localSources.Clear();
             flames.Clear();
             flameStrengths.Clear();
             var preset=Presets[RegionPresets[Mathf.Clamp(chapter,0,9)]];
             ambientTarget=preset.Color;
             intensityTarget=preset.Intensity;
+            if (mapRoot!=null && mapRoot.Find(DarklightApprovedMaps.Scenery)!=null)
+            { ambientTarget=new Color(.96f,.97f,1f); intensityTarget=.96f; }
             if(moon==null)
                 moon=Point("LuaAmbiente",player.position,ambientTarget,intensityTarget,0,true);
             else
@@ -80,9 +95,11 @@ namespace Darklight
             else if(DarklightCampaign.Instance?.Map!=null)
             {
                 var map=DarklightCampaign.Instance.Map;
-                Point("Portal",map.Portal,new Color(.58f,.16f,1),.8f,4);
-                foreach(var p in map.Checkpoints)Flame("Lamparina",LampPosition(p),new Color(1,.62f,.28f),1.25f,5);
-                Point("Memoria",map.Ally+Vector2.up,new Color(.1f,.85f,.72f),.7f,4.5f);
+                if(!DarklightModularMaps.IsActive(mapRoot))
+                {
+                    foreach(var p in map.Checkpoints)Flame("Lamparina",LampPosition(p),new Color(1,.62f,.28f),1.25f,5);
+                    Point("Memoria",map.Ally+Vector2.up,new Color(.1f,.85f,.72f),.7f,4.5f);
+                }
                 if(mapRoot!=null)foreach(Transform child in mapRoot)
                     if(child.name.StartsWith("Tocha",System.StringComparison.OrdinalIgnoreCase)||
                        child.name.StartsWith("Braseiro",System.StringComparison.OrdinalIgnoreCase))
@@ -100,6 +117,17 @@ namespace Darklight
                     contacts[i]=Point("LuzDeContato",player.position,Color.white,0,2,tracked:false);
                 contacts[i].enabled=false;
             }
+            foreach(var light in lamps)
+                if(light!=null&&light.lightType!=Light2D.LightType.Global)localSources.Add(light);
+            foreach(var light in modularLamps)
+                if(light!=null&&light.lightType!=Light2D.LightType.Global)localSources.Add(light);
+            for(int i=0;i<projectileLights.Length;i++)
+            {
+                if(projectileLights[i]==null)
+                    projectileLights[i]=Point("LuzDeProjetil",player.position,Color.white,0,1,tracked:false);
+                projectileLights[i].shadowIntensity=0;
+                projectileLights[i].enabled=false;
+            }
             ApplyQuality();SyncScene();nextScan=0;
         }
         void Flame(string name, Vector3 position, Color tint, float strength, float radius)
@@ -111,7 +139,11 @@ namespace Darklight
         {
             var go=new GameObject(name);go.transform.SetParent(transform,false);go.transform.position=point;
             var light=go.AddComponent<Light2D>();light.lightType=global?Light2D.LightType.Global:Light2D.LightType.Point;light.color=color;light.intensity=intensity;
-            if(!global){light.pointLightOuterRadius=radius;light.pointLightInnerRadius=.15f;light.shadowIntensity=.6f;}
+            if(!global)
+            {
+                light.pointLightOuterRadius=radius;light.pointLightInnerRadius=.07f;
+                light.falloffIntensity=.72f;light.shadowIntensity=.6f;
+            }
             if(tracked)lamps.Add(light);
             return light;
         }
@@ -152,8 +184,9 @@ namespace Darklight
         }
         void ApplyQuality()
         {
-            int q=QualityLevel;int limit=4+q*4;
-            for(int i=0;i<lamps.Count;i++)lamps[i].enabled=i<limit;
+            int q=QualityLevel;
+            SelectLocalLights();
+            nextLightSelection=0;
             if(volume!=null){volume.enabled=q>0;volume.weight=q==1?.65f:1;}
             if(camera!=null){var data=camera.GetComponent<UniversalAdditionalCameraData>();if(data!=null)data.renderPostProcessing=q>0;}
             if(embers!=null){var main=embers.main;main.maxParticles=new[]{20,40,70,96}[q];var emission=embers.emission;emission.rateOverTime=new[]{3,7,12,16}[q];}
@@ -182,7 +215,8 @@ namespace Darklight
                 boundSprites.Add(r);BindSpriteTexture(r);
                 if(actor&&r.GetComponent<DarklightWholeShadow>()==null){var shadow=r.gameObject.AddComponent<DarklightWholeShadow>();shadow.Initialize(r,shadowMaterial,this);shadows.Add(shadow);}
             }
-            if(mapRoot!=null)foreach(var collider in mapRoot.GetComponentsInChildren<Collider2D>())
+            if(mapRoot!=null&&!DarklightModularMaps.IsActive(mapRoot))
+            foreach(var collider in mapRoot.GetComponentsInChildren<Collider2D>())
             {
                 if(collider.isTrigger||collider.GetComponent<ShadowCaster2D>()!=null)continue;
                 collider.gameObject.AddComponent<ShadowCaster2D>();
@@ -204,17 +238,12 @@ namespace Darklight
             foreach(var actor in litActors)
             {
                 if(actor==null||actor.sprite==null)continue;
-                var center=actor.bounds.center;Light2D key=null;float best=0;
-                if(strength>0)foreach(var light in lamps)
-                {
-                    if(light==null||!light.enabled||light==weaponLight||light.lightType==Light2D.LightType.Global)continue;
-                    float distance=Vector2.Distance(center,light.transform.position);
-                    float candidate=Mathf.Pow(Mathf.Clamp01(1-distance/Mathf.Max(.1f,light.pointLightOuterRadius)),2)*light.intensity;
-                    if(candidate>best){best=candidate;key=light;}
-                }
+                var center=actor.bounds.center;
+                Light2D key=StrongestLight(center,out float best);
+                best*=strength;
                 actor.GetPropertyBlock(textureBinding);
                 textureBinding.SetVector("_ActorTexel",new Vector4(1f/actor.sprite.texture.width,1f/actor.sprite.texture.height,0,0));
-                textureBinding.SetFloat("_ActorLightStrength",Mathf.Min(.65f,best*strength));
+                textureBinding.SetFloat("_ActorLightStrength",Mathf.Min(.48f,best));
                 if(key!=null)
                 {
                     Vector2 direction=((Vector2)(key.transform.position-center)).normalized;
@@ -227,12 +256,7 @@ namespace Darklight
         }
         public Vector2 ShadowDirection(Vector2 foot,out float length)
         {
-            Light2D key=null;float score=0;
-            foreach(var light in lamps)
-            {
-                if(light==null||!light.enabled||light.lightType==Light2D.LightType.Global||light==weaponLight)continue;
-                float candidate=light.intensity/(1+((Vector2)light.transform.position-foot).sqrMagnitude);if(candidate>score){score=candidate;key=light;}
-            }
+            Light2D key=StrongestLight(foot,out _);
             if(key==null){length=.5f;return new Vector2(.8f,-.6f);}
             var away=foot-(Vector2)key.transform.position;length=Mathf.Clamp(away.magnitude*.35f,.55f,1.5f);return away.normalized;
         }
@@ -257,7 +281,6 @@ namespace Darklight
         {
             if(spriteTemplate==null||player==null)return;
             foreach(var renderer in boundSprites)BindSpriteTexture(renderer);
-            UpdateActorLighting();
             float time=DarklightCombatLab.Instance?.Player.Model.Clock??Time.time;
             var game=DarklightCampaign.Instance;
             bool reduced=game?.ReducedFlashes==true;
@@ -299,11 +322,146 @@ namespace Darklight
                     flames[i].intensity=flameStrengths[i]+(reduced?0:Mathf.Sin(time*2.1f+i)*.045f);
             if(embers!=null){embers.transform.position=camera.transform.position+Vector3.forward*10;var main=embers.main;main.simulationSpeed=DarklightCampaign.Instance?.Active==true?1:0;}
             if(Time.unscaledTime>=nextScan){nextScan=Time.unscaledTime+.35f;SyncScene();}
+            if(Time.unscaledTime>=nextLightSelection)
+            {
+                SelectLocalLights();
+                nextLightSelection=Time.unscaledTime+.12f;
+            }
+            UpdateProjectileLights(reduced);
+            UpdateActorLighting();
             actorOcclusion.Clear();
             foreach(var actor in litActors)
                 if(actor!=null&&actor.sprite!=null&&actor.enabled&&actor.gameObject.activeInHierarchy&&actor.color.a>.01f)
                     actorOcclusion.Add((actor.bounds,actor.sortingLayerID,actor.sortingOrder));
         }
+
+        // Keep the same hard light budget while selecting sources around the player's actual view.
+        // Source order in a prefab must not decide which streets receive dynamic lighting.
+        void SelectLocalLights()
+        {
+            if(moon!=null)moon.enabled=true;
+            System.Array.Clear(selectedSources,0,selectedSources.Length);
+            System.Array.Clear(selectedScores,0,selectedScores.Length);
+            int count=3+QualityLevel*4;
+            Vector2 focus=camera!=null?(Vector2)camera.transform.position:(Vector2)player.position;
+            foreach(var light in localSources)
+            {
+                if(light==null)continue;
+                light.enabled=false;
+                if(!light.gameObject.activeInHierarchy||light.intensity<=0)continue;
+                float radius=Mathf.Max(.1f,light.pointLightOuterRadius);
+                float distance=Vector2.Distance(focus,light.transform.position);
+                float halfHeight=camera!=null?camera.orthographicSize:5;
+                float halfWidth=camera!=null?halfHeight*camera.aspect:9;
+                Vector2 offset=(Vector2)light.transform.position-focus;
+                if(Mathf.Abs(offset.x)>halfWidth+radius||Mathf.Abs(offset.y)>halfHeight+radius)continue;
+                float score=light.intensity/(1+Mathf.Max(0,distance-radius)*Mathf.Max(0,distance-radius));
+                int slot=count-1;
+                if(selectedSources[slot]!=null&&score<=selectedScores[slot])continue;
+                while(slot>0&&(selectedSources[slot-1]==null||score>selectedScores[slot-1]))
+                {
+                    selectedSources[slot]=selectedSources[slot-1];
+                    selectedScores[slot]=selectedScores[slot-1];
+                    slot--;
+                }
+                selectedSources[slot]=light;
+                selectedScores[slot]=score;
+            }
+            for(int i=0;i<count;i++)
+            {
+                var light=selectedSources[i];
+                if(light==null)continue;
+                light.enabled=true;
+                light.shadowsEnabled=QualityLevel>=2&&i<(QualityLevel==3?5:3);
+            }
+        }
+
+        Light2D StrongestLight(Vector2 point,out float strength)
+        {
+            strength=0;
+            Light2D chosen=null;
+            foreach(var light in localSources)ConsiderLight(light,point,ref chosen,ref strength);
+            ConsiderLight(DarklightCampaign.Instance?.CampaignPortalLight,point,ref chosen,ref strength);
+            ConsiderLight(weaponLight,point,ref chosen,ref strength);
+            ConsiderLight(arconteLight,point,ref chosen,ref strength);
+            foreach(var light in contacts)ConsiderLight(light,point,ref chosen,ref strength);
+            foreach(var light in projectileLights)ConsiderLight(light,point,ref chosen,ref strength);
+            return chosen;
+        }
+
+        static void ConsiderLight(Light2D light,Vector2 point,ref Light2D chosen,ref float strength)
+        {
+            if(light==null||!light.isActiveAndEnabled||light.intensity<=0)return;
+            float reach=Mathf.Max(.1f,light.pointLightOuterRadius);
+            float falloff=Mathf.Clamp01(1-Vector2.Distance(point,light.transform.position)/reach);
+            float candidate=falloff*falloff*light.intensity;
+            if(candidate<=strength)return;
+            strength=candidate;
+            chosen=light;
+        }
+
+        internal static void RegisterProjectileLight(SpriteRenderer source)
+        {
+            var lighting=activeLighting;
+            if(lighting!=null&&!lighting.luminousProjectiles.Contains(source))
+                lighting.luminousProjectiles.Add(source);
+        }
+
+        internal static void ReleaseProjectileLight(SpriteRenderer source)
+        {
+            var lighting=activeLighting;
+            if(lighting!=null)lighting.luminousProjectiles.Remove(source);
+        }
+
+        void UpdateProjectileLights(bool reduced)
+        {
+            System.Array.Clear(selectedProjectiles,0,selectedProjectiles.Length);
+            System.Array.Clear(projectileScores,0,projectileScores.Length);
+            int capacity=reduced?0:QualityLevel;
+            Vector2 focus=camera!=null?(Vector2)camera.transform.position:(Vector2)player.position;
+            for(int index=luminousProjectiles.Count-1;index>=0;index--)
+            {
+                var source=luminousProjectiles[index];
+                if(source==null){luminousProjectiles.RemoveAt(index);continue;}
+                if(capacity==0||!source.enabled||!source.gameObject.activeInHierarchy||source.sprite==null)continue;
+                float score=1/(1+((Vector2)source.transform.position-focus).sqrMagnitude);
+                int slot=capacity-1;
+                if(selectedProjectiles[slot]!=null&&score<=projectileScores[slot])continue;
+                while(slot>0&&(selectedProjectiles[slot-1]==null||score>projectileScores[slot-1]))
+                {
+                    selectedProjectiles[slot]=selectedProjectiles[slot-1];
+                    projectileScores[slot]=projectileScores[slot-1];
+                    slot--;
+                }
+                selectedProjectiles[slot]=source;
+                projectileScores[slot]=score;
+            }
+            for(int i=0;i<projectileLights.Length;i++)
+            {
+                var light=projectileLights[i];
+                var source=selectedProjectiles[i];
+                light.enabled=source!=null;
+                if(source==null)continue;
+                light.transform.position=source.bounds.center;
+                var presentation=source.GetComponent<DarklightProjectilePresentation>();
+                light.color=presentation!=null&&presentation.IsLadyBullet?
+                    DarklightProjectilePresentation.Tint(DarklightProjectileStyle.Bullet):source.color;
+                light.pointLightOuterRadius=presentation!=null&&presentation.IsLadyBullet?.65f:1.12f;
+                light.intensity=.22f*Mathf.Clamp01(source.color.a);
+            }
+        }
+
+        void OnDisable()
+        {
+            foreach(var source in localSources)if(source!=null)source.enabled=false;
+            foreach(var light in contacts)if(light!=null)light.enabled=false;
+            foreach(var light in projectileLights)if(light!=null)light.enabled=false;
+            if(weaponLight!=null)weaponLight.enabled=false;
+            if(arconteLight!=null)arconteLight.enabled=false;
+            if(moon!=null)moon.enabled=false;
+            nextLightSelection=0;
+        }
+
         void OnDestroy(){if(activeLighting==this)activeLighting=null;foreach(var material in clones.Values)Destroy(material);}
     }
     [DefaultExecutionOrder(2000)] public sealed class DarklightWholeShadow:MonoBehaviour

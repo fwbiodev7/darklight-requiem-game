@@ -5,7 +5,7 @@ namespace Darklight
 {
     public sealed class DarklightMenuBackdrop : MonoBehaviour
     {
-        UnityEngine.UI.Image character,mist;
+        UnityEngine.UI.Image character,mist,titleLeft,titleRight,saveRight;
         Sprite[][] poses;
         Material atmosphere;
         int skin;
@@ -23,13 +23,23 @@ namespace Darklight
             var shader=Resources.Load<Shader>("Darklight/Menu/MenuAtmosphere");
             if(shader!=null){atmosphere=new Material(shader);background.material=atmosphere;}
             mist=Layer("Nevoa",244,213,470,98,Resources.Load<Sprite>("Darklight/Menu/Mist"));mist.color=new Color(1,1,1,.085f);
+            titleLeft=Layer("FabiusNoMirante",0,0,229,360,DarklightCrimsonMenu.Artwork("TitleLeft"));
+            titleRight=Layer("ArcosDoEclipse",412,0,228,360,DarklightCrimsonMenu.Artwork("TitleRight"));
+            saveRight=Layer("FabiusNoSelo",471,107,169,218,DarklightCrimsonMenu.Artwork("SaveRight"));
             poses=new[]{Resources.LoadAll<Sprite>("Darklight/Menu/RequiemPose").OrderBy(s=>s.name).ToArray(),Resources.LoadAll<Sprite>("Darklight/Menu/RockPose").OrderBy(s=>s.name).ToArray()};
             character=Layer("FabioSelecionado",475,153,145,165,null);character.preserveAspect=true;
             particles=new RectTransform[8];particleImages=new UnityEngine.UI.Image[8];
             for(int i=0;i<8;i++){var p=Layer("ParticulaCarmesim"+i,400,260,1,1,null);particleImages[i]=p;particles[i]=p.rectTransform;}
             SetSkin(0);
         }
-        public void ShowCharacter(bool visible){if(character!=null)character.gameObject.SetActive(visible);}
+        public void ShowPanel(string panel)
+        {
+            bool title = panel == "Main" || panel == "Credits";
+            titleLeft.gameObject.SetActive(title);
+            titleRight.gameObject.SetActive(title);
+            saveRight.gameObject.SetActive(panel == "LoadGames");
+            character.gameObject.SetActive(false);
+        }
         public void SetSkin(int selected)
         {
             skin=Mathf.Clamp(selected,0,1);

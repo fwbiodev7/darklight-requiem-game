@@ -60,12 +60,12 @@ namespace Darklight
         public string StoragePath=>storage;
         public void Initialize(DarklightCampaign owner,DarklightCombatLab arena,RectTransform hud,RectTransform overlay,Font pixelFont)
         {
-            game=owner;lab=arena;font=pixelFont;storage=Path.Combine(Application.persistentDataPath,"requiem-map.json");
+            game=owner;lab=arena;font=pixelFont;storage=Path.Combine(DarklightManualProfile.DirectoryPath ?? Application.persistentDataPath,"requiem-map.json");
             state=DarklightAutomation.Silent?new DarklightAtlasState():DarklightAtlasState.Load(storage);
             MakeSymbols();
             miniRoot=Rect(hud,"Minimapa",512,8,120,82);DarklightHUDTheme.Frame(miniRoot);
             miniTitle=Text(miniRoot,"Local","MAPA",6,5,35,10,5);
-            miniBinding=Text(miniRoot,"Atalho","",42,5,44,10,4);miniBinding.alignment=TextAnchor.MiddleRight;miniBinding.resizeTextForBestFit=true;miniBinding.resizeTextMinSize=3;miniBinding.resizeTextMaxSize=4;miniBinding.lineSpacing=1;miniBinding.horizontalOverflow=HorizontalWrapMode.Overflow;miniRoot.gameObject.AddComponent<UnityEngine.UI.RectMask2D>();
+            miniBinding=Text(miniRoot,"Atalho","",42,5,44,10,4);miniBinding.alignment=TextAnchor.MiddleRight;miniBinding.resizeTextForBestFit=true;miniBinding.resizeTextMinSize=3;miniBinding.resizeTextMaxSize=4;miniBinding.lineSpacing=1;miniBinding.horizontalOverflow=HorizontalWrapMode.Wrap;miniBinding.verticalOverflow=VerticalWrapMode.Truncate;miniRoot.gameObject.AddComponent<UnityEngine.UI.RectMask2D>();
             miniZoomOut=Rect(miniRoot,"DiminuirZoom",90,4,11,12);Panel(miniZoomOut,new Color(.09f,.035f,.05f));Text(miniZoomOut,"Rotulo","-",0,0,11,12,5);
             miniZoomIn=Rect(miniRoot,"AumentarZoom",103,4,11,12);Panel(miniZoomIn,new Color(.09f,.035f,.05f));Text(miniZoomIn,"Rotulo","+",0,0,11,12,5);
             miniViewport=Rect(miniRoot,"Territorio",4,18,112,60);Panel(miniViewport,Color.black);miniViewport.gameObject.AddComponent<UnityEngine.UI.RectMask2D>();miniArt=Raw(miniViewport,"Microarte",0,0,112,60,null);miniTerrain=Raw(miniViewport,"Geometria",0,0,112,60,null);MakeIcons(miniViewport,miniIcons,4);
@@ -79,10 +79,10 @@ namespace Darklight
             overlay.SetAsLastSibling();
             fullRoot=Rect(overlay,"MapaDaFase",0,0,640,360);fullFadeGroup=fullRoot.gameObject.AddComponent<UnityEngine.CanvasGroup>();fullFadeGroup.alpha=0;Panel(fullRoot,new Color(.012f,.008f,.021f,1));
             MapPanel(Rect(fullRoot,"MolduraDoAtlas",8,6,624,348),0);
-            var identity=Text(fullRoot,"Identidade","DARKLIGHT: REQUIEM  /  ATLAS DO ECLIPSE",24,14,490,12,4);identity.color=new Color(.77f,.66f,.9f);
+            var identity=Text(fullRoot,"Identidade","DARKLIGHT: REQUIEM  /  ATLAS DO ECLIPSE",24,14,490,12,4);identity.color=new Color(.96f,.79f,.66f);
             MapPanel(Rect(fullRoot,"PainelDaJornada",16,49,190,261),0);
             fullTitle=Text(fullRoot,"Local","MAPA DA FASE",24,29,174,19,7);fullTitle.resizeTextForBestFit=true;fullTitle.resizeTextMinSize=5;fullTitle.resizeTextMaxSize=7;fullTitle.color=new Color(.96f,.92f,.88f);
-            var objectivesHeading=Text(fullRoot,"ObjetivosTitulo","OBJETIVOS DA REGIAO",24,52,174,10,4);objectivesHeading.color=new Color(.73f,.48f,.93f);
+            var objectivesHeading=Text(fullRoot,"ObjetivosTitulo","OBJETIVOS DA REGIAO",24,52,174,10,4);objectivesHeading.color=new Color(.95f,.74f,.64f);
             MapPanel(Rect(fullRoot,"MolduraDoTerritorio",216,42,408,258),0);
             // Keep the established 396x224 viewport so map/world coordinate projection stays identical.
             fullViewport=Rect(fullRoot,"Territorio",222,58,396,224);Panel(fullViewport,new Color(.018f,.012f,.026f,1));
@@ -92,7 +92,7 @@ namespace Darklight
             for(int i=0;i<3;i++){objectiveRows[i]=Rect(fullRoot,"Objetivo"+i,24,67+i*18,174,16);MapPanel(objectiveRows[i],1);objectiveRows[i].gameObject.AddComponent<UnityEngine.UI.RectMask2D>();objectiveLabels[i]=Text(objectiveRows[i],"Rotulo","",7,1,160,14,5);objectiveLabels[i].resizeTextForBestFit=true;objectiveLabels[i].resizeTextMinSize=4;objectiveLabels[i].resizeTextMaxSize=5;objectiveLabels[i].lineSpacing=1.1f;}
             MapPanel(Rect(fullRoot,"MolduraDaDescricao",24,126,174,50),0);
             description=Text(fullRoot,"Descricao","",31,132,160,38,5);description.lineSpacing=1.35f;description.resizeTextForBestFit=true;description.resizeTextMinSize=4;description.resizeTextMaxSize=5;
-            var legendHeading=Text(fullRoot,"LegendaTitulo","LEGENDA",24,181,174,10,4);legendHeading.color=new Color(.73f,.48f,.93f);
+            var legendHeading=Text(fullRoot,"LegendaTitulo","LEGENDA",24,181,174,10,4);legendHeading.color=new Color(.95f,.74f,.64f);
             string[] legend={"Jogador","Objetivo principal","Objetivo secundário","Inimigo detectado","Chefe conhecido","Checkpoint","Saída liberada"};
             for(int i=0;i<legend.Length;i++){var icon=Raw(fullRoot,"LegendaIcone"+i,24,197+i*15,14,14,artSymbols[i]);icon.color=Color.white;Text(fullRoot,"Legenda"+i,legend[i],42,198+i*15,156,12,5);}
             status=Text(fullRoot,"Estado","",222,284,396,12,4);status.color=new Color(.88f,.69f,.94f);
@@ -104,12 +104,12 @@ namespace Darklight
         {var r=Rect(fullRoot,name,x,y,w,15);MapPanel(r,1);var t=Text(r,"Rotulo",label,3,0,w-6,15,5);t.alignment=TextAnchor.MiddleCenter;return r;}
         void MapPanel(RectTransform rect,int index)
         {
-            // Native HUD frame has actual slice borders; never stretch a complete decorated menu bitmap.
-            DarklightHUDTheme.Frame(rect,index==2?new Color(.9f,.2f,.39f):index==1?new Color(.58f,.34f,.78f):new Color(.66f,.53f,.82f));
-            var image=rect.GetComponent<UnityEngine.UI.Image>();image.sprite=null;image.type=UnityEngine.UI.Image.Type.Simple;
-            image.color=index==2?new Color(.085f,.018f,.039f,1):index==1?new Color(.035f,.018f,.052f,1):new Color(.018f,.012f,.03f,1);
-
+            var image=rect.GetComponent<UnityEngine.UI.Image>()??rect.gameObject.AddComponent<UnityEngine.UI.Image>();
+            if(index==2) DarklightCrimsonMenu.Button(image,true,true);
+            else DarklightCrimsonMenu.Frame(image);
+            image.raycastTarget=false;
         }
+
         public void UseStorage(string path){Flush();storage=path;state=DarklightAtlasState.Load(path);cache.Clear();geometry=null;region=-1;}
         public void ResetCampaign()
         {
@@ -129,12 +129,12 @@ namespace Darklight
             {
                 var grid=game.Map.GridBounds;geometry=new Geometry{map=game.Map,width=grid.width,height=grid.height};
                 geometry.bounds=new Rect(grid.x*game.Map.CellSize,grid.y*game.Map.CellSize,grid.width*game.Map.CellSize,grid.height*game.Map.CellSize);
-                geometry.record=id<0?new DarklightAtlasRegion{id=id,width=grid.width,height=grid.height}:state.Region(id,grid.width,grid.height);geometry.seen=DarklightAtlasState.DecodeFog(geometry.record.fog,grid.width*grid.height);
+                geometry.record=id<0?new DarklightAtlasRegion{id=id,width=grid.width,height=grid.height}:state.Region(id,grid.width,grid.height,game.Map.LayoutRevision);geometry.seen=DarklightAtlasState.DecodeFog(geometry.record.fog,grid.width*grid.height);
                 geometry.floor=new bool[geometry.seen.Length];geometry.pixels=new Color32[geometry.seen.Length];foreach(bool known in geometry.seen)if(known)geometry.discovered++;
                 for(int y=0;y<grid.height;y++)for(int x=0;x<grid.width;x++)geometry.floor[y*grid.width+x]=game.Map.Walkable(new Vector2Int(grid.x+x,grid.y+y));
                 geometry.texture=new Texture2D(grid.width,grid.height,TextureFormat.RGBA32,false){filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp,name="MapaConhecido_"+id};cache[id]=geometry;
             }
-            var previousMicroart=activeMicroart;activeMicroart=Resources.Load<Texture2D>(game.Training?"Darklight/Maps/TrainingCourtyard":"Darklight/Minimap/Map"+(id+1));
+            var previousMicroart=activeMicroart;activeMicroart=DarklightDeliveryAssets.Load<Texture2D>(game.Training?"Darklight/Maps/TrainingCourtyard":game.Map.Approved?DarklightApprovedMaps.Folder(id)+"Atlas":"Darklight/Minimap/Map"+(id+1));
             miniArt.texture=fullArt.texture=activeMicroart;miniArt.enabled=fullArt.enabled=activeMicroart!=null;
             if(previousMicroart!=null&&previousMicroart!=activeMicroart)Resources.UnloadAsset(previousMicroart);
             miniTerrain.texture=fullTerrain.texture=geometry.texture;center=geometry.bounds.center;zoom=1;
@@ -222,6 +222,13 @@ namespace Darklight
             description.text=item==null?"Explore para descobrir objetivos e pontos de interesse.":item.description+(!Known(item.position)?"\n\nO local ainda não foi explorado.":"");
         }
         DarklightMapPoint RouteGoal()=>geometry.record.hasWaypoint?new DarklightMapPoint{position=geometry.record.waypoint}:points.Find(p=>p.id==geometry.record.tracked&&!p.completed)??points.Find(p=>p.symbol==DarklightMapSymbol.Primary&&!p.completed)??points.Find(p=>p.symbol==DarklightMapSymbol.Exit&&!p.completed&&Known(p.position));
+        internal void RefreshCampaignExit()
+        {
+            nextMarkers = nextRoute = 0;
+            if (geometry != null && region == game.MapRegion && !geometry.record.hasWaypoint)
+                geometry.record.tracked = "exit";
+        }
+
         void RefreshRoute()
         {
             routeCells.Clear();route.Clear();var target=RouteGoal();

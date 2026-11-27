@@ -62,7 +62,8 @@ namespace Darklight
                 if(!target.Receive(damage*DamageMultiplier,delta.normalized))continue;
                 var enemy=target.GetComponent<DarklightEnemy>();
                 if(pull){enemy?.PullToward(origin,1.2f);enemy?.Control(.6f);}else enemy?.Struck(.2f,true);
-                DarklightCombatFX.Impact(target.transform.position,vampireCast==(int)VampireAbility.Judgment);
+                DarklightCombatFX.Impact(target.transform.position,vampireCast==(int)VampireAbility.Judgment,
+                    null,DarklightCombatFX.StyleForForm(PresentedForm));
                 // Ability damage deliberately generates neither blood nor resonance energy.
             }
             Sound(1);

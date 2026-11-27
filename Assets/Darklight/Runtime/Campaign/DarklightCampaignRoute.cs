@@ -10,7 +10,7 @@ namespace Darklight
 
         static readonly string[] GateTitles =
         {
-            "GUARDAS DO PORTAL", "PATRULHA DO VINIL", "MATRIARCA RUBRA",
+            "RITUAL DOS TRÊS SELOS", "PATRULHA DO VINIL", "MATRIARCA RUBRA",
             "VIGÍLIA DO LABORATÓRIO", "EMBOSCADA DOS ECOS", "GUARDIÕES DO OBSERVATÓRIO",
             "JURAMENTO DOS GUARDIÕES", "ÚLTIMA DEFESA DO ABRIGO", "NERO FRATURADO",
             "CAÇADA DAS FENDAS"

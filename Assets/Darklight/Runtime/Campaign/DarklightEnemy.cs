@@ -67,7 +67,7 @@ namespace Darklight
             if(Boss&&!ExpandedBoss&&!phaseTwo&&Health.HealthPercent<.5f)
             {
                 phaseTwo=true;game.BossPhaseTwo();game.Notice("FASE 2: "+DarklightStory.Bosses[(int)kind-5]);
-                StopEnemyAttack();timer=.85f;
+                StopEnemyAttack();timer=.85f;BeginCampaignBossPhasePresentation();
             }
             if(stagger>0){warning?.Hide();body.linearVelocity=Vector2.zero;SetEnemyTint(new Color(1,.7f,.7f));Show(0);ResetEnemyStride();return;}
             var threat=NextEnemyThreat;
@@ -119,14 +119,13 @@ namespace Darklight
                 if (!Airborne) ResetEnemyStride();
             }
             corpse += dt;
-            if (kind == RequiemEnemyKind.Matriarch && UsesOfficialCombatArt)
-                ShowCastFall("MatriarcaRubra", corpse);
+            if (HasCampaignBossFall) ShowCastFall(CampaignBossActor, corpse);
             if (Visitor != DarklightVisitor.None)
                 art.color = new Color(.35f,.2f,.3f,Mathf.Clamp01(1f-corpse/1.3f));
             else
             {
                 // Let the authentic silhouette read briefly before the existing fade removes it.
-                float fade = Mathf.InverseLerp(HasMatriarchFall ? .56f : .12f, 1.3f, corpse);
+                float fade = Mathf.InverseLerp(HasCampaignBossFall ? .56f : .12f, 1.3f, corpse);
                 art.color = Color.Lerp(Color.white, new Color(.35f, .2f, .3f, 0f), fade);
             }
             if (corpse > 1.4f) Destroy(gameObject);
@@ -192,6 +191,7 @@ namespace Darklight
         {
             var transformed=FinalFormFrames;
             if(transformed!=null){ShowFinalForm(index+4);return;}
+            if(TryPresentCampaignBossAttack(index))return;
             if(attackFrames?.Length!=4){Show(3);return;}
             if (UsesOfficialCombatArt)
             {
@@ -218,8 +218,7 @@ namespace Darklight
         {
             int direction = DarklightCharacterView.DirectionIndex(facing);
             int phase = DarklightCastActionFrames.FallPhase(elapsed);
-            Sprite sprite = DarklightCastActionFrames.Get(actor, "Defeat", direction, phase);
-            if (sprite == null) sprite = DarklightCastActionFrames.Get(actor, "Defeat", 0, phase);
+            Sprite sprite = DarklightCastActionFrames.GetCampaignBoss(actor, "Defeat", direction, phase);
             if(sprite == null) return false;
             art.sprite = sprite;
             art.flipX = false;
@@ -239,6 +238,7 @@ namespace Darklight
         void Show(int index)
         {
             if(FinalFormFrames!=null){ShowFinalForm(index);return;}
+            if(TryPresentCampaignBossPose(index))return;
             if(UsesOfficialCombatArt)art.flipX=facing.x<-.15f;
             art.transform.localScale=Vector3.one*PresentationScale;
             if(poses!=null&&poses.Length>index)art.sprite=poses[index];
@@ -286,24 +286,113 @@ namespace Darklight
     }
     public sealed class DarklightProjectile : MonoBehaviour
     {
-        static readonly RaycastHit2D[] rayHits=new RaycastHit2D[64];
-        public Vector2 direction;public float damage,speed;float age;
+        const int RetainedLimit = 96;
+        static readonly System.Collections.Generic.List<DarklightProjectile> pool = new();
+        static readonly RaycastHit2D[] rayHits = new RaycastHit2D[64];
+        public Vector2 direction;
+        public float damage, speed;
+        float age;
+        bool pooled;
+        DarklightMapDefinition flightMap;
+        SpriteRenderer art;
+
+        // Active shots are never recycled to make room for a visual effect.
+        public static int ActiveCount
+        {
+            get
+            {
+                int count = 0;
+                foreach (var shot in pool) if (shot != null && shot.gameObject.activeSelf) count++;
+                return count;
+            }
+        }
+
+        public static void Spawn(DarklightCampaign game, Vector3 position, Vector2 heading, float amount, float velocity,
+            DarklightProjectileStyle style = DarklightProjectileStyle.Veil)
+        {
+            DarklightProjectile shot = null;
+            for (int i = pool.Count - 1; i >= 0; i--)
+            {
+                if (pool[i] == null) { pool.RemoveAt(i); continue; }
+                if (!pool[i].gameObject.activeSelf) shot = pool[i];
+            }
+            if (shot == null)
+            {
+                var obj = new GameObject("CorteDoVeu");
+                obj.SetActive(false);
+                shot = obj.AddComponent<DarklightProjectile>();
+                shot.art = obj.AddComponent<SpriteRenderer>();
+                shot.pooled = true;
+                pool.Add(shot);
+            }
+            shot.transform.SetParent(game.transform, false);
+            shot.transform.position = position;
+            shot.transform.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(heading.y, heading.x) * Mathf.Rad2Deg);
+            shot.art.sprite = style == DarklightProjectileStyle.Bullet ? DarklightCombatFX.LadyBulletSprite() : game.extras[5];
+            shot.art.sharedMaterial = game.pixelMaterial;
+            shot.art.sortingOrder = 140;
+            shot.art.color = DarklightProjectilePresentation.Tint(style);
+            shot.art.flipX = shot.art.flipY = false;
+            shot.art.SetPropertyBlock(null);
+            float visualHeight = style == DarklightProjectileStyle.Bullet ? .10f : .38f;
+            shot.transform.localScale = Vector3.one * visualHeight / shot.art.sprite.bounds.size.y;
+            shot.direction = heading; shot.damage = amount; shot.speed = velocity;
+            shot.age = 0; shot.flightMap = game.Map;
+            shot.gameObject.SetActive(true);
+            DarklightProjectilePresentation.Configure(shot.art, heading, false);
+        }
+
+        public static void ClearPool()
+        {
+            foreach (var shot in pool) if (shot != null) { shot.gameObject.SetActive(false); Destroy(shot.gameObject); }
+            pool.Clear();
+        }
+
+        void PresentContact(Vector2 point)
+        {
+            if (art != null) DarklightCombatFX.ProjectileContact(point, art.color);
+        }
+
+        void Retire()
+        {
+            if (!pooled) { Destroy(gameObject); return; }
+            gameObject.SetActive(false);
+            int idle = 0;
+            foreach (var shot in pool) if (shot != null && !shot.gameObject.activeSelf) idle++;
+            if (idle > RetainedLimit) { pool.Remove(this); Destroy(gameObject); }
+        }
+
+        void OnDisable()
+        {
+            age = damage = speed = 0;
+            direction = Vector2.zero; flightMap = null;
+            if (art != null) DarklightProjectilePresentation.Clear(art);
+        }
+
         void Update()
         {
+            if (pooled && DarklightCampaign.Instance?.Map != flightMap) { Retire(); return; }
             var lab=DarklightCombatLab.Instance;if(lab==null)return;float dt=lab.CombatDelta*(DarklightCampaign.Instance?.EnemyTimeScale??1);if(dt<=0)return;
             Vector2 origin=transform.position;Vector2 step=direction*speed*dt;
             int count=Physics2D.Raycast(origin,direction,new ContactFilter2D{useTriggers=true,useLayerMask=false},rayHits,step.magnitude+.12f);
-            if(count>=rayHits.Length){Destroy(gameObject);return;}
+            if(count>=rayHits.Length){Retire();return;}
             for(int i=0;i<count;i++)
             {
                 var hit=rayHits[i];
                 var actor=hit.collider.GetComponentInParent<DarklightCombatant>();
-                if(actor!=null){if(actor.player){actor.Receive(damage,direction);Destroy(gameObject);return;}continue;}
-                if(!hit.collider.isTrigger){Destroy(gameObject);return;}
+                if (actor != null)
+                {
+                    if (!actor.player) continue;
+                    if (actor.Receive(damage, direction)) PresentContact(hit.point);
+                    Retire();
+                    return;
+                }
+                if (hit.collider.isTrigger) continue;
+                PresentContact(hit.point);
+                Retire();
+                return;
             }
-            transform.position+=(Vector3)step;age+=dt;if(age>4)Destroy(gameObject);
+            transform.position+=(Vector3)step;age+=dt;if(age>4)Retire();
         }
     }
 }
-
-

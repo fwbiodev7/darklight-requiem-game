@@ -16,6 +16,8 @@ namespace Darklight
             styleSigil=ImageAt(styleRoot,"Selo",3,14,54,43,Resources.Load<Sprite>("Darklight/HUD/StyleSigil"));styleSigil.preserveAspect=true;styleSigil.raycastTarget=false;
             styleRank=TextAt(styleRoot,"Rank",5,19,51,29,18);styleRank.alignment=TextAnchor.MiddleCenter;
             styleHits=TextAt(styleRoot,"Acertos",61,20,53,14,7);styleCaption=TextAt(styleRoot,"Sequencia",61,35,53,18,4);
+            styleHits.resizeTextForBestFit=true;styleHits.resizeTextMinSize=4;styleHits.resizeTextMaxSize=7;
+            styleHits.horizontalOverflow=HorizontalWrapMode.Wrap;styleHits.verticalOverflow=VerticalWrapMode.Truncate;
             ImageAt(styleRoot,"Trilho",8,59,104,3,null).color=new Color(.16f,.14f,.23f);
             styleProgress=ImageAt(styleRoot,"Progresso",8,59,0,3,null);
             var note=TextAt(styleRoot,"Variacao",8,64,104,7,3);note.text="VARIE GOLPES · EVITE DANO";
@@ -26,7 +28,7 @@ namespace Darklight
             int rank=Style.RankIndex;if(rank>shownStyleRank&&shownStyleRank>=0)stylePulse=.18f;shownStyleRank=rank;
             stylePulse=Mathf.Max(0,stylePulse-Time.unscaledDeltaTime);styleRank.text=Style.Rank;styleRank.color=styleProgress.color=StyleColors[rank];
             styleRank.transform.localScale=Vector3.one*(1+(ReducedFlashes?0:stylePulse*.28f));
-            styleHits.text=Style.ComboHits+" ACERTOS";styleCaption.text=Style.ComboHits>=3?"COMBO ATIVO":Style.ComboHits>0?"CONTINUE!":"MELHOR "+StageStats.Result?.bestCombo;
+            styleHits.text=Style.ComboHits+(Style.ComboHits==1?" ACERTO":" ACERTOS");styleCaption.text=Style.ComboHits>=3?"COMBO ATIVO":Style.ComboHits>0?"CONTINUE!":"MELHOR "+(StageStats.Result?.bestCombo??0);
             styleProgress.rectTransform.sizeDelta=new Vector2(104*Style.RankProgress,3);
             if(styleSigil!=null)styleSigil.color=Color.Lerp(new Color(.5f,.46f,.56f),StyleColors[rank],.5f);
         }

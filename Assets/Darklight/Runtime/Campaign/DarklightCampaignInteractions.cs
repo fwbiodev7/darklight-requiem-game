@@ -38,7 +38,14 @@ namespace Darklight
             else
             {
                 if(finalDuelOpponent!=null && !finalDuelOpponent.Resolved && !finalDuelOpponent.Health.IsDead)return false;
-                if(chapterCleared)Consider("portal","ATRAVESSAR PORTAL",Map.Portal,2.5f);
+                if(FinalRitualReady)
+                {
+                    Consider(RitualClue,"LER A INSCRIÇÃO",RitualCluePoint,1.55f);
+                    for(int i=0;i<RitualSeals.Length;i++)
+                        Consider(RitualSealPrefix+i,"ATIVAR SELO: "+RitualSeals[i],RitualSealPoint(i),1.55f);
+                }
+                if(CampaignPortalVisible && campaignPortal.IsReady)ConsiderPoint("portal","ATRAVESSAR PORTAL",CampaignPortalPoint,2.5f);
+                if(AwaitingLucius)Consider("lucius_duel","CONFRONTAR LUCIUS",Map.Arenas[3],2.75f);
                 if(!Progress.relics[Progress.chapter])Consider("relic","RECOLHER MEMÓRIA",Map.Relic,2.3f);
                 if(NarrativeTarget(out var narrative))Consider(narrative.Id,narrative.Label,narrative.Point,2.7f);
                 if(RegionAtmosphereTarget(out var environmental))Consider(environmental.Id,environmental.Label,environmental.Point,2.2f);
@@ -109,19 +116,23 @@ namespace Darklight
                 if(target.Id=="region_exit"){Open("Regions");return;}
                 int area=int.Parse(target.Id.Substring(7));Speak(new[]{"MEMÓRIA DO VÉU|"+Map.Art.areas[area].description});return;
             }
+            if(InteractFinalRitual(target.Id))return;
             if(InteractRegionAtmosphere(target.Id))return;
             if(InteractNarrative(target.Id))return;
             if(target.Id=="portal")
             {
-                if(Progress.chapter==DarklightStory.Chapters.Length-1)
-                {
-                    if(Progress.luciusFate!=0)Open("Ending");
-                    else if(Progress.luciusStance==0)Open("LuciusStance");
-                    else BeginFinalDuel();
-                    return;
-                }
-                TravelToChapter(Progress.chapter+1);return;
+                if (Active && !phaseLoading && CampaignPortalVisible && campaignPortal.IsReady)
+                    StartCoroutine(EnterCampaignExit());
+                return;
             }
+            if(target.Id=="lucius_duel")
+            {
+                if (!AwaitingLucius) return;
+                if (Progress.luciusStance==0) Open("LuciusStance");
+                else BeginFinalDuel();
+                return;
+            }
+
             if(target.Id=="relic")
             {
                 Progress.relics[Progress.chapter]=true;Progress.shards++;Progress.Award(45);health.SetMaxHealth(Progress.MaxHealth);Progress.potions=Mathf.Min(9,Progress.potions+1);
@@ -130,7 +141,7 @@ namespace Darklight
             }
             if(target.Id=="checkpoint")
             {
-                health.FullHeal();Progress.RecordReturnPoint(Progress.chapter,Progress.checkpoint,Map.SafeSpawn(target.Point));
+                health.FullHeal();Progress.RecordReturnPoint(Progress.chapter,Progress.checkpoint,Map.SafeSpawn(target.Point),Map.LayoutRevision);
                 if(SaveCheckpoint()){PulseCheckpoint();Notice("CHECKPOINT SALVO - VIDA RESTAURADA");}return;
             }
             if(Progress.chapter>=2 && Progress.luciusStance==0)

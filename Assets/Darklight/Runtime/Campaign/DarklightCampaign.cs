@@ -98,7 +98,7 @@ namespace Darklight
             if(Training){TickTraining(dt);UpdateAura();return;}
             if(ExploringNewRegion){UpdateRegionExploration();UpdateAura();return;}
             if(lab.Input.Action("LadyAssist").WasPressedThisFrame())CallLady();
-            if(!encounterStarted&&!chapterCleared&&Map.InArena(encounter,lab.Player.transform.position)){StartEncounter();return;}
+            if(!encounterStarted&&!chapterCleared&&!FinalRitualReady&&Map.InArena(encounter,lab.Player.transform.position)){StartEncounter();return;}
             if(encounterStarted&&enemies.TrueForAll(e=>e==null||e.ReadyForCampaignClear))ClearEncounter();
             UpdateAura();
             // Walking contacts are emitted in TodayCampaignSoundDesign after movement presentation.
@@ -113,7 +113,9 @@ namespace Darklight
             battleSettleUntil=cueDuration=0;if(cueRoot!=null)cueRoot.gameObject.SetActive(false);
             deathMenuPending=false;exploredRegion=-1;notice="";noticeTime=0;Style.Reset();threats.Clear();if(!Training)StageStats.Begin(Progress.StageResult(chapter));
             StopCampaignAlly();
+            ResetCampaignExit();
             if(levelRoot!=null){levelRoot.gameObject.SetActive(false);Destroy(levelRoot.gameObject);}
+            DarklightProjectile.ClearPool();
             foreach(var shot in FindObjectsByType<DarklightProjectile>())Destroy(shot.gameObject);
             enemies.Clear();levelRoot=new GameObject(DarklightStory.Places[chapter]).transform;
             Map=DarklightMapDefinition.ForChapter(chapter);
@@ -123,8 +125,8 @@ namespace Darklight
             Physics2D.SyncTransforms();
             encounter=Mathf.Clamp(Progress.checkpoint,0,3);encounterStarted=false;chapterCleared=Progress.checkpoint==4;
             Vector2 fallback=Progress.checkpoint==4?Map.Arenas[3]:Map.Checkpoints[encounter];
-            Vector3 start=Map.SafeSpawn(Progress.TryReturnPoint(Progress.chapter,Progress.checkpoint,out var savedReturn)?savedReturn:fallback);
-            Progress.RecordReturnPoint(Progress.chapter,Progress.checkpoint,start);
+            Vector3 start=Map.SafeSpawn(Progress.TryReturnPoint(Progress.chapter,Progress.checkpoint,out var savedReturn,Map.LayoutRevision)?savedReturn:fallback);
+            Progress.RecordReturnPoint(Progress.chapter,Progress.checkpoint,start,Map.LayoutRevision);
             lab.Player.transform.position=start;lab.Player.GetComponent<Rigidbody2D>().position=start;
             Weapons.Restore();RestoreAppearance();health.SetMaxHealth(Progress.MaxHealth,false);
             var mapCamera=lab.WorldCamera.GetComponent<DarklightLabCamera>();mapCamera.bounds=Map.Bounds;mapCamera.followOffset=new Vector2(0,.75f);
@@ -139,9 +141,9 @@ namespace Darklight
             else if(Progress.LadyAvailable&&chapter!=DarklightCampaignRoute.FinalChapter&&
                 (chapter!=DarklightCampaignRoute.NeroChapter||!chapterCleared))
                 AddProp("LyraMoreau",extras[1],Map.Ally,1.8f);
-            if(chapterCleared)AddProp("Portal",extras[3],Map.Portal,2.5f);
+
             SetLoadingProgress(.88f,"PREPARANDO OBJETIVOS E ATMOSFERA");yield return null;
-            PrepareNarrativeMap();Objective=Goal();firstAwakeningMusicPending=false;music.Stop();ambient.clip=null;ambient.volume=0;AudioDirector?.Region(chapter);InitializeRemaster(chapter);InitializeRegionAtmosphere(chapter);
+            PrepareNarrativeMap();PrepareFinalRitual();MaterializeCampaignExit(true);Objective=Goal();firstAwakeningMusicPending=false;music.Stop();ambient.clip=null;ambient.volume=0;AudioDirector?.Region(chapter);InitializeRemaster(chapter);InitializeRegionAtmosphere(chapter);
             BuildMultiverse(chapter);
             RegroupLady();
             SetLoadingProgress(.99f,"CONCLUINDO A PASSAGEM");yield return null;
@@ -175,8 +177,10 @@ namespace Darklight
         }
         string Goal()
         {
-            if(chapterCleared)return "PORTAL LIBERTO - INTERAGIR PARA AVANCAR";
-            if(Progress.chapter==0&&encounter==3)return "VÁ AO PORTAL E DERROTE OS GUARDAS";
+            if(AwaitingLucius)return "ENCONTRE LUCIUS NA ARENA FINAL";
+            if(chapterCleared)return CampaignPortalVisible ? "PORTAL LIBERTO - INTERAGIR PARA AVANÇAR" : Progress.chapter==DarklightCampaignRoute.FinalChapter&&Progress.luciusFate==0 ? "CONFRONTE LUCIUS" : "AGUARDE A ABERTURA DO PORTAL";
+            if(FinalRitualReady)return "LEIA A INSCRIÇÃO E ATIVE OS TRÊS SELOS";
+            if(Progress.chapter==0&&encounter==3)return "VÁ AO PORTÃO E DERROTE OS GUARDAS";
             if(ExpandedChapter)return MissionTitle;
             return encounter==3?DarklightCampaignRoute.GateTitle(Progress.chapter):"ENCONTRE O SELO "+(encounter+1)+" / 3";
         }
@@ -195,7 +199,7 @@ namespace Darklight
         void StopMenuMusic(){if(MenuMusicSource!=null)MenuMusicSource.Stop();}
         void StartEncounter()
         {
-            if(BeginNarrativeEncounter())return;
+            if(FinalRitualReady||BeginNarrativeEncounter())return;
             if(encounter==3)
             {
                 if(DarklightCampaignRoute.TryBoss(Progress.chapter,out var kind))
@@ -278,10 +282,10 @@ namespace Darklight
             if(encounter==3)
             {
                 chapterCleared=true;Progress.checkpoint=4;Progress.missionWave=0;Progress.formsUnlocked=Mathf.Max(Progress.formsUnlocked,Progress.chapter>=9?3:Progress.chapter>=3?2:1);Progress.potions=Mathf.Min(9,Progress.potions+2);Progress.points++;Energy=100;health.FullHeal();
-                AddProp("Portal",extras[3],Map.Portal,2.5f);Objective=Goal();
+                MaterializeCampaignExit();Objective=Goal();
                 ExpandedChapterReward();Progress.bossPhase=1;VampireChapterReward();UnlockWeaponReward();StageStats.Finish(Style);SaveCheckpoint();Speak(DarklightStory.Conclusions[Progress.chapter],()=>Open("StageResults"));if(Progress.chapter!=0&&Progress.chapter!=2)Notice("CAPITULO CONCLUIDO");
             }
-            else {encounter++;Progress.checkpoint=encounter;Progress.missionWave=0;health.Heal(health.MaxHealth*.18f);Energy=Mathf.Min(100,Energy+15);Objective=Goal();SaveCheckpoint();Notice("SELO LIBERTO - CHECKPOINT SALVO");}
+            else {encounter++;Progress.checkpoint=encounter;Progress.missionWave=0;health.Heal(health.MaxHealth*.18f);Energy=Mathf.Min(100,Energy+15);if(FinalRitualReady)PrepareFinalRitual();Objective=Goal();SaveCheckpoint();Notice("SELO LIBERTO - CHECKPOINT SALVO");}
         }
         void Interact(){if(!TryInteract())Notice("APROXIME-SE DE UM NPC, MEMÓRIA OU CHECKPOINT");}
         public bool RequestAttack(DarklightEnemy enemy, bool followUp = false)
@@ -391,18 +395,19 @@ namespace Darklight
             float pulse=ReducedFlashes?1:1+.08f*beat;aura.transform.localScale=Vector3.one*(2.5f*DarklightCharacterView.WorldVisualScale/aura.sprite.bounds.size.y)*pulse;
             aura.color=phonesTime>0?new Color(.6f,.7f,1,.45f):Form==3?new Color(1,.9f,.65f,.65f):Form==2?new Color(.78f,.65f,1,.7f):resonance>=0?new Color(DarklightResonance.Colors[resonance].r,DarklightResonance.Colors[resonance].g,DarklightResonance.Colors[resonance].b,.6f):new Color(1,.2f,.3f,.6f);
         }
-        public void Fire(Vector3 position,Vector2 direction,float damage,float speed)
-        {var obj=new GameObject("CorteDoVeu");obj.transform.position=position;var sprite=obj.AddComponent<SpriteRenderer>();sprite.sprite=extras[5];sprite.sharedMaterial=pixelMaterial;sprite.sortingOrder=140;obj.transform.localScale=Vector3.one*.38f/sprite.sprite.bounds.size.y;var projectile=obj.AddComponent<DarklightProjectile>();projectile.direction=direction;projectile.damage=damage;projectile.speed=speed;}
+        public void Fire(Vector3 position,Vector2 direction,float damage,float speed,
+            DarklightProjectileStyle style=DarklightProjectileStyle.Veil)
+        {DarklightProjectile.Spawn(this,position,direction,damage,speed,style);}
         public void Telegraph(Vector3 position,Vector2 direction,float radius,bool area)
         {var obj=new GameObject("Aviso");obj.transform.SetParent(levelRoot,false);obj.transform.position=position+(Vector3)(area?Vector2.zero:direction*.65f);var sprite=obj.AddComponent<SpriteRenderer>();sprite.sprite=extras[4];sprite.sharedMaterial=pixelMaterial;sprite.sortingOrder=80;sprite.color=new Color(1,.13f,.2f,.48f);obj.transform.localScale=Vector3.one*(radius/sprite.sprite.bounds.size.y);Destroy(obj,.04f);}
         public void Notice(string message){notice=message;noticeTime=3.5f;}
         bool SaveCheckpoint()
         {
             if(Training)return false;if(Progress.completed)Progress.extremeUnlocked=true;SaveMapExploration();
-            if(health!=null&&!health.IsDead&&Map!=null&&!ExploringNewRegion&&!Progress.TryReturnPoint(Progress.chapter,Progress.checkpoint,out _))
+            if(health!=null&&!health.IsDead&&Map!=null&&!ExploringNewRegion&&!Progress.TryReturnPoint(Progress.chapter,Progress.checkpoint,out _,Map.LayoutRevision))
             {
                 Vector2 anchor=Progress.checkpoint==4?Map.Arenas[3]:Map.Checkpoints[Mathf.Clamp(Progress.checkpoint,0,3)];
-                Progress.RecordReturnPoint(Progress.chapter,Progress.checkpoint,Map.SafeSpawn(anchor));
+                Progress.RecordReturnPoint(Progress.chapter,Progress.checkpoint,Map.SafeSpawn(anchor),Map.LayoutRevision);
             }
             if((DarklightAutomation.Silent&&!DarklightProgress.HasIsolatedTestStorage)||ExploringNewRegion||PlaytestSession)return !ExploringNewRegion;
             Resonance.Store(Progress);Blood.Store(Progress);try{Progress.Save();return true;}catch(Exception e){Notice("NAO FOI POSSIVEL SALVAR");Debug.LogError(e);return false;}

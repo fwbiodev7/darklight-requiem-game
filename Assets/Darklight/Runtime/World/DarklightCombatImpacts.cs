@@ -5,13 +5,14 @@ namespace Darklight
     [DefaultExecutionOrder(1750)]public sealed class DarklightCombatImpacts:MonoBehaviour
     {
         static DarklightCombatImpacts instance;
-        struct Hit{public Vector3 p;public Vector2 direction;public Color color;public float age,life;public int form,weapon,seed,motorcycle;public bool heavy,active;}
+        struct Hit{public Vector3 p;public Vector2 direction;public Color color;public float age,life;public int form,weapon,seed,motorcycle;public DarklightCombatFX.ImpactStyle style;public bool heavy,active;}
         readonly Hit[] hits=new Hit[16];readonly Vector3[] vertices=new Vector3[8192];readonly Color[] colors=new Color[8192];readonly int[] indices=new int[12288];
         Mesh mesh;MeshRenderer display;int cursor,quads,serial;
-        public static void Emit(Vector3 position,bool heavy)
+        public static void Emit(Vector3 position,bool heavy) => Emit(position,heavy,DarklightCombatFX.ImpactStyle.Normal);
+        internal static void Emit(Vector3 position,bool heavy,DarklightCombatFX.ImpactStyle style)
         {
             var lab=DarklightCombatLab.Instance;var game=DarklightCampaign.Instance;if(lab==null||game==null)return;
-            if(instance==null||!instance.transform.IsChildOf(lab.transform)){var obj=new GameObject("ImpactosDeCombate");obj.transform.SetParent(lab.transform,false);instance=obj.AddComponent<DarklightCombatImpacts>();}instance.Add(position,heavy,game,lab);
+            if(instance==null||!instance.transform.IsChildOf(lab.transform)){var obj=new GameObject("ImpactosDeCombate");obj.transform.SetParent(lab.transform,false);instance=obj.AddComponent<DarklightCombatImpacts>();}instance.Add(position,heavy,game,lab,style:style);
         }
         public static void EmitMotorcycle(Vector3 position,Vector2 direction,DarklightMotorcycleImpact kind)
         {
@@ -20,7 +21,15 @@ namespace Darklight
             if(instance==null||!instance.transform.IsChildOf(lab.transform)){var obj=new GameObject("ImpactosDeCombate");obj.transform.SetParent(lab.transform,false);instance=obj.AddComponent<DarklightCombatImpacts>();}
             instance.Add(position,true,game,lab,(int)kind,direction);
         }
-        void Add(Vector3 position,bool heavy,DarklightCampaign game,DarklightCombatLab lab,int motorcycle=0,Vector2 heading=default)
+        internal static Color StyleColor(DarklightCombatFX.ImpactStyle style) => style switch
+        {
+            DarklightCombatFX.ImpactStyle.Ruptura => new Color(.94f,.09f,.16f),
+            DarklightCombatFX.ImpactStyle.Serafim => new Color(1f,.20f,.24f),
+            DarklightCombatFX.ImpactStyle.Arconte => DarklightRemaster.ArconteLight,
+            _ => new Color(1f,.49f,.19f)
+        };
+        void Add(Vector3 position,bool heavy,DarklightCampaign game,DarklightCombatLab lab,
+            int motorcycle=0,Vector2 heading=default,DarklightCombatFX.ImpactStyle style=default)
         {
             if(mesh==null)
             {
@@ -29,8 +38,9 @@ namespace Darklight
                 for(int i=0;i<2048;i++){int v=i*4,t=i*6;indices[t]=v;indices[t+1]=v+1;indices[t+2]=v+2;indices[t+3]=v;indices[t+4]=v+2;indices[t+5]=v+3;}
             }
             int form=game.PresentedForm;Color color=form==3?new Color(.55f,.86f,1):form==2?new Color(.7f,.19f,1):form==1?new Color(1,.08f,.15f):new Color(1,.49f,.19f);
+            if(style!=DarklightCombatFX.ImpactStyle.Normal)color=StyleColor(style);
             var direction=heading.sqrMagnitude>.001f?heading:(Vector2)(position-lab.Player.transform.position);if(direction.sqrMagnitude<.001f)direction=Vector2.right;
-            hits[cursor]=new Hit{p=position+Vector3.up*(motorcycle==(int)DarklightMotorcycleImpact.Guard?0:motorcycle==0?.65f:.04f),direction=direction.normalized,color=color,life=motorcycle==(int)DarklightMotorcycleImpact.Guard?.18f:motorcycle==5?1.25f:motorcycle==1?.5f:motorcycle!=0?.4f:heavy?.36f:.24f,form=form,weapon=(int)game.Weapons.Equipped.id,seed=serial++,motorcycle=motorcycle,heavy=heavy,active=true};cursor=(cursor+1)%hits.Length;
+            hits[cursor]=new Hit{p=position+Vector3.up*(motorcycle==(int)DarklightMotorcycleImpact.Guard?0:motorcycle==0?.65f:.04f),direction=direction.normalized,color=color,life=motorcycle==(int)DarklightMotorcycleImpact.Guard?.18f:motorcycle==5?1.25f:motorcycle==1?.5f:motorcycle!=0?.4f:heavy?.36f:.24f,form=form,weapon=(int)game.Weapons.Equipped.id,seed=serial++,motorcycle=motorcycle,style=style,heavy=heavy,active=true};cursor=(cursor+1)%hits.Length;
         }
         void LateUpdate()
         {
@@ -46,8 +56,19 @@ namespace Darklight
                 {
                     float angle=i*2.399963f+h.seed*.61f;Vector2 dir=new Vector2(Mathf.Cos(angle),Mathf.Sin(angle));dir=(dir+h.direction*.65f).normalized;
                     Vector3 start=center+(Vector3)dir*(.035f+t*size*(.55f+i%3*.15f));Vector3 end=start+(Vector3)dir*(.06f+(1-t)*.15f);
-                    Segment(start,end,.025f*(1-t)+.008f,color);
+                    var ray=h.style==DarklightCombatFX.ImpactStyle.Arconte&&i%3==0?DarklightRemaster.ArconteViolet:color;
+                    ray.a=fade;
+                    Segment(start,end,.025f*(1-t)+.008f,ray);
                     if(h.form==3&&quality>0){Vector3 bend=end+(Vector3)new Vector2(-dir.y,dir.x)*(.06f*(i%2==0?1:-1));Segment(end,bend,.013f,color);Segment(bend,bend+(Vector3)dir*.09f,.012f,color);}
+                }
+                if(h.heavy&&h.style==DarklightCombatFX.ImpactStyle.Serafim&&quality>0&&!reduced)
+                {
+                    for(int i=0;i<5;i++)
+                    {
+                        float offset=(i-2)*.11f;
+                        var start=center+new Vector3(offset*(1+t),t*(.65f+i*.05f));
+                        Segment(start,start+Vector3.up*(.12f+.16f*(1-t)),.018f,color);
+                    }
                 }
                 if(h.heavy||h.weapon==2)for(int i=0;i<20;i++)
                 {

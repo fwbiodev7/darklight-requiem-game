@@ -40,7 +40,8 @@ namespace Darklight
         public void Purify()
         {
             if(!PurificationReady)return;
-            Resolved=true;body.linearVelocity=Vector2.zero;GetComponent<Collider2D>().enabled=false;warning?.Hide();art.color=Color.white;Show(0);
+            Resolved=true;body.linearVelocity=Vector2.zero;GetComponent<Collider2D>().enabled=false;warning?.Hide();art.color=Color.white;
+            if(!UsesOfficialCombatArt||!ShowCastFall("Nero",purificationFall))Show(0);
         }
         bool TickExpandedBoss(DarklightCampaign game,float dt)
         {
@@ -72,7 +73,7 @@ namespace Darklight
             ResetEnemyStride();
             damageTintUntil=0;
             art.color=Color.white;
-            Show(0);
+            PresentExpandedBossTransition();
         }
         public string PhaseName=>kind==RequiemEnemyKind.Nocthar?new[]{"REI DO VAZIO","ECLIPSE VIVO","RÉQUIEM FINAL"}[Phase-1]:
             kind==RequiemEnemyKind.Valtherion?new[]{"JURAMENTO DE FERRO","SANGUE ANCESTRAL","GUARDIÃO DA LINHAGEM"}[Phase-1]:

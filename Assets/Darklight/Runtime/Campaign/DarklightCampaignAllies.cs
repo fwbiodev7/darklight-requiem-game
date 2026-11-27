@@ -101,11 +101,11 @@ namespace Darklight
 
         void FinishAllianceDialogue()
         {
-            if (!Progress.TruceEnded) { Open("Ending"); return; }
+            if (!Progress.TruceEnded) { GuideToFinalPortal(); return; }
             Speak(new[]{
                 "NERO|A trégua acabou, Fabius. Ainda temos contas a acertar.",
                 "FABIUS|Eu estarei aqui quando você voltar."
-            }, () => Open("Ending"));
+            }, GuideToFinalPortal);
         }
     }
 }

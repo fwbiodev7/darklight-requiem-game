@@ -7,14 +7,14 @@ namespace Darklight
 {
     public sealed partial class DarklightCampaign
     {
-        readonly Dictionary<UnityEngine.UI.Image,(UnityEngine.UI.Image[] edges,UnityEngine.UI.Text cursor)> menuBorders=new();
+        readonly Dictionary<UnityEngine.UI.Image,UnityEngine.UI.Text> menuBorders=new();
         RectTransform cinematicRoot;
         UnityEngine.UI.Image gameLogo;
         UnityEngine.UI.Text menuSubtitle,menuTagline,menuSave,menuVersion;
         CanvasGroup menuFade;
         DarklightMenuBackdrop cinematicBackdrop;
         float menuSoundAt;
-        bool CinematicFront=>panel=="Main"||panel=="Skins"&&returnPanel=="Main"||panel=="ConfirmNew"||panel=="LoadGames"||panel=="Extras"||panel=="Regions"||panel=="RegionDetails"||((panel=="Options"||panel=="Controls"||panel=="Credits"||panel=="BindingDevice"||panel=="BindingSlot"||panel=="BindingConflict")&&returnPanel=="Main");
+        bool CinematicFront=>panel=="Credits"&&(creditsReturnPanel=="Main"||creditsReturnPanel=="Victory"||creditsReturnPanel=="Options"&&returnPanel=="Main")||panel=="Difficulty"&&difficultyForNewGame||panel=="Main"||panel=="Skins"&&returnPanel=="Main"||panel=="ConfirmNew"||panel=="LoadGames"||panel=="Extras"||panel=="Regions"||panel=="RegionDetails"||((panel=="Options"||panel=="Controls"||panel=="BindingDevice"||panel=="BindingSlot"||panel=="BindingConflict")&&returnPanel=="Main");
 
         bool CinematicPause=>!CinematicFront&&panel!=""&&panel!="Dialogue"&&panel!="Death"&&panel!="Loading";
 
@@ -51,6 +51,7 @@ namespace Darklight
             Button("CARREGAR JOGO",()=>Open("LoadGames"));
             Button("ARENA DE TREINAMENTO",EnterTraining);
             Button("CONFIGURAÇÕES",()=>Open("Options"));
+            Button("VISUAL",()=>Open("Skins"));
             Button("CRÉDITOS",()=>Open("Credits"));
             Button("SAIR",()=>Application.Quit());
         }
@@ -82,19 +83,23 @@ namespace Darklight
         }
         void AddCinematicBorder(UnityEngine.UI.Image image,UnityEngine.UI.Text label,int i)
         {
-            image.sprite=UIArt(1,extras[7]);image.material=null;image.type=UnityEngine.UI.Image.Type.Sliced;image.pixelsPerUnitMultiplier=8.333333f;
-            image.color=new Color(.025f,.03f,.045f,.8f);
-            var edges=new UnityEngine.UI.Image[4];
-            for(int n=0;n<4;n++){edges[n]=ImageAt(image.transform,"Borda"+n,0,0,1,1,null);edges[n].color=new Color(.27f,.3f,.32f);}
-            var cursor=TextAt(image.transform,"Selecao",7,0,10,24,7);cursor.text=">";cursor.alignment=TextAnchor.MiddleCenter;
+            DarklightCrimsonMenu.Button(image,false,true);
+            bool hasIcon=image.transform.Find("IconeArma")!=null;
+            var cursor=TextAt(image.transform,"Selecao",7,0,10,24,7);
+            cursor.text="›";cursor.alignment=TextAnchor.MiddleCenter;
+            // The equipment icon occupies the same leading slot in the arsenal.
+            cursor.gameObject.SetActive(!hasIcon);
             label.alignment=TextAnchor.MiddleLeft;label.fontSize=7;
-            label.rectTransform.anchoredPosition=new Vector2(22,0);label.rectTransform.sizeDelta=new Vector2(230,24);
-            menuBorders[image]=(edges,cursor);
+            label.rectTransform.anchoredPosition=new Vector2(hasIcon?31:22,0);
+            menuBorders[image]=cursor;
         }
         void LayoutCinematicPanel(bool front)
         {
             bool paused=CinematicPause;bool themed=front||paused;
-            cinematicRoot.gameObject.SetActive(front);menuBackdrop.enabled=!front;
+            bool scenic = front || panel=="Training" || panel=="TrainingForms" || panel=="TrainingEnemies" ||
+                panel=="Weapons" || panel=="Transformations" || panel=="Options" || panel=="Credits";
+            cinematicRoot.gameObject.SetActive(scenic);menuBackdrop.enabled=!scenic;
+            if(scenic)cinematicBackdrop.ShowPanel(panel);
             if(paused){menuBackdrop.sprite=null;menuBackdrop.color=new Color(.015f,.012f,.025f,.55f);}
             menuRoot.Find("Moldura").gameObject.SetActive(!themed);
             bool brandedMain=front&&panel=="Main"&&gameLogo.sprite!=null;
@@ -119,7 +124,7 @@ namespace Darklight
                 bodyText.rectTransform.anchoredPosition=new Vector2(306,-125);bodyText.rectTransform.sizeDelta=new Vector2(146,156);bodyText.fontSize=6;bodyText.lineSpacing=1.7f;
                 bodyText.horizontalOverflow=HorizontalWrapMode.Wrap;bodyText.verticalOverflow=VerticalWrapMode.Truncate;
                 if(panel=="Main"){heading.text="DARKLIGHT";heading.fontSize=28;heading.rectTransform.anchoredPosition=new Vector2(28,-48);heading.rectTransform.sizeDelta=new Vector2(290,36);}
-                if(panel=="Skins"||panel=="Credits"){bodyText.rectTransform.anchoredPosition=new Vector2(28,-224);bodyText.rectTransform.sizeDelta=new Vector2(276,102);}
+                if(panel=="Skins"){bodyText.rectTransform.anchoredPosition=new Vector2(28,-224);bodyText.rectTransform.sizeDelta=new Vector2(276,102);}
                 portrait.gameObject.SetActive(false);
                 cinematicBackdrop.SetSkin(SelectedSkin);
             }
@@ -135,29 +140,39 @@ namespace Darklight
                 b.rect.anchoredPosition=new Vector2(22,-(62+(i-first)*28));b.image.sprite=UIArt(!b.enabled?3:i==selection?2:1,extras[7]);b.image.color=Color.white;b.text.color=b.enabled?new Color(.96f,.9f,.86f):Color.gray;return;
             }
             bool tall=panel=="Main"&&i==0||panel=="LoadGames"&&i<2;
-            float y=panel=="Pause"?126+(i-first)*24:CinematicPause?98+(i-first)*28:panel=="Main"?(i==0?130:166+(i-1)*24):panel=="LoadGames"?116+(i-first)*41:116+(i-first)*27;
-            float width=panel=="Main"?256:panel=="Pause"?248:CinematicPause?270:260;float h=panel=="Pause"?22:tall?34:24;
-            if(panel=="Options"){width=i<6?178:372;y=i<6?101+i*27:101+(i-6)*(optionsCategory==1?29:30);if(settingsSliders.ContainsKey(i))h=26;}
-            if(panel=="Skins"){width=208;y=108+(i-first)*32;h=26;}
-            b.rect.anchoredPosition=new Vector2(panel=="Main"?192:panel=="Pause"?196:panel=="Options"&&i>=6?236:28,-y);b.rect.sizeDelta=new Vector2(width,h);
-            b.text.rectTransform.sizeDelta=new Vector2(width-28,tall?20:h);LayoutAudioSlider(i,width);
-            if(panel=="Controls"||panel=="BindingSlot"||panel=="BindingConflict"){b.text.fontSize=5;bodyText.rectTransform.anchoredPosition=new Vector2(328,-137);bodyText.rectTransform.sizeDelta=new Vector2(250,175);menuFooter.text="SETAS / LS / RODA: ESCOLHER    ENTER / A: OK    ESC / B: VOLTAR";}
-            bool focused=b.enabled&&(i==selection||panel=="Options"&&i==optionsCategory);
-            b.image.sprite=UIArt(!b.enabled?3:focused?2:1,extras[7]);b.image.color=focused?Color.white:b.enabled?new Color(.83f,.65f,.98f):new Color(.46f,.42f,.51f);
-            b.text.color=b.enabled?new Color(.91f,.89f,.83f):new Color(.38f,.4f,.42f);
-            if(!menuBorders.TryGetValue(b.image,out var style))return;
-            Color target=!b.enabled?new Color(.17f,.19f,.22f):focused?new Color(.63f,.08f,.15f):new Color(.27f,.3f,.32f);
-            for(int n=0;n<4;n++)
+            float x=28, y=CinematicPause?98+(i-first)*28:116+(i-first)*27;
+            float width=CinematicPause?270:260, h=24;
+            switch(panel)
             {
-                var edge=style.edges[n];edge.color=Color.Lerp(edge.color,target,Mathf.Min(1,Time.unscaledDeltaTime*14));
-                edge.enabled=false;
-                edge.rectTransform.anchoredPosition=n==0?Vector2.zero:n==1?new Vector2(0,-(h-.5f)):n==2?Vector2.zero:new Vector2(width-.5f,0);
-                edge.rectTransform.sizeDelta=n<2?new Vector2(width,.5f):new Vector2(.5f,h);
+                case "Main":
+                    x=219;width=202;h=tall?29:20;y=i==0?117:149+(i-1)*22;break;
+                case "Pause":
+                    x=207;width=226;h=20;y=103+i*23;break;
+                case "LoadGames":
+                    x=64;width=226;h=tall?40:26;y=122+i*48;break;
+                case "Credits":
+                    x=36;width=154;h=23;y=99+i*28;break;
+                case "Transformations":
+                    x=36;width=176;h=27;y=156+i*32;break;
+                case "Options":
+                    width=i<6?178:372;x=i<6?28:236;
+                    y=i<6?101+i*27:98+(i-6)*28;h=settingsSliders.ContainsKey(i)?26:24;break;
+                case "Skins":
+                    width=208;y=108+(i-first)*32;h=26;break;
             }
-            style.cursor.color=focused?new Color(.78f,.1f,.18f):new Color(.38f,.42f,.44f,b.enabled?.8f:.25f);
-            style.cursor.rectTransform.sizeDelta=new Vector2(10,h);
+            b.rect.anchoredPosition=new Vector2(x,-y);b.rect.sizeDelta=new Vector2(width,h);
+            b.text.rectTransform.sizeDelta=new Vector2(width-34,tall?17:h);LayoutAudioSlider(i,width);
+            if(panel=="Controls"||panel=="BindingSlot"||panel=="BindingConflict")b.text.fontSize=5;
+            bool focused=b.enabled&&(i==selection||panel=="Options"&&i==optionsCategory);
+            DarklightCrimsonMenu.Button(b.image,focused,b.enabled);
+            b.text.color=b.enabled?new Color(1f,.93f,.84f):new Color(.56f,.53f,.55f);
+            if(menuBorders.TryGetValue(b.image,out var cursor))
+            {
+                cursor.color=focused?new Color(1f,.82f,.68f):new Color(.68f,.55f,.55f);
+                cursor.rectTransform.sizeDelta=new Vector2(10,h);
+            }
         }
-        void TickCinematicMenu(){if(CinematicFront||CinematicPause)menuFade.alpha=Mathf.MoveTowards(menuFade.alpha,1,Time.unscaledDeltaTime*3);UpdateGothicArsenal();if(font.material.mainTexture!=null)font.material.mainTexture.filterMode=FilterMode.Point;}
+        void TickCinematicMenu(){if(CinematicFront||CinematicPause)menuFade.alpha=Mathf.MoveTowards(menuFade.alpha,1,Time.unscaledDeltaTime*3);UpdateGothicArsenal();UpdateGothicForm();if(font.material.mainTexture!=null)font.material.mainTexture.filterMode=FilterMode.Point;}
         void MenuSound()
         {
             if(DarklightAutomation.Silent||tones==null||InterfaceVolume<=0||Time.unscaledTime<menuSoundAt)return;

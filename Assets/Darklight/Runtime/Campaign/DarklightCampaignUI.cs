@@ -68,7 +68,7 @@ namespace Darklight
             chapterText.text=(ExploringNewRegion?"REGIÃO "+(RegionChapter+1):"CAP. "+(Progress.chapter+1))+"  "+Rank;
             energyText.text=(Form>0?DarklightPlayableScope.FormName(Form)+" "+FormTime.ToString("0"):"SANGUE "+Energy.ToString("0"));
             energyFill.rectTransform.sizeDelta=new Vector2(132*Mathf.Clamp01(Energy/100),2);
-            Vector2 goal=ExploringNewRegion?RegionGoal:chapterCleared?Map.Portal:Map.Arenas[encounter];Vector2 delta=goal-(Vector2)lab.Player.transform.position;
+            Vector2 goal=ExploringNewRegion?RegionGoal:CampaignPortalVisible?CampaignPortalPoint:Map.Arenas[encounter];Vector2 delta=goal-(Vector2)lab.Player.transform.position;
             string compass=new[]{"S","SO","O","NO","N","NE","L","SE"}[DarklightCharacterView.DirectionIndex(delta)];
             objectiveText.text=ExploringNewRegion?"MEMÓRIAS "+VisitedRegionAreas+"/"+Map.Art.areas.Length+"  "+compass+"  "+delta.magnitude.ToString("0")+"m":encounterStarted?Objective:(chapterCleared?"PORTAL":encounter==3?DarklightCampaignRoute.GateTitle(Progress.chapter):"SELO "+(encounter+1)+"/3")+"  "+compass+"  "+delta.magnitude.ToString("0")+"m";statusText.text="NV "+Progress.level+"  XP "+Progress.xp+"/"+Progress.NeededXP+"  "+lab.Input.BindingLabel("Potion")+":"+Progress.potions;
             int selected=Resonance.Selected;float cooldown=Resonance.Recovery[selected];
@@ -79,9 +79,9 @@ namespace Darklight
             bool standardBoss=boss!=null&&!boss.IsLucius&&boss.kind!=RequiemEnemyKind.Matriarch;
             bossText.gameObject.SetActive(standardBoss);
             bossFill.gameObject.SetActive(standardBoss);
-            if(standardBoss)bossText.text=DarklightStory.Bosses[(int)boss.kind-5];
+            if(standardBoss)bossText.text=DarklightStory.Bosses[(int)boss.kind-5]+"  |  FASE "+boss.Phase;
             PresentFeaturedBossBar(boss);
-            if(boss!=null)bossFill.rectTransform.sizeDelta=new Vector2(220*boss.Health.HealthPercent,3);
+            if(boss!=null)bossFill.rectTransform.sizeDelta=new Vector2(220*Mathf.Clamp01(boss.Health.HealthPercent),3);
             music.volume=MusicVolume;ambient.volume=AmbientVolume*(CurrentBoss!=null?.7f:1);TickMinimalHUD();TickPlaytestGuide();TickTechnicalHUD();TickFocusedHUD();
         }
         void TickUI()
@@ -113,7 +113,7 @@ namespace Darklight
                 if(panel=="AirCombat"){Open("CombatOptions");return;}if(panel=="MotorcycleExpansion"){ShowAbyssHelp();return;}
                 if(panel=="AbyssHelp"){Open("Weapons");return;}if(panel=="Weapons"){Open("Pause");return;}if(panel=="Training"){Close();return;}if(panel=="TrainingEnemies"||panel=="TrainingForms"){Open("Training");return;}if(panel=="CombatOptions"){Open("Pause");return;}if(panel=="Difficulty"){Open(difficultyForNewGame?"Main":Training?"Training":"CombatOptions");return;}
                 if(panel=="Pause")Close();else if(panel=="Dialogue"){dialogueIndex=dialogue.Length-1;NextDialogue();}
-                else if(panel!="Main"&&panel!="Death"&&panel!="Ending")Open(panel=="LoadGames"?returnPanel:panel=="Victory"?"Main":panel=="Skins"?returnPanel:panel=="BindingSlot"||panel=="BindingDevice"?"Controls":panel=="BindingConflict"?"BindingSlot":panel=="Transformations"?"Pause":panel=="Controls"||panel=="Extras"?"Options":panel=="RegionDetails"?"Regions":panel=="Regions"?regionMenuReturn:returnPanel);return;
+                else if(panel!="Main"&&panel!="Death"&&panel!="Ending")Open(panel=="Credits"?creditsReturnPanel:panel=="LoadGames"?returnPanel:panel=="Victory"?"Main":panel=="Skins"?returnPanel:panel=="BindingSlot"||panel=="BindingDevice"?"Controls":panel=="BindingConflict"?"BindingSlot":panel=="Transformations"?"Character":panel=="Controls"||panel=="Extras"?"Options":panel=="RegionDetails"?"Regions":panel=="Regions"?regionMenuReturn:returnPanel);return;
             }
             if(input.Menu("Submit").WasPressedThisFrame())Activate(selection);
             if(Mouse.current!=null)
@@ -121,7 +121,7 @@ namespace Darklight
                 Vector2 mouse=Mouse.current.position.ReadValue();bool click=Mouse.current.leftButton.wasPressedThisFrame;
                 if(panel=="Controls"&&Mathf.Abs(Mouse.current.scroll.y.ReadValue())>.01f)MoveSelection(Mouse.current.scroll.y.ReadValue()>0?-1:1);
                 bool dragging=TickAudioDrag(mouse);
-                if(!dragging)for(int i=0;i<buttons.Count;i++)if(RectTransformUtility.RectangleContainsScreenPoint(buttons[i].rect,mouse))
+                if(!dragging)for(int i=0;i<buttons.Count;i++)if(buttons[i].rect.gameObject.activeSelf&&RectTransformUtility.RectangleContainsScreenPoint(buttons[i].rect,mouse))
                 {if(buttons[i].enabled&&(click||Mouse.current.delta.ReadValue().sqrMagnitude>0)&&selection!=i){selection=i;MenuSound();}if(!TickSettingsPointer(i,mouse,click)&&click){Activate(i);break;}}
             }
             int first=Mathf.Max(0,selection-7);
@@ -150,7 +150,8 @@ namespace Darklight
             if(value=="Regions"&&panel!="RegionDetails")regionMenuReturn=panel=="Extras"?"Extras":"Pause";
             if(value=="Skins"&&panel!="Skins")returnPanel=panel=="Main"?"Main":"Pause";
             if(value=="LoadGames")returnPanel=panel=="Death"?"Death":"Main";
-            if(value=="Options"||value=="Credits")returnPanel=panel=="Main"||panel=="Victory"?"Main":"Pause";
+            if(value=="Credits"){creditsReturnPanel=panel;showLicenses=false;}
+            if(value=="Options"&&(panel=="Main"||panel=="Pause"||panel=="Victory"))returnPanel=panel;
             else if(value=="VampireSkills"||value=="Skills"||value=="Inventory"||value=="Weapons"||value=="WeaponCombos"||value=="StageResults"||value=="AbyssHelp"||value=="Journal"||value=="MP3")returnPanel="Pause";
             focusMemory[panel]=selection;panel=value;selection=focusMemory.TryGetValue(value,out var savedFocus)?savedFocus:0;nextNav=Time.unscaledTime+.15f;lab.SetPaused(true);AudioDirector?.StopCombat();music.Pause();ambient.Pause();RefreshPanel();
         }
@@ -239,7 +240,7 @@ namespace Darklight
                     heading.text="REQUIEM CONCLUIDO";bodyText.text=EndingDescription+(Progress.luciusFate>0?"\nLucius sobreviveu e guarda a fronteira a seu modo.":Progress.luciusFate<0?"\nFabius enterrou a espada ao lado do irmao.":"");
                     bodyText.text+="\nMemorias: "+Progress.shards+"/10 | Nivel: "+Progress.level;if(Progress.legacyFinaleCompleted&&Progress.chapter<=5)Button("CONTINUAR: HERANÇA CARMESIM",ResumeLegacyExpansion);Button("CREDITOS",()=>Open("Credits"));Button("REVISITAR CAPITULOS",()=>Open("ChapterSelect"));Button("MENU PRINCIPAL",()=>Open("Main"));break;
                 case "ChapterSelect":heading.text="REVISITAR VESPERA";bodyText.text="Rejogue com seus atributos atuais.\nO save concluido e preservado ate escolher uma fase.";for(int i=0;i<DarklightStory.Chapters.Length;i++){int chapter=i;Button((i+1)+" - "+DarklightStory.Chapters[i],()=>TravelToChapter(chapter));}Button("VOLTAR",()=>Open("Victory"));break;
-                case "Credits":heading.text="CREDITOS";bodyText.text="Criacao e protagonista: Fabio\nDesenvolvimento assistido por Codex\nPixel art: segredo-varginha-pixelart + geracao assistida\nFonte: Press Start 2P, CodeMan38 (OFL)\nMP3 pessoais: HIM e Metallica | devfabio.vercel.app\nSFX CC0: Kenney, JaggedStone e Thimras\nLicenças: AUDIO-LICENSES.json";Button("VOLTAR",()=>Open(returnPanel));break;
+                case "Credits":BuildCredits();break;
             }
             RefreshAppearancePortrait();LayoutCinematicPanel(front);if(panel=="Death")LayoutGameOver();selection=Mathf.Clamp(selection,0,Mathf.Max(0,buttons.Count-1));if(buttons.Count>0&&!buttons[selection].enabled)MoveSelection(1);
         }
@@ -269,7 +270,7 @@ namespace Darklight
             featuredBossEcho=ImageAt(featuredBossFrame,"DanoRecente",17,18,258,6,null);
             featuredBossFill=ImageAt(featuredBossFrame,"Vida",17,18,258,6,null);
             featuredBossHighlight=ImageAt(featuredBossFill.transform,"Luz",0,0,258,1,null);
-            featuredBossPhase=TextAt(featuredBossFrame,"Fase",94,26,104,7,4);
+            featuredBossPhase=TextAt(featuredBossFrame,"Fase",17,26,258,8,4);
             featuredBossPhase.alignment=TextAnchor.MiddleCenter;
             featuredBossFrame.gameObject.SetActive(false);
         }
@@ -280,7 +281,7 @@ namespace Darklight
             bool visible=boss!=null&&(boss.IsLucius||matriarch);
             featuredBossFrame.gameObject.SetActive(visible);
             if(!visible){presentedBoss=null;return;}
-            float health=boss.Health.HealthPercent;
+            float health=Mathf.Clamp01(boss.Health.HealthPercent);
             if(presentedBoss!=boss)
             {
                 presentedBoss=boss;
@@ -299,8 +300,8 @@ namespace Darklight
             featuredBossHighlight.rectTransform.sizeDelta=new Vector2(258*health,1);
             featuredBossEcho.rectTransform.sizeDelta=new Vector2(258*featuredBossDisplayedHealth,6);
             featuredBossTitle.text=matriarch?"MATRIARCA RUBRA":boss.Phase>=2?"LUCIUS  -  ARCONTE":"LUCIUS";
-            featuredBossPhase.text=matriarch?$"{Mathf.CeilToInt(boss.Health.CurrentHealth)} / {Mathf.CeilToInt(boss.Health.MaxHealth)}":
-                boss.Phase==3?"III  ÚLTIMO CONFRONTO":boss.Phase==2?"II  O DESPERTAR":"I  DUELO DOS IRMÃOS";
+            string phase=matriarch?"FASE "+boss.Phase:boss.Phase==3?"III  ÚLTIMO CONFRONTO":boss.Phase==2?"II  O DESPERTAR":"I  DUELO DOS IRMÃOS";
+            featuredBossPhase.text=phase+"  |  "+Mathf.CeilToInt(boss.Health.CurrentHealth)+" / "+Mathf.CeilToInt(boss.Health.MaxHealth);
         }
         void AddEnemyBar(DarklightEnemy enemy)
         {

@@ -32,6 +32,10 @@ namespace Darklight
         Geometry geometry;DarklightAtlasState state;
         UnityEngine.CanvasGroup trackedContext;float trackedUntil,trackedFade;string trackedPresentationKey;
         RectTransform miniRoot,miniViewport,fullRoot,fullViewport,zoomIn,zoomOut,closeButton,centerButton,trackedRoot;
+        RectTransform representation;
+        UnityEngine.UI.Text representationLabel;
+        Texture2D schematicTexture;
+        bool schematic;
         UnityEngine.UI.RawImage miniTerrain,fullTerrain,miniArt,fullArt,cursor;
         Texture2D activeMicroart;RectTransform miniZoomIn,miniZoomOut;UnityEngine.CanvasGroup fullFadeGroup;float fullFade,miniZoom=1,shownMiniZoom=1;
         public Texture2D MicroartTexture=>activeMicroart;
@@ -78,30 +82,67 @@ namespace Darklight
             trackedHUD.gameObject.SetActive(false);routeHint.gameObject.SetActive(false);trackedIcon.gameObject.SetActive(false);routeArrow.rectTransform.anchoredPosition=new Vector2(7,-7);
             overlay.SetAsLastSibling();
             fullRoot=Rect(overlay,"MapaDaFase",0,0,640,360);fullFadeGroup=fullRoot.gameObject.AddComponent<UnityEngine.CanvasGroup>();fullFadeGroup.alpha=0;Panel(fullRoot,new Color(.012f,.008f,.021f,1));
-            MapPanel(Rect(fullRoot,"MolduraDoAtlas",8,6,624,348),0);
-            var identity=Text(fullRoot,"Identidade","DARKLIGHT: REQUIEM  /  ATLAS DO ECLIPSE",24,14,490,12,4);identity.color=new Color(.96f,.79f,.66f);
-            MapPanel(Rect(fullRoot,"PainelDaJornada",16,49,190,261),0);
-            fullTitle=Text(fullRoot,"Local","MAPA DA FASE",24,29,174,19,7);fullTitle.resizeTextForBestFit=true;fullTitle.resizeTextMinSize=5;fullTitle.resizeTextMaxSize=7;fullTitle.color=new Color(.96f,.92f,.88f);
-            var objectivesHeading=Text(fullRoot,"ObjetivosTitulo","OBJETIVOS DA REGIAO",24,52,174,10,4);objectivesHeading.color=new Color(.95f,.74f,.64f);
-            MapPanel(Rect(fullRoot,"MolduraDoTerritorio",216,42,408,258),0);
-            // Keep the established 396x224 viewport so map/world coordinate projection stays identical.
-            fullViewport=Rect(fullRoot,"Territorio",222,58,396,224);Panel(fullViewport,new Color(.018f,.012f,.026f,1));
+
+            var scene=Rect(fullRoot,"PaisagemDoAtlas",0,0,640,360).gameObject.AddComponent<UnityEngine.UI.Image>();
+            scene.sprite=DarklightCrimsonMenu.Artwork("SceneChapter");
+            scene.color=scene.sprite!=null?new Color(.72f,.65f,.72f):new Color(.02f,.013f,.029f);
+            scene.raycastTarget=false;
+            var logo=Rect(fullRoot,"Marca",28,7,75,25).gameObject.AddComponent<UnityEngine.UI.Image>();
+            logo.sprite=DarklightCrimsonMenu.Artwork("TitleWordmark");logo.preserveAspect=true;logo.raycastTarget=false;
+            logo.enabled=logo.sprite!=null;
+            var rule=Rect(fullRoot,"FrisoDoLocal",29,59,173,10).gameObject.AddComponent<UnityEngine.UI.Image>();
+            rule.sprite=DarklightCrimsonMenu.Artwork("Divider");rule.raycastTarget=false;rule.enabled=rule.sprite!=null;
+            var serif=Font.CreateDynamicFontFromOSFont(new[]{"Georgia","Times New Roman"},18)??font;
+            var readable=Resources.Load<Font>("Darklight/Fonts/PixelifySans")??font;
+            var identity=Text(fullRoot,"Identidade","MAPA DA REGIÃO",127,14,220,18,13);identity.font=serif;
+            fullTitle=Text(fullRoot,"Local","MAPA DA FASE",27,39,390,22,17);
+            fullTitle.font=serif;fullTitle.resizeTextForBestFit=true;fullTitle.resizeTextMinSize=12;fullTitle.resizeTextMaxSize=17;
+            MapPanel(Rect(fullRoot,"PainelDaJornada",20,78,185,111),0);
+            var objectivesHeading=Text(fullRoot,"ObjetivosTitulo","OBJETIVOS DA REGIÃO",29,81,165,13,9);
+            objectivesHeading.font=readable;objectivesHeading.alignment=TextAnchor.MiddleCenter;
+            MapPanel(Rect(fullRoot,"MolduraDoTerritorio",215,64,414,267),0);
+            fullViewport=Rect(fullRoot,"Territorio",224,71,396,224);
+            Panel(fullViewport,new Color(.015f,.008f,.019f,1));
             fullViewport.gameObject.AddComponent<UnityEngine.UI.RectMask2D>();fullArt=Raw(fullViewport,"Microarte",0,0,396,224,null);fullTerrain=Raw(fullViewport,"Geometria",0,0,396,224,null);MakeIcons(fullViewport,fullIcons,8);
             cursor=Raw(fullViewport,"CursorDoControle",194,108,8,8,symbols[(int)DarklightMapSymbol.Waypoint]);cursor.color=Color.white;
-            zoomOut=SmallButton("Menos","-",514,45,22);zoomIn=SmallButton("Mais","+",540,45,22);centerButton=SmallButton("Centrar","CENTRAR",566,45,54);closeButton=SmallButton("Fechar","FECHAR",552,14,65);
-            for(int i=0;i<3;i++){objectiveRows[i]=Rect(fullRoot,"Objetivo"+i,24,67+i*18,174,16);MapPanel(objectiveRows[i],1);objectiveRows[i].gameObject.AddComponent<UnityEngine.UI.RectMask2D>();objectiveLabels[i]=Text(objectiveRows[i],"Rotulo","",7,1,160,14,5);objectiveLabels[i].resizeTextForBestFit=true;objectiveLabels[i].resizeTextMinSize=4;objectiveLabels[i].resizeTextMaxSize=5;objectiveLabels[i].lineSpacing=1.1f;}
-            MapPanel(Rect(fullRoot,"MolduraDaDescricao",24,126,174,50),0);
-            description=Text(fullRoot,"Descricao","",31,132,160,38,5);description.lineSpacing=1.35f;description.resizeTextForBestFit=true;description.resizeTextMinSize=4;description.resizeTextMaxSize=5;
-            var legendHeading=Text(fullRoot,"LegendaTitulo","LEGENDA",24,181,174,10,4);legendHeading.color=new Color(.95f,.74f,.64f);
+            zoomIn=SmallButton("Mais","+",599,79,15,15);zoomOut=SmallButton("Menos","−",599,98,15,15);
+            centerButton=SmallButton("Centrar","⊙",599,117,15,15);closeButton=SmallButton("Fechar","FECHAR",558,42,62);
+            representation=SmallButton("Modo","TRAÇADO",542,304,76);
+            representationLabel=representation.Find("Rotulo").GetComponent<UnityEngine.UI.Text>();
+            for(int i=0;i<3;i++)
+            {
+                objectiveRows[i]=Rect(fullRoot,"Objetivo"+i,30,96+i*17,167,15);
+                MapPanel(objectiveRows[i],1);objectiveRows[i].gameObject.AddComponent<UnityEngine.UI.RectMask2D>();
+                var label=Text(objectiveRows[i],"Rotulo","",9,0,149,15,8);
+                label.font=readable;label.alignment=TextAnchor.MiddleLeft;objectiveLabels[i]=label;
+            }
+            MapPanel(Rect(fullRoot,"MolduraDaDescricao",30,151,167,30),0);
+            description=Text(fullRoot,"Descricao","",38,153,151,26,8);description.font=readable;description.lineSpacing=1.15f;
+            description.resizeTextForBestFit=true;description.resizeTextMinSize=6;description.resizeTextMaxSize=8;
+            MapPanel(Rect(fullRoot,"MolduraDaLegenda",20,198,185,128),0);
+            var legendHeading=Text(fullRoot,"LegendaTitulo","LEGENDA",29,200,165,14,9);
+            legendHeading.font=readable;legendHeading.alignment=TextAnchor.MiddleCenter;
             string[] legend={"Jogador","Objetivo principal","Objetivo secundário","Inimigo detectado","Chefe conhecido","Checkpoint","Saída liberada"};
-            for(int i=0;i<legend.Length;i++){var icon=Raw(fullRoot,"LegendaIcone"+i,24,197+i*15,14,14,artSymbols[i]);icon.color=Color.white;Text(fullRoot,"Legenda"+i,legend[i],42,198+i*15,156,12,5);}
-            status=Text(fullRoot,"Estado","",222,284,396,12,4);status.color=new Color(.88f,.69f,.94f);
-            MapPanel(Rect(fullRoot,"RodapeDoAtlas",16,320,608,31),1);
-            var navigation=Text(fullRoot,"Navegacao","TAB / SELECT: FECHAR   WASD / LS: MOVER   +/- / LT-RT: ZOOM\nMOUSE DIR.: ARRASTAR   SETAS / D-PAD: OBJETIVO   ENTER / A: SEGUIR   X: DESTINO   Y: LIMPAR",25,324,590,23,4);navigation.color=new Color(.84f,.82f,.88f);
+            for(int i=0;i<legend.Length;i++)
+            {
+                var icon=Raw(fullRoot,"LegendaIcone"+i,43,216+i*14,12,12,artSymbols[i]);
+                icon.color=Color.white;
+                var label=Text(fullRoot,"Legenda"+i,legend[i],62,215+i*14,132,13,8);
+                label.font=readable;label.alignment=TextAnchor.MiddleLeft;
+            }
+            status=Text(fullRoot,"Estado","",245,304,286,16,8);
+            status.font=readable;status.alignment=TextAnchor.MiddleCenter;
+            var navigation=Text(fullRoot,"Navegacao","TAB / SELECT  FECHAR      WASD / LS  MOVER      +/−  ZOOM      ENTER / A  SEGUIR",107,337,426,13,7);
+            navigation.font=readable;navigation.alignment=TextAnchor.MiddleCenter;
             padCursor=new Vector2(198,112);fullRoot.gameObject.SetActive(false);miniRoot.gameObject.SetActive(false);
         }
-        RectTransform SmallButton(string name,string label,float x,float y,float w)
-        {var r=Rect(fullRoot,name,x,y,w,15);MapPanel(r,1);var t=Text(r,"Rotulo",label,3,0,w-6,15,5);t.alignment=TextAnchor.MiddleCenter;return r;}
+        RectTransform SmallButton(string name,string label,float x,float y,float w,float h=15)
+        {
+            var r=Rect(fullRoot,name,x,y,w,h);MapPanel(r,1);
+            var t=Text(r,"Rotulo",label,0,0,w,h,h==15&&w<16?11:6);
+            t.font=Resources.Load<Font>("Darklight/Fonts/PixelifySans")??font;t.alignment=TextAnchor.MiddleCenter;
+            return r;
+        }
         void MapPanel(RectTransform rect,int index)
         {
             var image=rect.GetComponent<UnityEngine.UI.Image>()??rect.gameObject.AddComponent<UnityEngine.UI.Image>();
@@ -137,7 +178,7 @@ namespace Darklight
             var previousMicroart=activeMicroart;activeMicroart=DarklightDeliveryAssets.Load<Texture2D>(game.Training?"Darklight/Maps/TrainingCourtyard":game.Map.Approved?DarklightApprovedMaps.Folder(id)+"Atlas":"Darklight/Minimap/Map"+(id+1));
             miniArt.texture=fullArt.texture=activeMicroart;miniArt.enabled=fullArt.enabled=activeMicroart!=null;
             if(previousMicroart!=null&&previousMicroart!=activeMicroart)Resources.UnloadAsset(previousMicroart);
-            miniTerrain.texture=fullTerrain.texture=geometry.texture;center=geometry.bounds.center;zoom=1;
+            miniTerrain.texture=geometry.texture;SetSchematic(schematic);center=geometry.bounds.center;zoom=1;
             fullTitle.text=id>=0&&id<DarklightStory.Places.Length?DarklightStory.Places[id].ToUpperInvariant():!string.IsNullOrWhiteSpace(game.Map.Art?.title)?game.Map.Art.title.ToUpperInvariant():"MAPA DA FASE";miniTitle.text=game.Training?"ARENA":"MAPA "+(id+1);
             nextReveal=nextMarkers=nextRoute=0;geometry.dirty=true;focus=0;
         }
@@ -252,11 +293,42 @@ namespace Darklight
             routeArrow.rectTransform.localRotation=Quaternion.Euler(0,0,Mathf.Atan2(direction.y,direction.x)*Mathf.Rad2Deg-90);
             routeHint.text=Vector2.Distance(player,target.position)<2?lab.Input.BindingLabel("Interact")+": INTERAGIR":followsRoute?"SIGA A ROTA DOURADA":"DESTINO / "+lab.Input.BindingLabel("Map");
         }
+        public void SetSchematic(bool value)
+        {
+            schematic=value&&activeMicroart!=null;
+            fullArt.enabled=activeMicroart!=null&&!schematic;
+            fullTerrain.texture=geometry?.texture;
+
+            representation.gameObject.SetActive(activeMicroart!=null);
+            if(geometry!=null){geometry.dirty=true;UploadTerrain();}
+        }
+        void UploadSchematic()
+        {
+            int width=geometry.width,height=geometry.height;
+            if(schematicTexture==null||schematicTexture.width!=width||schematicTexture.height!=height)
+            {
+                if(schematicTexture!=null)Destroy(schematicTexture);
+                schematicTexture=new Texture2D(width,height,TextureFormat.RGBA32,false){filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
+            }
+            var pixels=new Color32[geometry.floor.Length];
+            for(int y=0;y<height;y++)
+            for(int x=0;x<width;x++)
+            {
+                int i=y*width+x;
+                if(!geometry.floor[i])continue;
+                bool border=x==0||y==0||x==width-1||y==height-1||
+                    !geometry.floor[i-1]||!geometry.floor[i+1]||!geometry.floor[i-width]||!geometry.floor[i+width];
+                pixels[i]=routeCells.Contains(i)?new Color32(239,175,70,255):
+                    border?new Color32(112,74,102,255):
+                    geometry.seen[i]?new Color32(87,60,85,255):new Color32(36,22,42,255);
+            }
+            schematicTexture.SetPixels32(pixels);schematicTexture.Apply(false,false);fullTerrain.texture=schematicTexture;
+        }
         void UploadTerrain()
         {
             if(!geometry.dirty)return;
             for(int i=0;i<geometry.seen.Length;i++)geometry.pixels[i]=routeCells.Contains(i)?new Color32(210,160,57,190):activeMicroart!=null?geometry.floor[i]?new Color32(0,0,0,0):new Color32(0,0,0,62):geometry.floor[i]?new Color32(81,84,94,255):new Color32(27,29,39,255);
-            geometry.texture.SetPixels32(geometry.pixels);geometry.texture.Apply(false,false);geometry.dirty=false;TerrainUploads++;
+            geometry.texture.SetPixels32(geometry.pixels);geometry.texture.Apply(false,false);if(schematic)UploadSchematic();geometry.dirty=false;TerrainUploads++;
         }
         public void RefreshNow()
         {
@@ -322,6 +394,7 @@ namespace Darklight
             padCursor=new Vector2(Mathf.Clamp(padCursor.x,4,392),Mathf.Clamp(padCursor.y,4,220));
             float change=input.Menu("MapZoomIn").ReadValue<float>()-input.Menu("MapZoomOut").ReadValue<float>();
             if(Mathf.Abs(change)>.01f)SetZoom(zoom+change*Time.unscaledDeltaTime*1.4f);
+            if(input.Menu("MapView").WasPressedThisFrame())SetSchematic(!schematic);
             if(input.Menu("MapCenter").WasPressedThisFrame()){center=lab.Player.transform.position;padCursor=new Vector2(198,112);}
             float nav=input.Menu("MapObjective").ReadValue<float>();if(Mathf.Abs(nav)<.4f)nextNavigate=0;
             else if(Time.unscaledTime>=nextNavigate){focus=objectives.Count==0?0:(focus+(nav>0?-1:1)+objectives.Count)%objectives.Count;nextNavigate=Time.unscaledTime+.2f;RefreshObjectiveUI();}
@@ -335,6 +408,7 @@ namespace Darklight
                 if(click&&Hit(zoomIn,pos))SetZoom(zoom+.25f);
                 if(click&&Hit(zoomOut,pos))SetZoom(zoom-.25f);
                 if(click&&Hit(centerButton,pos))center=lab.Player.transform.position;
+                if(click&&representation.gameObject.activeSelf&&Hit(representation,pos))SetSchematic(!schematic);
                 for(int r=0;r<3;r++)if(click&&objectiveRows[r].gameObject.activeSelf&&Hit(objectiveRows[r],pos)){focus=firstObjective+r;TrackFocused();}
                 if(Hit(fullViewport,pos))
                 {
@@ -374,7 +448,10 @@ namespace Darklight
             miniIcons[count-1].transform.SetAsLastSibling();fullIcons[count-1].transform.SetAsLastSibling();
             for(int i=count;i<miniIcons.Length;i++){miniIcons[i].gameObject.SetActive(false);fullIcons[i].gameObject.SetActive(false);}
             cursor.rectTransform.anchoredPosition=new Vector2(padCursor.x-4,-(padCursor.y-4));cursor.gameObject.SetActive(IsOpen&&lab.Input.UsingGamepad);
-            status.text="FASE REVELADA   ZOOM "+zoom.ToString("0.0")+"x"+(routeCells.Count>0?"   ROTA DO OBJETIVO":"   MARQUE UM DESTINO");
+            if(IsOpen)representationLabel.text=lab.Input.BindingLabel("MapView")+"  "+(schematic?"ILUSTRAÇÃO":"TRAÇADO");
+            status.text=schematic?
+                "EXPLORAÇÃO   "+Mathf.RoundToInt(100f*geometry.discovered/Mathf.Max(1,geometry.seen.Length))+"%    ZOOM "+zoom.ToString("0.0")+"x":
+                "FASE REVELADA    ZOOM "+zoom.ToString("0.0")+"x"+(routeCells.Count>0?"    ROTA DO OBJETIVO":"");
         }
         void PlaceIcon(int i,Vector2 p,DarklightMapSymbol symbol,bool complete)
         {
@@ -439,6 +516,6 @@ namespace Darklight
         static bool Hit(RectTransform r,Vector2 p)=>RectTransformUtility.RectangleContainsScreenPoint(r,p);
         static Vector2 Local(RectTransform r,Vector2 p){RectTransformUtility.ScreenPointToLocalPointInRectangle(r,p,null,out var local);return new Vector2(local.x,-local.y);}
         void OnDestroy()
-        {Flush();foreach(var g in cache.Values)if(g.texture!=null)Destroy(g.texture);foreach(var t in symbols)if(t!=null)Destroy(t);if(miniRoot!=null)Destroy(miniRoot.gameObject);if(fullRoot!=null)Destroy(fullRoot.gameObject);if(trackedRoot!=null)Destroy(trackedRoot.gameObject);}
+        {Flush();if(schematicTexture!=null)Destroy(schematicTexture);foreach(var g in cache.Values)if(g.texture!=null)Destroy(g.texture);foreach(var t in symbols)if(t!=null)Destroy(t);if(miniRoot!=null)Destroy(miniRoot.gameObject);if(fullRoot!=null)Destroy(fullRoot.gameObject);if(trackedRoot!=null)Destroy(trackedRoot.gameObject);}
     }
 }

@@ -95,7 +95,7 @@ namespace Darklight
             bool emergencyPause=Keyboard.current?.escapeKey.wasPressedThisFrame==true;
             foreach(var pad in Gamepad.all)emergencyPause|=pad.startButton.wasPressedThisFrame;
             if(input.Menu("Pause").WasPressedThisFrame()||emergencyPause)
-            {if(Active){Open("Pause");return;}if(panel=="Pause"){Close();return;}}
+            {if(Active){Open(Training?"Training":"Pause");return;}if(panel=="Pause"){Close();return;}}
             if(Active)return;
             if(panel=="Dialogue"){TickDialogueInput();return;}
             Vector2 nav=input.Menu("Navigate").ReadValue<Vector2>();
@@ -111,7 +111,7 @@ namespace Darklight
             if(input.Menu("Cancel").WasPressedThisFrame())
             {
                 if(panel=="AirCombat"){Open("CombatOptions");return;}if(panel=="MotorcycleExpansion"){ShowAbyssHelp();return;}
-                if(panel=="AbyssHelp"){Open("Weapons");return;}if(panel=="Weapons"){Open("Pause");return;}if(panel=="Training"){Close();return;}if(panel=="TrainingEnemies"||panel=="TrainingForms"){Open("Training");return;}if(panel=="CombatOptions"){Open("Pause");return;}if(panel=="Difficulty"){Open(difficultyForNewGame?"Main":Training?"Training":"CombatOptions");return;}
+                if(panel=="AbyssHelp"){Open("Weapons");return;}if(panel=="Weapons"){Open(arsenalReturnPanel);return;}if(panel=="Training"){Close();return;}if(panel=="TrainingEnemies"||panel=="TrainingForms"){Open("Training");return;}if(panel=="CombatOptions"){Open("Pause");return;}if(panel=="Difficulty"){Open(difficultyForNewGame?"Main":Training?"Training":"CombatOptions");return;}
                 if(panel=="Pause")Close();else if(panel=="Dialogue"){dialogueIndex=dialogue.Length-1;NextDialogue();}
                 else if(panel!="Main"&&panel!="Death"&&panel!="Ending")Open(panel=="Credits"?creditsReturnPanel:panel=="LoadGames"?returnPanel:panel=="Victory"?"Main":panel=="Skins"?returnPanel:panel=="BindingSlot"||panel=="BindingDevice"?"Controls":panel=="BindingConflict"?"BindingSlot":panel=="Transformations"?"Character":panel=="Controls"||panel=="Extras"?"Options":panel=="RegionDetails"?"Regions":panel=="Regions"?regionMenuReturn:returnPanel);return;
             }
@@ -147,6 +147,7 @@ namespace Darklight
         {
             if(!DarklightPlayableScope.WeaponActive(3)&&(value=="AbyssHelp"||value=="MotorcycleExpansion"))value="Weapons";
             if(value=="Main")StartMenuMusic();
+            if(value=="Weapons")arsenalReturnPanel=panel=="Training"?"Training":"Pause";
             if(value=="Regions"&&panel!="RegionDetails")regionMenuReturn=panel=="Extras"?"Extras":"Pause";
             if(value=="Skins"&&panel!="Skins")returnPanel=panel=="Main"?"Main":"Pause";
             if(value=="LoadGames")returnPanel=panel=="Death"?"Death":"Main";
@@ -157,7 +158,7 @@ namespace Darklight
         }
         void Close(){menuDismissFrame=Time.frameCount;StopMenuMusic();panel="";SetHUDVisible(true);overlay.gameObject.SetActive(false);lab.SetPaused(screenTransitionBusy);if(!screenTransitionBusy&&!DarklightAutomation.Silent&&(resonance>=0||HasFirstAwakeningMusic))music.UnPause();}
         void SetHUDVisible(bool value){foreach(Transform child in uiRoot)if(child.name!="Mundo640x360"&&child.name!="Menus"&&child.name!="PassagemDeFase"&&child.name!="TransicaoAprovada"&&child.name!="ApresentacaoAprovada")child.gameObject.SetActive(value);if(loadingRoot!=null)loadingRoot.gameObject.SetActive(phaseLoading);if(value)PolishHUD();overlay.SetAsLastSibling();}
-        void ClearButtons(){foreach(var b in buttons)Destroy(b.rect.gameObject);buttons.Clear();menuBorders.Clear();}
+        void ClearButtons(){foreach(var b in buttons)Destroy(b.rect.gameObject);buttons.Clear();menuBorders.Clear();menuHalos.Clear();}
         void Button(string label,Action action,bool enabled=true,Sprite icon=null)
         {
             int i=buttons.Count;float y=62+i*28;
@@ -179,7 +180,7 @@ namespace Darklight
             menuRoot.gameObject.SetActive(true);FlushAudioPreferences();draggedAudioSlider=-1;ClearButtons();settingsSliders.Clear();SetHUDVisible(!(panel=="Main"||panel=="Skins"||panel=="ConfirmNew"||((panel=="Options"||panel=="Controls"||panel=="Credits"||panel=="BindingDevice")&&returnPanel=="Main")));overlay.gameObject.SetActive(true);portrait.gameObject.SetActive(false);
             bool front=CinematicFront;
             menuRoot.Find("Moldura").GetComponent<Image>().color=front?new Color(1,1,1,.72f):Color.white;heading.fontSize=10;heading.color=Color.white;heading.rectTransform.sizeDelta=new Vector2(548,24);heading.alignment=TextAnchor.UpperLeft;
-            menuBackdrop.sprite=front?menuBackground:null;menuBackdrop.color=front&&menuBackground!=null?Color.white:new Color(.02f,.02f,.04f,.88f);
+            menuBackdrop.sprite=null;menuBackdrop.color=new Color(.02f,.02f,.04f,.88f);
             bodyText.fontSize=7;bodyText.rectTransform.anchoredPosition=new Vector2(334,-155);bodyText.rectTransform.sizeDelta=new Vector2(232,132);bodyText.alignment=TextAnchor.UpperLeft;portrait.rectTransform.anchoredPosition=new Vector2(367,-62);portrait.rectTransform.sizeDelta=new Vector2(160,82);
             if(abyssHelpImage!=null)abyssHelpImage.gameObject.SetActive(false);if(resultRank!=null)resultRank.gameObject.SetActive(false);bodyText.lineSpacing=1;
             switch(panel)
@@ -203,7 +204,7 @@ namespace Darklight
                 case "Pause":
                     if(ExploringNewRegion){heading.text="EXPLORAÇÃO";bodyText.text=Map.Art.title;Button("RETOMAR",Close);Button("ESCOLHER REGIÃO",()=>Open("Regions"));Button("MAPA DA FASE",()=>atlas.TryOpen());Button("OPÇÕES",()=>Open("Options"));Button("MENU PRINCIPAL",()=>Open("Main"));break;}
                     heading.text="PAUSA";bodyText.text=DarklightStory.Chapters[Progress.chapter]+"\n"+DarklightStory.Places[Progress.chapter];
-                    Button("CONTINUAR",Close);Button("ARSENAL",()=>Open("Weapons"));Button("MAPA",()=>atlas.TryOpen());Button("PERSONAGEM E REGISTRO",()=>Open("Character"));Button("COMBATE E TREINO",()=>Open(Training?"Training":"CombatOptions"));Button("CONFIGURAÇÕES",()=>Open("Options"));Button("MENU PRINCIPAL",()=>{if(Training){trainingFromMain=true;ExitTraining();}else{StopPower();SaveCheckpoint();Open("Main");}});if(PlaytestSession)Button("FERRAMENTAS DE TESTE",()=>Open("Playtest"));break;
+                    Button("CONTINUAR",Close);Button("ARSENAL",()=>Open("Weapons"));Button("MAPA",()=>atlas.TryOpen());Button("CONFIGURAÇÕES",()=>Open("Options"));Button("MENU PRINCIPAL",()=>{if(Training){trainingFromMain=true;ExitTraining();}else{StopPower();SaveCheckpoint();Open("Main");}});if(PlaytestSession)Button("FERRAMENTAS DE TESTE",()=>Open("Playtest"));break;
                 case "StageResults":BuildStageResults();break;
                 case "WeaponCombos":BuildWeaponComboGuide();break;
                 case "Playtest":BuildPlaytestTools();break;
@@ -326,7 +327,7 @@ namespace Darklight
         void Upgrade(int stat)
         {if(Progress.points<=0)return;Progress.points--;if(stat==0)Progress.attack++;else if(stat==1){Progress.vitality++;health.SetMaxHealth(Progress.MaxHealth);}else Progress.mastery++;SaveCheckpoint();RefreshPanel();}
         void Finish(int ending){StopPower();Progress.ending=ending;Progress.completed=true;SaveCheckpoint();Open("Victory");Sound(3);}
-        string ActionLabel(string name)=>name switch{"AbyssHeavy"=>"CAVALEIRO: PESADO","AbyssSaw"=>"CAVALEIRO: SERRAS","AbyssBike"=>"CAVALEIRO: MOTO / FINAL","AbyssDrift"=>"CAVALEIRO: DERRAPAGEM","Move"=>"MOVER","Potion"=>"ELIXIR","Journal"=>"DIARIO","Pause"=>"PAUSAR","MapPan"=>"MOVER MAPA","MapCursor"=>"CURSOR DO MAPA","MapZoomIn"=>"APROXIMAR MAPA","MapZoomOut"=>"AFASTAR MAPA","MapCenter"=>"CENTRALIZAR MAPA","MapMark"=>"MARCAR MAPA","MapClear"=>"APAGAR MARCA","MapObjective"=>"OBJETIVO","Interact"=>"INTERAGIR","Light"=>"LEVE","Heavy"=>"PESADO","Dodge"=>"ESQUIVA","Parry"=>"PARRY","Skill"=>"ONDA","LadyAssist"=>"CHAMAR LADY","Transform"=>"TRANSFORMAR","MP3"=>"MP3","Map"=>"MAPA DA FASE","Power"=>"ATIVAR PODER","PowerNext"=>"PROXIMO PODER","PowerPrevious"=>"PODER ANTERIOR","WeaponNext"=>"TROCAR ARMA","Aerial"=>"ATAQUE AEREO","WeaponSpecial"=>"ESPECIAL DA ARMA","Vampire"=>"PODER DE SANGUE","VampireNext"=>"PROXIMO PODER DE SANGUE",_=>name};
+        string ActionLabel(string name)=>name switch{"AbyssHeavy"=>"CAVALEIRO: PESADO","AbyssSaw"=>"CAVALEIRO: SERRAS","AbyssBike"=>"CAVALEIRO: MOTO / FINAL","AbyssDrift"=>"CAVALEIRO: DERRAPAGEM","Move"=>"MOVER","Potion"=>"ELIXIR","Journal"=>"DIARIO","Pause"=>"PAUSAR","MapPan"=>"MOVER MAPA","MapCursor"=>"CURSOR DO MAPA","MapZoomIn"=>"APROXIMAR MAPA","MapZoomOut"=>"AFASTAR MAPA","MapCenter"=>"CENTRALIZAR MAPA","MapMark"=>"MARCAR MAPA","MapClear"=>"APAGAR MARCA","MapObjective"=>"OBJETIVO","MapView"=>"ESTILO DO MAPA","Interact"=>"INTERAGIR","Light"=>"LEVE","Heavy"=>"PESADO","Dodge"=>"ESQUIVA","Parry"=>"PARRY","Skill"=>"ONDA","LadyAssist"=>"CHAMAR LADY","Transform"=>"TRANSFORMAR","MP3"=>"MP3","Map"=>"MAPA DA FASE","Power"=>"ATIVAR PODER","PowerNext"=>"PROXIMO PODER","PowerPrevious"=>"PODER ANTERIOR","WeaponNext"=>"TROCAR ARMA","Aerial"=>"ATAQUE AEREO","WeaponSpecial"=>"ESPECIAL DA ARMA","Vampire"=>"PODER DE SANGUE","VampireNext"=>"PROXIMO PODER DE SANGUE",_=>name};
         RectTransform RectAt(Transform parent,string name,float x,float y,float w,float h)
         {var rect=new GameObject(name,typeof(RectTransform)).GetComponent<RectTransform>();rect.SetParent(parent,false);rect.anchorMin=rect.anchorMax=rect.pivot=new Vector2(0,1);rect.anchoredPosition=new Vector2(x,-y);rect.sizeDelta=new Vector2(w,h);return rect;}
         Image ImageAt(Transform parent,string name,float x,float y,float w,float h,Sprite sprite)

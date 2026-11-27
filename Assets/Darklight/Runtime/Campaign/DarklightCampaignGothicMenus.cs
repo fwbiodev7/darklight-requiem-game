@@ -6,11 +6,14 @@ namespace Darklight
     {
         RectTransform gothicOuter,gothicList,gothicDetails,gothicHeader,gothicFooter;
         DarklightHUDDiamond gothicGem;
-        Image gothicDivider, gothicFormArt;
+        Image gothicDivider, gothicLowerRule, gothicColumnRule, gothicFormArt;
         Sprite gothicKatana, gothicRuptura;
         int gothicFormSelection=-1;
         string creditsReturnPanel="Main";
         bool showLicenses;
+        Text gothicFormTitle,gothicFormCosts;
+        readonly Text[] creditHeadings=new Text[6],creditNames=new Text[6];
+        readonly Image[] creditRules=new Image[6];
         Image gothicWeaponArt;Text gothicWeaponTitle;int gothicWeaponSelection=-1;
         RectTransform GothicCard(string name,float x,float y,float w,float h,bool clear=false)
         {
@@ -30,66 +33,173 @@ namespace Darklight
             gothicGem=RectAt(menuRoot,"GemaDoMenu",316,14,8,12).gameObject.AddComponent<DarklightHUDDiamond>();
             gothicGem.color=new Color(.91f,.095f,.18f);gothicGem.raycastTarget=false;
             gothicDivider=ImageAt(menuRoot,"FrisoRubro",244,94,152,10,DarklightCrimsonMenu.Artwork("Divider"));gothicDivider.material=null;
+            gothicLowerRule=ImageAt(menuRoot,"FrisoInferior",0,0,1,1,DarklightCrimsonMenu.Artwork("Divider"));
+            gothicLowerRule.material=null;
+            gothicColumnRule=ImageAt(menuRoot,"Divisoria",0,0,1,1,null);
+            gothicColumnRule.color=new Color(.54f,.13f,.19f,.7f);
             gothicFormArt=ImageAt(menuRoot,"FormaEmExibicao",220,104,168,201,null);gothicFormArt.preserveAspect=true;gothicFormArt.material=null;
             gothicKatana=DarklightCrimsonMenu.Artwork("Katana");gothicRuptura=DarklightCrimsonMenu.Artwork("Ruptura");
-            gothicWeaponTitle=TextAt(menuRoot,"NomeDoEquipamento",332,104,272,18,8);gothicWeaponTitle.alignment=TextAnchor.MiddleCenter;
+            gothicWeaponTitle=TextAt(menuRoot,"NomeDoEquipamento",332,104,272,18,8);gothicWeaponTitle.alignment=TextAnchor.MiddleCenter;gothicWeaponTitle.font=menuHeadingFont;gothicWeaponTitle.fontSize=16;
+            gothicFormTitle=TextAt(menuRoot,"NomeDaForma",420,128,185,28,19);
+            gothicFormTitle.font=menuHeadingFont;gothicFormTitle.alignment=TextAnchor.MiddleCenter;
+            gothicFormCosts=TextAt(menuRoot,"CustoDaForma",429,210,168,31,11);
+            gothicFormCosts.font=menuReadingFont;
+            for(int i=0;i<creditHeadings.Length;i++)
+            {
+                float y=91+i*33;
+                var title=TextAt(menuRoot,"Seção de créditos "+i,240,y,255,15,11);
+                title.font=menuHeadingFont;title.alignment=TextAnchor.MiddleCenter;creditHeadings[i]=title;
+                var line=ImageAt(menuRoot,"Linha dos créditos "+i,289,y+13,157,6,DarklightCrimsonMenu.Artwork("Divider"));
+                line.material=null;line.enabled=line.sprite!=null;creditRules[i]=line;
+                var name=TextAt(menuRoot,"Autoria "+i,245,y+20,245,13,9);
+                name.font=menuReadingFont;name.alignment=TextAnchor.MiddleCenter;creditNames[i]=name;
+            }
             gothicWeaponArt=ImageAt(menuRoot,"EquipamentoDoArsenal",388,126,160,86,null);gothicWeaponArt.preserveAspect=true;
         }
         static void PlaceGothic(RectTransform r,float x,float y,float w,float h)
         {r.anchoredPosition=new Vector2(x,-y);r.sizeDelta=new Vector2(w,h);}
         void LayoutGothicMenuChrome()
         {
-            bool visible=panel!="Death"&&panel!="Dialogue"&&panel!=""&&panel!="Loading",main=panel=="Main",pause=panel=="Pause";
-            gothicOuter.gameObject.SetActive(visible&&!main);gothicFooter.gameObject.SetActive(visible&&!main&&!pause);
-            gothicFormArt.gameObject.SetActive(visible&&panel=="Transformations");
-            if(panel!="Transformations")gothicFormSelection=-1;
-            gothicDivider.gameObject.SetActive(visible);
-            gothicHeader.gameObject.SetActive(visible&&!main&&!pause);gothicList.gameObject.SetActive(visible&&!main&&!pause);
-            gothicDetails.gameObject.SetActive(visible&&!main&&!pause);gothicGem.gameObject.SetActive(visible&&!main);
-            gothicWeaponArt.gameObject.SetActive(visible&&panel=="Weapons");gothicWeaponTitle.gameObject.SetActive(visible&&panel=="Weapons");if(!visible)return;
-            if(panel!="Weapons")gothicWeaponSelection=-1;
-            menuRoot.Find("Moldura").gameObject.SetActive(false);menuRoot.anchoredPosition=Vector2.zero;menuRoot.sizeDelta=new Vector2(640,360);
-            PlaceGothic(gothicOuter,pause?190:8,pause?21:8,pause?260:624,pause?299:344);
+            bool visible=CinematicFront||CinematicPause;
+            bool main=panel=="Main",pause=panel=="Pause";
+            bool arsenal=panel=="Weapons",forms=panel=="Transformations",credits=panel=="Credits";
+            bool load=panel=="LoadGames",options=panel=="Options",arena=panel=="Training";
+            bool reference=main||pause||arsenal||forms||credits||load||options||arena;
+            gothicOuter.gameObject.SetActive(visible&&(pause||!reference));
             gothicOuter.GetComponent<Image>().fillCenter=pause;
-            PlaceGothic(gothicDivider.rectTransform,main?264:244,main?106:pause?90:61,main?112:152,10);
-            bool options=panel=="Options";PlaceGothic(gothicList,20,90,options?190:286,240);PlaceGothic(gothicDetails,options?224:318,90,options?396:302,240);
-            PlaceGothic(gothicGem.rectTransform,316,pause?28:14,8,12);
-            heading.alignment=TextAnchor.MiddleCenter;heading.horizontalOverflow=HorizontalWrapMode.Wrap;heading.verticalOverflow=VerticalWrapMode.Truncate;heading.fontSize=pause?10:11;
-            PlaceGothic(heading.rectTransform,pause?190:40,pause?65:29,pause?260:560,28);
-            menuFooter.horizontalOverflow=HorizontalWrapMode.Wrap;menuFooter.verticalOverflow=VerticalWrapMode.Truncate;PlaceGothic(menuFooter.rectTransform,32,338,504,10);menuFooter.fontSize=4;
-            gameLogo.gameObject.SetActive((main||pause)&&gameLogo.sprite!=null);PlaceGothic(gameLogo.rectTransform,pause?259:211,pause?26:18,pause?122:218,pause?40:73);
-            menuTagline.alignment=TextAnchor.MiddleCenter;PlaceGothic(menuTagline.rectTransform,190,92,260,12);
-            if(main&&menuSave!=null)PlaceGothic(menuSave.rectTransform,22,17,176,9);
-            else if(!pause&&panel!="Skins")
+            gothicList.gameObject.SetActive(visible&&!main&&!pause&&!load);
+            gothicDetails.gameObject.SetActive(visible&&!main&&!pause&&!arsenal);
+            gothicHeader.gameObject.SetActive(visible&&!main&&!pause&&(!reference||load||options||arena));
+            gothicFooter.gameObject.SetActive(visible&&!main&&!pause&&!reference);
+            gothicGem.gameObject.SetActive(visible&&!main&&!reference);
+            gothicDivider.gameObject.SetActive(visible);
+            gothicLowerRule.gameObject.SetActive(visible&&(main||pause||load||credits||arsenal||forms||arena||options));
+            gothicColumnRule.gameObject.SetActive(visible&&(arsenal||load||arena));
+            gothicFormArt.gameObject.SetActive(visible&&forms);
+            gothicWeaponArt.gameObject.SetActive(visible&&arsenal);
+            gothicWeaponTitle.gameObject.SetActive(visible&&arsenal);
+            gothicFormTitle.gameObject.SetActive(visible&&forms);
+            gothicFormCosts.gameObject.SetActive(visible&&forms);
+            for(int i=0;i<creditHeadings.Length;i++)
             {
-                PlaceGothic(bodyText.rectTransform,options?244:332,110,options?350:272,204);bodyText.fontSize=6;bodyText.lineSpacing=1.3f;
-                bodyText.horizontalOverflow=HorizontalWrapMode.Wrap;bodyText.verticalOverflow=VerticalWrapMode.Truncate;
+                bool show=visible&&credits&&!showLicenses;
+                creditHeadings[i].gameObject.SetActive(show);creditNames[i].gameObject.SetActive(show);creditRules[i].gameObject.SetActive(show);
             }
-            if(pause){PlaceGothic(menuRoot.Find("ContextoDaFase") as RectTransform,190,297,260,18);PlaceGothic(pauseLocation.rectTransform,198,299,244,14);pauseLocation.fontSize=4;pauseLocation.lineSpacing=1;}
+            if(!forms)gothicFormSelection=-1;
+            if(!arsenal)gothicWeaponSelection=-1;
+            if(!visible)return;
+            menuRoot.Find("Moldura").gameObject.SetActive(false);
+            PlaceGothic(gothicOuter,pause?189:8,pause?33:8,pause?262:624,pause?285:344);
+            PlaceGothic(gothicList,20,90,286,240);
+            PlaceGothic(gothicDetails,318,90,302,240);
+            PlaceGothic(gothicHeader,22,20,596,56);
+            PlaceGothic(gothicDivider.rectTransform,244,55,152,12);
+            PlaceGothic(gothicLowerRule.rectTransform,155,329,330,10);
+            PlaceGothic(gothicColumnRule.rectTransform,294,93,2,203);
+            menuFooter.gameObject.SetActive(!main&&!pause);
+            menuFooter.alignment=TextAnchor.MiddleCenter;
+            menuFooter.font=menuReadingFont;
+            menuFooter.fontSize=7;
+            menuFooter.horizontalOverflow=HorizontalWrapMode.Wrap;
+            menuFooter.verticalOverflow=VerticalWrapMode.Truncate;
+            PlaceGothic(menuFooter.rectTransform,140,330,360,17);
+            heading.font=reference&&!pause?menuHeadingFont:font;
+            heading.fontSize=pause?13:reference?23:11;
+            heading.alignment=TextAnchor.MiddleCenter;
+            heading.horizontalOverflow=HorizontalWrapMode.Wrap;
+            heading.verticalOverflow=VerticalWrapMode.Truncate;
+            PlaceGothic(heading.rectTransform,40,22,560,37);
+            bodyText.font=reference?menuReadingFont:font;
+            bodyText.fontSize=reference?10:6;
+            bodyText.lineSpacing=1.25f;
+            bodyText.horizontalOverflow=HorizontalWrapMode.Wrap;
+            bodyText.verticalOverflow=VerticalWrapMode.Truncate;
+            PlaceGothic(bodyText.rectTransform,332,110,272,204);
+            gameLogo.gameObject.SetActive((main||pause||load||credits||arsenal||forms)&&gameLogo.sprite!=null);
+            PlaceGothic(gameLogo.rectTransform,22,12,104,35);
+            menuTagline.font=menuReadingFont;
+            menuTagline.fontSize=12;
+            menuTagline.alignment=TextAnchor.MiddleCenter;
+            PlaceGothic(menuTagline.rectTransform,200,94,240,20);
+            if(main)
+            {
+                PlaceGothic(gameLogo.rectTransform,185,13,270,77);
+                PlaceGothic(gothicDivider.rectTransform,254,113,132,15);
+                PlaceGothic(gothicLowerRule.rectTransform,299,296,42,12);
+            }
+            if(pause)
+            {
+                PlaceGothic(gameLogo.rectTransform,219,34,202,45);
+                PlaceGothic(heading.rectTransform,190,82,260,23);
+                PlaceGothic(gothicDivider.rectTransform,224,108,192,13);
+                PlaceGothic(gothicLowerRule.rectTransform,224,282,192,13);
+            }
+            if(load)
+            {
+                PlaceGothic(gameLogo.rectTransform,235,8,170,34);
+                PlaceGothic(gothicHeader,182,56,276,37);
+                PlaceGothic(heading.rectTransform,182,55,276,37);
+                PlaceGothic(gothicDivider.rectTransform,130,47,380,13);
+                PlaceGothic(gothicDetails,323,119,194,90);
+                PlaceGothic(bodyText.rectTransform,335,129,171,75);
+                bodyText.fontSize=9;bodyText.lineSpacing=1.0f;
+                PlaceGothic(gothicColumnRule.rectTransform,310,110,2,140);
+            }
+            if(credits)
+            {
+                PlaceGothic(gothicList,61,82,158,100);
+                PlaceGothic(gothicDetails,233,82,269,229);
+                PlaceGothic(bodyText.rectTransform,247,92,241,202);
+                bodyText.alignment=TextAnchor.UpperCenter;bodyText.fontSize=10;
+                bodyText.gameObject.SetActive(showLicenses);
+            }
+            if(arsenal)
+            {
+                PlaceGothic(gothicList,53,94,222,154);
+                PlaceGothic(gothicWeaponArt.rectTransform,364,81,150,96);
+                PlaceGothic(gothicWeaponTitle.rectTransform,341,177,198,24);
+                PlaceGothic(bodyText.rectTransform,342,202,242,105);
+                bodyText.fontSize=9;bodyText.lineSpacing=1.04f;
+                bodyText.verticalOverflow=VerticalWrapMode.Overflow;
+                UpdateGothicArsenal();
+            }
+            if(forms)
+            {
+                PlaceGothic(gothicList,26,117,203,137);
+                PlaceGothic(gothicDetails,410,117,205,137);
+                PlaceGothic(gothicFormArt.rectTransform,230,66,164,214);
+                PlaceGothic(bodyText.rectTransform,434,163,157,40);
+                bodyText.fontSize=10;bodyText.lineSpacing=1.05f;
+                UpdateGothicForm();
+            }
+            if(arena)
+            {
+                PlaceGothic(gothicHeader,202,25,236,37);
+                PlaceGothic(heading.rectTransform,205,24,230,38);
+                heading.fontSize=15;
+                PlaceGothic(gothicList,171,65,298,233);
+                gothicDetails.gameObject.SetActive(false);
+                PlaceGothic(gothicColumnRule.rectTransform,357,88,2,185);
+                PlaceGothic(bodyText.rectTransform,366,99,94,181);bodyText.fontSize=8;bodyText.lineSpacing=1.03f;
+            }
+            if(options)
+            {
+                PlaceGothic(gothicHeader,243,25,154,40);
+                PlaceGothic(heading.rectTransform,244,25,152,38);
+                PlaceGothic(gothicList,160,81,119,216);
+                PlaceGothic(gothicDetails,285,81,193,216);
+                bodyText.gameObject.SetActive(false);
+            }
             if(panel=="Skins")
             {
-                PlaceGothic(skinPreview.rectTransform,332,108,112,182);PlaceGothic(skinDescription.rectTransform,456,116,148,154);
+                PlaceGothic(skinPreview.rectTransform,332,108,112,182);
+                PlaceGothic(skinDescription.rectTransform,456,116,148,154);
                 skinDescription.fontSize=5;skinDescription.lineSpacing=1.3f;skinDescription.verticalOverflow=VerticalWrapMode.Truncate;
                 PlaceGothic(skinEquipped.rectTransform,332,296,272,16);skinEquipped.fontSize=5;
             }
-            if(panel=="Weapons"){PlaceGothic(bodyText.rectTransform,336,220,264,98);bodyText.fontSize=5;UpdateGothicArsenal();}
-            if(panel=="Transformations")
-            {
-                PlaceGothic(gothicList,24,133,198,129);PlaceGothic(gothicDetails,393,122,222,160);
-                PlaceGothic(bodyText.rectTransform,406,140,195,128);UpdateGothicForm();
-            }
-            if(panel=="Credits")
-            {
-                PlaceGothic(gothicList,24,87,178,102);PlaceGothic(gothicDetails,228,87,363,231);
-                PlaceGothic(bodyText.rectTransform,244,104,331,202);bodyText.alignment=TextAnchor.UpperCenter;bodyText.fontSize=6;
-            }
-            if(panel=="LoadGames")
-            {
-                gothicList.gameObject.SetActive(false);PlaceGothic(gothicDetails,313,121,202,123);
-                PlaceGothic(bodyText.rectTransform,325,132,177,103);bodyText.fontSize=5;
-            }
             if(font.material.mainTexture!=null)font.material.mainTexture.filterMode=FilterMode.Point;
         }
+
         void UpdateGothicArsenal()
         {
             if(panel!="Weapons"||gothicWeaponSelection==selection)return;
@@ -102,7 +212,7 @@ namespace Darklight
             }
             gothicWeaponArt.enabled=true;int index=selection==1?2:0;
             gothicWeaponTitle.text=index==0?"KATANA":"PUNHOS / GREVAS";gothicWeaponArt.sprite=index==0?gothicKatana:WeaponIcon(weaponDefinitions[index]);gothicWeaponArt.material=null;
-            bodyText.text=(index==0?"Precisao, alcance e cortes encadeados.":"Pressao corpo a corpo com socos e chutes.")+"\n\nNIVEL DE FABIUS: "+Progress.level+"\nATAQUE: "+Progress.attack+"  MAESTRIA: "+Progress.mastery+"\nDANO DA CAMPANHA: "+Progress.Damage.ToString("0.00")+"x\n\n"+lab.Input.BindingLabel("Light")+": LEVE   "+lab.Input.BindingLabel("Heavy")+": PESADO\nConsulte COMBOS E ESPECIAIS para os comandos.";
+            bodyText.text=(index==0?"Precisão, alcance e cortes encadeados.":"Pressão corpo a corpo com socos e chutes.")+"\n\nNÍVEL DE FABIUS: "+Progress.level+"\nATAQUE: "+Progress.attack+"\nMAESTRIA: "+Progress.mastery+"\nDANO DA CAMPANHA: "+Progress.Damage.ToString("0.00")+"x\n\n"+lab.Input.BindingLabel("Light")+": LEVE   "+lab.Input.BindingLabel("Heavy")+": PESADO\nConsulte COMBOS E ESPECIAIS para os comandos.";
         }
         void UpdateGothicForm()
         {
@@ -111,19 +221,25 @@ namespace Darklight
             int form=selection;
             bool selectable=form>0&&form<=DarklightPlayableScope.FinalForm;
             Sprite art=null;
-            if(form==1)art=gothicRuptura;
+            if(form==0)art=TodayCharacterBank.StablePose(0,0,0,0);
+            else if(form==1)art=gothicRuptura;
             else if(selectable)DarklightOfficialTransitionBank.TryPose(form,1f,out art);
             gothicFormArt.sprite=art;gothicFormArt.enabled=art!=null;
-            bodyText.text=selectable?DarklightPlayableScope.FormName(form)+"\n\n"+
-                (Progress.preferredForm==form?"FORMA EQUIPADA":"DISPONÍVEL")+"\n\n"+
-                lab.Input.BindingLabel("Transform")+" para transformar ou voltar ao normal.\n\nCusto: 60 de sangue.\nDuração: "+TransformationDuration(Progress.mastery).ToString("0")+" s."
-                :form==0?"NORMAL\n\nRetorne à forma base de Fabius.":"Voltar ao registro de Fabius.";
+            gothicFormTitle.text=selectable?DarklightPlayableScope.FormName(form):form==0?"NORMAL":"VOLTAR";
+            gothicFormCosts.text=selectable?
+                "◈  Duração mínima   "+(TransformationDuration(Progress.mastery)/60f).ToString("0.#")+" min\n◈  Custo   60 de sangue":"";
+            bodyText.text=form==1?"Libera o instinto de Fabius e aumenta o poder de combate.":
+                form>1&&selectable?"Desperta o estágio final da transformação de Fabius.":
+                form==0?"Retorne à forma base de Fabius.":"Voltar ao registro de Fabius.";
         }
         void BuildCredits()
         {
             heading.text=showLicenses?"LICENÇAS":"CRÉDITOS";
-            bodyText.text=showLicenses?"FONTE\nPress Start 2P · CodeMan38\nSIL Open Font License\n\nEFEITOS SONOROS\nKenney, JaggedStone e Thimras\nCreative Commons CC0\n\nManifesto: AUDIO-LICENSES.json":
-                "CRIAÇÃO E DIREÇÃO\nFábio\n\nDESENVOLVIMENTO\nAssistido por Codex\n\nARTE EM PIXEL\nSegredo-Varginha-Pixelart + geração assistida\n\nFONTE\nPress Start 2P · CodeMan38\n\nMÚSICA PESSOAL\nHIM e Metallica\n\ndevfabio.vercel.app";
+            bodyText.text=showLicenses?"FONTE\nPress Start 2P · CodeMan38\nSIL Open Font License\n\nEFEITOS SONOROS\nKenney, JaggedStone e Thimras\nCreative Commons CC0\n\nAUDIO-LICENSES.json":"";
+            string[] sections={"CRIAÇÃO E DIREÇÃO","DESENVOLVIMENTO","ARTE EM PIXEL","FONTE","SFX (CC0)","LICENÇAS"};
+            string[] credits={"Fabio","Assistido por Codex","Segredo-Varginha-Pixelart + geração assistida",
+                "Press Start 2P · CodeMan38 (OFL) · HIM e Metallica","Kenney, JaggedStone e Thimras","AUDIO-LICENSES.json"};
+            for(int i=0;i<sections.Length;i++){creditHeadings[i].text=sections[i];creditNames[i].text=credits[i];}
             Button("CRÉDITOS",()=>{showLicenses=false;RefreshPanel();});
             Button("LICENÇAS",()=>{showLicenses=true;RefreshPanel();});
             Button("VOLTAR",()=>Open(creditsReturnPanel));

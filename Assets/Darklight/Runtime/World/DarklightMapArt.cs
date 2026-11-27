@@ -21,6 +21,11 @@ namespace Darklight
     {
         public string name,asset;public Vector2 foot;public Vector2[] outline;public float x,y,width,height;
     }
+    [Serializable] public sealed class DarklightFloorDetail
+    {
+        public string asset;
+        public float x,y,width,height;
+    }
     [Serializable] public sealed class DarklightMapLight
     {
         public string name,kind,color;
@@ -38,6 +43,7 @@ namespace Darklight
         public string title,chapterTitle,description;public DarklightMapArea[] areas;
         public Vector2 spawn,ally,relic,portal,portalArchFoot;public Vector2[] arenas,checkpoints;
         public DarklightMapShape[] walk,blocked;public DarklightMapForeground[] foreground;public DarklightMapLight[] lights;
+        public DarklightFloorDetail[] floorDetails;
         public Vector2 World(Vector2 p)=>new Vector2(p.x-width*.5f,height*.5f-p.y)/pixelsPerUnit;
         public Vector2 Pixel(Vector2 p)=>new Vector2(p.x*pixelsPerUnit+width*.5f,height*.5f-p.y*pixelsPerUnit);
         public bool Contains(Vector2 p)

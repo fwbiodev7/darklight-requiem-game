@@ -23,11 +23,24 @@ namespace Darklight
             var image = DarklightDeliveryAssets.Load<Sprite>(path+"Map");
             var container = new GameObject(Scenery).transform;
             container.SetParent(root,false);
-            var material = new Material(Shader.Find("Universal Render Pipeline/2D/Sprite-Lit-Default"));
+            var material = DarklightDeliveryAssets.Load<Material>("Darklight/ApprovedMaps/MapLit");
+            if(material==null) throw new InvalidOperationException("O material URP dos mapas aprovados não está disponível.");
             var visual = container.gameObject.AddComponent<DarklightApprovedMapLifetime>();
-            visual.Material = material;
+
             var ground = Sprite(container,"Composição aprovada",image,Vector2.zero,material,image.pixelsPerUnit/map.Art.pixelsPerUnit);
             ground.sortingOrder = -200;
+
+            foreach(var detail in map.Art.floorDetails ?? Array.Empty<DarklightFloorDetail>())
+            {
+                if(string.IsNullOrEmpty(detail.asset)||detail.width<=0||detail.height<=0)continue;
+                var art=DarklightDeliveryAssets.Load<Sprite>(path+"GroundDetail/"+detail.asset);
+                if(art==null)continue;
+                var center=map.Art.World(new Vector2(detail.x+detail.width*.5f,detail.y+detail.height*.5f));
+                var renderer=Sprite(container,detail.asset,art,center,material,1);
+                Vector2 size=new Vector2(detail.width,detail.height)/map.Art.pixelsPerUnit;
+                renderer.transform.localScale=new Vector3(size.x/art.bounds.size.x,size.y/art.bounds.size.y,1);
+                renderer.sortingOrder=-199;
+            }
 
             foreach (var region in map.Art.foreground ?? Array.Empty<DarklightMapForeground>())
             {
@@ -121,7 +134,7 @@ namespace Darklight
 
     internal sealed class DarklightApprovedMapLifetime : MonoBehaviour
     {
-        internal Material Material;
+
         readonly System.Collections.Generic.List<(Light2D light,float intensity,float offset,bool crystal)> pulse=new();
         internal void Configure(Transform lights, DarklightMapLight[] sources)
         {
@@ -144,6 +157,6 @@ namespace Darklight
                 light.intensity=initial*(steady?1:1+variation);
             }
         }
-        void OnDestroy(){if(Material!=null)Destroy(Material);}
+
     }
 }

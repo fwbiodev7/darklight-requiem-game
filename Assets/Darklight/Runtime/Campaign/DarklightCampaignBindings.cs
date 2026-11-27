@@ -12,7 +12,7 @@ namespace Darklight
         DarklightInput.BindingSlot bindingSlot;
         string candidatePath;
         readonly string[] gameplayCommands={"Move","Interact","Light","Heavy","Dodge","Parry","Skill","LadyAssist","Transform","Potion","MP3","Journal","Map","Pause","Power","PowerNext","PowerPrevious","WeaponNext","Aerial","WeaponSpecial","Vampire","VampireNext"};
-        readonly string[] mapCommands={"MapPan","MapCursor","MapZoomIn","MapZoomOut","MapCenter","MapMark","MapClear","MapObjective"};
+        readonly string[] mapCommands={"MapPan","MapCursor","MapZoomIn","MapZoomOut","MapCenter","MapMark","MapClear","MapObjective","MapView"};
         string SlotTitle(DarklightInput.BindingSlot slot)
         {
             string title=ActionLabel(slot.action.name);

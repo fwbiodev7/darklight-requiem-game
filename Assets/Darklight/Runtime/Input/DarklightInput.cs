@@ -52,6 +52,7 @@ namespace Darklight
             map.AddBinding("<Gamepad>/select");
             Add(UI,"MapZoomIn","<Keyboard>/equals","<Keyboard>/numpadPlus","<Gamepad>/rightTrigger");
             Add(UI,"MapZoomOut","<Keyboard>/minus","<Keyboard>/numpadMinus","<Gamepad>/leftTrigger");
+            Add(UI,"MapView","<Keyboard>/m","<Gamepad>/rightShoulder");
             Add(UI,"MapCenter","<Keyboard>/home","<Gamepad>/rightStickPress");
             Add(UI,"MapMark","<Keyboard>/space","<Gamepad>/buttonWest");Add(UI,"MapClear","<Keyboard>/delete","<Gamepad>/buttonNorth");
             var pan=UI.AddAction("MapPan",InputActionType.Value,expectedControlLayout:"Vector2");

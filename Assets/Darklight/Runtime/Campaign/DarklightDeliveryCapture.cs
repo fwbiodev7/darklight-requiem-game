@@ -11,6 +11,8 @@ namespace Darklight
         IEnumerator Start()
         {
             string[] args=System.Environment.GetCommandLineArgs();
+            int approved=System.Array.IndexOf(args,"--requiem-approved-capture");
+            if(approved>=0&&approved+1<args.Length){yield return CaptureApproved(args[approved+1]);yield break;}
             int crystals=System.Array.IndexOf(args,"--requiem-crystal-capture");
             if(crystals>=0&&crystals+1<args.Length){yield return CaptureCrystalsNative(args[crystals+1]);yield break;}
             int headFix=System.Array.IndexOf(args,"--requiem-head-fix-capture");
@@ -72,6 +74,63 @@ namespace Darklight
                 Capture(Path.Combine(path,"menu-MP3-bloqueado.png"));
             }
             File.WriteAllText(Path.Combine(path,"abertura.txt"),"Product="+Application.productName+"\nScene="+gameObject.scene.name+"\nHUD="+(DarklightCombatLab.Instance.PixelHUD!=null));Application.Quit();
+        }
+
+        IEnumerator CaptureApproved(string output)
+        {
+            Directory.CreateDirectory(output);
+            void CaptureFrame(string path)=>DarklightNativeCapture.Screen(path,true);
+            string receipt=Path.Combine(output,"execucao.txt");
+            while(!UnityEngine.Rendering.SplashScreen.isFinished)yield return null;
+            var game=DarklightCampaign.Instance;
+            if(DarklightProgress.HasIsolatedTestStorage)
+            {
+                new DarklightProgress{chapter=2,level=4}.Save();
+                new DarklightProgress{chapter=2,level=5}.Save();
+                game.PreviewPanel("Main");
+            }
+            yield return new WaitForSecondsRealtime(.65f);
+            CaptureFrame(Path.Combine(output,"menu-Main.png"));
+            for(int chapter=0;chapter<10;chapter++)
+            {
+                game.PreviewChapter(chapter);
+                yield return new WaitForSecondsRealtime(.40f);
+                var scenery=GameObject.Find(DarklightApprovedMaps.Scenery);
+                if(!game.Map.Approved||scenery==null)
+                    throw new System.InvalidOperationException($"Mapa antigo ativo na fase {chapter+1}.");
+                CaptureFrame(Path.Combine(output,$"fase-{chapter+1:00}.png"));
+                if(chapter==0)
+                {
+                    var world=DarklightCombatLab.Instance.WorldCamera.targetTexture;
+                    File.AppendAllText(receipt,$"Render interno {world.width} × {world.height}; "+
+                        $"camadas do piso {game.Map.Art.floorDetails?.Length??0}\n");
+                }
+                File.AppendAllText(receipt,$"{chapter+1:00}: {game.Map.Art.title}; fundo aprovado em jogo\n");
+            }
+            game.PreviewChapter(0);
+            foreach(var panel in new[]{"Pause","Weapons","Transformations","Options","LoadGames","Credits","Death","Training"})
+            {
+                game.PreviewPanel(panel,panel=="Transformations"?1:0);
+                yield return new WaitForSecondsRealtime(.48f);
+                CaptureFrame(Path.Combine(output,$"menu-{panel}.png"));
+            }
+            game.PreviewChapter(2);
+            game.Atlas.TryOpen();
+            yield return new WaitForSecondsRealtime(.4f);
+            CaptureFrame(Path.Combine(output,"menu-Atlas.png"));
+            game.Atlas.SetSchematic(true);
+            yield return null;
+            CaptureFrame(Path.Combine(output,"menu-Atlas-tracado.png"));
+            game.Atlas.CloseMap();
+            foreach(bool fromTitle in new[]{true,false})
+            {
+                game.PreviewApprovedLoading(fromTitle);
+                yield return new WaitForSecondsRealtime(.45f);
+                CaptureFrame(Path.Combine(output,fromTitle?"menu-Loading.png":"menu-Loading-capitulo.png"));
+                game.EndApprovedLoadingPreview();
+            }
+            File.AppendAllText(receipt,"Capturas concluídas.\n");
+            Application.Quit();
         }
     }
 }

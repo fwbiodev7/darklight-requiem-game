@@ -8,23 +8,20 @@ namespace Darklight
     {
         public float AmbientVolume=.45f,InterfaceVolume=.35f;
         int optionsCategory;DarklightPauseBlur pauseBlur;
-        RectTransform pauseSceneRoot;UnityEngine.UI.Text pauseLocation,skinDescription,skinEquipped;
+        RectTransform pauseSceneRoot;UnityEngine.UI.Text skinDescription,skinEquipped;
         UnityEngine.UI.Image skinPreview;
         Sprite[] requiemPreviewIdle;
         readonly Dictionary<string,Sprite[]> skinPreviewCache=new();
         readonly Dictionary<int,AudioSliderRow> settingsSliders=new();
         int draggedAudioSlider=-1;bool audioPreferencesDirty;float audioSaveAt;
         sealed class AudioSliderRow {public UnityEngine.UI.Slider slider;public UnityEngine.UI.Text percent;public RectTransform track;public Func<float> read;public Action<float> write;}
-        static readonly string[] SettingsCategories={"GERAL","AUDIO","VIDEO","CONTROLES","ACESSIBILIDADE","EXTRAS"};
+        static readonly string[] SettingsCategories={"GERAL","ÁUDIO","VÍDEO","CONTROLES","ACESSIBILIDADE","EXTRAS"};
         static readonly Vector2Int[] WindowSizes={new(1280,720),new(1600,900),new(1920,1080)};
         void InitializeMenuPolish()
         {
             pauseSceneRoot=RectAt(uiRoot,"CenaAtualDesfocada",0,0,640,360);pauseSceneRoot.SetSiblingIndex(overlay.GetSiblingIndex());
             pauseBlur=pauseSceneRoot.gameObject.AddComponent<DarklightPauseBlur>();pauseBlur.Initialize(lab.WorldCamera);
             var dim=ImageAt(pauseSceneRoot,"EscurecerCena",0,0,640,360,null);dim.color=new Color(.01f,.008f,.015f,.58f);
-            var card=ImageAt(menuRoot,"ContextoDaFase",449,25,178,112,null);card.color=new Color(.015f,.012f,.024f,.62f);card.transform.SetSiblingIndex(1);
-            var accent=ImageAt(card.transform,"LinhaCarmesim",0,0,.5f,112,null);accent.color=new Color(.62f,.05f,.11f);
-            pauseLocation=TextAt(menuRoot,"LocalDaPausa",454,30,168,75,6);pauseLocation.horizontalOverflow=HorizontalWrapMode.Wrap;pauseLocation.lineSpacing=1.5f;
             skinPreview=ImageAt(menuRoot,"PreviaVisualAnimada",267,108,180,195,null);skinPreview.preserveAspect=true;skinPreview.material=null;
             skinDescription=TextAt(menuRoot,"DescricaoVisual",457,128,160,105,6);skinDescription.horizontalOverflow=HorizontalWrapMode.Wrap;skinDescription.lineSpacing=1.6f;
             skinEquipped=TextAt(menuRoot,"VisualEquipado",457,264,160,22,6);skinEquipped.alignment=TextAnchor.MiddleCenter;
@@ -33,11 +30,9 @@ namespace Darklight
         void TickMenuPolish()
         {
             bool paused=CinematicPause;
-            pauseBlur.Show(paused);pauseSceneRoot.gameObject.SetActive(paused);
+            pauseBlur.Show(paused&&panel!="Pause");pauseSceneRoot.gameObject.SetActive(paused&&panel!="Pause");
             bool skin=panel=="Skins";skinPreview.gameObject.SetActive(skin);skinDescription.gameObject.SetActive(skin);skinEquipped.gameObject.SetActive(skin);
-            pauseLocation.gameObject.SetActive(panel=="Pause"&&!PlaytestSession);
-            menuRoot.Find("ContextoDaFase").gameObject.SetActive(panel=="Pause"&&!PlaytestSession);
-            if(panel=="Pause"){bodyText.gameObject.SetActive(false);pauseLocation.text=(ExploringNewRegion?Map.Art.title:DarklightStory.Places[Progress.chapter])+"\n"+Objective;}
+            if(panel=="Pause")bodyText.gameObject.SetActive(false);
             if(skin)
             {
                 int preview=0;
@@ -106,13 +101,18 @@ namespace Darklight
         }
         void BuildSettings()
         {
-            heading.text="OPCOES";bodyText.text="";FlushAudioPreferences();draggedAudioSlider=-1;settingsSliders.Clear();
+            heading.text="OPÇÕES";bodyText.text="";FlushAudioPreferences();draggedAudioSlider=-1;settingsSliders.Clear();
             for(int i=0;i<6;i++){int tab=i;Button(SettingsCategories[i],()=>{optionsCategory=tab;RefreshPanel();selection=tab;});}
             switch(optionsCategory)
             {
                 case 0:
-                    Button("DICAS DE COMBATE: "+(lab.Coach?.TipsEnabled==true?"SIM":"NAO"),()=>{lab.Coach?.ToggleTips();RefreshPanel();});
-                    Button("REVER TREINO CONTEXTUAL",()=>{lab.Coach?.Restart();Notice("DICAS REINICIADAS");RefreshPanel();});break;
+                    Button("Dicas de combate",()=>{lab.Coach?.ToggleTips();RefreshPanel();});
+                    var check=ImageAt(buttons[6].rect,"MarcadorDaOpção",0,0,11,11,null);
+                    DarklightCrimsonMenu.Button(check,lab.Coach?.TipsEnabled==true,true);check.raycastTarget=false;
+                    var symbol=TextAt(check.rectTransform,"Estado",0,0,11,11,8);
+                    symbol.font=menuReadingFont;symbol.alignment=TextAnchor.MiddleCenter;
+                    symbol.text=lab.Coach?.TipsEnabled==true?"✓":"";
+                    Button("Rever treino contextual",()=>{lab.Coach?.Restart();Notice("DICAS REINICIADAS");RefreshPanel();});break;
                 case 1:
                     SliderRow("VOLUME GERAL",()=>MasterVolume,v=>SetVolume("Darklight.Master",v,x=>{MasterVolume=x;AudioListener.volume=DarklightAutomation.Silent?0:x;}));
                     SliderRow("MUSICA",()=>MusicVolume,v=>SetVolume("Darklight.Music",v,x=>MusicVolume=x));
@@ -138,9 +138,15 @@ namespace Darklight
                     Button("FLASHES REDUZIDOS: "+(ReducedFlashes?"SIM":"NAO"),()=>{ReducedFlashes=!ReducedFlashes;PlayerPrefs.SetInt("Darklight.Flashes",ReducedFlashes?1:0);RefreshPanel();});
                     Button("TREMER CAMERA: "+(PlayerPrefs.GetInt("Darklight.Shake",1)==1?"SIM":"NAO"),()=>{PlayerPrefs.SetInt("Darklight.Shake",1-PlayerPrefs.GetInt("Darklight.Shake",1));RefreshPanel();});break;
                 case 5:
-                    Button("EXPLORAR REGIOES",()=>Open("Regions"));Button("CREDITOS",()=>Open("Credits"));break;
+                    Button("EXPLORAR REGIÕES",()=>Open("Regions"));Button("CRÉDITOS",()=>Open("Credits"));
+                    if(returnPanel=="Pause")
+                    {
+                        Button("PERSONAGEM E REGISTRO",()=>Open("Character"));
+                        Button("COMBATE E TREINO",()=>Open(Training?"Training":"CombatOptions"));
+                    }
+                    break;
             }
-            Button("VOLTAR",()=>Open(returnPanel));
+            Button("Voltar",()=>Open(returnPanel));
         }
         void ApplySavedVideoPreferences()
         {

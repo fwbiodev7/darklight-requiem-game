@@ -44,8 +44,7 @@ namespace Darklight
         void BuildGameOver()
         {
             heading.text = "GAME OVER";
-            bodyText.text = "O VÉU TE ALCANÇOU\n\nÚLTIMO PONTO SALVO\n" + DarklightStory.Places[Progress.chapter] +
-                " · SELO " + Mathf.Clamp(Progress.checkpoint + 1, 1, 4);
+            bodyText.text = "O SEU CAMINHO TERMINOU AQUI.";
             Button("RETOMAR ÚLTIMO PONTO", ResumeLastReturnPoint);
             Button("CARREGAR SALVAMENTO", () => Open("LoadGames"));
             Button("MENU PRINCIPAL", () => Open("Main"));
@@ -58,28 +57,27 @@ namespace Darklight
             menuBackdrop.color = Color.clear;
             menuRoot.Find("Moldura").gameObject.SetActive(false);
             menuRoot.anchoredPosition=Vector2.zero;menuRoot.sizeDelta=new Vector2(640,360);
-            heading.fontSize = 20;
+            heading.font=font;
+            heading.fontSize=24;
             heading.color = new Color(1f,.92f,.82f);
             heading.alignment = TextAnchor.MiddleCenter;
-            heading.rectTransform.anchoredPosition = new Vector2(170, -84);
-            heading.rectTransform.sizeDelta = new Vector2(300, 38);
-            bodyText.alignment = TextAnchor.UpperCenter;
-            bodyText.fontSize = 5;
-            bodyText.rectTransform.anchoredPosition = new Vector2(170, -140);
-            bodyText.rectTransform.sizeDelta = new Vector2(300, 45);
+            heading.rectTransform.anchoredPosition = new Vector2(160,-101);
+            heading.rectTransform.sizeDelta = new Vector2(320,38);
+            bodyText.alignment=TextAnchor.MiddleCenter;bodyText.font=font;
+            bodyText.fontSize=8;
+            bodyText.rectTransform.anchoredPosition = new Vector2(140,-153);
+            bodyText.rectTransform.sizeDelta = new Vector2(360,27);
             bodyText.lineSpacing = 1.25f;
-            menuFooter.text = "SETAS / LS: ESCOLHER   ENTER / A: CONFIRMAR";
-            menuFooter.fontSize=4;menuFooter.rectTransform.anchoredPosition=new Vector2(176,-328);
-            menuFooter.rectTransform.sizeDelta=new Vector2(284,12);
-            for (int i = 0; i < buttons.Count; i++)
+            menuFooter.gameObject.SetActive(false);
+            for(int i=0;i<buttons.Count;i++)
             {
-                var button = buttons[i];
-                button.rect.anchoredPosition = new Vector2(195, -(188 + i * 35));
-                button.rect.sizeDelta = new Vector2(250, 28);
-                button.text.rectTransform.anchoredPosition = new Vector2(8, 0);
-                button.text.rectTransform.sizeDelta = new Vector2(234, 28);
-                button.text.fontSize = 7;
-                button.text.alignment = TextAnchor.MiddleCenter;
+                var button=buttons[i];
+                PlaceGothic(button.rect,194,197+i*36,252,29);
+                PlaceGothic(button.text.rectTransform,32,0,214,29);
+                button.text.font=font;button.text.fontSize=9;button.text.alignment=TextAnchor.MiddleLeft;
+                menuHalos[button.image]=DarklightCrimsonMenu.FocusEffect(button.rect);
+                var arrow=TextAt(button.rect,"Indicador",11,0,15,29,9);
+                arrow.text="›";arrow.alignment=TextAnchor.MiddleCenter;
             }
         }
 
@@ -87,8 +85,13 @@ namespace Darklight
         {
             var b = buttons[index];
             b.rect.gameObject.SetActive(true);
-            b.rect.anchoredPosition = new Vector2(195, -(188 + index * 35));
+            b.rect.anchoredPosition = new Vector2(194,-(197+index*36));
             DarklightCrimsonMenu.Button(b.image,index==selection,b.enabled);
+            if(menuHalos.TryGetValue(b.image,out var halo))
+            {
+                halo.enabled=index==selection;
+                halo.color=new Color(1,1,1,ReducedFlashes?.38f:.83f);
+            }
             b.text.color = new Color(.96f, .9f, .86f);
         }
     }

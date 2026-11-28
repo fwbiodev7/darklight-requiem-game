@@ -2,6 +2,7 @@
   "width": 1536,
   "height": 1024,
   "pixelsPerUnit": 24,
+  "navigationGridDivision": 2,
   "revision": 20261127,
   "title": "Coração do Eclipse",
   "chapterTitle": "Darklight: Requiem",
@@ -1949,7 +1950,7 @@
         "x": 704,
         "y": 1008
       },
-      "asset": "Layer00",
+      "asset": "Layer00HD",
       "x": 688,
       "y": 932,
       "width": 38,
@@ -1983,7 +1984,7 @@
         "x": 851,
         "y": 1008
       },
-      "asset": "Layer01",
+      "asset": "Layer01HD",
       "x": 836,
       "y": 932,
       "width": 40,
@@ -3230,6 +3231,29 @@
           "y": 191
         }
       ]
+    }
+  ],
+  "floorDetails": [
+    {
+      "asset": "EntradaSulDetalhe01",
+      "x": 614,
+      "y": 704,
+      "width": 320,
+      "height": 112
+    },
+    {
+      "asset": "EntradaSulDetalhe02",
+      "x": 614,
+      "y": 816,
+      "width": 320,
+      "height": 112
+    },
+    {
+      "asset": "EntradaSulDetalhe03",
+      "x": 614,
+      "y": 928,
+      "width": 320,
+      "height": 96
     }
   ]
 }

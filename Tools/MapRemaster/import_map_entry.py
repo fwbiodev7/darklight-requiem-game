@@ -32,7 +32,7 @@ def edge_mask(density, left, top, width, height):
     return ImageChops.multiply(horizontal.resize((side, side)), vertical.resize((side, side)))
 
 
-def import_entry(source, folder, output, left, top, layers):
+def import_entry(source, folder, output, left, top, layers, replace_floor):
     data = json.loads((folder / "MapData.json").read_text(encoding="utf-8-sig"))
     if not (0 <= left <= data["width"] - AREA and 0 <= top <= data["height"] - AREA):
         raise ValueError("A posição da área HD fica fora da planta.")
@@ -85,8 +85,9 @@ def import_entry(source, folder, output, left, top, layers):
         print(f'{item["asset"]}: {overlay.width}x{overlay.height} em {x},{y}')
 
     imported = {item["asset"] for item in records}
+    previous = [] if replace_floor else data.get("floorDetails", [])
     data["floorDetails"] = [
-        item for item in data.get("floorDetails", []) if item["asset"] not in imported
+        item for item in previous if item["asset"] not in imported
     ] + records
     (output / "MapData.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n",
                                          encoding="utf-8")
@@ -100,5 +101,6 @@ if __name__ == "__main__":
     parser.add_argument("left", type=int)
     parser.add_argument("top", type=int)
     parser.add_argument("--foreground", nargs="*", default=[])
+    parser.add_argument("--replace-floor", action="store_true")
     args = parser.parse_args()
-    import_entry(args.source, args.map, args.output, args.left, args.top, set(args.foreground))
+    import_entry(args.source, args.map, args.output, args.left, args.top, set(args.foreground), args.replace_floor)

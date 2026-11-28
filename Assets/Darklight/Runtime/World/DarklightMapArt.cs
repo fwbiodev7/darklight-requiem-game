@@ -25,6 +25,7 @@ namespace Darklight
     {
         public string asset;
         public float x,y,width,height;
+        public bool baseLayer;
     }
     [Serializable] public sealed class DarklightMapLight
     {

@@ -38,7 +38,7 @@ namespace Darklight
                 var center=map.Art.World(new Vector2(detail.x+detail.width*.5f,detail.y+detail.height*.5f));
                 var renderer=Sprite(container,detail.asset,art,center,material,1);
                 FitToMapPixels(renderer, detail.width, detail.height, map.Art.pixelsPerUnit);
-                renderer.sortingOrder=-199;
+                renderer.sortingOrder = detail.baseLayer ? -199 : -198;
             }
 
             foreach (var region in map.Art.foreground ?? Array.Empty<DarklightMapForeground>())

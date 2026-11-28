@@ -33,6 +33,7 @@ namespace Darklight.Editor
             public float y;
             public float width;
             public float height;
+            public bool baseLayer;
         }
 
         [MenuItem("Darklight/QA/Auditar texturas dos dez mapas")]
@@ -69,6 +70,8 @@ namespace Darklight.Editor
                 AuditSprite($"{folder}/Foregrounds/{item.asset}.png", errors);
 
             var details = region.floorDetails ?? Array.Empty<FloorDetail>();
+            var ground = new List<Rect>();
+            float coveredArea = 0;
             foreach (var item in details)
             {
                 if (item.width <= 0 || item.height <= 0 || item.x < 0 || item.y < 0 ||
@@ -78,7 +81,15 @@ namespace Darklight.Editor
                 var sprite = AuditSprite($"{folder}/GroundDetail/{item.asset}.png", errors);
                 if (sprite != null && !Mathf.Approximately(sprite.rect.width * item.height, sprite.rect.height * item.width))
                     errors.Add($"{folder}: resolução do detalhe distorce sua proporção: {item.asset}.");
+                if (!item.baseLayer) continue;
+                var area = new Rect(item.x, item.y, item.width, item.height);
+                if (ground.Exists(piece => piece.Overlaps(area)))
+                    errors.Add($"{folder}: peças da planta HD se sobrepõem em {item.asset}.");
+                ground.Add(area);
+                coveredArea += item.width * item.height;
             }
+            if (ground.Count > 0 && !Mathf.Approximately(coveredArea, region.width * region.height))
+                errors.Add($"{folder}: mosaico HD tem {coveredArea} pixels de cobertura de {region.width * region.height}.");
 
             Debug.Log($"DARKLIGHT MAP {number:00}: {region.title} | {region.width}x{region.height} " +
                 $"@ {region.pixelsPerUnit} PPU | {foreground.Length} elevados | " +

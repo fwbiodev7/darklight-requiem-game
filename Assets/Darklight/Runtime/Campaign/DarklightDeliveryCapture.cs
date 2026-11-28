@@ -14,8 +14,9 @@ namespace Darklight
             int approved=System.Array.IndexOf(args,"--requiem-approved-capture");
             if(approved>=0&&approved+1<args.Length)
             {
-                bool interiors = System.Array.IndexOf(args, "--requiem-first-map-interiors") >= 0;
-                yield return CaptureApproved(args[approved+1], interiors);
+                bool interiors = System.Array.IndexOf(args, "--requiem-approved-interiors") >= 0;
+                bool firstMapInteriors = System.Array.IndexOf(args, "--requiem-first-map-interiors") >= 0;
+                yield return CaptureApproved(args[approved+1], interiors, firstMapInteriors);
                 yield break;
             }
             int crystals=System.Array.IndexOf(args,"--requiem-crystal-capture");
@@ -81,7 +82,7 @@ namespace Darklight
             File.WriteAllText(Path.Combine(path,"abertura.txt"),"Product="+Application.productName+"\nScene="+gameObject.scene.name+"\nHUD="+(DarklightCombatLab.Instance.PixelHUD!=null));Application.Quit();
         }
 
-        IEnumerator CaptureApproved(string output, bool interiors)
+        IEnumerator CaptureApproved(string output, bool interiors, bool firstMapInteriors)
         {
             Directory.CreateDirectory(output);
             void CaptureFrame(string path)=>DarklightNativeCapture.Screen(path,true);
@@ -109,21 +110,24 @@ namespace Darklight
                     var world=DarklightCombatLab.Instance.WorldCamera.targetTexture;
                     File.AppendAllText(receipt,$"Render interno {world.width} × {world.height}; "+
                         $"camadas do piso {game.Map.Art.floorDetails?.Length??0}\n");
-                    if (interiors)
+                }
+                var floors = game.Map.Art.floorDetails ?? System.Array.Empty<DarklightFloorDetail>();
+                if ((interiors && System.Array.Exists(floors, detail => detail.baseLayer)) ||
+                    (firstMapInteriors && chapter == 0))
+                {
+                    var player = DarklightCombatLab.Instance.Player;
+                    var body = player.GetComponent<Rigidbody2D>();
+                    for (int area = 0; area < game.Map.Arenas.Length; area++)
                     {
-                        var player = DarklightCombatLab.Instance.Player;
-                        var body = player.GetComponent<Rigidbody2D>();
-                        for (int area = 0; area < game.Map.Arenas.Length; area++)
-                        {
-                            Vector2 point = game.Map.SafeSpawn(game.Map.Arenas[area]);
-                            body.position = point;
-                            body.linearVelocity = Vector2.zero;
-                            player.transform.position = point;
-                            Physics2D.SyncTransforms();
-                            yield return new WaitForSecondsRealtime(1.2f);
-                            CaptureFrame(Path.Combine(output, $"fase-01-arena-{area + 1:00}.png"));
-                        }
+                        Vector2 point = game.Map.SafeSpawn(game.Map.Arenas[area]);
+                        body.position = point;
+                        body.linearVelocity = Vector2.zero;
+                        player.transform.position = point;
+                        Physics2D.SyncTransforms();
+                        yield return new WaitForSecondsRealtime(1.2f);
+                        CaptureFrame(Path.Combine(output, $"fase-{chapter + 1:00}-arena-{area + 1:00}.png"));
                     }
+                    File.AppendAllText(receipt, $"Fase {chapter + 1:00}: {game.Map.Arenas.Length} arenas capturadas.\n");
                 }
                 File.AppendAllText(receipt,$"{chapter+1:00}: {game.Map.Art.title}; fundo aprovado em jogo\n");
             }

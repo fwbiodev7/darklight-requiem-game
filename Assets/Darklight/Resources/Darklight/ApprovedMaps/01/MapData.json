@@ -3626,7 +3626,7 @@
           "y": 879
         }
       ],
-      "asset": "Layer09",
+      "asset": "Layer09HD",
       "x": 660,
       "y": 830,
       "width": 39,
@@ -3716,7 +3716,7 @@
           "y": 881
         }
       ],
-      "asset": "Layer10",
+      "asset": "Layer10HD",
       "x": 854,
       "y": 831,
       "width": 40,
@@ -5701,17 +5701,24 @@
   ],
   "floorDetails": [
     {
-      "asset": "PatioSul",
-      "x": 713,
-      "y": 799,
-      "width": 120,
-      "height": 119
+      "asset": "PatioSulPedraria",
+      "x": 708,
+      "y": 784,
+      "width": 128,
+      "height": 133
     },
     {
-      "asset": "AcessoSul",
-      "x": 703,
+      "asset": "EscadariaSulPedraria",
+      "x": 711,
+      "y": 917,
+      "width": 131,
+      "height": 42
+    },
+    {
+      "asset": "AcessoSulPedraria",
+      "x": 676,
       "y": 959,
-      "width": 144,
+      "width": 183,
       "height": 65
     }
   ]

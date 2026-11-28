@@ -37,8 +37,7 @@ namespace Darklight
                 if(art==null)continue;
                 var center=map.Art.World(new Vector2(detail.x+detail.width*.5f,detail.y+detail.height*.5f));
                 var renderer=Sprite(container,detail.asset,art,center,material,1);
-                Vector2 size=new Vector2(detail.width,detail.height)/map.Art.pixelsPerUnit;
-                renderer.transform.localScale=new Vector3(size.x/art.bounds.size.x,size.y/art.bounds.size.y,1);
+                FitToMapPixels(renderer, detail.width, detail.height, map.Art.pixelsPerUnit);
                 renderer.sortingOrder=-199;
             }
 
@@ -51,11 +50,18 @@ namespace Darklight
                 var holder=new GameObject(region.name).transform;
                 holder.SetParent(container,false);
                 holder.localPosition=foot;
-                holder.gameObject.AddComponent<SortingGroup>().sortingOrder=DarklightSorting.OrderForY(foot.y);
+                int order = DarklightSorting.OrderForY(foot.y);
+                var sorting = holder.gameObject.AddComponent<SortingGroup>();
+                sorting.sortingOrder = order;
                 var midpoint=map.Art.World(new Vector2(region.x+region.width*.5f,region.y+region.height*.5f));
-                var renderer=Sprite(holder,"Plano elevado",cutout,midpoint-foot,material,cutout.pixelsPerUnit/map.Art.pixelsPerUnit);
-                renderer.sortingOrder=DarklightSorting.OrderForY(foot.y);
-                holder.gameObject.AddComponent<DarklightMapOcclusion>().UseBakedForeground();
+                var renderer=Sprite(holder,"Plano elevado",cutout,midpoint-foot,material,1);
+                FitToMapPixels(renderer, region.width, region.height, map.Art.pixelsPerUnit);
+                renderer.sortingOrder = order;
+                var occlusion = holder.gameObject.AddComponent<DarklightMapOcclusion>();
+                if (cutout.rect.width > region.width || cutout.rect.height > region.height)
+                    occlusion.UseRebuiltForeground(sorting);
+                else
+                    occlusion.UseBakedForeground();
             }
 
             var lighting=DarklightDeliveryAssets.Load<GameObject>(path+"Lighting");
@@ -98,6 +104,13 @@ namespace Darklight
             renderer.sprite=sprite;
             renderer.sharedMaterial=material;
             return renderer;
+        }
+
+        static void FitToMapPixels(SpriteRenderer renderer, float width, float height, float pixelsPerUnit)
+        {
+            Vector2 targetSize = new Vector2(width, height) / pixelsPerUnit;
+            Vector2 spriteSize = renderer.sprite.rect.size / renderer.sprite.pixelsPerUnit;
+            renderer.transform.localScale = new Vector3(targetSize.x / spriteSize.x, targetSize.y / spriteSize.y, 1);
         }
 
         static void BuildCollision(Transform root,DarklightMapDefinition map)

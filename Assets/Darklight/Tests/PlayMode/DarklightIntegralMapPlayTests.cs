@@ -77,5 +77,123 @@ namespace Darklight.Tests
                 }
             }
         }
+
+        [UnityTest]
+        public IEnumerator CampaignCollisionMatchesTheTenApprovedPlans()
+        {
+            const int step = 4;
+            string export = Environment.GetEnvironmentVariable("DARKLIGHT_COLLISION_QA_DIR");
+            if (!string.IsNullOrEmpty(export)) Directory.CreateDirectory(export);
+            DarklightAutomation.Silent = true;
+            AudioListener.volume = 0;
+            string save = Path.Combine(Application.dataPath, "../work/integral-map-tests", Guid.NewGuid() + ".json");
+            var issues = new List<string>();
+            using (DarklightProgress.IsolateStorageForTests(save))
+            {
+                yield return SceneManager.LoadSceneAsync("Assets/Darklight/Scenes/DarklightCampaign.unity");
+                yield return null;
+                var campaign = DarklightCampaign.Instance;
+                Assert.That(campaign, Is.Not.Null);
+                for (int chapter = 0; chapter < 10; chapter++)
+                {
+                    campaign.PreviewChapter(chapter);
+                    yield return null;
+                    yield return null;
+                    Physics2D.SyncTransforms();
+
+                    var art = campaign.Map.Art;
+                    string context = $"Fase {chapter + 1:00}";
+                    var scenery = GameObject.Find("MapaIlustradoAprovado");
+                    Assert.That(scenery, Is.Not.Null, context);
+                    var geometry = scenery.transform.parent.Find("Colisão vetorial aprovada");
+                    Assert.That(geometry, Is.Not.Null, context);
+                    var collider = geometry.GetComponent<CompositeCollider2D>();
+                    Assert.That(collider, Is.Not.Null, context);
+                    Assert.That(collider.isActiveAndEnabled && !collider.isTrigger &&
+                                collider.attachedRigidbody.bodyType == RigidbodyType2D.Static &&
+                                collider.geometryType == CompositeCollider2D.GeometryType.Polygons &&
+                                collider.pathCount > 0, Is.True, context);
+
+                    int width = Mathf.CeilToInt(art.width / (float)step);
+                    int height = Mathf.CeilToInt(art.height / (float)step);
+                    var mask = string.IsNullOrEmpty(export) ? null : new Color32[width * height];
+                    var examples = new List<string>();
+                    var overlapping = new List<Collider2D>();
+                    int blocked = 0, edge = 0, seams = 0, mismatches = 0;
+                    for (int y = 0; y < height; y++)
+                    for (int x = 0; x < width; x++)
+                    {
+                        var pixel = new Vector2(Mathf.Min(x * step + 2, art.width - .5f),
+                                                Mathf.Min(y * step + 2, art.height - .5f));
+                        Vector2 point = art.World(pixel);
+                        bool expected = !art.Contains(point);
+                        Vector2 sample = geometry.TransformPoint(point);
+                        bool solid = collider.OverlapPoint(sample);
+                        if (!solid && expected && IsPointQuerySeam(collider, sample, .02f / art.pixelsPerUnit, overlapping))
+                        {
+                            solid = true;
+                            seams++;
+                        }
+                        if (solid) blocked++;
+                        if (mask != null) mask[(height - 1 - y) * width + x] = solid
+                            ? new Color32(255, 255, 255, 255) : new Color32(0, 0, 0, 255);
+                        if (expected == solid) continue;
+                        if (WithinOneSourcePixelOfEdge(pixel, art))
+                        {
+                            edge++;
+                            continue;
+                        }
+                        mismatches++;
+                        if (examples.Count < 6) examples.Add($"{pixel.x},{pixel.y} (sólido={solid})");
+                    }
+                    Assert.That(blocked, Is.InRange(1, width * height - 1), context);
+                    if (mismatches > 0) issues.Add($"{context}: {mismatches} fora da borda em {string.Join("; ", examples)}");
+                    Debug.Log($"DARKLIGHT COLLISION QA {chapter + 1:00}: {width * height} amostras, {blocked} sólidas, {edge} na borda, {seams} em emendas numéricas, {mismatches} divergências.");
+                    if (mask != null)
+                    {
+                        var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
+                        try
+                        {
+                            texture.SetPixels32(mask);
+                            texture.Apply();
+                            File.WriteAllBytes(Path.Combine(export, $"colisao-fase-{chapter + 1:00}.png"), texture.EncodeToPNG());
+                        }
+                        finally { UnityEngine.Object.Destroy(texture); }
+                    }
+                }
+            }
+            Assert.That(issues, Is.Empty, string.Join("\n", issues));
+        }
+
+        static bool IsPointQuerySeam(CompositeCollider2D collider, Vector2 sample, float probe, List<Collider2D> overlaps)
+        {
+            // Box2D can exclude an exact point on an internal seam while both sides are solid.
+            // Confirm a thin physical overlap with this composite before counting the sample as solid.
+            Vector2 horizontal = Vector2.right * probe;
+            Vector2 vertical = Vector2.up * probe;
+            bool solidAcrossSeam = (collider.OverlapPoint(sample - horizontal) && collider.OverlapPoint(sample + horizontal)) ||
+                                   (collider.OverlapPoint(sample - vertical) && collider.OverlapPoint(sample + vertical));
+            if (!solidAcrossSeam) return false;
+            overlaps.Clear();
+            Physics2D.OverlapCircle(sample, probe, ContactFilter2D.noFilter, overlaps);
+            return overlaps.Contains(collider);
+        }
+
+        static bool WithinOneSourcePixelOfEdge(Vector2 pixel, DarklightMapArt art)
+        {
+            foreach (var shape in art.walk.Concat(art.blocked))
+            {
+                var points = shape.points;
+                for (int current = 0, previous = points.Length - 1; current < points.Length; previous = current++)
+                {
+                    Vector2 start = points[previous];
+                    Vector2 segment = points[current] - start;
+                    if (segment.sqrMagnitude <= Mathf.Epsilon) continue;
+                    float along = Mathf.Clamp01(Vector2.Dot(pixel - start, segment) / segment.sqrMagnitude);
+                    if ((pixel - start - segment * along).sqrMagnitude <= 1f) return true;
+                }
+            }
+            return false;
+        }
     }
 }

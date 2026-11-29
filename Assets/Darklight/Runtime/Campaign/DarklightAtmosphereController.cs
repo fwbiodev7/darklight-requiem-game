@@ -49,7 +49,7 @@ namespace Darklight
             new Preset("Distrito do Vinil / noite urbana",new Color(.47f,.52f,.57f),new Color(.83f,.87f,.92f),28,.28f,.7f,new Color(.74f,.82f,.94f),.07f,.7f,.35f),
             new Preset("Catedral do Sangue / interior",new Color(.52f,.56f,.53f),new Color(.89f,.92f,.89f),0,.08f,.38f,new Color(.88f,.85f,.73f),0,.18f,.24f),
             new Preset("Laboratorio Eclipse / luz artificial",new Color(.50f,.60f,.61f),new Color(.90f,.96f,.97f),0,.05f,.15f,new Color(.71f,.90f,.95f),0,0,.16f),
-            new Preset("Jardim dos Ecos / dia encoberto",new Color(.65f,.72f,.64f),new Color(.97f,.99f,.94f),0,.19f,.46f,new Color(1f,.94f,.76f),.21f,.12f,.12f,true),
+            new Preset("Jardim dos Ecos / dia encoberto",new Color(.65f,.72f,.64f),new Color(.97f,.99f,.94f),0,.19f,.46f,new Color(1f,.92f,.70f),.34f,.12f,.12f,true),
             new Preset("Observatorio Vespera / crepusculo",new Color(.56f,.56f,.65f),new Color(.88f,.87f,.97f),12,.42f,.6f,new Color(.89f,.81f,.95f),.065f,.4f,.26f),
             new Preset("Cripta dos Primeiros / subterraneo",new Color(.44f,.54f,.51f),new Color(.84f,.90f,.88f),0,.05f,.55f,new Color(.58f,.72f,.71f),0,.22f,.30f),
             new Preset("Catedral do Crepusculo / interior",new Color(.59f,.54f,.51f),new Color(.95f,.89f,.85f),0,.06f,.32f,new Color(.97f,.83f,.66f),0,.08f,.20f),
@@ -269,9 +269,9 @@ namespace Darklight
                     int start=7-depth*2;
                     if(y<start || y>22)return 0;
                     int diagonal=5-(y-start)/5;
-                    if(x!=diagonal)return x==diagonal-1 && y<start+5+depth ? .34f : 0;
+                    if(x!=diagonal)return x==diagonal-1 && y<start+7+depth ? .49f : 0;
                     if(y<start+4)return .95f;
-                    return y<17 ? .62f : .29f;
+                    return y<19 ? .72f : .40f;
                 },"Chuva em degraus "+plane);
                 mistArt[plane]=Draw(0,28+plane*26,104,24,(x,y)=>
                 {
@@ -287,9 +287,9 @@ namespace Darklight
             {
                 float u=x/111f,v=y/91f;
                 float beam=u+v*.59f;
-                float center=Mathf.Clamp01(1-Mathf.Abs(beam-.80f)*18);
-                float side=Mathf.Clamp01(1-Mathf.Abs(beam-1.01f)*24)*.55f;
-                float fringe=Mathf.Clamp01(1-Mathf.Abs(beam-.68f)*34)*.32f;
+                float center=Mathf.Clamp01(1-Mathf.Abs(beam-.80f)*15);
+                float side=Mathf.Clamp01(1-Mathf.Abs(beam-1.01f)*19)*.66f;
+                float fringe=Mathf.Clamp01(1-Mathf.Abs(beam-.65f)*29)*.42f;
                 float ends=Mathf.Clamp01(Mathf.Min(v,1-v)*6)*Mathf.Clamp01(Mathf.Min(u,1-u)*9);
                 float canopy=.60f+.40f*Mathf.Clamp01((Mathf.Sin(beam*146)+Mathf.Cos(beam*81))/2+.55f);
                 return Mathf.Max(center,Mathf.Max(side,fringe))*ends*canopy;
@@ -390,8 +390,8 @@ namespace Darklight
                 {
                     p.View.enabled=i<ActiveParticleCount;
                     p.View.sprite=p.Rain?rainArt[plane]:soft;
-                    p.View.color=p.Rain ? new Color(.68f,.82f,.95f,(.19f+.23f*p.Depth)*intensity) : new Color(.60f,.74f,.73f,.09f*intensity);
-                    if(p.Rain) Fit(p.View,.085f+.05f*p.Depth,.21f+.32f*p.Depth);
+                    p.View.color=p.Rain ? new Color(.74f,.86f,.98f,(.20f+.39f*p.Depth)*intensity) : new Color(.60f,.74f,.73f,.09f*intensity);
+                    if(p.Rain) Fit(p.View,.11f+.065f*p.Depth,.20f+.32f*p.Depth);
                     else p.View.transform.localScale=Vector3.one*.035f;
                     p.View.sortingOrder=-190+plane;
                 }
@@ -404,7 +404,7 @@ namespace Darklight
                 fog[i].enabled=visible && i<ActiveFogLayerCount;
                 fog[i].sprite=mistArt[i];
                 var color=preset.Fog;
-                color.a=(i==0?.18f:i==1?.12f:.085f)*preset.FogStrength*intensity;
+                color.a=(i==0?.225f:i==1?.143f:.093f)*preset.FogStrength*intensity;
                 fog[i].color=color;
             }
             ActiveBoundaryFogCount=visible&&hasBoundary ? boundaryFog.Length : 0;
@@ -450,9 +450,9 @@ namespace Darklight
             {
                 if(!fog[i].enabled) continue;
                 // Fog stays behind every actor and prop. Slow drift has no flashes or opacity pulse.
-                float drift=reduced ? 0 : Mathf.Sin(clock*.045f+i*2)*.15f;
+                float drift=reduced ? 0 : Mathf.Sin(clock*(.18f+i*.035f)+i*2)*(.27f-i*.035f);
                 fog[i].transform.position=center+Snap(width*(drift*.2f+(i-1)*.18f),height*(-.39f+i*.20f),pixelStep);
-                Fit(fog[i],width*(.85f-i*.13f),height*(.28f+i*.045f));
+                Fit(fog[i],width*(.91f-i*.12f),height*(.28f+i*.045f));
             }
             for(int i=0;i<moon.Length;i++)
             {

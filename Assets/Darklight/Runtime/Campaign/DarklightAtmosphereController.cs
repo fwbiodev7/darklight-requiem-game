@@ -90,7 +90,7 @@ namespace Darklight
         Texture2D texture, weatherTexture;
         Sprite soft, sunArt, coldMote;
         bool built, visible;
-        int quality=-1;
+        int quality=-1, weatherOpacityStep=-1;
         bool reduced;
         float intensity=.85f, clock;
         Rect boundaryBounds;
@@ -171,7 +171,7 @@ namespace Darklight
             ApplyRegion(region);
         }
 
-        void UpdateSourceReflections(Preset preset)
+        void UpdateSourceReflections(Preset preset,float lightStrength)
         {
             if(modularReflectionSources.Count==0)return;
             System.Array.Clear(reflectionLights,0,reflectionLights.Length);
@@ -200,9 +200,9 @@ namespace Darklight
                 reflection.enabled=visible&&quality>0&&preset.Rain>0&&light!=null;
                 if(!reflection.enabled)continue;
                 reflection.transform.position=reflectionPoints[i]+Vector2.down*.40f;
-                Fit(reflection,.94f,1.56f);
+                Fit(reflection,.98f,1.66f);
                 Color color=light.color;
-                color.a=.46f*intensity*Mathf.Clamp01(preset.Rain/28f)*Mathf.Clamp01(light.intensity*2.4f);
+                color.a=.46f*intensity*lightStrength*Mathf.Clamp01(preset.Rain/28f)*Mathf.Clamp01(light.intensity*2.4f);
                 reflection.color=color;
             }
         }
@@ -389,6 +389,7 @@ namespace Darklight
             reduced=game!=null && game.ReducedFlashes;
             // Pausing freezes the world clock, but must preserve its lighting and fog.
             visible=Allowed;
+            weatherOpacityStep=-1;
             var preset=Presets[PresetIndex];
             foreach(var item in originals)
                 if(item.Key!=null) item.Key.color=item.Value;
@@ -491,13 +492,19 @@ namespace Darklight
             Vector3 center=view.transform.position; center.z=0;
             var preset=Presets[PresetIndex];
             bool deepCold=PresetIndex==8;
+            // Weather variation is slow and uses the same frozen clock as the rest of the scene.
+            float rainStrength=reduced ? 1 : 1+.11f*Mathf.Sin(clock*.25f);
+            float lightStrength=reduced ? 1 : 1+.07f*Mathf.Sin(clock*.19f+.65f);
+            int opacityStep=Mathf.RoundToInt(rainStrength*96);
+            bool refreshRain=opacityStep!=weatherOpacityStep;
+            weatherOpacityStep=opacityStep;
             float windPulse=deepCold && !reduced ? Mathf.Max(0,Mathf.Sin(clock*.66f)) : 0;
             float gust=windPulse*windPulse*windPulse;
             int nearOrder=DarklightSorting.OrderForY(center.y-height*.5f-1);
             Vector2 player=DarklightCombatLab.Instance?.Player != null
                 ? (Vector2)DarklightCombatLab.Instance.Player.transform.position : (Vector2)center;
             UpdateBoundaryFog();
-            UpdateSourceReflections(preset);
+            UpdateSourceReflections(preset,lightStrength);
             for(int i=0;i<fog.Length;i++)
             {
                 if(!fog[i].enabled) continue;
@@ -505,13 +512,16 @@ namespace Darklight
                 float drift=reduced ? 0 : Mathf.Sin(clock*(.18f+i*.035f)+i*2)*(.27f-i*.035f);
                 if(deepCold) drift-=gust*(.11f+i*.03f);
                 float band=preset.Daylight ? -.47f+i*.29f : PresetIndex==8 ? -.57f+i*.25f : -.39f+i*.20f;
-                fog[i].transform.position=center+Snap(width*(drift*.24f+(i-1)*.18f),height*band,pixelStep);
+                fog[i].transform.position=center+Snap(width*(drift*.24f+(i-1)*.18f),height*band,pixelStep*.5f);
                 float coverage=preset.Daylight || PresetIndex==8 ? 1.07f : .91f;
                 Fit(fog[i],width*(coverage-i*.12f),height*(.28f+i*.045f));
             }
             for(int i=0;i<moon.Length;i++)
             {
                 if(!moon[i].enabled) continue;
+                var light=preset.Light;
+                light.a=preset.LightStrength*(i==0?1f:.5f)*intensity*lightStrength;
+                moon[i].color=light;
                 if(preset.Daylight && game?.Map!=null)
                 {
                     var map=game.Map;
@@ -552,9 +562,16 @@ namespace Darklight
                 if(p.Front)
                 {
                     p.View.sortingOrder=nearOrder;
-                    float clearance=Mathf.Clamp01(((Vector2)position-player).sqrMagnitude/2.25f);
+                    float distance=((Vector2)position-player).sqrMagnitude;
+                    float clearance=Mathf.SmoothStep(0,1,Mathf.Clamp01((distance-.96f)/2.28f));
                     var tint=p.View.color;
-                    tint.a=(p.Rain?.34f:.26f)*intensity*Mathf.Lerp(.18f,1,clearance);
+                    tint.a=(p.Rain?.34f*rainStrength:.26f)*intensity*clearance;
+                    p.View.color=tint;
+                }
+                else if(p.Rain && refreshRain)
+                {
+                    var tint=p.View.color;
+                    tint.a=(.23f+.48f*p.Depth)*intensity*rainStrength;
                     p.View.color=tint;
                 }
                 particles[i]=p;

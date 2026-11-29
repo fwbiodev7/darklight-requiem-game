@@ -30,6 +30,8 @@ namespace Darklight.Tests
                 var lab = DarklightCombatLab.Instance;
                 var remaster = campaign.GetComponent<DarklightRemaster>();
                 int quality = DarklightRemaster.QualityLevel;
+                bool previousFlashes = campaign.ReducedFlashes;
+                campaign.ReducedFlashes = false;
                 try
                 {
                     foreach (int chapter in new[] { 0, 4, 8 })
@@ -44,6 +46,8 @@ namespace Darklight.Tests
                         lab.SetPaused(true);
                         var actor = lab.Player.GetComponentInChildren<SpriteRenderer>();
                         Color original = actor.color;
+                        var style = lab.PixelHUD.canvas.GetComponentsInChildren<RectTransform>(true).Single(r => r.name == "EstiloDoCombate");
+                        Assert.That(style.gameObject.activeSelf, Is.False, "Exploration HUD hides the inactive combo panel");
                         string file = Path.Combine(output ?? "", $"editor-fase-{chapter + 1:00}");
                         if (!string.IsNullOrEmpty(output))
                             Capture1080(lab, file + "-sem-clima.png", (chapter + 1).ToString(), false, timings);
@@ -69,6 +73,9 @@ namespace Darklight.Tests
                         var moving = renderers.First(r => r.enabled && (chapter == 4 ? r.name.StartsWith("NevoaBaixa") :
                             r.sprite != null && (chapter == 8 ? r.sprite.name == "Cristal de frio" : r.sprite.name.StartsWith("Chuva em degraus"))));
                         Vector3 initialPosition = moving.transform.position;
+                        float originalOpacity = moving.color.a;
+                        var light = renderers.First(r => r.enabled && r.name.StartsWith("LuarFrioIndependente"));
+                        float originalLight = light.color.a;
                         lab.SetPaused(false);
                         for (int frame = 0; frame < 4; frame++)
                         {
@@ -76,6 +83,13 @@ namespace Darklight.Tests
                             if (!string.IsNullOrEmpty(output)) Capture1080(lab, file + $"-movimento-{frame:00}.png");
                         }
                         Assert.That(Vector3.Distance(initialPosition, moving.transform.position), Is.GreaterThan(.001f), $"Movimento climático da fase {chapter + 1}");
+                        Assert.That(Mathf.Abs(light.color.a - originalLight), Is.GreaterThan(.00001f));
+                        if (chapter == 0) Assert.That(Mathf.Abs(moving.color.a - originalOpacity), Is.GreaterThan(.00001f));
+                        atmosphere.SetIntensity(1, false);
+                        yield return null;
+                        Assert.That(actor.color, Is.EqualTo(original));
+                        Assert.That(actor.sprite.texture.filterMode, Is.EqualTo(FilterMode.Point));
+                        Assert.That(renderers.Where(r => r.enabled && r.name.StartsWith("NevoaBaixa")).All(r => r.sortingOrder < actor.sortingOrder), Is.True);
                         atmosphere.SetEffectsEnabled(false);
                         Assert.That(renderers.Any(r => r.enabled), Is.False);
                         lab.SetPaused(false);
@@ -85,6 +99,7 @@ namespace Darklight.Tests
                 {
                     if (DarklightAtmosphereController.Current != null) DarklightAtmosphereController.Current.SetEffectsEnabled(true);
                     if (remaster != null) remaster.SetQuality(quality, false);
+                    if (campaign != null) campaign.ReducedFlashes = previousFlashes;
                     if (lab != null) lab.SetPaused(false);
                 }
             }
@@ -123,7 +138,7 @@ namespace Darklight.Tests
                     File.WriteAllBytes(path, png.EncodeToPNG());
                     if (timings == null) return;
                     var stopwatch = new System.Diagnostics.Stopwatch();
-                    var elapsed = new double[20];
+                    var elapsed = new double[80];
                     for (int warmup = 0; warmup < 3; warmup++) { capture.RenderFrame(); capture.FlushGpu(); }
                     for (int frame = 0; frame < elapsed.Length; frame++)
                     {
@@ -134,7 +149,7 @@ namespace Darklight.Tests
                     }
                     Array.Sort(elapsed);
                     var format = CultureInfo.InvariantCulture;
-                    timings.AppendLine($"{phase},{enabled},{elapsed.Length},{elapsed[elapsed.Length / 2].ToString("F3", format)},{elapsed[18].ToString("F3", format)}");
+                    timings.AppendLine($"{phase},{enabled},{elapsed.Length},{elapsed[elapsed.Length / 2].ToString("F3", format)},{elapsed[(int)Math.Ceiling(.95 * elapsed.Length) - 1].ToString("F3", format)}");
                 }
             }
             finally

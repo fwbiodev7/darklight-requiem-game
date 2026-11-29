@@ -24,7 +24,10 @@ namespace Darklight
         }
         void TickStyleHUD()
         {
-            if(styleRoot==null)return;styleRoot.gameObject.SetActive(Active);
+            if(styleRoot==null)return;
+            bool show=Active&&(PresentationThreat||Style.ComboHits>0||Style.Points>0);
+            if(styleRoot.gameObject.activeSelf!=show) styleRoot.gameObject.SetActive(show);
+            if(!show) { shownStyleRank=-1; stylePulse=0; return; }
             int rank=Style.RankIndex;if(rank>shownStyleRank&&shownStyleRank>=0)stylePulse=.18f;shownStyleRank=rank;
             stylePulse=Mathf.Max(0,stylePulse-Time.unscaledDeltaTime);styleRank.text=Style.Rank;styleRank.color=styleProgress.color=StyleColors[rank];
             styleRank.transform.localScale=Vector3.one*(1+(ReducedFlashes?0:stylePulse*.28f));

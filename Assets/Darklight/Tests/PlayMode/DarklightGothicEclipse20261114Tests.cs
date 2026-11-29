@@ -158,11 +158,11 @@ namespace Darklight.Tests
             var remaster=game.GetComponent<DarklightRemaster>();remaster.SetQuality(2,false);remaster.SyncScene();
             var atmosphere=DarklightAtmosphereController.Current;atmosphere.SetEffectsEnabled(true);atmosphere.Intensity=.85f;
             var actor=Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).First(r=>r.name=="FabioVisual");
-            var lights=(List<UnityEngine.Rendering.Universal.Light2D>)typeof(DarklightRemaster).GetField("lamps",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(remaster);
+            var lights=(List<UnityEngine.Rendering.Universal.Light2D>)typeof(DarklightRemaster).GetField("localSources",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(remaster);
             var local=lights.Where(l=>l.lightType!=UnityEngine.Rendering.Universal.Light2D.LightType.Global&&l.name!="LuzDaArma").ToArray();
             Assert.That(local.Length,Is.GreaterThan(0));
             var states=local.ToDictionary(l=>l,l=>(l.transform.position,l.enabled));
-            var key=local[0];var block=new MaterialPropertyBlock();var sourceSprite=actor.sprite;Color color=actor.color;
+            var key=local.OrderByDescending(l=>l.intensity).ThenByDescending(l=>l.pointLightOuterRadius).First();var block=new MaterialPropertyBlock();var sourceSprite=actor.sprite;Color color=actor.color;
             var evidence=new StringBuilder();const string folder="outputs/gothic-eclipse-20261114/gameplay";
             try
             {
@@ -170,7 +170,8 @@ namespace Darklight.Tests
                 lab.WorldCamera.transform.position=actor.bounds.center+new Vector3(0,0,-10);
                 foreach(float side in new[]{-1f,1f})
                 {
-                    key.transform.position=actor.bounds.center+new Vector3(side*1.5f,.35f,0);
+                    float distance=Mathf.Min(1.5f,key.pointLightOuterRadius*.32f);
+                    key.transform.position=actor.bounds.center+new Vector3(side*distance,distance*.17f,0);
                     Call(remaster,"UpdateActorLighting");actor.GetPropertyBlock(block);
                     Assert.That(block.GetFloat("_ActorLightStrength"),Is.GreaterThan(.05f));
                     Assert.That(Mathf.Sign(block.GetVector("_ActorLightDirection").x),Is.EqualTo(side));

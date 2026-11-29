@@ -45,11 +45,11 @@ namespace Darklight
         }
         // Visual treatments of the existing Places, not new events or a day/night gameplay clock.
         static readonly Preset[] Presets = {
-            new Preset("Rua das Cinzas / noite chuvosa", new Color(.38f,.52f,.73f), new Color(.66f,.79f,.99f),80,.56f,1.08f,new Color(.65f,.81f,1f),.115f,1f,.62f),
+            new Preset("Rua das Cinzas / noite chuvosa", new Color(.38f,.52f,.73f), new Color(.66f,.79f,.99f),82,.56f,.99f,new Color(.65f,.81f,1f),.115f,1f,.62f),
             new Preset("Distrito do Vinil / noite urbana",new Color(.47f,.52f,.57f),new Color(.83f,.87f,.92f),28,.28f,.7f,new Color(.74f,.82f,.94f),.07f,.7f,.35f),
             new Preset("Catedral do Sangue / interior",new Color(.52f,.56f,.53f),new Color(.89f,.92f,.89f),0,.08f,.38f,new Color(.88f,.85f,.73f),0,.18f,.24f),
             new Preset("Laboratorio Eclipse / luz artificial",new Color(.50f,.60f,.61f),new Color(.90f,.96f,.97f),0,.05f,.15f,new Color(.71f,.90f,.95f),0,0,.16f),
-            new Preset("Jardim dos Ecos / dia encoberto",new Color(.62f,.71f,.77f),new Color(.87f,.93f,.99f),0,.19f,.94f,new Color(.82f,.89f,.97f),.115f,.12f,.47f,true),
+            new Preset("Jardim dos Ecos / dia encoberto",new Color(.62f,.71f,.77f),new Color(.87f,.93f,.99f),0,.19f,.62f,new Color(.87f,.93f,1f),.17f,.12f,.64f,true),
             new Preset("Observatorio Vespera / crepusculo",new Color(.56f,.56f,.65f),new Color(.88f,.87f,.97f),12,.42f,.6f,new Color(.89f,.81f,.95f),.065f,.4f,.26f),
             new Preset("Cripta dos Primeiros / subterraneo",new Color(.44f,.54f,.51f),new Color(.84f,.90f,.88f),0,.05f,.55f,new Color(.58f,.72f,.71f),0,.22f,.30f),
             new Preset("Catedral do Crepusculo / interior",new Color(.59f,.54f,.51f),new Color(.95f,.89f,.85f),0,.06f,.32f,new Color(.97f,.83f,.66f),0,.08f,.20f),
@@ -60,7 +60,7 @@ namespace Darklight
         {
             public SpriteRenderer View;
             public Vector2 Position, SplashPoint;
-            public bool Rain, Splash, SplashOnGround;
+            public bool Rain, Splash, SplashOnGround, Front;
             public float Speed, Depth, SplashAge;
             public int SplashCycle;
         }
@@ -88,7 +88,7 @@ namespace Darklight
         Camera view;
         Material material, filterMaterial, reflectionMaterial;
         Texture2D texture, weatherTexture;
-        Sprite soft, sunArt;
+        Sprite soft, sunArt, coldMote;
         bool built, visible;
         int quality=-1;
         bool reduced;
@@ -296,7 +296,7 @@ namespace Darklight
                 {
                     int start=6-depth*2;
                     if(y<start || y>22)return 0;
-                    int diagonal=6-(y-start)/4;
+                    int diagonal=1+(y-start)/4;
                     if(x!=diagonal)return x==diagonal-1 && y<start+7+depth ? .49f : 0;
                     if(y<start+4)return .95f;
                     return y<19 ? .72f : .40f;
@@ -319,6 +319,7 @@ namespace Darklight
                     return Mathf.Clamp01(silhouette)*sides*wisps;
                 },"Véu rasteiro "+plane);
             }
+            coldMote=Draw(108,111,5,5,(x,y)=>x==2&&y==2 ? 1f : Mathf.Abs(x-2)+Mathf.Abs(y-2)==1 ? .40f : 0,"Cristal de frio");
             sunArt=Draw(108,0,112,92,(x,y)=>
             {
                 float u=x/111f,v=y/91f;
@@ -414,7 +415,7 @@ namespace Darklight
                 if(item.Key!=null) item.Value.color=originals[item.Key];
             }
             int rain=quality==0 ? 0 : quality==1 ? preset.Rain/2 : preset.Rain;
-            int motes=quality==0 ? 4 : quality==1 ? 8 : 14;
+            int motes=quality==1 ? 8 : PresetIndex==8 ? 20 : 14;
             ActiveParticleCount=visible ? Mathf.Min(MaxParticles,Mathf.RoundToInt((rain+motes)*intensity)) : 0;
             ActiveRainPlaneCount=visible && rain>0 ? (quality==1?2:3) : 0;
             for(int i=0;i<particles.Length;i++)
@@ -424,14 +425,19 @@ namespace Darklight
                 p.Depth=.36f+plane*.32f;
                 p.Rain=i<Mathf.RoundToInt(rain*intensity);
                 p.Splash=HasSurfaceRain && !p.Rain;
+                // A sparse near field gives depth with a low opacity budget across actors.
+                p.Front=quality>=2 && plane==2 && i%9==2 && !p.Splash && (PresetIndex==8 || PresetIndex==0 && p.Rain);
                 p.Speed=(.72f+Fraction(i*11+5)*.38f)*(.7f+p.Depth*.65f);
                 if(p.View!=null)
                 {
                     p.View.enabled=i<ActiveParticleCount && !p.Splash;
-                    p.View.sprite=p.Rain?rainArt[plane]:p.Splash?splashArt[0]:soft;
-                    p.View.color=p.Rain ? new Color(.74f,.87f,1f,(.23f+.48f*p.Depth)*intensity) : new Color(.60f,.74f,.83f,.09f*intensity);
+                    p.View.sprite=p.Rain?rainArt[plane]:p.Splash?splashArt[0]:PresetIndex==8?coldMote:soft;
+                    p.View.color=p.Rain
+                        ? new Color(.74f,.87f,1f,(.23f+.48f*p.Depth)*intensity)
+                        : PresetIndex==8 ? new Color(.68f,.83f,1f,.32f*intensity) : new Color(.60f,.74f,.83f,.09f*intensity);
                     if(p.Rain) Fit(p.View,.12f+.07f*p.Depth,.28f+.42f*p.Depth);
                     else if(p.Splash) Fit(p.View,.33f+.16f*p.Depth,.14f+.06f*p.Depth);
+                    else if(PresetIndex==8) Fit(p.View,.034f+.025f*p.Depth,.034f+.025f*p.Depth);
                     else p.View.transform.localScale=Vector3.one*.035f;
                     p.View.sortingOrder=-190+plane;
                 }
@@ -440,7 +446,7 @@ namespace Darklight
             ActiveFogLayerCount=visible ? (quality==1?2:3) : 0;
             for(int i=0;i<fog.Length;i++) if(fog[i]!=null)
             {
-                // Three sparse low veils occupy different depth bands, always below actors.
+                // Broad veils stay below actors. Near rain and ice particles supply foreground depth.
                 fog[i].enabled=visible && i<ActiveFogLayerCount;
                 fog[i].sprite=mistArt[i];
                 var color=preset.Fog;
@@ -484,6 +490,12 @@ namespace Darklight
             float pixelStep=2*height/Mathf.Max(1,view.pixelHeight);
             Vector3 center=view.transform.position; center.z=0;
             var preset=Presets[PresetIndex];
+            bool deepCold=PresetIndex==8;
+            float windPulse=deepCold && !reduced ? Mathf.Max(0,Mathf.Sin(clock*.66f)) : 0;
+            float gust=windPulse*windPulse*windPulse;
+            int nearOrder=DarklightSorting.OrderForY(center.y-height*.5f-1);
+            Vector2 player=DarklightCombatLab.Instance?.Player != null
+                ? (Vector2)DarklightCombatLab.Instance.Player.transform.position : (Vector2)center;
             UpdateBoundaryFog();
             UpdateSourceReflections(preset);
             for(int i=0;i<fog.Length;i++)
@@ -491,6 +503,7 @@ namespace Darklight
                 if(!fog[i].enabled) continue;
                 // Fog stays behind every actor and prop. Slow drift has no flashes or opacity pulse.
                 float drift=reduced ? 0 : Mathf.Sin(clock*(.18f+i*.035f)+i*2)*(.27f-i*.035f);
+                if(deepCold) drift-=gust*(.11f+i*.03f);
                 float band=preset.Daylight ? -.47f+i*.29f : PresetIndex==8 ? -.57f+i*.25f : -.39f+i*.20f;
                 fog[i].transform.position=center+Snap(width*(drift*.24f+(i-1)*.18f),height*band,pixelStep);
                 float coverage=preset.Daylight || PresetIndex==8 ? 1.07f : .91f;
@@ -521,12 +534,29 @@ namespace Darklight
                     particles[i]=p;
                     continue;
                 }
-                p.Position.x-=dt*preset.Wind*p.Speed*(p.Rain?.29f:.045f);
-                p.Position.y+=dt*(p.Rain ? -1.1f*p.Speed : .012f);
+                if(deepCold)
+                {
+                    p.Position.x-=dt*p.Speed*(.037f+gust*.21f);
+                    p.Position.y+=dt*(.035f+Mathf.Sin(clock*1.09f+i*.71f)*.027f);
+                }
+                else
+                {
+                    p.Position.x-=dt*preset.Wind*p.Speed*(p.Rain?.29f:.045f);
+                    p.Position.y+=dt*(p.Rain ? -1.1f*p.Speed : .012f);
+                }
                 if(p.Position.y < -1.1f) p.Position.y+=2.2f;
                 if(p.Position.y > 1.1f) p.Position.y-=2.2f;
                 if(p.Position.x < -1.1f) p.Position.x+=2.2f;
-                p.View.transform.position=center+Snap(p.Position.x*width*.5f,p.Position.y*height*.5f,pixelStep);
+                Vector3 position=center+Snap(p.Position.x*width*.5f,p.Position.y*height*.5f,pixelStep);
+                p.View.transform.position=position;
+                if(p.Front)
+                {
+                    p.View.sortingOrder=nearOrder;
+                    float clearance=Mathf.Clamp01(((Vector2)position-player).sqrMagnitude/2.25f);
+                    var tint=p.View.color;
+                    tint.a=(p.Rain?.34f:.26f)*intensity*Mathf.Lerp(.18f,1,clearance);
+                    p.View.color=tint;
+                }
                 particles[i]=p;
             }
         }
@@ -606,6 +636,7 @@ namespace Darklight
             if(effectsRoot!=null) Destroy(effectsRoot.gameObject);
             if(soft!=null) Destroy(soft);
             if(sunArt!=null) Destroy(sunArt);
+            if(coldMote!=null) Destroy(coldMote);
             foreach(var sprite in rainArt) if(sprite!=null) Destroy(sprite);
             foreach(var sprite in splashArt) if(sprite!=null) Destroy(sprite);
             foreach(var sprite in mistArt) if(sprite!=null) Destroy(sprite);

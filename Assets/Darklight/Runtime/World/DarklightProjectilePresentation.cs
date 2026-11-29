@@ -10,7 +10,7 @@ namespace Darklight
     public sealed class DarklightProjectilePresentation : MonoBehaviour
     {
         readonly SpriteRenderer[] echoes = new SpriteRenderer[3];
-        readonly MaterialPropertyBlock selectors = new MaterialPropertyBlock();
+        MaterialPropertyBlock selectors;
         SpriteRenderer source;
         Vector2 heading;
         Vector3 previous;
@@ -28,6 +28,7 @@ namespace Darklight
         {
             if (!renderer.TryGetComponent<DarklightProjectilePresentation>(out var view))
                 view = renderer.gameObject.AddComponent<DarklightProjectilePresentation>();
+            view.selectors ??= new MaterialPropertyBlock();
             view.source = renderer;
             view.heading = direction.sqrMagnitude > 0 ? direction.normalized : Vector2.right;
             view.lady = ladyBullet;
@@ -65,7 +66,7 @@ namespace Darklight
                 view.source = null;
                 view.heading = Vector2.zero;
                 view.previous = Vector3.zero;
-                view.selectors.Clear();
+                view.selectors?.Clear();
             }
         }
 

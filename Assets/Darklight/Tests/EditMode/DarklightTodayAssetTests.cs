@@ -24,6 +24,11 @@ namespace Darklight.Tests
                 CollectionAssert.Contains(new[]{"Combat","GuardDodge","Walk","Attack","Idle","Motion"},metadata.kind);
                 if(metadata.kind=="Attack"&&!string.IsNullOrEmpty(metadata.attackKey))
                     Assert.That(DarklightAttackFrameTiming.Valid(metadata.phases,metadata.startupFrameEnd,metadata.activeFrameEnd),Is.True);
+                else if(metadata.kind=="Walk"&&metadata.ownerMask)
+                {
+                    Assert.That(metadata.phases,Is.EqualTo(6),"Approved whole-figure walks have six contact/pass frames: "+metadata.name);
+                    Assert.That(metadata.name,Does.StartWith("RequiemWalkConsistent"));
+                }
                 else Assert.That(metadata.phases,Is.EqualTo(metadata.kind=="Motion"?5:metadata.kind=="Idle"?(metadata.idleBlinkFrame==5?6:2):metadata.kind=="Walk"||metadata.kind=="Attack"?4:8));
                 foreach(int direction in metadata.directions)
                 {

@@ -34,7 +34,12 @@ namespace Darklight.Tests
                 Assert.That(state.multiverseDefeated,Is.EqualTo(14));Assert.That(state.shards,Is.EqualTo(3));
                 Assert.That(state.level,Is.EqualTo(level));Assert.That(state.xp,Is.EqualTo(xp));Assert.That(state.points,Is.EqualTo(points));
                 Assert.That(state.weaponUnlocks,Is.EqualTo(15));Assert.That(state.equippedWeapon,Is.EqualTo(2));
-                Assert.That(state.formsUnlocked,Is.EqualTo(3));Assert.That(state.preferredForm,Is.EqualTo(3));
+                Assert.That(state.formsUnlocked,Is.EqualTo(3));
+                Assert.That(state.preferredForm,Is.EqualTo(2),"Legacy form3 becomes the current final form");
+                Assert.That(state.legacyPreferredForm,Is.EqualTo(3),"Every reload retains the removed preference as history");
+                var stored=JsonUtility.FromJson<DarklightProgress>(File.ReadAllText(path));
+                Assert.That(stored.preferredForm,Is.EqualTo(cycle==0?3:2),"The initial raw legacy value and subsequent canonical saves must both retain the intended selection");
+                Assert.That(stored.legacyPreferredForm,Is.EqualTo(cycle==0?-1:3),"After migration is first saved, every save keeps legacy form3 history");
                 for(int i=0;i<DarklightMultiverseCatalog.Entries.Length;i++)Assert.That(state.ReadMultiverse(i),Is.False);
                 foreach(var visitor in new[]{DarklightVisitor.MossDetonator,DarklightVisitor.NeonRevenant,DarklightVisitor.AshRonin})
                     Assert.That(state.ClaimVisitor(visitor),Is.False,"Reward repeated after reload "+cycle);

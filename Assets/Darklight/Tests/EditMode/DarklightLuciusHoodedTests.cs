@@ -21,7 +21,11 @@ namespace Darklight.Tests
         {
             var data=Catalog(DarklightLuciusSpriteBank.HoodedRoot);
             Assert.That(data.form,Is.EqualTo("Normal"));Assert.That(data.appearance,Is.EqualTo("Hooded"));
-            Assert.That(data.complete,Is.False);Assert.That(data.pages,Has.Length.EqualTo(8));
+            Assert.That(data.complete,Is.False);Assert.That(data.pages,Has.Length.EqualTo(10));
+            Assert.That(data.pages.Count(p=>p.action=="Idle"),Is.EqualTo(8));
+            CollectionAssert.AreEquivalent(Enumerable.Range(0,8),data.pages.Where(p=>p.action=="Idle").Select(p=>p.direction));
+            CollectionAssert.AreEquivalent(new[]{0,4},data.pages.Where(p=>p.action=="Walk").Select(p=>p.direction));
+            Assert.That(data.pages.Select(p=>p.action+":"+p.direction+":"+(p.attackKey??"")).Distinct().Count(),Is.EqualTo(10));
             Assert.That(DarklightLuciusSpriteBank.ValidCatalog(data,Hooded),Is.True);
             Assert.That(DarklightLuciusSpriteBank.ValidCatalog(data),Is.False,"Normal API cannot accept the other appearance packet");
             data.pages[0].resourcePath=DarklightLuciusSpriteBank.Root+"LuciusNormalIdle8V1";
@@ -37,13 +41,14 @@ namespace Darklight.Tests
             var normal=Catalog(DarklightLuciusSpriteBank.Root);var hood=Catalog(DarklightLuciusSpriteBank.HoodedRoot);
             float ppu=normal.pages[0].pixelsPerUnit;
             Assert.That(ppu,Is.EqualTo(412f/(302f/(520f/3.3f))).Within(.001f),"Approved Normal calibration uses Fabius body, not cloak/sword/hood bounds");
-            Assert.That(hood.pages.All(p=>Mathf.Abs(p.pixelsPerUnit-ppu)<.001f),Is.True);
+            Assert.That(hood.pages.Where(p=>p.action=="Idle").All(p=>Mathf.Abs(p.pixelsPerUnit-ppu)<.001f),Is.True);
+            Assert.That(hood.pages.Where(p=>p.action=="Walk").All(p=>Mathf.Abs(p.pixelsPerUnit-160f)<.001f),Is.True,"Walk is a separate native-density sheet, not a resized Idle");
         }
 
         [TestCase(0)][TestCase(1)][TestCase(2)][TestCase(3)][TestCase(4)][TestCase(5)][TestCase(6)][TestCase(7)]
         public void EachNativeViewHasStableSlicePivotDensityAndExplicitStaticFallback(int direction)
         {
-            var data=Catalog(DarklightLuciusSpriteBank.HoodedRoot);var page=data.pages.Single(p=>p.direction==direction);
+            var data=Catalog(DarklightLuciusSpriteBank.HoodedRoot);var page=data.pages.Single(p=>p.action=="Idle"&&p.direction==direction);
             Assert.That(page.spriteNames,Has.Length.EqualTo(1),"Eight static views are not animated cycles");
             Assert.That(DarklightLuciusSpriteBank.TryPose(Hooded,"Idle",direction,100,out var sprite,out bool fallback),Is.True);
             Assert.That(fallback,Is.False);Assert.That(sprite.name,Is.EqualTo("Redesign_"+Sheet+"_"+direction.ToString("00")));
@@ -54,7 +59,36 @@ namespace Darklight.Tests
             Assert.That(sprite.texture.width,Is.EqualTo(1536));Assert.That(sprite.texture.height,Is.EqualTo(1024));
             Assert.That(DarklightLuciusSpriteBank.Frame(page,100,Hooded),Is.Zero);
             Assert.That(DarklightLuciusSpriteBank.TryPose(Hooded,"Walk",direction,1,out var walk,out fallback),Is.True);
-            Assert.That(fallback,Is.True);Assert.That(walk,Is.SameAs(sprite));
+            if(direction==0||direction==4)
+            {
+                var walkPage=data.pages.Single(p=>p.action=="Walk"&&p.direction==direction);
+                Assert.That(fallback,Is.False);Assert.That(walk,Is.Not.SameAs(sprite));
+                CollectionAssert.Contains(walkPage.spriteNames,walk.name);
+            }
+            else {Assert.That(fallback,Is.True);Assert.That(walk,Is.SameAs(sprite));}
+        }
+
+        [TestCase(0)][TestCase(4)]
+        public void NativeHoodedWalkKeepsSixWholeFramesExactSlicesDensityAndGroundPivots(int direction)
+        {
+            const string walkSheet="LuciusHoodedWalkNS13";
+            Assert.That(Sha("Assets/Darklight/Resources/"+DarklightLuciusSpriteBank.HoodedRoot+walkSheet+".png"),Is.EqualTo("8446650668d726433a475dba8db6aade5720f0ed4ed2a481c10a98c305cca4fe"));
+            var page=Catalog(DarklightLuciusSpriteBank.HoodedRoot).pages.Single(p=>p.action=="Walk"&&p.direction==direction);
+            Assert.That(page.spriteNames,Has.Length.EqualTo(6));Assert.That(page.durationMs,Is.All.EqualTo(90));
+            Assert.That(page.loop&&page.wholeFigures,Is.True);Assert.That(page.pixelsPerUnit,Is.EqualTo(160));
+            float[] pivotX={.527624f,.508287f,.483425f,.523481f,.509669f,.493094f,.516575f,.508287f,.482044f,.523481f,.501381f,.486188f};
+            float[] pivotY={.071823f,.071823f,.082873f,.096685f,.080110f,.077348f,.082873f,.099448f,.096685f,.113260f,.088398f,.088398f};
+            var frames=Resources.LoadAll<Sprite>(page.resourcePath);var seen=new System.Collections.Generic.HashSet<Sprite>();
+            for(int i=0;i<6;i++)
+            {
+                int index=(direction==0?0:6)+i;var frame=frames.Single(p=>p.name==page.spriteNames[i]);
+                Assert.That(seen.Add(frame),Is.True);Assert.That(frame.name,Is.EqualTo("Redesign_"+walkSheet+"_"+index.ToString("00")));
+                Assert.That(frame.rect,Is.EqualTo(new Rect(index%3*362,1448-index/3*362-362,362,362)));
+                Assert.That(frame.pivot.x,Is.EqualTo(pivotX[index]*362).Within(.001f));
+                Assert.That(frame.pivot.y,Is.EqualTo(pivotY[index]*362).Within(.001f));
+                Assert.That(frame.pixelsPerUnit,Is.EqualTo(160));Assert.That(frame.texture.filterMode,Is.EqualTo(FilterMode.Point));
+                Assert.That(frame.texture.width,Is.EqualTo(1086));Assert.That(frame.texture.height,Is.EqualTo(1448));
+            }
         }
 
         [TestCase(0)][TestCase(1)][TestCase(2)][TestCase(3)][TestCase(4)][TestCase(5)][TestCase(6)][TestCase(7)]

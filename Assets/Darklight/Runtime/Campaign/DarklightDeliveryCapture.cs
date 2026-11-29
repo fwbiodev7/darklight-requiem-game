@@ -16,7 +16,8 @@ namespace Darklight
             {
                 bool interiors = System.Array.IndexOf(args, "--requiem-approved-interiors") >= 0;
                 bool firstMapInteriors = System.Array.IndexOf(args, "--requiem-first-map-interiors") >= 0;
-                yield return CaptureApproved(args[approved+1], interiors, firstMapInteriors);
+                bool weather = System.Array.IndexOf(args, "--requiem-weather-capture") >= 0;
+                yield return CaptureApproved(args[approved+1], interiors, firstMapInteriors, weather);
                 yield break;
             }
             int crystals=System.Array.IndexOf(args,"--requiem-crystal-capture");
@@ -82,7 +83,54 @@ namespace Darklight
             File.WriteAllText(Path.Combine(path,"abertura.txt"),"Product="+Application.productName+"\nScene="+gameObject.scene.name+"\nHUD="+(DarklightCombatLab.Instance.PixelHUD!=null));Application.Quit();
         }
 
-        IEnumerator CaptureApproved(string output, bool interiors, bool firstMapInteriors)
+        IEnumerator CaptureWeather(string output)
+        {
+            if (!DarklightProgress.HasIsolatedTestStorage)
+                throw new System.InvalidOperationException("Weather QA requires --darklight-isolated-session.");
+            var game = DarklightCampaign.Instance;
+            var lab = DarklightCombatLab.Instance;
+            string folder = Path.Combine(output, "climatizacao");
+            Directory.CreateDirectory(folder);
+            var format = System.Globalization.CultureInfo.InvariantCulture;
+            var timing = new System.Text.StringBuilder("phase,enabled,frames,mean_ms,p95_ms,particles,fog_layers,rain_planes\n");
+            int[] phases = { 0, 4, 8 };
+            foreach (int chapter in phases)
+            {
+                game.PreviewChapter(chapter);
+                yield return new WaitForSecondsRealtime(.6f);
+                lab.SetPaused(true);
+                var atmosphere = DarklightAtmosphereController.Current;
+                if (atmosphere == null) throw new System.InvalidOperationException($"Weather missing on {chapter + 1:00}");
+                atmosphere.SetIntensity(DarklightAtmosphereController.DefaultIntensity, false);
+                foreach (bool enabled in new[] { false, true })
+                {
+                    atmosphere.SetEffectsEnabled(enabled);
+                    yield return new WaitForSecondsRealtime(.4f);
+                    DarklightNativeCapture.Screen(Path.Combine(folder, $"fase-{chapter + 1:00}-{(enabled ? "com" : "sem")}-clima.png"), true);
+                    for (int i = 0; i < 25; i++) yield return null;
+                    var samples = new float[120];
+                    double total = 0;
+                    for (int i = 0; i < samples.Length; i++)
+                    {
+                        yield return null;
+                        samples[i] = Time.unscaledDeltaTime * 1000;
+                        total += samples[i];
+                    }
+                    System.Array.Sort(samples);
+                    string mean = (total / samples.Length).ToString("F3", format);
+                    string p95 = samples[Mathf.CeilToInt(samples.Length * .95f) - 1].ToString("F3", format);
+                    timing.AppendLine($"{chapter + 1},{enabled},{samples.Length},{mean},{p95},{atmosphere.ActiveParticleCount},{atmosphere.ActiveFogLayerCount},{atmosphere.ActiveRainPlaneCount}");
+                }
+                lab.SetPaused(false);
+            }
+            File.WriteAllText(Path.Combine(folder, "quadros.csv"), timing.ToString());
+            File.WriteAllText(Path.Combine(folder, "condicoes.txt"),
+                $"{Screen.width}x{Screen.height}; {SystemInfo.processorType}; {SystemInfo.graphicsDeviceName}; " +
+                $"{SystemInfo.graphicsDeviceType}; vSync={QualitySettings.vSyncCount}; cap={Application.targetFrameRate}; " +
+                $"qualidade={DarklightRemaster.QualityLevel}; camara e atores parados; sem garantia de desempenho durante combate.");
+        }
+
+        IEnumerator CaptureApproved(string output, bool interiors, bool firstMapInteriors, bool weather)
         {
             Directory.CreateDirectory(output);
             void CaptureFrame(string path)=>DarklightNativeCapture.Screen(path,true);
@@ -131,6 +179,7 @@ namespace Darklight
                 }
                 File.AppendAllText(receipt,$"{chapter+1:00}: {game.Map.Art.title}; fundo aprovado em jogo\n");
             }
+            if (weather) yield return CaptureWeather(output);
             game.PreviewChapter(0);
             foreach(var panel in new[]{"Pause","Weapons","Transformations","Options","LoadGames","Credits","Death","Training"})
             {

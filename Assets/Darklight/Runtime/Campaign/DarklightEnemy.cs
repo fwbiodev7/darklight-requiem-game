@@ -266,7 +266,7 @@ namespace Darklight
             {
                 var hit=rayHits[i];
                 var actor=hit.collider.GetComponentInParent<DarklightCombatant>();
-                if(actor!=null){if(actor.player){actor.Receive(damage,direction);Destroy(gameObject);return;}continue;}
+                if(actor!=null){if(actor.player){actor.Receive(damage,direction,contact:hit.point);Destroy(gameObject);return;}continue;}
                 if(!hit.collider.isTrigger){Destroy(gameObject);return;}
             }
             transform.position+=(Vector3)step;age+=dt;if(age>4)Destroy(gameObject);

@@ -19,14 +19,14 @@ namespace Darklight
             _fighter = GetComponent<DarklightFighter>();
             _enemy = GetComponent<DarklightEnemy>();
         }
-        public bool Receive(float damage, Vector2 force,bool unblockable=false)
+        public bool Receive(float damage, Vector2 force,bool unblockable=false,Vector2? contact=null)
         {
             if (Health.IsDead) return false;
             var enemy=player?null:GetComponent<DarklightEnemy>();
             if(enemy!=null&&(!enemy.AcceptDamage||enemy.TryGuardHit(force)||enemy.EvadeStrike()))return false;
             var combatModel=fighter?.Model??enemy?.CombatModel;
             if (combatModel != null && (combatModel.Invulnerable||(!unblockable&&combatModel.Defend(-force))))
-            { DarklightCombatLab.Instance?.Feedback(transform.position + Vector3.up, true);DarklightCombatLab.Instance?.Coach?.Record(combatModel.Invulnerable?DarklightLesson.Dodge:DarklightLesson.Parry); if(player&&combatModel.Invulnerable)DarklightCampaign.Instance?.Evaded(combatModel.Clock-combatModel.StateTime);else if(player&&combatModel.PerfectParry&&!unblockable)DarklightCampaign.Instance?.Defended(); return false; }
+            { DarklightCombatLab.Instance?.Feedback(transform.position + Vector3.up, true);DarklightCombatLab.Instance?.Coach?.Record(combatModel.Invulnerable?DarklightLesson.Dodge:DarklightLesson.Parry); if(player&&combatModel.Invulnerable)DarklightCampaign.Instance?.Evaded(combatModel.Clock-combatModel.StateTime);else if(player&&combatModel.PerfectParry&&!unblockable){GetComponent<DarklightCharacterView>()?.PresentTemporalContact(force.sqrMagnitude>.0001f?-force.normalized:combatModel.Facing,contact);DarklightCampaign.Instance?.Defended();} return false; }
             if(player)damage *= DarklightCampaign.Instance?.IncomingMultiplier ?? 1;
             if(player && (Health.IsInvincible||DarklightCampaign.Instance?.ShadowInvulnerable==true))return false;
             if(player&&DarklightCampaign.Instance?.Training==true&&!DarklightCampaign.Instance.TrainingDamage)return false;

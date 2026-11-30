@@ -25,9 +25,9 @@ namespace Darklight
             var card=ImageAt(menuRoot,"ContextoDaFase",449,25,178,112,null);card.color=new Color(.015f,.012f,.024f,.62f);card.transform.SetSiblingIndex(1);
             var accent=ImageAt(card.transform,"LinhaCarmesim",0,0,.5f,112,null);accent.color=new Color(.62f,.05f,.11f);
             pauseLocation=TextAt(menuRoot,"LocalDaPausa",454,30,168,75,6);pauseLocation.horizontalOverflow=HorizontalWrapMode.Wrap;pauseLocation.lineSpacing=1.5f;
-            skinPreview=ImageAt(menuRoot,"PreviaVisualAnimada",267,108,180,195,null);skinPreview.preserveAspect=true;skinPreview.material=null;
+            skinPreview=ImageAt(menuRoot,"PreviaVisualAnimada",330,105,112,201,null);skinPreview.preserveAspect=true;skinPreview.material=null;
             skinDescription=TextAt(menuRoot,"DescricaoVisual",457,128,160,105,6);skinDescription.horizontalOverflow=HorizontalWrapMode.Wrap;skinDescription.lineSpacing=1.6f;
-            skinEquipped=TextAt(menuRoot,"VisualEquipado",457,264,160,22,6);skinEquipped.alignment=TextAnchor.MiddleCenter;
+            skinEquipped=TextAt(menuRoot,"VisualEquipado",457,222,153,22,6);skinEquipped.alignment=TextAnchor.MiddleCenter;
             AmbientVolume=PlayerPrefs.GetFloat("Darklight.Ambient",.45f);InterfaceVolume=PlayerPrefs.GetFloat("Darklight.UI",.35f);InitializeAudioPreferences();
         }
         void TickMenuPolish()
@@ -40,18 +40,32 @@ namespace Darklight
             if(panel=="Pause"){bodyText.gameObject.SetActive(false);pauseLocation.text=(ExploringNewRegion?Map.Art.title:DarklightStory.Places[Progress.chapter])+"\n"+Objective;}
             if(skin)
             {
-                int preview=0;
-                skinPreview.sprite=TodayCharacterBank.YoungIdle(preview,0,0,Time.unscaledTime)??TodayCharacterBank.StablePose(preview,0,0,0);
-                skinDescription.text="REQUIEM\n\nSobretudo escuro e katana ancestral.\n\nKatana e Punhos/Grevas Abissais.";
-                skinEquipped.text=SelectedSkin==preview?"EQUIPADO":"ENTER / A: EQUIPAR";skinEquipped.color=SelectedSkin==preview?new Color(.72f,.08f,.15f):new Color(.84f,.82f,.78f);
+                int preview=selection>=0&&selection<=3 ? selection : cosmeticSkin;
+                bool available=preview==0||preview==1&&DarklightStoriesBank.Ready;
+                skinPreview.sprite=preview==0?DarklightWeaponRedesignBank.CurrentIdle(0,0):preview==1?DarklightStoriesBank.Preview:null;
+                skinPreview.enabled=skinPreview.sprite!=null;
+                skinDescription.text=preview switch
+                {
+                    0=>"FABIUS ORIGINAL\n\nVestimenta clássica do Cavaleiro das Jornadas.",
+                    1=>"DEUS DAS HISTÓRIAS\n\nManto verde e magia temporal. A lâmina e os atributos permanecem os mesmos.",
+                    2=>"SOBERANO DA RUÍNA",
+                    _=>"FABIUS TROVÃO"
+                };
+                bool equipped=available&&cosmeticSkin==preview;
+                skinEquipped.text=equipped?"EQUIPADA":available?"DISPONÍVEL":"BLOQUEADA";
+                skinEquipped.color=equipped?new Color(.88f,.15f,.20f):new Color(.84f,.82f,.78f);
             }
             foreach(var row in settingsSliders.Values)if(row.slider!=null){int percent=VolumePercent(row.read());row.slider.SetValueWithoutNotify(percent);row.percent.text=percent+"%";}
             if(audioPreferencesDirty&&Time.unscaledTime>=audioSaveAt&&(Mouse.current==null||!Mouse.current.leftButton.isPressed))FlushAudioPreferences();
         }
         void BuildVisualPicker()
         {
-            heading.text="VISUAL";bodyText.text="";
-            Button("REQUIEM",()=>{SelectSkin(0);RefreshPanel();});Button("VOLTAR",()=>Open(returnPanel));
+            heading.text="SKINS ESPECIAIS";bodyText.text="";
+            Button("FABIUS ORIGINAL",()=>{TryEquipCosmetic(0);RefreshPanel();});
+            Button("DEUS DAS HISTÓRIAS",()=>{TryEquipCosmetic(1);RefreshPanel();},DarklightStoriesBank.Ready);
+            Button("SOBERANO DA RUÍNA · BLOQUEADA",()=>{},false);
+            Button("FABIUS TROVÃO · BLOQUEADA",()=>{},false);
+            Button("VOLTAR",()=>Open(returnPanel));
         }
         void SliderRow(string name,Func<float> read,Action<float> write)
         {

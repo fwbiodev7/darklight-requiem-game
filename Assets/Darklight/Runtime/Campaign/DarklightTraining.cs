@@ -123,7 +123,7 @@ namespace Darklight
                 });
             }
             Button("RETOMAR TREINO",Close);Button("ESCOLHER INIMIGOS",()=>Open("TrainingEnemies"));
-            Button("ESCOLHER ARMA",()=>Open("Weapons"));Button("TESTAR BOSSFIGHT",()=>SpawnTraining(6));
+            Button("ESCOLHER ARMA",()=>Open("Weapons"));Button("SKINS ESPECIAIS",()=>Open("Skins"));Button("TESTAR BOSSFIGHT",()=>SpawnTraining(6));
             Button("ESCOLHER TRANSFORMACAO",()=>Open("TrainingForms"));
             Button("RECEBER DANO: "+(TrainingDamage?"SIM":"NAO"),()=>{TrainingDamage=!TrainingDamage;RefreshPanel();});
             Button("VER HITBOXES: "+(TrainingHitboxes?"SIM":"NAO"),()=>{TrainingHitboxes=!TrainingHitboxes;RefreshPanel();});

@@ -86,7 +86,7 @@ namespace Darklight
             }
         }
         bool temporalPresentation;
-        Vector2 storiesPreviousPosition, storiesWalkHeading;
+        Vector2 storiesPreviousPosition;
         float storiesStride, storiesMotionGrace;
         int storiesWalkDirection;
         const float StoriesStrideLength = 1.4f;
@@ -99,18 +99,12 @@ namespace Darklight
             if (!temporalPresentation || model.State != CombatState.Neutral || movement.sqrMagnitude <= .01f)
             {
                 storiesStride = storiesMotionGrace = 0;
-                storiesWalkHeading = Vector2.zero;
                 return;
             }
 
             if (displacement.sqrMagnitude > .000001f)
             {
-                Vector2 heading = displacement.normalized;
-                if (storiesWalkHeading == Vector2.zero || Vector2.Dot(storiesWalkHeading, heading) < 0)
-                    storiesWalkHeading = heading;
-                else
-                    storiesWalkHeading = Vector2.Lerp(storiesWalkHeading, heading, 1 - Mathf.Exp(-20f * Time.deltaTime)).normalized;
-                storiesWalkDirection = DirectionIndex(storiesWalkHeading);
+                storiesWalkDirection = DirectionIndex(movement);
                 storiesStride = Mathf.Repeat(storiesStride + displacement.magnitude, StoriesStrideLength);
                 storiesMotionGrace = .12f;
             }

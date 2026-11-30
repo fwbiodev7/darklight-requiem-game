@@ -88,9 +88,9 @@ namespace Darklight
                 {
                     Vector3 start = lastBladeTip.Value, end = bladeTip.Value;
                     Vector3 difference=end-start;
-                    if (difference.sqrMagnitude>.015f && difference.sqrMagnitude<21f)
+                    if (difference.sqrMagnitude>.015f && difference.sqrMagnitude<14f)
                     {
-                        Vector3 bend=new Vector3(-difference.y,difference.x)*.20f;
+                        Vector3 bend=Vector3.ClampMagnitude(new Vector3(-difference.y,difference.x)*.15f,.24f);
                         for (int i=0;i<6;i++)
                         {
                             float t=i/6f;
@@ -172,18 +172,19 @@ namespace Darklight
         void PresentGuard(CombatModel model, float intensity)
         {
             Vector2 forward = model.Facing;
+            Vector2 arc = new(forward.x < -.1f ? -1 : 1,0);
             Vector2 across = new(-forward.y, forward.x);
             float depth = GuardDepth[DarklightCharacterView.DirectionIndex(forward)];
-            Vector3 center = Vector3.up*1.22f+(Vector3)forward*.67f;
-            if(Mathf.Abs(forward.x)<.1f)center+=Vector3.right*.35f;
+            Vector3 center = Vector3.up*1.30f+(Vector3)forward*.46f;
+            if(Mathf.Abs(forward.x)<.1f)center+=(Vector3)arc*.46f;
             float pulse = model.StateTime*17;
             for (int strand = 0; strand < 3; strand++)
             {
-                Vector3 previous = GuardPoint(0, strand, pulse, depth, center, forward, across);
+                Vector3 previous = GuardPoint(0, strand, pulse, depth, center, arc, across);
                 for (int i = 1; i <= 22; i++)
                 {
                     float t = i/22f;
-                    Vector3 point = GuardPoint(t, strand, pulse, depth, center, forward, across);
+                    Vector3 point = GuardPoint(t, strand, pulse, depth, center, arc, across);
                     float alpha = Mathf.Sin(Mathf.PI*(i-.5f)/22)*intensity;
                     Thread(previous, point, strand == 0 ? .015f : .008f, alpha*(strand == 0 ? .82f : .50f));
                     if (strand == 0 && (i == 5 || i == 11 || i == 17))
@@ -195,8 +196,8 @@ namespace Darklight
                     previous = point;
                 }
             }
-            Hourglass(center+Vector3.up*.19f+(Vector3)forward*.24f, intensity*(.63f+.16f*Mathf.Sin(pulse)));
-            Hourglass(center-Vector3.up*.23f+(Vector3)forward*.27f, intensity*(.60f+.15f*Mathf.Cos(pulse)));
+            Hourglass(center+Vector3.up*.19f+(Vector3)arc*.28f, intensity*(.63f+.16f*Mathf.Sin(pulse)));
+            Hourglass(center-Vector3.up*.23f+(Vector3)arc*.30f, intensity*(.60f+.15f*Mathf.Cos(pulse)));
         }
 
         static Vector3 GuardPoint(float t, int strand, float pulse, float depth, Vector3 center, Vector2 forward, Vector2 across)
@@ -204,8 +205,8 @@ namespace Darklight
             float angle = Mathf.Lerp(-1.31f, 1.31f, t);
             float bend = Mathf.Cos(angle);
             float wave = Mathf.Sin(t*19+pulse+strand*2.09f)*.058f*bend;
-            Vector2 displacement = forward*((.35f+strand*.045f)*bend*depth+wave)+across*(wave*.68f);
-            return center+(Vector3)displacement+Vector3.up*(Mathf.Sin(angle)*(.99f+strand*.048f));
+            Vector2 displacement = forward*((.48f+strand*.041f)*bend*depth+wave)+across*(wave*.68f);
+            return center+(Vector3)displacement+Vector3.up*(Mathf.Sin(angle)*(.92f+strand*.032f));
         }
 
         void Hourglass(Vector3 center, float alpha)

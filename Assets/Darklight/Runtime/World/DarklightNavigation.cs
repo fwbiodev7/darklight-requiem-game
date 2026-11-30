@@ -197,6 +197,12 @@ namespace Darklight
             }
             return allowed;
         }
+        public static bool DirectBodyTravel(Rigidbody2D body,Vector2 destination)
+        {
+            if(body==null)return false;
+            Vector2 delta=destination-body.position;
+            return delta.sqrMagnitude<.000001f||BodyTravel(body,delta,out _)>=delta.magnitude-.012f;
+        }
         public static Vector2 SlidingVelocity(Rigidbody2D body,Vector2 velocity,float step)
         {
             if(body==null||step<=0||velocity.sqrMagnitude<.00000001f)return Vector2.zero;
@@ -217,4 +223,3 @@ namespace Darklight
         void OnDestroy(){if(Instance==this)Instance=null;}
     }
 }
-

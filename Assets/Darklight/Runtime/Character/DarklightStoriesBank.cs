@@ -92,7 +92,7 @@ namespace Darklight
 
         public static Sprite Preview => Ready ? preview??Poses[("Idle8",0)].Sprite : null;
 
-        public static bool TryResolve(int direction, CombatModel model, Vector2 movement, out Sprite sprite, out Vector2? bladeTip)
+        public static bool TryResolve(int direction, CombatModel model, bool walking, float stride, out Sprite sprite, out Vector2? bladeTip)
         {
             sprite = null;
             bladeTip = null;
@@ -101,7 +101,12 @@ namespace Darklight
             switch (model.State)
             {
                 case CombatState.Neutral:
-                    pose = movement.sqrMagnitude > .01f ? Timed("Walk",direction,model.Clock,Clips[("Walk",direction)].durationMs.Length==4?WalkFour:Walk) : "Idle8";
+                    pose = "Idle8";
+                    if (walking)
+                    {
+                        var steps = Clips[("Walk",direction)].durationMs.Length == 4 ? WalkFour : Walk;
+                        pose = steps[Mathf.Min(steps.Length - 1, (int)(stride * steps.Length))];
+                    }
                     break;
                 case CombatState.Dodge:
                     pose = Timed("Dodge",direction,model.StateTime,Dodge);

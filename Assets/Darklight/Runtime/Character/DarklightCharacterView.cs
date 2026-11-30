@@ -86,6 +86,40 @@ namespace Darklight
             }
         }
         bool temporalPresentation;
+        Vector2 storiesPreviousPosition, storiesWalkHeading;
+        float storiesStride, storiesMotionGrace;
+        int storiesWalkDirection;
+        const float StoriesStrideLength = 1.4f;
+
+        void TrackStoriesWalk(CombatModel model, Vector2 movement, ref int direction)
+        {
+            Vector2 position = transform.position;
+            Vector2 displacement = position - storiesPreviousPosition;
+            storiesPreviousPosition = position;
+            if (!temporalPresentation || model.State != CombatState.Neutral || movement.sqrMagnitude <= .01f)
+            {
+                storiesStride = storiesMotionGrace = 0;
+                storiesWalkHeading = Vector2.zero;
+                return;
+            }
+
+            if (displacement.sqrMagnitude > .000001f)
+            {
+                Vector2 heading = displacement.normalized;
+                if (storiesWalkHeading == Vector2.zero || Vector2.Dot(storiesWalkHeading, heading) < 0)
+                    storiesWalkHeading = heading;
+                else
+                    storiesWalkHeading = Vector2.Lerp(storiesWalkHeading, heading, 1 - Mathf.Exp(-20f * Time.deltaTime)).normalized;
+                storiesWalkDirection = DirectionIndex(storiesWalkHeading);
+                storiesStride = Mathf.Repeat(storiesStride + displacement.magnitude, StoriesStrideLength);
+                storiesMotionGrace = .12f;
+            }
+            else
+                storiesMotionGrace = Mathf.Max(0, storiesMotionGrace - Time.deltaTime);
+
+            // As with Lady, keep the same step between physics updates.
+            if (storiesMotionGrace > 0) direction = storiesWalkDirection;
+        }
         public void PresentTemporalContact(Vector2 normal, Vector2? contact)
         {
             if (!temporalPresentation || combatTrail==null || display==null) return;
@@ -144,9 +178,11 @@ namespace Darklight
             }
             pendingBladeTip=null;
             Sprite stories=null;
-            bool special=!previewing&&skin==0&&activeForm==0&&weapon==0&&game?.EquippedCosmetic==1&&
-                game.Transforming!=true&&DarklightCombatLab.Instance?.Player?.gameObject==gameObject&&
-                DarklightStoriesBank.TryResolve(direction,model,movement,out stories,out pendingBladeTip);
+            bool useStories=!previewing&&!riding&&skin==0&&activeForm==0&&weapon==0&&game?.EquippedCosmetic==1&&
+                game.Transforming!=true&&DarklightCombatLab.Instance?.Player?.gameObject==gameObject;
+            if (useStories) TrackStoriesWalk(model, movement, ref direction);
+            bool special=useStories&&DarklightStoriesBank.TryResolve(direction, model,
+                storiesMotionGrace > 0, storiesStride / StoriesStrideLength, out stories, out pendingBladeTip);
             if(special)
             {
                 selected=stories;

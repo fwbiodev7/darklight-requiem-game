@@ -27,6 +27,26 @@ namespace Darklight
         {
             xp+=amount; while(xp>=NeededXP) { xp-=NeededXP; level++; points++; }
         }
+        static string CosmeticPath => Path + ".visual";
+        public static int ReadCosmetic()
+        {
+            try
+            {
+                return File.Exists(CosmeticPath) && File.ReadAllText(CosmeticPath).Trim()=="1" ? 1 : 0;
+            }
+            catch (IOException) { return 0; }
+            catch (UnauthorizedAccessException) { return 0; }
+        }
+
+        public static void SaveCosmetic(int selected)
+        {
+            string path=CosmeticPath;
+            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
+            string temp=path+".tmp";
+            File.WriteAllText(temp,selected==1?"1":"0");
+            if(File.Exists(path))ReplaceWithTransientRetry(temp,path,null);
+            else File.Move(temp,path);
+        }
         public void Save()
         {
             Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path));

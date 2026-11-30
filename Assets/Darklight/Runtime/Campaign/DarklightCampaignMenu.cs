@@ -16,7 +16,7 @@ namespace Darklight
         DarklightMenuBackdrop cinematicBackdrop;
         Font menuHeadingFont, menuReadingFont;
         float menuSoundAt;
-        bool CinematicFront=>panel=="Credits"&&(creditsReturnPanel=="Main"||creditsReturnPanel=="Victory"||creditsReturnPanel=="Options"&&returnPanel=="Main")||panel=="Difficulty"&&difficultyForNewGame||panel=="Main"||panel=="Skins"&&returnPanel=="Main"||panel=="ConfirmNew"||panel=="LoadGames"||panel=="Extras"||panel=="Regions"||panel=="RegionDetails"||((panel=="Options"||panel=="Controls"||panel=="BindingDevice"||panel=="BindingSlot"||panel=="BindingConflict")&&returnPanel=="Main");
+        bool CinematicFront=>panel=="Credits"&&(creditsReturnPanel=="Main"||creditsReturnPanel=="Victory"||creditsReturnPanel=="Options"&&returnPanel=="Main")||panel=="Difficulty"&&difficultyForNewGame||panel=="Main"||panel=="Skins"||panel=="ConfirmNew"||panel=="LoadGames"||panel=="Extras"||panel=="Regions"||panel=="RegionDetails"||((panel=="Options"||panel=="Controls"||panel=="BindingDevice"||panel=="BindingSlot"||panel=="BindingConflict")&&returnPanel=="Main");
 
         bool CinematicPause=>!CinematicFront&&panel!=""&&panel!="Dialogue"&&panel!="Death"&&panel!="Loading";
 
@@ -53,7 +53,7 @@ namespace Darklight
             Button("CARREGAR JOGO",()=>Open("LoadGames"));
             Button("ARENA DE TREINAMENTO",EnterTraining);
             Button("CONFIGURAÇÕES",()=>Open("Options"));
-            Button("TROCAR SKIN",()=>Open("Skins"));
+            Button("SKINS ESPECIAIS",()=>Open("Skins"));
             Button("CRÉDITOS",()=>Open("Credits"));
             Button("SAIR",()=>Application.Quit());
         }
@@ -170,7 +170,7 @@ namespace Darklight
                     width=i<6?99:171;x=i<6?172:294;
                     y=i<6?95+i*31:105+(i-6)*22;h=i<6?27:21;textX=i<6?16:8;textSize=i==4?8:10;break;
                 case "Skins":
-                    width=208;y=108+(i-first)*32;h=26;break;
+                    width=258;y=108+(i-first)*32;h=26;break;
             }
             bool decorated=panel=="Main"||panel=="Pause"||panel=="Credits"||panel=="LoadGames"||panel=="Weapons"||
                 panel=="Options"||panel=="Transformations"||panel=="Training";
@@ -210,5 +210,3 @@ namespace Darklight
         }
     }
 }
-
-

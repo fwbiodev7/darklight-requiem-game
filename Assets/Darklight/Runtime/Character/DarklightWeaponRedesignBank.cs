@@ -352,9 +352,9 @@ namespace Darklight
             }
             return icons.TryGetValue("Redesign_Icon_Weapon"+weapon+"_Form"+form,out var selected)?selected:fallback;
         }
-        public static void ApplyAuthoredOwnership(SpriteRenderer renderer)
+        public static void ApplyAuthoredOwnership(SpriteRenderer renderer,bool forceWhole=false)
         {
-            if(renderer==null||!IsAuthored(renderer.sprite))return;
+            if(renderer==null||!forceWhole&&!IsAuthored(renderer.sprite))return;
             renderer.GetPropertyBlock(block);
             // This PNG already contains the selected form, skin, eyes and weapons.
             // Old owner IDs/palette selectors can otherwise erase the new blade.

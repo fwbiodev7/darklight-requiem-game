@@ -60,7 +60,7 @@ namespace Darklight
         }
         void Start()
         {
-            health=lab.Player.GetComponent<HealthSystem>();InitializeWeapons();SelectSkin(PlayerPrefs.GetInt("Darklight.Skin",0),false);CreateUI();InitializeAtlas();InitializeSoundDesign();LoadMap(0);Open("Main");
+            health=lab.Player.GetComponent<HealthSystem>();InitializeWeapons();LoadEquippedCosmetic();SelectSkin(PlayerPrefs.GetInt("Darklight.Skin",0),false);CreateUI();InitializeAtlas();InitializeSoundDesign();LoadMap(0);Open("Main");
             lab.PixelHUD.death.gameObject.SetActive(false);ambient.clip=null;ambient.volume=0;ApplySavedVideoPreferences();StartRequestedLocation();
         }
         void Update()
@@ -420,6 +420,3 @@ namespace Darklight
         void OnDestroy(){combatProfiles?.Dispose();if(Instance==this)Instance=null;rebinding?.Dispose();foreach(var tone in tones)if(tone!=null)Destroy(tone);}
     }
 }
-
-
-

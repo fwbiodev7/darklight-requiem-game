@@ -383,7 +383,7 @@ namespace Darklight
                 if (actor != null)
                 {
                     if (!actor.player) continue;
-                    if (actor.Receive(damage, direction)) PresentContact(hit.point);
+                    if (actor.Receive(damage, direction, contact: hit.point)) PresentContact(hit.point);
                     Retire();
                     return;
                 }

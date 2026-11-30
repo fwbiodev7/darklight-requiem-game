@@ -104,7 +104,15 @@ namespace Darklight
                 Thread(localTip - (Vector3)model.Facing*.09f, localTip, .009f, intensity*.75f);
             }
             if (model.State == CombatState.Dodge)
-                AddSample(dodgeTrace, ref dodgeCount, body.transform.position+Vector3.up*.63f);
+            {
+                Vector3 dodgePoint = body.transform.position + Vector3.up * .63f;
+                if (dodgeCount == 0)
+                {
+                    Vector2 back = model.DodgeDirection.sqrMagnitude > .001f ? model.DodgeDirection.normalized : model.Facing;
+                    AddSample(dodgeTrace, ref dodgeCount, dodgePoint - (Vector3)back * .06f);
+                }
+                AddSample(dodgeTrace, ref dodgeCount, dodgePoint);
+            }
             PresentTrace(bladeTrace, bladeCount, BladeLife, intensity, false);
             PresentTrace(dodgeTrace, dodgeCount, WakeLife, intensity*.62f, true);
 

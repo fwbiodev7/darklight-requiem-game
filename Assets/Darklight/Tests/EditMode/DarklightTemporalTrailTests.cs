@@ -64,6 +64,22 @@ namespace Darklight.Tests
             Assert.That(model.StateTime, Is.EqualTo(0));
             Assert.That(model.PerfectParry, Is.True);
         }
+
+        [Test]
+        public void DodgeStartsVisibleTrailOnFirstTickAndTracksEightDirections()
+        {
+            for (int i = 0; i < 8; i++)
+            {
+                model = new CombatModel(new CombatLoadout());
+                Vector2 direction = Quaternion.Euler(0, 0, 45 * i) * Vector2.down;
+                model.Tick(.02f, new CombatInput { move = direction, dodgePressed = true });
+                Assert.That(model.State, Is.EqualTo(CombatState.Dodge));
+                trail.Present(sprite, 0, model, 0, true);
+                var renderer = effect.GetComponent<MeshRenderer>();
+                var mesh = effect.GetComponent<MeshFilter>().sharedMesh;
+                Assert.That(renderer.enabled, Is.True, $"Dodge trail must be visible on first frame for dir {i}");
+                Assert.That(mesh.vertexCount, Is.GreaterThan(0), $"Dodge trail mesh must have vertices on first frame for dir {i}");
+            }
+        }
     }
 }
-

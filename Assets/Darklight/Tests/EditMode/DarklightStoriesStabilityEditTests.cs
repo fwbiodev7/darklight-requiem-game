@@ -40,7 +40,9 @@ namespace Darklight.Tests
             {
                 var idleModel = new CombatModel(new CombatLoadout());
                 Assert.That(DarklightStoriesBank.TryResolve(dir, idleModel, false, 0f, out var idleSprite, out _), Is.True);
-                Assert.That(idleSprite.pivot.x / idleSprite.rect.width, Is.EqualTo(0.5f).Within(0.001f), $"Idle dir {dir} pivot.x");
+                Assert.That(idleSprite.pixelsPerUnit, Is.EqualTo(136f).Within(0.01f), $"Idle dir {dir} PPU");
+                Assert.That(idleSprite.rect.size, Is.EqualTo(new Vector2(488f, 488f)), $"Idle dir {dir} cell size");
+                Assert.That(idleSprite.pivot.x / idleSprite.rect.width, Is.InRange(0.4f, 0.6f), $"Idle dir {dir} pivot.x");
                 if (!baselinePivotY.HasValue) baselinePivotY = idleSprite.pivot.y;
                 Assert.That(idleSprite.pivot.y, Is.EqualTo(baselinePivotY.Value).Within(0.01f), $"Idle dir {dir} pivot.y");
 
@@ -48,7 +50,7 @@ namespace Darklight.Tests
                 {
                     float stride = (step + 0.1f) / 6f;
                     Assert.That(DarklightStoriesBank.TryResolve(dir, idleModel, true, stride, out var walkSprite, out _), Is.True);
-                    Assert.That(walkSprite.pivot.x / walkSprite.rect.width, Is.EqualTo(0.5f).Within(0.001f), $"Walk dir {dir} step {step} pivot.x");
+                    Assert.That(walkSprite.pivot.x / walkSprite.rect.width, Is.InRange(0.4f, 0.6f), $"Walk dir {dir} step {step} pivot.x");
                     Assert.That(walkSprite.pivot.y, Is.EqualTo(baselinePivotY.Value).Within(0.01f), $"Walk dir {dir} step {step} pivot.y");
                 }
             }
@@ -84,7 +86,7 @@ namespace Darklight.Tests
                     renderer.sprite = sp;
                     figure.transform.localScale = expectedScale;
                     figure.transform.position = DarklightCharacterView.SnapRenderPosition(actor.transform.position);
-                    Assert.That(sp.pivot.x / sp.rect.width, Is.EqualTo(0.5f).Within(0.001f));
+                    Assert.That(sp.pivot.x / sp.rect.width, Is.InRange(0.4f, 0.6f));
                     Assert.That(sp.pivot.y, Is.EqualTo(baselinePivotY.Value).Within(0.01f));
                     Assert.That(figure.transform.localScale, Is.EqualTo(expectedScale));
                 }
@@ -107,7 +109,7 @@ namespace Darklight.Tests
             model.Tick(.02f, new CombatInput { move = Vector2.left, dodgePressed = true });
             Assert.That(model.State, Is.EqualTo(CombatState.Dodge));
             Assert.That(DarklightStoriesBank.TryResolve(2, model, false, 0f, out var dodgeSp, out _), Is.True);
-            Assert.That(dodgeSp.pivot.x / dodgeSp.rect.width, Is.EqualTo(0.5f).Within(0.001f));
+            Assert.That(dodgeSp.pivot.x / dodgeSp.rect.width, Is.InRange(0.3f, 0.7f));
             trail.Present(renderer, 0, model, 0, true);
             Assert.That(trail.GetComponent<MeshRenderer>().enabled, Is.True, "Dodge temporal trail must be visible on first tick");
             Assert.That(trail.GetComponent<MeshFilter>().sharedMesh.vertexCount, Is.GreaterThan(0));

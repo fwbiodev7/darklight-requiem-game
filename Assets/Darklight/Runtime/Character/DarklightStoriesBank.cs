@@ -104,7 +104,7 @@ namespace Darklight
                     pose = "Idle8";
                     if (walking)
                     {
-                        var steps = Clips[("Walk",direction)].durationMs.Length == 4 ? WalkFour : Walk;
+                        var steps = WalkFour;
                         pose = steps[Mathf.Min(steps.Length - 1, (int)(stride * steps.Length))];
                     }
                     break;

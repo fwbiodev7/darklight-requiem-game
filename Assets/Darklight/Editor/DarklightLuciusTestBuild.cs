@@ -62,10 +62,13 @@ namespace Darklight.Editor
                 bytes=summary.totalSize,seconds=summary.totalTime.TotalSeconds,unityVersion=Application.unityVersion,
                 createdUtc=DateTime.UtcNow.ToString("O")},true));
 
-            if (summary.result != BuildResult.Succeeded)
+            string dataDir = Path.Combine(outputDir, "DarklightRequiem_Data");
+            bool hasIncompleteTmp = File.Exists(Path.Combine(dataDir, "data.unity3d.tmp"));
+            bool hasDataBundle = File.Exists(Path.Combine(dataDir, "data.unity3d")) || File.Exists(Path.Combine(dataDir, "globalgamemanagers"));
+            if (summary.result != BuildResult.Succeeded || hasIncompleteTmp || !hasDataBundle)
             {
                 if(Application.isBatchMode)EditorApplication.Exit(1);
-                throw new InvalidOperationException("Build failed with result: " + summary.result + " (errors: " + summary.totalErrors + ")");
+                throw new InvalidOperationException("Build failed with result: " + summary.result + " (errors: " + summary.totalErrors + ", hasTmp: " + hasIncompleteTmp + ")");
             }
 
             if (Application.isBatchMode)

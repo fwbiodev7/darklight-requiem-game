@@ -11,8 +11,11 @@ namespace Darklight.Tests
     {
         [UnityTest]public IEnumerator OpenMapHasDistinctOutlinedIconsAndReadableLegend()
         {
-            DarklightProgress.IsolateStorageForTests(Path.GetFullPath("work/gameplay-20261019/isolated-map-icons.json"));
+            using var storage=DarklightProgress.IsolateStorageForTests(Path.GetFullPath("work/gameplay-20261019/isolated-map-icons.json"));
+            bool priorSilent=DarklightAutomation.Silent;float priorVolume=AudioListener.volume;
             DarklightAutomation.Silent=true;AudioListener.volume=0;
+            try
+            {
             yield return SceneManager.LoadSceneAsync("Assets/Darklight/Scenes/DarklightCampaign.unity");yield return null;yield return null;
             var game=DarklightCampaign.Instance;var lab=DarklightCombatLab.Instance;game.PreviewChapter(7);yield return null;lab.SetPaused(true);game.Atlas.RefreshNow();
             var symbols=(Texture2D[])typeof(DarklightAtlas).GetField("artSymbols",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(game.Atlas);
@@ -46,6 +49,12 @@ namespace Darklight.Tests
             string folder=Path.GetFullPath("outputs/validacao-pendencias-20261019/icons")+Path.DirectorySeparatorChar;Directory.CreateDirectory(folder);DarklightNativeCapture.Screen(folder+"mapa-aberto-icones.png");
             game.Atlas.CloseMap();lab.SetPaused(true);binding.text="[SELECT]";Canvas.ForceUpdateCanvases();
             DarklightNativeCapture.Screen(folder+"minimapa-atalho-select.png");
+            }
+            finally
+            {
+                DarklightAutomation.Silent=priorSilent;AudioListener.volume=priorVolume;
+                DarklightTestCleanup.ResetCampaignAndStorage();
+            }
         }
     }
 }

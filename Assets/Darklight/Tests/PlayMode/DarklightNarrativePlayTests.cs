@@ -14,6 +14,7 @@ namespace Darklight.Tests
         static void Set(object o,string field,object value)=>o.GetType().GetField(field,BindingFlags.Instance|BindingFlags.NonPublic).SetValue(o,value);
         static void Invoke(object o,string method,params object[] args)=>o.GetType().GetMethod(method,BindingFlags.Instance|BindingFlags.NonPublic).Invoke(o,args);
         [UnitySetUp]public IEnumerator Setup(){DarklightAutomation.Silent=true;yield return SceneManager.LoadSceneAsync("Assets/Darklight/Scenes/DarklightCampaign.unity");yield return null;yield return null;game=DarklightCampaign.Instance;lab=DarklightCombatLab.Instance;}
+        [TearDown] public void TearDown() => DarklightTestCleanup.ResetCampaignAndStorage();
         void Move(Vector2 point){lab.Player.ResetModel();lab.Player.GetComponent<Rigidbody2D>().position=point;lab.Player.transform.position=point;Physics2D.SyncTransforms();}
         void ResumeAt(int chapter,int checkpoint){game.PreviewChapter(chapter);game.Progress.checkpoint=checkpoint;Invoke(game,"LoadMap",chapter);Invoke(game,"Close");}
         [UnityTest]public IEnumerator NeroKeepsThreePhasesWhileOtherCombatGatesUseCommonEnemies()

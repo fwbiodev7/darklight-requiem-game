@@ -13,6 +13,7 @@ namespace Darklight.Tests
 {
     public sealed class DarklightClimateReferenceTests
     {
+        [TearDown] public void TearDown() => DarklightTestCleanup.ResetCampaignAndStorage();
         [UnityTest]
         public IEnumerator ReferenceWeatherUsesTheApprovedFloorsAndLeavesCharactersUntinted()
         {

@@ -12,6 +12,7 @@ namespace Darklight.Tests.EndToEnd
 {
     public sealed class DarklightFullCampaignEndToEndTests
     {
+        [TearDown] public void TearDown() => Darklight.Tests.DarklightTestCleanup.ResetCampaignAndStorage();
         [UnityTest, Timeout(7500000)]
         public IEnumerator NewGameCompletesTenPhasesThroughRealInputsAndObjectives()
         {

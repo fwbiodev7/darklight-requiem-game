@@ -11,6 +11,7 @@ namespace Darklight.Tests
     {
         DarklightCampaign game;DarklightCombatLab lab;
         [UnitySetUp] public IEnumerator SetUp(){DarklightAutomation.Silent=true;yield return SceneManager.LoadSceneAsync("Assets/Darklight/Scenes/DarklightCampaign.unity");yield return null;yield return null;game=DarklightCampaign.Instance;lab=DarklightCombatLab.Instance;}
+        [TearDown] public void TearDown() => DarklightTestCleanup.ResetCampaignAndStorage();
         [UnityTest] public IEnumerator FourRegionsHavePhysicalRoutesAndPreserveCampaign()
         {
             var original=JsonUtility.ToJson(game.Progress);var path=new List<Vector2>();

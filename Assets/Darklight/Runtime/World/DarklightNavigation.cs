@@ -30,10 +30,11 @@ namespace Darklight
         bool CanWalk(Vector2Int cell) => map.Art == null
             ? map.Walkable(cell)
             : navigationBounds.Contains(cell) && map.Art.Contains(Center(cell));
-        public static bool Clear(Vector2 a,Vector2 b,float radius=.3f)
+        public static bool Clear(Vector2 a,Vector2 b,float radius=.22f)
         {
+            Vector2 offset=new Vector2(0,.14f);
             Vector2 delta=b-a;
-            int count=Physics2D.CircleCast(a,radius,delta.normalized,new ContactFilter2D{useTriggers=false,useLayerMask=false},clearanceHits,delta.magnitude);
+            int count=Physics2D.CircleCast(a+offset,radius,delta.normalized,new ContactFilter2D{useTriggers=false,useLayerMask=false},clearanceHits,delta.magnitude);
             if(count>=clearanceHits.Length)return false;
             for(int i=0;i<count;i++)if(clearanceHits[i].collider.GetComponentInParent<DarklightCombatant>()==null)return false;
             return true;
@@ -48,7 +49,7 @@ namespace Darklight
                 for(int y=grid.yMin;y<grid.yMax;y++)for(int x=grid.xMin;x<grid.xMax;x++)
                 {
                     var c=new Vector2Int(x,y);if(!CanWalk(c))continue;var neighbours=new List<Vector2Int>(4);
-                    foreach(var step in Steps)if(CanWalk(c+step)&&Clear(Center(c),Center(c+step)))neighbours.Add(c+step);
+                    foreach(var step in Steps)if(CanWalk(c+step)&&Clear(Center(c),Center(c+step),.24f))neighbours.Add(c+step);
                     links[c]=neighbours;
                 }
                 cached=true;
@@ -83,6 +84,14 @@ namespace Darklight
                 var candidate=cell+new Vector2Int(x,y);var center=Center(candidate);
                 float d=(center-point).sqrMagnitude;
                 if(d<distance&&links.TryGetValue(candidate,out var neighbours)&&neighbours.Count>0&&Clear(point,center))
+                {best=candidate;distance=d;}
+            }
+            if(distance<float.MaxValue)return best;
+            for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++)
+            {
+                var candidate=cell+new Vector2Int(x,y);var center=Center(candidate);
+                float d=(center-point).sqrMagnitude;
+                if(d<distance&&links.TryGetValue(candidate,out var neighbours)&&neighbours.Count>0&&Clear(point,center,.18f))
                 {best=candidate;distance=d;}
             }
             return best;

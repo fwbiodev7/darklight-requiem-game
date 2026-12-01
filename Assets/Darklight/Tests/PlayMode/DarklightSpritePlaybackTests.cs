@@ -11,6 +11,7 @@ namespace Darklight.Tests
     {
         DarklightCampaign game;DarklightCombatLab lab;
         [UnitySetUp]public IEnumerator Setup(){DarklightAutomation.Silent=true;yield return SceneManager.LoadSceneAsync("Assets/Darklight/Scenes/DarklightCampaign.unity");yield return null;yield return null;game=DarklightCampaign.Instance;lab=DarklightCombatLab.Instance;}
+        [TearDown] public void TearDown() => DarklightTestCleanup.ResetCampaignAndStorage();
         [UnityTest]public IEnumerator BothSkinsAndThreeWeaponsKeepRequestedSizeThroughEveryFacingAndCombatState()
         {
             var view=lab.Player.GetComponent<DarklightCharacterView>();var art=lab.Player.transform.Find("FabioVisual").GetComponent<SpriteRenderer>();

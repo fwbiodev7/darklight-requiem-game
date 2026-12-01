@@ -12,6 +12,7 @@ namespace Darklight.Tests
 {
     public sealed class DarklightIntegralMapPlayTests
     {
+        [TearDown] public void TearDown() => DarklightTestCleanup.ResetCampaignAndStorage();
         [UnityTest]
         public IEnumerator CampaignLoadsTheTenIntegralMapsAndKeepsTheirRoutes()
         {

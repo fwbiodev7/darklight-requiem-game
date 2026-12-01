@@ -61,6 +61,7 @@ namespace Darklight
             {
                 if(!Walkable(new Vector2Int(Mathf.FloorToInt(p.x/CellSize),Mathf.FloorToInt(p.y/CellSize))))return false;
                 foreach(var c in Physics2D.OverlapCircleAll(p,radius))if(!c.isTrigger&&c.GetComponentInParent<DarklightCombatant>()==null)return false;
+                foreach(var c in Physics2D.OverlapCircleAll(p+Vector2.up*.14f,.25f))if(!c.isTrigger&&c.GetComponentInParent<DarklightCombatant>()==null)return false;
                 return true;
             }
             if(ClearPoint(point))return point;

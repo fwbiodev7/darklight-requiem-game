@@ -51,6 +51,7 @@ namespace Darklight
             System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(absolute));editorTestPath=absolute;
             return new StorageScope();
         }
+        public static void ClearTestStorageForIsolation() => editorTestPath = null;
         sealed class StorageScope:IDisposable
         {
             bool disposed;

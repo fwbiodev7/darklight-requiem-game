@@ -22,7 +22,7 @@
 <a class="brand" href="#inicio" aria-label="DARKLIGHT: REQUIEM — Início"><img src="assets/darklight-logo-pixel.png" alt="DARKLIGHT: REQUIEM" width="186" height="62"></a>
 <button class="menu-toggle" id="menu-toggle" aria-controls="nav" aria-expanded="false" type="button">MENU <span aria-hidden="true">☰</span></button>
 <nav id="nav" aria-label="Navegação principal">
-<a href="#formas">FABIUS</a><a href="#lucius">LUCIUS</a><a href="#viloes">VILÕES</a><a href="#interface">INTERFACE</a><a href="#mundo">MUNDO</a><a href="#roadmap">ROADMAP</a>
+<a href="#formas">FABIUS</a><a href="#lucius">LUCIUS</a><a href="#viloes">VILÕES</a><a href="#interface">INTERFACE</a><a href="#mundo">MUNDO</a><a href="#roadmap">ROADMAP</a><a class="mobile-play" href="#jogar">JOGAR</a>
 </nav>
 <a class="nav-download" href="#jogar">JOGAR <span aria-hidden="true">↗</span></a>
 </header>
@@ -36,7 +36,7 @@
 <h1>O PODER TEM UM <em>PREÇO.</em></h1>
 <p class="lead">Domine a Katana e os Punhos Abissais em um hack and slash 2D de fantasia sombria.</p>
 <p class="hero-sub">Entre nas ruínas de Vespera. Enfrente os Ecos, domine seu estilo de combate e siga o rastro de uma rivalidade marcada pelo eclipse.</p>
-<div class="actions"><a class="btn primary" href="#universo">CONHEÇA O JOGO <span>↘</span></a><a class="btn" href="#noticias">ACOMPANHE AS NOVIDADES <span>→</span></a></div>
+<div class="actions"><a class="btn primary" href="#jogar">JOGAR VERSÃO DE TESTES <span aria-hidden="true">↗</span></a><a class="btn" href="#universo">CONHEÇA O JOGO <span aria-hidden="true">↓</span></a></div>
 <div class="hero-foot"><span>UNITY 2D · WINDOWS</span><span>EM DESENVOLVIMENTO</span><a href="#jogar">VERSÃO DE TESTES DISPONÍVEL ↓</a></div>
 </div>
 </section>
@@ -128,7 +128,7 @@
 </article>
 <article class="menu-preview-card">
 <button type="button" class="menu-preview-zoom" data-zoom data-caption="ARENA DE TREINAMENTO — prévia de interface, não implementada na build pública" aria-label="Ampliar prévia: ARENA DE TREINAMENTO">
-<img src="assets/arena-treinamento.webp" alt="Prévia artística do arena de treinamento de DARKLIGHT: REQUIEM" loading="lazy" decoding="async"><span aria-hidden="true">AMPLIAR ↗</span>
+<img src="assets/arena-treinamento.webp" alt="Prévia artística da arena de treinamento de DARKLIGHT: REQUIEM" loading="lazy" decoding="async"><span aria-hidden="true">AMPLIAR ↗</span>
 </button>
 <div class="menu-preview-copy"><span class="status preview">PRÉVIA DE INTERFACE</span><h3>ARENA DE TREINAMENTO</h3><p>Combos, técnicas e prática livre em uma arena dedicada à evolução do combate.</p></div>
 </article>
@@ -152,7 +152,7 @@
 </article>
 <article class="menu-preview-card">
 <button type="button" class="menu-preview-zoom" data-zoom data-caption="CONFIGURAÇÕES — prévia de interface, não implementada na build pública" aria-label="Ampliar prévia: CONFIGURAÇÕES">
-<img src="assets/configuracoes-menu.webp" alt="Prévia artística do configurações de DARKLIGHT: REQUIEM" loading="lazy" decoding="async"><span aria-hidden="true">AMPLIAR ↗</span>
+<img src="assets/configuracoes-menu.webp" alt="Prévia artística das configurações de DARKLIGHT: REQUIEM" loading="lazy" decoding="async"><span aria-hidden="true">AMPLIAR ↗</span>
 </button>
 <div class="menu-preview-copy"><span class="status preview">PRÉVIA DE INTERFACE</span><h3>CONFIGURAÇÕES</h3><p>Ajustes do jogo e da interface com leitura clara no teclado e controle.</p></div>
 </article>
@@ -196,6 +196,6 @@
 <section class="download" id="jogar"><div class="wrap download-panel"><div><p class="kicker">09 / DISPONÍVEL PARA TESTES</p><h2>PRONTO PARA<br><em>ENTRAR NO VÉU?</em></h2><p>A edição mais recente disponível para baixar é uma <strong>pré-release de testes para Windows x64</strong>, publicada em 15/11/2026. Ainda pode conter conteúdos antigos, limitações e erros conhecidos. Não representa o arsenal futuro nem a conclusão do roadmap.</p><div class="actions"><a class="btn primary" href="https://github.com/fwbiodev7/darklight-requiem-game/releases/download/teste-20261115/DarklightRequiem-Windows-x64-Teste-20261115.zip">BAIXAR VERSÃO DE TESTES <span>↗</span></a><a class="btn" href="https://github.com/fwbiodev7/darklight-requiem-game/releases/tag/teste-20261115" target="_blank" rel="noopener noreferrer">NOTAS DA PRÉ-RELEASE <span>↗</span></a></div><p class="download-alt">Prefere o lançamento público anterior? <a href="https://github.com/fwbiodev7/darklight-requiem-game/releases/tag/v1.0.13" target="_blank" rel="noopener noreferrer">Versão 1.0.13 (19/10/2026)</a>.</p><small>WINDOWS X64 · EXTRAIA O ZIP INTEIRO · CONFIRA O SHA-256 NA RELEASE</small></div></div></section>
 </main>
 <footer class="footer"><div class="wrap footer-inner"><a href="#inicio" aria-label="Voltar ao início"><img src="assets/darklight-logo-pixel.png" alt="DARKLIGHT: REQUIEM" width="160" height="54"></a><p>Um jogo original de desenvolvimento independente. <br><small>© 2026 · DARKLIGHT: REQUIEM</small></p><div><a href="https://github.com/fwbiodev7/darklight-requiem-game" target="_blank" rel="noopener noreferrer">GITHUB ↗</a><a href="#noticias">NOTÍCIAS ↑</a><a href="#inicio">VOLTAR AO TOPO ↑</a></div></div></footer>
-<dialog id="lightbox" aria-label="Visualização ampliada"><div class="lightbox-head"><strong id="lightbox-title">ARTE</strong><button id="lightbox-close" type="button" aria-label="Fechar imagem">FECHAR ✕</button></div><img id="lightbox-image" alt=""></dialog>
+<dialog id="lightbox" aria-labelledby="lightbox-title"><div class="lightbox-head"><strong id="lightbox-title">ARTE</strong><button id="lightbox-close" type="button" aria-label="Fechar imagem">FECHAR ✕</button></div><img id="lightbox-image" alt=""></dialog>
 </body>
 </html>

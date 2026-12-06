@@ -464,15 +464,21 @@ async function queueCtrl(action) {
 }
 
 async function exportZip() {
-  const r = await fetch('/api/export/zip', {
-    method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({ character: WIZ.character, action: 'RajadaArcana', direction: WIZ.directions[0] || 'E' })
-  });
-  const d = await r.json();
-  document.getElementById('exportResult').innerHTML =
-    `Pacote gerado: <b>${d.zipFile}</b> (<a href="${d.downloadUrl}" style="color:var(--emerald)">Baixar ZIP</a>)\n\n` +
-    JSON.stringify(d.manifest, null, 2);
-  toast('Pacote ZIP exportado com segurança!');
+  const box = document.getElementById('exportResult');
+  try {
+    const r = await fetch('/api/export/zip', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({project_id: WIZ.id})
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) throw new Error(d.error || 'Falha na exportação.');
+    box.replaceChildren(document.createTextNode('Pacote candidato: ' + d.zipFile + ' '));
+    const a = document.createElement('a');
+    a.href = d.downloadUrl; a.textContent = 'Baixar ZIP'; box.append(a);
+    const pre = document.createElement('pre');
+    pre.textContent = JSON.stringify(d.manifest, null, 2); box.append(pre);
+    toast('Pacote do projeto exportado para revisão!');
+  } catch (e) { box.textContent = e.message; toast(e.message); }
 }
 
 async function openExportFolder() {

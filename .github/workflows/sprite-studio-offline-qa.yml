@@ -11,18 +11,18 @@ permissions:
 jobs:
   offline-qa:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: |
-            ArtStudio/sprite_studio
+            ArtStudio
             Tools/Skills
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python -m pip install Pillow==12.0.0
+      - run: python -m pip install Pillow==12.0.0 numpy playwright
       - name: Compile and test offline modules
         working-directory: ArtStudio/sprite_studio
         run: |
@@ -30,3 +30,9 @@ jobs:
           python -m py_compile jarvis_inspector.py project_export.py
           python -m unittest test_autonomous_tools test_jarvis -v
           node --check web/app.js
+          python -m py_compile production_controller.py test_browser_smoke.py
+      - name: Browser smoke tests
+        working-directory: ArtStudio/sprite_studio
+        run: |
+          python -m playwright install --with-deps chromium
+          python test_browser_smoke.py

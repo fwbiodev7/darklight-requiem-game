@@ -1,4 +1,6 @@
 import os
+import hashlib
+from pathlib import Path
 from typing import Dict, Any, List
 
 
@@ -15,6 +17,15 @@ def retrieve_rules_for_task(character_id: str, action: str, direction: str, task
         "PROMPTING FLUX.1-KONTEXT: Usar apenas formulações POSITIVAS ('empty bare hands, open palm'). Nunca escrever 'NO sword' ou 'NO magic'.",
     ]
 
+    rules.extend([
+        "SKILL Sprite Sheet Master: preservar figuras inteiras, fontes e quadros aprovados; jamais montar cabeça, membros ou armas por partes.",
+        "SKILL Pixel Perfect QA: PNG RGBA, Point, mipmaps desativados, compressão None; nunca instalar o pacote Pixel Perfect legado na URP.",
+        "APRENDIZADO: clusters intencionais, rampas coerentes, silhueta legível, sem suavização global; revisar na escala real.",
+        "ANIMAÇÃO: distinguir antecipação, ação ativa, continuação e recuperação; validar identidade e transferência de peso visualmente.",
+        "MECÂNICA: separar eventos de gameplay da aparência; não inferir alcance, dano ou hitbox definitiva da imagem.",
+        "CÂMERA/CUTSCENE: manter câmera de gameplay e estados; propostas de impacto e sinais não alteram runtime automaticamente.",
+        "ESTADOS: candidato, revisado visualmente, importado e validado em runtime são distintos."
+    ])
     if "loki" in character_id.lower():
         rules.append("ULTIMATE LOKI: Chifres dourados grandes no diadema, olhos verdes, capa preta/verde-escura com veios dourados, braceletes com runas, calça cargo carvão.")
         if "arcane" in action.lower() or "rajada" in action.lower():
@@ -32,7 +43,27 @@ def retrieve_rules_for_task(character_id: str, action: str, direction: str, task
     if "arcane" in action.lower() or "rajada" in action.lower():
         positive_prompt_prefix += "Empty bare hands, open conjuring palm. "
 
+    a = action.casefold()
+    if any(x in a for x in ("caminh", "walk")):
+        phases = ["foot A contact", "weight acceptance on A", "passing pose A", "heel lift A", "foot B contact", "weight acceptance on B", "passing pose B", "heel lift B"]
+    elif any(x in a for x in ("ataque", "attack", "rajada", "arcana", "combo", "strike")):
+        phases = ["ready stance", "anticipation and weight shift", "wind-up", "pre-release", "active strike or release", "follow-through", "recovery", "return to ready stance"]
+    elif any(x in a for x in ("idle", "repouso")):
+        phases = ["relaxed ready stance with subtle natural breathing, phase " + str(i+1) for i in range(8)]
+    else:
+        phases = []
+    skill_root = Path(__file__).resolve().parents[2] / "Tools" / "Skills"
+    skill_names = ["pixel-art-sprite-sheet-master", "darklight-pixel-perfect-qa", "darklight-cinematic-camera", "darklight-cutscene-engineering"]
+    skill_sources = []
+    for name in skill_names:
+        p = skill_root / name / "SKILL.md"
+        if p.is_file():
+            skill_sources.append({"name":name,"path":"Tools/Skills/"+name+"/SKILL.md","sha256":hashlib.sha256(p.read_bytes()).hexdigest()})
+    positive_prompt_prefix += "Complete intact figure, intentional pixel clusters, consistent lighting and silhouette. "
     return {
+        "skill_sources": skill_sources,
+        "frame_phases": phases,
+        "learning_sources": ["https://learn-anything.xyz/art", "https://learn-anything.xyz/design", "https://learn-anything.xyz/programming", "https://lospec.com/pixel-art-tutorials", "https://gameprogrammingpatterns.com/", "https://docs.unity.cn/6000.6/Documentation/Manual/texture-type-sprite.html"],
         "character_id": character_id,
         "action": action,
         "direction": direction,

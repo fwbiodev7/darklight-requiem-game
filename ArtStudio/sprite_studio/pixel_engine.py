@@ -53,9 +53,10 @@ def prepare_classic(frames,cell,colors=16,alpha_threshold=128):
     all_rgb=np.concatenate(opaque,axis=0)
     if len(all_rgb)==0:raise ValueError("Todos os quadros estão vazios.")
     # Quantize only visible pixels; transparency never consumes a color slot.
-    counts=Counter(map(tuple,all_rgb.tolist()))
-    if len(counts)<=colors:
-        palette=np.array([rgb for rgb,n in sorted(counts.items(),key=lambda x:(-x[1],x[0]))],dtype=np.uint8)
+    unique,counts=np.unique(all_rgb,axis=0,return_counts=True)
+    if len(unique)<=colors:
+        order=sorted(range(len(unique)),key=lambda i:(-int(counts[i]),tuple(unique[i])))
+        palette=unique[order]
     else:
         sample=all_rgb
         if len(sample)>262144:sample=sample[np.linspace(0,len(sample)-1,262144,dtype=int)]
@@ -129,9 +130,15 @@ def compile_sheet(source,out,mode="classic",cols=4,rows=2,cell=64,colors=16,padd
     # APNG is lossless RGBA; GIF is only preview (can quantize/lose partial alpha).
     frames[0].save(out/"preview.png",save_all=True,append_images=frames[1:],duration=duration,loop=0,disposal=1,blend=0)
     frames[0].save(out/"preview.gif",save_all=True,append_images=frames[1:],duration=duration,loop=0,disposal=2)
+    clips=[]
+    for row,label in enumerate(labels):
+        sequence=frames[row*cols:(row+1)*cols]
+        name=f"row_{row+1:02}.gif"
+        sequence[0].save(out/name,save_all=True,append_images=sequence[1:],duration=duration,loop=0,disposal=2)
+        clips.append({"name":label,"preview":name,"from":row*cols,"to":(row+1)*cols-1,"durationMs":cols*duration})
     if palette is not None:
         (out/"palette.gpl").write_text("GIMP Palette\nName: DARKLIGHT Classic\nColumns: 8\n#\n"+"\n".join(f"{r} {g} {b} Color {i}" for i,(r,g,b) in enumerate(palette))+"\n",encoding="utf-8")
-    manifest={"profile":mode,"status":"candidate" if report["structuralPass"] else "needs_review","experimentalGeneration":experimental,"grid":{"columns":cols,"rows":rows,"cellWidth":cell,"cellHeight":cell,"padding":padding,"width":width,"height":height},"frames":entries,"rowOrder":labels,"sharedPalette":palette,"maxVisibleColors":colors if mode=="classic" else None,"sourceDiagnostics":raw_metrics,"diagnostics":report,"autoIntegrateUnity":False,"reviewRequired":True,"timingSource":"preview_default","unity":{"ppu":136 if cell==488 else 272,"pivot":[.5,.139344],"filterMode":"Point","mipmapCount":1,"compression":"None"} if mode=="darklight" else None}
+    manifest={"profile":mode,"status":"candidate" if report["structuralPass"] else "needs_review","experimentalGeneration":experimental,"grid":{"columns":cols,"rows":rows,"cellWidth":cell,"cellHeight":cell,"padding":padding,"width":width,"height":height},"frames":entries,"rowOrder":labels,"rowPreviews":clips,"sharedPalette":palette,"maxVisibleColors":colors if mode=="classic" else None,"sourceDiagnostics":raw_metrics,"diagnostics":report,"autoIntegrateUnity":False,"reviewRequired":True,"timingSource":"preview_default","unity":{"ppu":136 if cell==488 else 272,"pivot":[.5,.139344],"filterMode":"Point","mipmapCount":1,"compression":"None"} if mode=="darklight" else None}
     (out/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding="utf-8")
     (out/"README.txt").write_text(f"Perfil: {mode}\nCélula: {cell}x{cell}\nGrade: {cols}x{rows}\nPadding: {padding}\nOrdem: "+", ".join(labels)+"\nCandidato: revisão artística obrigatória; sem integração automática.\n",encoding="utf-8")
     return manifest
@@ -178,4 +185,4 @@ def run_pixel_engine(root,data_dir,body):
     with zipfile.ZipFile(package,"w",zipfile.ZIP_DEFLATED) as z:
         for p in sorted(out.iterdir()):z.write(p,p.name)
         if (work/"raw.png").is_file():z.write(work/"raw.png","raw_generation.png")
-    return {"ok":True,"manifest":manifest,"sheet":(out/"sheet.png").relative_to(root).as_posix(),"preview":(out/"preview.gif").relative_to(root).as_posix(),"apng":(out/"preview.png").relative_to(root).as_posix(),"zip":package.relative_to(root).as_posix(),"raw":(work/"raw.png").relative_to(root).as_posix() if (work/"raw.png").is_file() else None}
+    return {"ok":True,"manifest":manifest,"sheet":(out/"sheet.png").relative_to(root).as_posix(),"preview":(out/"preview.gif").relative_to(root).as_posix(),"apng":(out/"preview.png").relative_to(root).as_posix(),"zip":package.relative_to(root).as_posix(),"raw":(work/"raw.png").relative_to(root).as_posix() if (work/"raw.png").is_file() else None,"rowPreviews":[{**clip,"url":(out/clip["preview"]).relative_to(root).as_posix()} for clip in manifest["rowPreviews"]]}

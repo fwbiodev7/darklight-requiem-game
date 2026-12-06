@@ -164,7 +164,7 @@ def compile_sheet(source,out,mode="classic",cols=4,rows=2,cell=64,colors=16,padd
     (out/"README.txt").write_text(f"Perfil: {mode}\nCélula: {cell}x{cell}\nGrade: {cols}x{rows}\nPadding: {padding}\nOrdem: "+", ".join(labels)+"\nCandidato: revisão artística obrigatória; sem integração automática.\n",encoding="utf-8")
     return manifest
 
-def run_pixel_engine(root,data_dir,body):
+def run_pixel_engine(root,data_dir,body,preview_path=None):
     root=Path(root).resolve();data_dir=Path(data_dir).resolve()
     if shutil.disk_usage(data_dir).free<8*1024**3:raise ValueError("Margem mínima de 8 GiB.")
     work=data_dir/"pixel_engine"/uuid.uuid4().hex;work.mkdir(parents=True)
@@ -189,7 +189,7 @@ def run_pixel_engine(root,data_dir,body):
                 f"Facing: {DIRECTIONS[direction]}. Top row: {labels[0]}. Bottom row: {labels[1]}. "
                 "Each cell contains exactly one complete figure. "+desc)
         raw=work/"raw.png"
-        result=generate_local_flux_klein(prompt,str(raw),ref_images=refs,width=1024,height=512,steps=QUALITY[quality],seed=int(body.get("seed",404)),pixel_adapter=bool(body.get("pixelAdapter",False)))
+        result=generate_local_flux_klein(prompt,str(raw),ref_images=refs,width=1024,height=512,steps=QUALITY[quality],seed=int(body.get("seed",404)),pixel_adapter=bool(body.get("pixelAdapter",False)),preview_path=preview_path)
         if not result.get("ok"):raise ValueError(result.get("error","Falha de inferência local."))
         with Image.open(raw) as im:source=im.convert("RGBA")
         remove_white=True

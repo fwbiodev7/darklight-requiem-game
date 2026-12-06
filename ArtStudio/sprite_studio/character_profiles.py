@@ -1,0 +1,111 @@
+import os
+import json
+
+DEFAULT_PROFILES = [
+    {
+        "id": "fabius_normal",
+        "name": "Fabius — Normal (Réquiem)",
+        "category": "Protagonista",
+        "skin": "Réquiem",
+        "form": "Normal",
+        "arsenal": ["Katana", "Punhos/Grevas Abissais"],
+        "palette": {"skin": "#F6AE82", "eyes": "#C40814", "hair": "#2E2018", "coat": "#1A161A", "lining": "#4D1622"},
+        "ppu1x": 136,
+        "ppu2x": 272,
+        "cell1x": 488,
+        "cell2x": 976,
+        "pivot": [0.5, 0.139344],
+        "magicIdentity": "Nenhuma transformação ativa; aço/grafite/prata nos equipamentos.",
+        "anatomyRules": "Proporção adulta (~4.5-5 cabeças), cabelo castanho escuro canônico sem mechas vermelhas, olhos vermelho-escuros.",
+    },
+    {
+        "id": "fabius_ruptura",
+        "name": "Fabius — Ruptura",
+        "category": "Transformação",
+        "skin": "Réquiem",
+        "form": "Ruptura",
+        "arsenal": ["Katana", "Punhos/Grevas Abissais"],
+        "palette": {"skin": "#F6AE82", "eyes": "#C40814", "hair": "#2E2018", "highlights": "#C81420", "armor": "#24161A"},
+        "ppu1x": 136,
+        "ppu2x": 272,
+        "cell1x": 488,
+        "cell2x": 976,
+        "pivot": [0.5, 0.139344],
+        "magicIdentity": "Energia carmesim intensa e mechas vermelhas sem aumentar volume do cabelo.",
+        "anatomyRules": "Manter silhueta de cabelo e idade canônica; olhos vermelho-escuros preservados.",
+    },
+    {
+        "id": "serafim_carmesim",
+        "name": "Fabius — Serafim Carmesim",
+        "category": "Transformação",
+        "skin": "Réquiem",
+        "form": "Serafim Carmesim",
+        "arsenal": ["Katana", "Punhos/Grevas Abissais"],
+        "palette": {"skin": "#F6AE82", "eyes": "#C40814", "crimson": "#B80F24", "gold": "#D4A442"},
+        "ppu1x": 136,
+        "ppu2x": 272,
+        "cell1x": 488,
+        "cell2x": 976,
+        "pivot": [0.5, 0.139344],
+        "magicIdentity": "Energia carmesim elevada e estética serafim sem infantilizar proporções.",
+        "anatomyRules": "Preservar porte adulto e identidade facial do Fabius.",
+    },
+    {
+        "id": "ultimate_loki",
+        "name": "Fabius — Ultimate Loki (Deus das Histórias)",
+        "category": "Skin Especial",
+        "skin": "DeusDasHistorias",
+        "form": "UltimateLoki",
+        "arsenal": ["Nova Espada Mística", "Punhos Arcanos"],
+        "palette": {"skin": "#F6AE82", "eyes": "#2EE664", "hair": "#3A281E", "horns": "#E5B44A", "cape": "#1B241E", "suit": "#221D22"},
+        "ppu1x": 136,
+        "ppu2x": 272,
+        "cell1x": 488,
+        "cell2x": 976,
+        "pivot": [0.5, 0.139344],
+        "magicIdentity": "Linhas Temporais do Loki: filamentos verdes orgânicos ramificados com núcleo branco-esverdeado (#FFFFFF -> #8CFFAF -> #18C352).",
+        "anatomyRules": "Chifres dourados grandes no diadema, capa preta/verde-escura com veios dourados, braceletes com runas, calça cargo carvão e botas com tiras. No modo Punhos Arcanos, mãos vazias.",
+    },
+    {
+        "id": "lucius_normal",
+        "name": "Lucius — Normal",
+        "category": "Personagem Jogável",
+        "skin": "Lucius",
+        "form": "Normal",
+        "arsenal": ["Espada Grande"],
+        "palette": {"skin": "#EFE0D6", "eyes": "#2E7CF6", "hair": "#C8D0DC", "coat": "#151A28"},
+        "ppu1x": 136,
+        "ppu2x": 272,
+        "cell1x": 488,
+        "cell2x": 976,
+        "pivot": [0.5, 0.139344],
+        "magicIdentity": "Aço frio e aura azul discreta.",
+        "anatomyRules": "Altura adulta equivalente a Fabius (~1.98u), cabelo prateado curto (Mirai Trunks), traços góticos (Ville Valo), olhos azuis, sobretudo preto/azul.",
+    },
+    {
+        "id": "lucius_arconte",
+        "name": "Lucius — Arconte",
+        "category": "Transformação",
+        "skin": "Lucius",
+        "form": "Arconte",
+        "arsenal": ["Espada Grande"],
+        "palette": {"skin": "#EFE0D6", "eyes": "#64F0FF", "hair": "#DCE4F2", "coat": "#1A2238", "accent": "#70D6FF"},
+        "ppu1x": 136,
+        "ppu2x": 272,
+        "cell1x": 488,
+        "cell2x": 976,
+        "pivot": [0.5, 0.139344],
+        "magicIdentity": "Energia arcana arconte azul-celeste/prateada.",
+        "anatomyRules": "Preservar porte adulto e identidade facial do Lucius Normal.",
+    },
+]
+
+
+def load_or_init_profiles(json_path: str):
+    if os.path.exists(json_path):
+        with open(json_path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    os.makedirs(os.path.dirname(json_path), exist_ok=True)
+    with open(json_path, "w", encoding="utf-8") as f:
+        json.dump(DEFAULT_PROFILES, f, indent=2, ensure_ascii=False)
+    return DEFAULT_PROFILES

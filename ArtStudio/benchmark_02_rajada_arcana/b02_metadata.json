@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "benchmark": "Benchmark_02_Rajada_Arcana",
+  "character": "Fabius",
+  "skin": "DeusDasHistorias",
+  "form": "UltimateLoki",
+  "arsenal": "PunhosArcanos",
+  "attack": "RajadaArcana",
+  "direction": "E",
+  "status": "STORYBOARD_AND_FX_READY__BODY_BLOCKED_BY_IMAGE_GEN_QUOTA",
+  "components": {
+    "A_body": "b02_storyboard_body_8frames.png (Anatomical Storyboard 4x2, 488x488/cell, ppu 136)",
+    "B_hand_fx": "b02_hand_fx_spritesheet.png (4x2, 256x256/cell)",
+    "C_projectile": "b02_projectile_spritesheet.png (4x2, 384x192/cell)"
+  },
+  "frames": [
+    {
+      "frame": 0,
+      "label": "F0: Postura Inicial",
+      "durationMs": 100,
+      "handEmitXY_1x": [
+        315,
+        265
+      ]
+    },
+    {
+      "frame": 1,
+      "label": "F1: Antecipacao",
+      "durationMs": 110,
+      "handEmitXY_1x": [
+        181,
+        298
+      ]
+    },
+    {
+      "frame": 2,
+      "label": "F2: Concentracao",
+      "durationMs": 120,
+      "handEmitXY_1x": [
+        217,
+        299
+      ]
+    },
+    {
+      "frame": 3,
+      "label": "F3: Preparacao Disparo",
+      "durationMs": 90,
+      "handEmitXY_1x": [
+        303,
+        269
+      ]
+    },
+    {
+      "frame": 4,
+      "label": "F4: Disparo (Release)",
+      "durationMs": 130,
+      "handEmitXY_1x": [
+        380,
+        227
+      ]
+    },
+    {
+      "frame": 5,
+      "label": "F5: Continuacao",
+      "durationMs": 110,
+      "handEmitXY_1x": [
+        369,
+        231
+      ]
+    },
+    {
+      "frame": 6,
+      "label": "F6: Recuperacao",
+      "durationMs": 110,
+      "handEmitXY_1x": [
+        340,
+        249
+      ]
+    },
+    {
+      "frame": 7,
+      "label": "F7: Retorno",
+      "durationMs": 100,
+      "handEmitXY_1x": [
+        317,
+        264
+      ]
+    }
+  ]
+}

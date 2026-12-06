@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<title>DARKLIGHT SPRITE STUDIO 1.0</title>
+<style>
+  :root {
+    --bg: #090b0e;
+    --panel: #11151b;
+    --panel2: #161c24;
+    --border: #232d38;
+    --green: #2ee664;
+    --green-dim: #146b2e;
+    --text: #e2e8f0;
+    --muted: #8b9bb0;
+    --warn: #f5b942;
+    --err: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: 'Segoe UI', system-ui, monospace;
+    background: var(--bg); color: var(--text); display: flex; height: 100vh; overflow: hidden;
+  }
+  aside {
+    width: 245px; background: #0c0f14; border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; padding: 14px 10px; gap: 6px; overflow-y: auto;
+  }
+  .brand {
+    font-weight: 800; letter-spacing: 1px; font-size: 14px; color: var(--green);
+    border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 6px;
+  }
+  .brand span { display: block; color: var(--muted); font-size: 11px; font-weight: 400; margin-top: 2px; }
+  .nav-btn {
+    background: transparent; color: var(--muted); border: 1px solid transparent;
+    text-align: left; padding: 8px 10px; border-radius: 4px; cursor: pointer; font-size: 13px;
+  }
+  .nav-btn:hover { background: var(--panel); color: var(--text); }
+  .nav-btn.active { background: #102418; color: var(--green); border-color: var(--green-dim); font-weight: 600; }
+  main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  header {
+    height: 46px; background: var(--panel); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 18px; font-size: 12px;
+  }
+  .badge {
+    display: inline-block; padding: 3px 8px; border-radius: 3px; font-size: 11px; font-weight: 600;
+    background: #0f2918; color: var(--green); border: 1px solid var(--green-dim);
+  }
+  .badge.warn { background: #2b210d; color: var(--warn); border-color: #6b511a; }
+  .badge.err { background: #2b1111; color: var(--err); border-color: #6b1d1d; }
+  #content { flex: 1; overflow-y: auto; padding: 18px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 14px;
+  }
+  .card h3 { margin: 0 0 8px 0; font-size: 14px; color: var(--green); }
+  .muted { color: var(--muted); font-size: 12px; }
+  button.primary {
+    background: var(--green-dim); color: #fff; border: 1px solid var(--green);
+    padding: 7px 14px; border-radius: 4px; cursor: pointer; font-weight: 600; font-size: 12px;
+  }
+  button.primary:hover { background: #1c8c3d; }
+  button.sec {
+    background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+    padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px;
+  }
+  input, select, textarea {
+    width: 100%; background: #0a0d12; color: var(--text); border: 1px solid var(--border);
+    padding: 7px; border-radius: 4px; font-size: 12px; margin-top: 4px; margin-bottom: 10px;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { border-bottom: 1px solid var(--border); padding: 8px; text-align: left; }
+  th { color: var(--green); }
+  canvas {
+    background: #080a0d; border: 1px solid var(--border); image-rendering: pixelated; border-radius: 4px;
+  }
+  img.thumb {
+    max-width: 100%; max-height: 180px; object-fit: contain; image-rendering: pixelated;
+    background: #080a0d; border: 1px solid var(--border); border-radius: 4px; display: block; margin-bottom: 8px;
+  }
+  pre {
+    background: #080a0d; border: 1px solid var(--border); padding: 12px; border-radius: 4px;
+    overflow-x: auto; font-size: 12px; white-space: pre-wrap; color: #cbd5e1;
+  }
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand">DARKLIGHT SPRITE STUDIO<span>Proprietary Art Engine v1.0</span></div>
+  <button class="nav-btn active" onclick="showTab('characters', this)">1. Personagens</button>
+  <button class="nav-btn" onclick="showTab('references', this)">2. Referências</button>
+  <button class="nav-btn" onclick="showTab('poses', this)">3. Editor de Poses</button>
+  <button class="nav-btn" onclick="showTab('generator', this)">4. Gerador de Sprites</button>
+  <button class="nav-btn" onclick="showTab('sheets', this)">5. Gerador de Spritesheets</button>
+  <button class="nav-btn" onclick="showTab('animator', this)">6. Editor de Animações</button>
+  <button class="nav-btn" onclick="showTab('vfx', this)">7. Estúdio de VFX</button>
+  <button class="nav-btn" onclick="showTab('providers', this)">8. Provedores (FreeOnly)</button>
+  <button class="nav-btn" onclick="showTab('audit', this)">9. Auditoria Artística</button>
+  <button class="nav-btn" onclick="showTab('knowledge', this)">10. Knowledge Core</button>
+  <button class="nav-btn" onclick="showTab('history', this)">11. Histórico & Fila</button>
+  <button class="nav-btn" onclick="showTab('export', this)">12. Exportação Unity</button>
+</aside>
+<main>
+  <header>
+    <div><span class="badge">FREE ONLY MODE: ON</span> <span id="diskBadge" class="badge">Disco C: ...</span></div>
+    <div class="muted">Branch Isolada: <code>antigravity/art-studio-benchmark</code> | Sem auto-integração Unity</div>
+  </header>
+  <div id="content">Carregando DARKLIGHT SPRITE STUDIO...</div>
+</main>
+
+<script>
+let STATE = null;
+let CURRENT_TAB = 'characters';
+let ANIM_TIMER = null;
+let ANIM_FRAME = 0;
+
+async function fetchState() {
+  const r = await fetch('/api/state');
+  STATE = await r.json();
+  const s = STATE.storage;
+  const db = document.getElementById('diskBadge');
+  db.textContent = `Disco C: ${s.free_gb} GB livres (margem min ${s.min_margin_gb} GB)`;
+  db.className = s.ok ? 'badge' : 'badge warn';
+  renderTab();
+}
+
+function showTab(tab, btn) {
+  CURRENT_TAB = tab;
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  if (ANIM_TIMER) { clearInterval(ANIM_TIMER); ANIM_TIMER = null; }
+  renderTab();
+}
+
+function renderTab() {
+  if (!STATE) return;
+  const el = document.getElementById('content');
+  if (CURRENT_TAB === 'characters') renderCharacters(el);
+  else if (CURRENT_TAB === 'references') renderReferences(el);
+  else if (CURRENT_TAB === 'poses') renderPoseEditor(el);
+  else if (CURRENT_TAB === 'generator') renderGenerator(el);
+  else if (CURRENT_TAB === 'sheets') renderSheets(el);
+  else if (CURRENT_TAB === 'animator') renderAnimator(el);
+  else if (CURRENT_TAB === 'vfx') renderVFX(el);
+  else if (CURRENT_TAB === 'providers') renderProviders(el);
+  else if (CURRENT_TAB === 'audit') renderAudit(el);
+  else if (CURRENT_TAB === 'knowledge') renderKnowledge(el);
+  else if (CURRENT_TAB === 'history') renderHistory(el);
+  else if (CURRENT_TAB === 'export') renderExport(el);
+}
+
+function renderCharacters(el) {
+  let html = `<h2>Biblioteca de Personagens & Perfis Canônicos</h2><div class="grid">`;
+  for (const c of STATE.characters) {
+    html += `<div class="card">
+      <h3>${c.name}</h3>
+      <div class="muted">${c.category} | Skin: ${c.skin} | Forma: ${c.form}</div>
+      <p style="font-size:12px"><b>Arsenal:</b> ${(c.arsenal||[]).join(', ')}<br>
+      <b>PPU:</b> ${c.ppu1x} (1x ${c.cell1x}px) / ${c.ppu2x} (2x ${c.cell2x}px)<br>
+      <b>Pivô:</b> [${c.pivot.join(', ')}]<br>
+      <b>Magia:</b> ${c.magicIdentity}<br>
+      <b>Anatomia:</b> ${c.anatomyRules}</p>
+    </div>`;
+  }
+  html += `<div class="card"><h3>+ Cadastrar Nova Skin / Inimigo</h3>
+    <label class="muted">Nome</label><input id="nc_name" placeholder="Ex: Inimigo Sombrio"/>
+    <label class="muted">Forma</label><input id="nc_form" value="Normal"/>
+    <label class="muted">Identidade Mágica</label><input id="nc_magic" placeholder="Descrição da magia"/>
+    <button class="primary" onclick="addChar()">Salvar Perfil</button></div></div>`;
+  el.innerHTML = html;
+}
+
+async function addChar() {
+  await fetch('/api/characters', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      name: document.getElementById('nc_name').value,
+      form: document.getElementById('nc_form').value,
+      magicIdentity: document.getElementById('nc_magic').value,
+    })
+  });
+  await fetchState();
+}
+
+function renderReferences(el) {
+  let html = `<h2>Biblioteca de Referências Aprovadas</h2><div class="grid">`;
+  for (const r of STATE.references) {
+    html += `<div class="card"><h3>${r.title}</h3>
+      <img class="thumb" src="/studio_asset/${encodeURIComponent(r.rel)}"/>
+      <div class="muted">${r.rel}</div></div>`;
+  }
+  el.innerHTML = html + `</div>`;
+}
+
+function renderPoseEditor(el) {
+  el.innerHTML = `<h2>Editor de Poses Biomecânicas (Referência Estrutural)</h2>
+    <div class="card">
+      <p class="muted">Guia monocromático para evitar contaminação de cores da roupa. Linha verde = plano do chão (y=420 em 488x488).</p>
+      <canvas id="poseCanvas" width="488" height="488"></canvas>
+      <div style="margin-top:10px;display:flex;gap:8px;">
+        <button class="sec" onclick="drawPosePreset('guard')">F0 Guarda</button>
+        <button class="sec" onclick="drawPosePreset('anticipation')">F1 Antecipação</button>
+        <button class="sec" onclick="drawPosePreset('lunge')">F4 Disparo (Leste)</button>
+        <button class="sec" onclick="drawPosePreset('recover')">F6 Recuperação</button>
+      </div>
+    </div>`;
+  drawPosePreset('lunge');
+}
+
+function drawPosePreset(preset) {
+  const cv = document.getElementById('poseCanvas');
+  if (!cv) return;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#080a0d'; ctx.fillRect(0, 0, 488, 488);
+  ctx.strokeStyle = '#2ee664'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(40, 420); ctx.lineTo(448, 420); ctx.stroke();
+
+  const presets = {
+    guard: {hip:[240,295], neck:[248,215], fKnee:[270,355], fFoot:[280,420], bKnee:[210,355], bFoot:[200,420], cHand:[310,235], oHand:[205,260]},
+    anticipation: {hip:[224,300], neck:[214,220], fKnee:[250,360], fFoot:[260,420], bKnee:[185,355], bFoot:[170,420], cHand:[180,230], oHand:[265,245]},
+    lunge: {hip:[260,305], neck:[288,228], fKnee:[318,358], fFoot:[325,420], bKnee:[205,365], bFoot:[160,420], cHand:[392,232], oHand:[215,270]},
+    recover: {hip:[246,298], neck:[258,218], fKnee:[280,356], fFoot:[285,420], bKnee:[212,358], bFoot:[198,420], cHand:[330,242], oHand:[210,262]},
+  };
+  const p = presets[preset] || presets.lunge;
+  const seg = (a, b, col, w) => {
+    ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+  };
+  seg(p.hip, p.bKnee, '#7890a8', 8); seg(p.bKnee, p.bFoot, '#7890a8', 8);
+  seg(p.hip, p.neck, '#cbd5e1', 10);
+  seg(p.hip, p.fKnee, '#e2e8f0', 8); seg(p.fKnee, p.fFoot, '#e2e8f0', 8);
+  seg(p.neck, p.oHand, '#94a3b8', 6);
+  seg(p.neck, p.cHand, '#2ee664', 7);
+  ctx.strokeStyle = '#f5b942'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(p.neck[0]+4, p.neck[1]-28, 22, 0, Math.PI*2); ctx.stroke();
+}
+
+function renderGenerator(el) {
+  const opts = STATE.characters.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+  el.innerHTML = `<h2>Gerador Inteligente de Sprites (FreeOnlyMode)</h2>
+    <div class="card">
+      <label class="muted">Personagem</label><select id="g_char">${opts}</select>
+      <label class="muted">Ação</label><select id="g_act"><option>RajadaArcana</option><option>ArcaneWalk</option><option>Idle</option><option>KatanaAttack</option></select>
+      <label class="muted">Direção</label><select id="g_dir"><option>E</option><option>S</option><option>SW</option><option>W</option><option>NW</option><option>N</option><option>NE</option><option>SE</option></select>
+      <label class="muted">Quadro</label><select id="g_frame"><option>F0</option><option>F1</option><option>F2</option><option>F3</option><option>F4</option><option>F5</option><option>F6</option><option>F7</option></select>
+      <label class="muted">Prompt Positivo Especializado (sem negações que confundem difusão)</label>
+      <textarea id="g_prompt" rows="3">Keep the character strictly facing RIGHT (East profile). Empty bare hands, open palm pushed forward toward target. Preserve exact Ultimate Loki face, green eyes, golden horns, dark gold-veined cape, crisp 2D pixel art on solid white background.</textarea>
+      <button class="primary" onclick="enqueueJob()">Adicionar à Fila Persistente</button>
+      <div id="g_res" class="muted" style="margin-top:10px;"></div>
+    </div>`;
+}
+
+async function enqueueJob() {
+  const r = await fetch('/api/queue/enqueue', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      character: document.getElementById('g_char').value,
+      action: document.getElementById('g_act').value,
+      direction: document.getElementById('g_dir').value,
+      frame: document.getElementById('g_frame').value,
+      prompt: document.getElementById('g_prompt').value,
+    })
+  });
+  const d = await r.json();
+  document.getElementById('g_res').textContent = JSON.stringify(d);
+  await fetchState();
+}
+
+function renderSheets(el) {
+  el.innerHTML = `<h2>Gerador & Empacotador de Spritesheets (4×2 Unity V3)</h2>
+    <div class="card">
+      <p class="muted">Padrão DARKLIGHT: 4×2 = 8 quadros | 488×488 (PPU 136) ou 976×976 (PPU 272) | Escala uniforme preservando bob natural.</p>
+      <img class="thumb" style="max-height:340px" src="/studio_asset/outputs/approach_c_v2/FabiusStoriesV3_UltimateLoki_ArcaneWalk_E_v2_magic_1x.png"/>
+      <div class="muted">Benchmark 01 v2 — Caminhada Leste Punhos Arcanos (RGBA 1952×976)</div>
+    </div>`;
+}
+
+function renderAnimator(el) {
+  el.innerHTML = `<h2>Editor de Animações — Timeline, Onion Skin, Mapa, Pivô & Hitbox</h2>
+    <div class="card">
+      <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start;">
+        <canvas id="animCanvas" width="488" height="488"></canvas>
+        <div style="flex:1;min-width:260px;">
+          <label class="muted"><input type="checkbox" id="chkMap" checked onchange="drawAnimFrame()" style="width:auto"> Sobrepor Mapa Real (ApprovedMaps/01)</label><br>
+          <label class="muted"><input type="checkbox" id="chkVfx" checked onchange="drawAnimFrame()" style="width:auto"> Camada VFX Independente (Linhas Temporais v2)</label><br>
+          <label class="muted"><input type="checkbox" id="chkOnion" onchange="drawAnimFrame()" style="width:auto"> Onion Skin (Quadro Anterior)</label><br>
+          <label class="muted"><input type="checkbox" id="chkHitbox" checked onchange="drawAnimFrame()" style="width:auto"> Sugestão de Hitbox & Âncora de Emissão</label>
+          <hr style="border-color:var(--border)">
+          <label class="muted">Pivô Y (plano dos pés): <span id="pivVal">0.139</span></label>
+          <input type="range" min="0.05" max="0.30" step="0.005" value="0.139" oninput="document.getElementById('pivVal').textContent=this.value;drawAnimFrame()">
+          <div style="display:flex;gap:8px;margin-top:8px;">
+            <button class="primary" onclick="togglePlay()">Play / Pause Loop</button>
+            <button class="sec" onclick="ANIM_FRAME=(ANIM_FRAME+1)%8;drawAnimFrame()">Próx. Quadro</button>
+          </div>
+          <div id="animStatus" class="muted" style="margin-top:10px;"></div>
+        </div>
+      </div>
+    </div>`;
+  loadAnimAssets();
+}
+
+let ANIM_IMGS = {};
+function loadAnimAssets() {
+  const urls = {
+    walk: '/studio_asset/outputs/approach_c_v2/FabiusStoriesV3_UltimateLoki_ArcaneWalk_E_v2_magic_1x.png',
+    map: '/studio_asset/references/darklight_map01_bg.png',
+    fx: '/studio_asset/benchmark_02_rajada_arcana_v2/b02_v2_hand_fx_spritesheet.png',
+    f4: '/studio_asset/benchmark_02_f4_tests/f4_real_processed_1x.png',
+  };
+  let loaded = 0;
+  for (const [k, u] of Object.entries(urls)) {
+    const img = new Image();
+    img.onload = () => { ANIM_IMGS[k] = img; loaded++; if (loaded === 4) drawAnimFrame(); };
+    img.src = u;
+  }
+}
+
+function drawAnimFrame() {
+  const cv = document.getElementById('animCanvas');
+  if (!cv || !ANIM_IMGS.walk) return;
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, 488, 488);
+  if (document.getElementById('chkMap').checked && ANIM_IMGS.map) {
+    ctx.drawImage(ANIM_IMGS.map, 0, 0, 488, 488);
+  }
+  const drawWalk = (f, alpha) => {
+    ctx.save(); ctx.globalAlpha = alpha;
+    const sx = (f % 4) * 488, sy = Math.floor(f / 4) * 488;
+    ctx.drawImage(ANIM_IMGS.walk, sx, sy, 488, 488, 0, 0, 488, 488);
+    ctx.restore();
+  };
+  if (document.getElementById('chkOnion').checked) drawWalk((ANIM_FRAME + 7) % 8, 0.35);
+  drawWalk(ANIM_FRAME, 1.0);
+  if (document.getElementById('chkVfx').checked && ANIM_IMGS.fx) {
+    const fxSx = (ANIM_FRAME % 4) * 256, fxSy = Math.floor(ANIM_FRAME / 4) * 256;
+    ctx.drawImage(ANIM_IMGS.fx, fxSx, fxSy, 256, 256, 325 - 128, 255 - 128, 256, 256);
+  }
+  if (document.getElementById('chkHitbox').checked) {
+    ctx.strokeStyle = '#f5b942'; ctx.lineWidth = 2;
+    ctx.strokeRect(195, 145, 115, 275);
+    ctx.fillStyle = '#2ee664'; ctx.fillRect(322, 252, 6, 6);
+  }
+  document.getElementById('animStatus').textContent = `Quadro F${ANIM_FRAME} / 7 | 115 ms | PPU 136`;
+}
+
+function togglePlay() {
+  if (ANIM_TIMER) { clearInterval(ANIM_TIMER); ANIM_TIMER = null; }
+  else { ANIM_TIMER = setInterval(() => { ANIM_FRAME = (ANIM_FRAME + 1) % 8; drawAnimFrame(); }, 115); }
+}
+
+function renderVFX(el) {
+  el.innerHTML = `<h2>Estúdio de VFX — Linhas Temporais do Loki v2</h2>
+    <div class="grid">
+      <div class="card"><h3>Componente B: FX da Mão (Concentração → Liberação → Recuperação)</h3>
+        <img class="thumb" style="max-height:260px" src="/studio_asset/benchmark_02_rajada_arcana_v2/b02_v2_hand_fx_spritesheet.png"/></div>
+      <div class="card"><h3>Componente C: Projétil Independente Linhas Temporais v2</h3>
+        <img class="thumb" style="max-height:260px" src="/studio_asset/benchmark_02_rajada_arcana_v2/b02_v2_projectile_spritesheet.png"/></div>
+    </div>`;
+}
+
+async function renderProviders(el) {
+  el.innerHTML = `<h2>Gerenciador de Provedores (FreeOnlyMode Ativo)</h2><div class="card">Probe em andamento...</div>`;
+  const r = await fetch('/api/providers/probe');
+  const d = await r.json();
+  let rows = d.providers.map(p => {
+    const cls = p.operational_state === 'OPERATIONAL' ? 'badge' : (p.operational_state === 'BLOCKED_STORAGE' ? 'badge warn' : 'badge err');
+    return `<tr><td><b>${p.name}</b></td><td><span class="${cls}">${p.operational_state}</span></td><td>${p.cost}</td><td>${p.supports_reference ? 'Sim' : 'Não'}</td><td class="muted">${p.notes}</td></tr>`;
+  }).join('');
+  el.innerHTML = `<h2>Gerenciador de Provedores (FreeOnlyMode Ativo)</h2>
+    <div class="card"><p class="muted">GPU: ${d.vram.gpu} (${d.vram.total_mb} MiB VRAM, ${d.vram.free_mb} MiB livres) | Disco C: ${d.disk_c_free_gb} GB livres</p>
+    <table><tr><th>Provedor</th><th>Estado</th><th>Custo</th><th>Referência</th><th>Detalhes</th></tr>${rows}</table></div>`;
+}
+
+async function renderAudit(el) {
+  el.innerHTML = `<h2>Auditoria Artística Automática</h2><div class="card">Executando auditoria...</div>`;
+  const r = await fetch('/api/audit');
+  const d = await r.json();
+  el.innerHTML = `<h2>Auditoria Artística Automática (${d.sheet})</h2>
+    <div class="card"><pre>${JSON.stringify(d, null, 2)}</pre></div>`;
+}
+
+function renderKnowledge(el) {
+  const btns = STATE.knowledge_docs.map(d => `<button class="sec" onclick="loadDoc('${d.id}')">${d.id}</button>`).join(' ');
+  el.innerHTML = `<h2>DARKLIGHT Knowledge Core & Art Bible</h2>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">${btns}</div>
+    <div class="card"><pre id="docView">Selecione um documento acima.</pre></div>`;
+  if (STATE.knowledge_docs.length) loadDoc(STATE.knowledge_docs[0].id);
+}
+
+async function loadDoc(id) {
+  const r = await fetch('/api/knowledge/read?id=' + encodeURIComponent(id));
+  const d = await r.json();
+  document.getElementById('docView').textContent = d.content || d.error;
+}
+
+function renderHistory(el) {
+  const qRows = STATE.queue.map(j => `<tr><td>${j.id}</td><td>${j.frame}</td><td>${j.seed}</td><td><span class="badge warn">${j.status}</span></td><td class="muted">${j.last_error || j.description}</td></tr>`).join('');
+  const hRows = STATE.history.map(h => `<tr><td>${h.benchmark}</td><td>${h.frame}</td><td>${h.seed}</td><td>${h.provider}</td><td><b>${h.status}</b></td><td class="muted">${h.note}</td></tr>`).join('');
+  el.innerHTML = `<h2>Fila Persistente & Histórico de Gerações</h2>
+    <div class="card" style="margin-bottom:14px;"><h3>Fila Persistente (Retomada Automática por Quadro)</h3>
+      <table><tr><th>ID</th><th>Quadro</th><th>Seed</th><th>Status</th><th>Nota</th></tr>${qRows}</table></div>
+    <div class="card"><h3>Histórico & Registro de Qualidade</h3>
+      <table><tr><th>Benchmark</th><th>Quadro</th><th>Seed</th><th>Provedor</th><th>Status</th><th>Observação</th></tr>${hRows}</table></div>`;
+}
+
+function renderExport(el) {
+  el.innerHTML = `<h2>Exportação Segura para Unity (Isolada — Sem Auto-Integração)</h2>
+    <div class="card">
+      <p class="muted">Gera manifesto JSON, metadados de pivô, emissão e hitbox na pasta isolada <code>sprite_studio/exports/</code>.</p>
+      <button class="primary" onclick="doExport()">Exportar Pacote Benchmark 02 (F4 + Linhas Temporais)</button>
+      <pre id="expOut" style="margin-top:12px;"></pre>
+    </div>`;
+}
+
+async function doExport() {
+  const r = await fetch('/api/export', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ character: 'ultimate_loki', action: 'RajadaArcana', direction: 'E' })
+  });
+  document.getElementById('expOut').textContent = JSON.stringify(await r.json(), null, 2);
+}
+
+fetchState();
+</script>
+</body>
+</html>

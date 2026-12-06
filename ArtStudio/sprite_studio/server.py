@@ -1,6 +1,8 @@
 import os
 import json
 import mimetypes
+import threading
+import re
 import urllib.parse
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from typing import Dict, Any
@@ -27,7 +29,8 @@ from fix_benchmark01_v2 import clean_background_and_interior_pockets
 from PIL import Image
 from autonomous_tools import run_asset, knowledge_plan
 from project_export import export_project
-from jarvis_inspector import run_inspection
+from jarvis_inspector import run_inspection, inspect_frame
+from production_controller import ProductionController
 
 os.makedirs(DATA_DIR, exist_ok=True)
 os.makedirs(WEB_DIR, exist_ok=True)
@@ -39,6 +42,71 @@ UPLOADS_DIR = os.path.join(DATA_DIR, "uploads")
 ENGINE = ResilientEngineV3(DATA_DIR)
 ENGINE.seed_benchmark02_state(BASE_DIR)
 
+
+
+FRAME_LOCK = threading.Lock()
+
+def generate_project_frame(pid):
+    q = ENGINE.get_project_queue(pid)
+    job = next((j for j in q if j.get("status") in ("QUEUED", "PENDING_QUOTA")), None)
+    if not job:
+        return {"ok": True, "finished": True, "pending": any(j.get("status") == "PAUSED" for j in q)}
+    char_id = job["character"]
+    if not all(isinstance(v,str) and v and not any(c in v for c in ("/","\\",":","..")) for v in (char_id,job["action"],job["direction"],job["frame"])):
+        return {"ok":False,"error":"Identificador de quadro inválido."}
+    kc = retrieve_rules_for_task(char_id, job["action"], job["direction"], "sprite_gen")
+    phase_index = int(job["frame"].lstrip("F"))
+    phases = kc.get("frame_phases", [])
+    phase = phases[phase_index] if 0 <= phase_index < len(phases) else ""
+    prompt = f"{kc['recommended_prompt_prefix']} Action: {job['action']} frame {job['frame']} facing {job['direction']}. Pose phase: {phase}. Weapon: {job.get('weapon','')}. {job.get('description','')}"
+    refs = [os.path.join(BASE_DIR, "references", "chars", f"{char_id}.png")]
+    project = next((x for x in load_projects(PROJECTS_PATH) if x.get("id") == pid), {})
+    if project.get("conceptImage"):
+        candidate = os.path.realpath(os.path.join(BASE_DIR,project["conceptImage"]))
+        if os.path.commonpath([candidate,os.path.realpath(ENGINE._project_dir(pid))]) == os.path.realpath(ENGINE._project_dir(pid)) and os.path.isfile(candidate):
+            refs.insert(0,candidate)
+    for r in (job.get("references") or []):
+        rp = os.path.join(BASE_DIR, r)
+        if os.path.isfile(rp) and os.path.commonpath([os.path.realpath(rp),os.path.realpath(BASE_DIR)]) == os.path.realpath(BASE_DIR):
+            refs.append(rp)
+    out_dir = os.path.join(ENGINE._project_dir(pid), "frames")
+    os.makedirs(out_dir, exist_ok=True)
+    raw_out = os.path.join(out_dir, f"{job['action']}_{job['direction']}_{job['frame']}_raw.png")
+    clean_out = os.path.join(out_dir, f"{job['action']}_{job['direction']}_{job['frame']}.png")
+    gen = generate_local_flux_klein(prompt, raw_out, ref_images=refs[:3], width=512, height=512, steps=12, seed=job.get("seed", 301))
+    if gen.get("ok"):
+        im = Image.open(raw_out).convert("RGBA")
+        clean = clean_background_and_interior_pockets(im).resize((488, 488), Image.Resampling.NEAREST)
+        audit = inspect_frame(clean)
+        if not audit["visiblePixels"]:
+            return {"ok":False,"error":"Candidato vazio após processamento; revisão necessária."}
+        clean.save(clean_out)
+        job["diagnostics"] = {"visiblePixels":audit["visiblePixels"],"warnings":audit["warnings"],"visualReviewRequired":True}
+        rel = os.path.relpath(clean_out, BASE_DIR).replace("\\", "/")
+        job["status"] = "DONE"
+        job["rel"] = rel
+        ENGINE.save_project_queue(pid, q)
+        cache = ENGINE.get_project_cache(pid)
+        cache_key = f"{pid}|{char_id}|{job['action']}|{job['direction']}|{job['frame']}"
+        cache[cache_key] = {"project_id": pid, "frame": job["frame"], "seed": job["seed"], "provider": gen["provider"], "rel": rel, "status": "generated_local"}
+        ENGINE.save_project_cache(pid, cache)
+        return {"ok": True, "job": job, "url": f"/studio_asset/{urllib.parse.quote(rel)}"}
+    job["attempts"] = job.get("attempts", 0) + 1
+    job["last_error"] = gen.get("error", "Local gen error")
+    ENGINE.save_project_queue(pid, q)
+    return {"ok":False,"error":job["last_error"]}
+
+def guarded_next_frame(pid):
+    if not FRAME_LOCK.acquire(blocking=False):
+        return {"ok":False,"error":"Já há geração de quadro em execução."}
+    try:
+        return generate_project_frame(pid)
+    except (ValueError,OSError,KeyError,TypeError) as exc:
+        return {"ok":False,"error":str(exc)}
+    finally:
+        FRAME_LOCK.release()
+
+CONTROLLER=ProductionController(guarded_next_frame)
 
 def list_knowledge_docs():
     docs = []
@@ -135,6 +203,9 @@ class SpriteStudioHandler(BaseHTTPRequestHandler):
                 "history": ENGINE.get_history(),
                 "knowledge_docs": [{"id": d["id"], "group": d["group"]} for d in list_knowledge_docs()],
             })
+
+        if p == "/api/production/status":
+            return self._send_json(CONTROLLER.snapshot())
 
         if p == "/api/project_state":
             qs = urllib.parse.parse_qs(parsed.query)
@@ -260,6 +331,8 @@ class SpriteStudioHandler(BaseHTTPRequestHandler):
             return self._send_json({"ok": True, "project": proj})
 
         if p == "/api/projects/build_queue":
+            if CONTROLLER.running or FRAME_LOCK.locked():
+                return self._send_json({"ok":False,"error":"Pause a produção antes de reconstruir a fila."},409)
             proj = save_project(PROJECTS_PATH, body)
             res = ENGINE.build_project_queue(proj)
             return self._send_json({"ok": True, "project": proj, **res})
@@ -297,42 +370,24 @@ class SpriteStudioHandler(BaseHTTPRequestHandler):
 
         if p == "/api/generate/next":
             pid = body.get("project_id", "proj_loki_rajada")
-            q = ENGINE.get_project_queue(pid)
-            job = next((j for j in q if j.get("status") in ("QUEUED", "PENDING_QUOTA")), None)
-            if not job:
-                return self._send_json({"ok": False, "error": "Nenhum quadro pendente na fila deste projeto."})
-            char_id = job["character"]
-            kc = retrieve_rules_for_task(char_id, job["action"], job["direction"], "sprite_gen")
-            phase_index = int(job["frame"].lstrip("F"))
-            phases = kc.get("frame_phases", [])
-            phase = phases[phase_index] if 0 <= phase_index < len(phases) else ""
-            prompt = f"{kc['recommended_prompt_prefix']} Action: {job['action']} frame {job['frame']} facing {job['direction']}. Pose phase: {phase}. Weapon: {job.get('weapon','')}. {job.get('description','')}"
-            refs = [os.path.join(BASE_DIR, "references", "chars", f"{char_id}.png")]
-            for r in (job.get("references") or []):
-                rp = os.path.join(BASE_DIR, r)
-                if os.path.exists(rp):
-                    refs.append(rp)
-            out_dir = os.path.join(ENGINE._project_dir(pid), "frames")
-            os.makedirs(out_dir, exist_ok=True)
-            raw_out = os.path.join(out_dir, f"{job['action']}_{job['direction']}_{job['frame']}_raw.png")
-            clean_out = os.path.join(out_dir, f"{job['action']}_{job['direction']}_{job['frame']}.png")
-            gen = generate_local_flux_klein(prompt, raw_out, ref_images=refs[:3], width=512, height=512, steps=12, seed=job.get("seed", 301))
-            if gen.get("ok"):
-                im = Image.open(raw_out).convert("RGBA")
-                clean_background_and_interior_pockets(im).resize((488, 488), Image.Resampling.NEAREST).save(clean_out)
-                rel = os.path.relpath(clean_out, BASE_DIR).replace("\\", "/")
-                job["status"] = "DONE"
-                job["rel"] = rel
-                ENGINE.save_project_queue(pid, q)
-                cache = ENGINE.get_project_cache(pid)
-                cache_key = f"{pid}|{char_id}|{job['action']}|{job['direction']}|{job['frame']}"
-                cache[cache_key] = {"project_id": pid, "frame": job["frame"], "seed": job["seed"], "provider": gen["provider"], "rel": rel, "status": "generated_local"}
-                ENGINE.save_project_cache(pid, cache)
-                return self._send_json({"ok": True, "job": job, "url": f"/studio_asset/{urllib.parse.quote(rel)}"})
-            job["attempts"] = job.get("attempts", 0) + 1
-            job["last_error"] = gen.get("error", "Local gen error")
-            ENGINE.save_project_queue(pid, q)
-            return self._send_json({"ok": False, "error": job["last_error"]}, 503)
+            if CONTROLLER.running:
+                return self._send_json({"ok":False,"error":"Produção automática em execução."},409)
+            res = guarded_next_frame(pid)
+            return self._send_json(res,200 if res.get("ok") else 503)
+
+        if p == "/api/production/start":
+            pid=body.get("project_id")
+            if not isinstance(pid,str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,100}",pid):
+                return self._send_json({"ok":False,"error":"Projeto inválido."},400)
+            if not any(x.get("id")==pid for x in load_projects(PROJECTS_PATH)):
+                return self._send_json({"ok":False,"error":"Projeto não encontrado."},404)
+            try:
+                return self._send_json({"ok":True,"production":CONTROLLER.start(pid)})
+            except ValueError as exc:
+                return self._send_json({"ok":False,"error":str(exc)},409)
+
+        if p == "/api/production/pause":
+            return self._send_json({"ok":True,"production":CONTROLLER.pause(body.get("project_id"))})
 
         if p == "/api/references/upload":
             out_p = save_uploaded_reference(UPLOADS_DIR, body.get("filename", "ref.png"), body.get("dataUrl", ""))
@@ -343,12 +398,14 @@ class SpriteStudioHandler(BaseHTTPRequestHandler):
             return self._send_json(parse_creative_command(body.get("text", "")))
 
         if p == "/api/queue/control":
+            if CONTROLLER.running or FRAME_LOCK.locked():
+                return self._send_json({"ok":False,"error":"Pause o lote e aguarde o quadro atual."},409)
             action = body.get("action", "pause")
             pid = body.get("project_id", "proj_loki_rajada")
             job_id = body.get("id")
             q = ENGINE.get_project_queue(pid)
             for j in q:
-                if not job_id or j["id"] == job_id:
+                if (not job_id or j["id"] == job_id) and j.get("status") not in ("DONE","CANCELLED"):
                     if action == "pause":
                         j["status"] = "PAUSED"
                     elif action == "resume":

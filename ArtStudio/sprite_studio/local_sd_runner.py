@@ -43,10 +43,13 @@ def generate_local_flux_klein(
     ref_images: Optional[List[str]] = None,
     width: int = 512,
     height: int = 512,
-    steps: int = 16,
+    steps: int = 28,
     seed: int = 108,
     pixel_adapter: bool = False,
+    cfg_scale: float = 4.0,
 ) -> Dict[str, Any]:
+    if not 1 <= int(steps) <= 50 or not 1.0 <= float(cfg_scale) <= 6.0:
+        return {"ok":False,"error":"Parâmetros de inferência inválidos."}
     st = get_local_sd_status()
     if not st["ready"]:
         return {"ok": False, "error": "LOCAL_SD_NOT_READY (models/cli downloading or missing)", "status": st}
@@ -63,7 +66,8 @@ def generate_local_flux_klein(
         "-W", str(width),
         "-H", str(height),
         "--steps", str(steps),
-        "--cfg-scale", "1.0",
+        "--cfg-scale", str(cfg_scale),
+        "--sampling-method", "euler",
         "-s", str(seed),
         "-o", out_path,
     ]
@@ -74,8 +78,9 @@ def generate_local_flux_klein(
         cmd.extend(["--lora-model-dir", str(adapter_dir)])
         cmd[cmd.index("-p")+1] = "pixel art sprite, " + prompt + "<lora:darklight_pixel_art:0.85>"
     for r in (ref_images or []):
-        if r and os.path.exists(r):
-            cmd.extend(["--ref-image", r])
+        if not r or not os.path.isfile(r):
+            return {"ok":False,"error":"Referência ausente: " + str(r)}
+        cmd.extend(["--ref-image", str(r)])
 
     out_path = os.path.abspath(out_path)
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
@@ -87,7 +92,7 @@ def generate_local_flux_klein(
     if not _INFERENCE_LOCK.acquire(blocking=False):
         return {"ok": False, "error": "LOCAL_GPU_BUSY"}
     try:
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=1200)
         elapsed = round(time.time() - t0, 2)
         if proc.returncode != 0 or not os.path.isfile(tmp_path):
             return {"ok": False, "error": f"sd-cli exit={proc.returncode}: {(proc.stderr or proc.stdout)[-400:]}", "elapsed_s": elapsed}
@@ -96,7 +101,7 @@ def generate_local_flux_klein(
                 return {"ok": False, "error": f"INVALID_OUTPUT_SIZE: {image.size}"}
             image.verify()
         os.replace(tmp_path, out_path)
-        return {"ok": True, "out_path": out_path, "elapsed_s": elapsed, "seed": seed, "provider": "LocalFluxKlein(sd.cpp Vulkan)"}
+        return {"ok": True, "out_path": out_path, "elapsed_s": elapsed, "seed": seed, "provider": "LocalFluxKlein(sd.cpp Vulkan)", "steps":steps, "cfg_scale":cfg_scale, "reference_count":len(ref_images or [])}
     except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
         return {"ok": False, "error": str(exc)}
     finally:

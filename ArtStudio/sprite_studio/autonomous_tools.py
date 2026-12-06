@@ -9,7 +9,7 @@ import threading
 import uuid
 import zipfile
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageChops
+from PIL import Image, ImageDraw
 from local_sd_runner import generate_local_flux_klein, get_local_sd_status
 from knowledge_rules import retrieve_rules_for_task
 
@@ -179,6 +179,20 @@ def run_asset(root, data_dir, body):
                 for y in range(3):
                     for x in range(3): tiled.paste(tile,(x*size,y*size))
             tiled.save(out/"repeat_preview.png")
+        elif mode=="sheet":
+            refs=body.get("references") or []
+            if len(refs)!=1: raise ValueError("Selecione exatamente uma spritesheet RGBA 4x2 já alinhada.")
+            source=asset_path(root,refs[0])
+            with Image.open(source) as im:
+                if im.mode!="RGBA" or im.size not in ((1952,976),(3904,1952)):
+                    raise ValueError("A folha deve ser RGBA, 4x2, com células de 488 ou 976 pixels. Folhas irregulares exigem revisão manual.")
+                cell=im.width//4
+                frames=[im.crop(((i%4)*cell,(i//4)*cell,(i%4+1)*cell,(i//4+1)*cell)) for i in range(8)]
+            if any(f.getchannel("A").getbbox() is None for f in frames):
+                raise ValueError("Há pelo menos um quadro vazio.")
+            manifest.update(pack_frames(frames,out))
+            manifest.update({"sourceSha256":hashlib.sha256(source.read_bytes()).hexdigest(),"unity":{"ppu":136 if cell==488 else 272,"pivot":[0.5,0.139344],"filterMode":"Point","mipmapCount":1,"compression":"None"},"alignmentVerified":False})
+            preview=out/"preview.gif"
         elif mode=="ai":
             if kind not in KINDS: raise ValueError("Tipo inválido.")
             desc=str(body.get("description","")).strip()

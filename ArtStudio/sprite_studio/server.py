@@ -25,6 +25,7 @@ from projects_store import load_projects, save_project, save_uploaded_reference,
 from local_sd_runner import get_local_sd_status, generate_local_flux_klein
 from fix_benchmark01_v2 import clean_background_and_interior_pockets
 from PIL import Image
+from autonomous_tools import run_asset, knowledge_plan
 
 os.makedirs(DATA_DIR, exist_ok=True)
 os.makedirs(WEB_DIR, exist_ok=True)
@@ -107,6 +108,8 @@ class SpriteStudioHandler(BaseHTTPRequestHandler):
 
         if p == "/" or p == "/index.html":
             return self._send_file(os.path.join(WEB_DIR, "index.html"))
+        if p == "/asset-lab":
+            return self._send_file(os.path.join(WEB_DIR, "asset_lab.html"))
         if p == "/studio.css":
             return self._send_file(os.path.join(WEB_DIR, "studio.css"))
         if p == "/app.js":
@@ -189,7 +192,7 @@ class SpriteStudioHandler(BaseHTTPRequestHandler):
         if p.startswith("/studio_asset/"):
             rel = urllib.parse.unquote(p[len("/studio_asset/"):]).lstrip("/")
             full = os.path.abspath(os.path.join(BASE_DIR, rel))
-            if not full.startswith(os.path.abspath(BASE_DIR)):
+            if os.path.commonpath([os.path.realpath(full), os.path.realpath(BASE_DIR)]) != os.path.realpath(BASE_DIR):
                 return self.send_error(403)
             return self._send_file(full)
 
@@ -198,6 +201,14 @@ class SpriteStudioHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         p = urllib.parse.urlparse(self.path).path
         body = self._read_body_json()
+
+        if p in ("/api/autonomous/plan", "/api/autonomous/generate"):
+            try:
+                if p.endswith("/plan"):
+                    return self._send_json(knowledge_plan(str(body.get("character", "ultimate_loki")), str(body.get("action", "Idle")), str(body.get("direction", "E")), BASE_DIR))
+                return self._send_json(run_asset(BASE_DIR, DATA_DIR, body))
+            except (ValueError, OSError, TypeError) as exc:
+                return self._send_json({"ok": False, "error": str(exc)}, 400)
 
         if p == "/api/characters":
             profiles = load_or_init_profiles(PROFILES_PATH)

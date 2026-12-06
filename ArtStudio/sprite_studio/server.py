@@ -34,6 +34,7 @@ from jarvis_inspector import run_inspection, inspect_frame
 from production_controller import ProductionController
 from sprite_quality import prepare_inputs, character_prompt, process_candidate, QUALITY, DIRECTIONS
 from ruflo_bridge import plan as ruflo_plan
+from pixel_engine import run_pixel_engine
 
 os.makedirs(DATA_DIR, exist_ok=True)
 os.makedirs(WEB_DIR, exist_ok=True)
@@ -179,6 +180,8 @@ class SpriteStudioHandler(BaseHTTPRequestHandler):
 
         if p == "/" or p == "/index.html":
             return self._send_file(os.path.join(WEB_DIR, "index.html"))
+        if p == "/pixel-engine":
+            return self._send_file(os.path.join(WEB_DIR, "pixel_engine.html"))
         if p == "/forge":
             return self._send_file(os.path.join(WEB_DIR, "forge.html"))
         if p == "/jarvis":
@@ -282,6 +285,12 @@ class SpriteStudioHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         p = urllib.parse.urlparse(self.path).path
         body = self._read_body_json()
+
+        if p == "/api/pixel-engine/run":
+            try:
+                return self._send_json(run_pixel_engine(BASE_DIR, DATA_DIR, body))
+            except (ValueError,OSError,KeyError,TypeError) as exc:
+                return self._send_json({"ok":False,"error":str(exc)},400)
 
         if p == "/api/jarvis/inspect":
             try:

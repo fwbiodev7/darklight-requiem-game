@@ -178,6 +178,8 @@ class SpriteStudioHandler(BaseHTTPRequestHandler):
 
         if p == "/" or p == "/index.html":
             return self._send_file(os.path.join(WEB_DIR, "index.html"))
+        if p == "/forge":
+            return self._send_file(os.path.join(WEB_DIR, "forge.html"))
         if p == "/jarvis":
             return self._send_file(os.path.join(WEB_DIR, "jarvis.html"))
         if p == "/asset-lab":

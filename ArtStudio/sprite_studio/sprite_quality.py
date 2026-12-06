@@ -66,8 +66,8 @@ def whole_frame(im,index=0):
 
 def canonical_reference(root,character,direction):
     root=Path(root)
-    if character=="ultimate_loki" and direction=="E" and (root/"references/loki_idle_e_976.png").is_file():
-        return "references/loki_idle_e_976.png",True
+    if character=="ultimate_loki" and (root/"references/loki_idle_e_976.png").is_file():
+        return "references/loki_idle_e_976.png",direction=="E"
     p=f"references/chars/{character}.png"
     checked_image(root,p)
     return p,False
@@ -88,17 +88,26 @@ def prepare_inputs(root,out,character,direction,refs,concept=None):
     if direction not in DIRECTIONS:raise ValueError("Direção inválida.")
     identity,matched=canonical_reference(root,character,direction)
     base=whole_frame(checked_image(root,identity))
+    if min(base.size)<488:
+        if not concept and not refs:
+            raise ValueError("Perfil possui apenas miniatura. Importe um quadro inteiro canônico de alta resolução como primeira referência.")
+        identity=concept or refs[0]
+        base=whole_frame(checked_image(root,identity))
+        if min(base.size)<400:
+            raise ValueError("Referência de identidade pequena demais. Use um quadro original de 488 ou 976 px.")
+        matched=False
     prepared=[];meta=[]
     inputs=[(identity,"identity")]
-    if concept:inputs.insert(0,(concept,"approved_concept"))
+    if concept and concept!=identity:inputs.insert(0,(concept,"approved_concept"))
     for r in refs:
         if r and all(r!=x[0] for x in inputs):inputs.append((r,"user_reference"))
-    for i,(rel,role) in enumerate(inputs[:3]):
+    if len(inputs)>3:raise ValueError("São permitidas até três imagens no total, incluindo identidade e conceito.")
+    for i,(rel,role) in enumerate(inputs):
         im=whole_frame(checked_image(root,rel))
         p=Path(out)/f"ref_{i}.png"
         prepare_reference(im).save(p)
         prepared.append(str(p));meta.append({"source":rel,"role":role,"sha256":hashlib.sha256(p.read_bytes()).hexdigest()})
-    return base,prepared,{"references":meta,"directionReferenceMatched":matched,"direction":direction}
+    return base,prepared,{"references":meta,"directionReferenceMatched":matched,"direction":direction,"identitySource":identity}
 
 def character_prompt(character,action,direction,description,weapon="",magic="",phase=None,ref_count=1,task_type="sprite_gen"):
     if direction not in DIRECTIONS:raise ValueError("Direção inválida.")

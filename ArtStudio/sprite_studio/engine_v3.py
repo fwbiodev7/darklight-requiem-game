@@ -1,6 +1,7 @@
 import os
 import json
 import time
+import tempfile
 from typing import Dict, Any, List, Optional
 
 import sys
@@ -38,8 +39,14 @@ class ResilientEngineV3:
 
     def _write_json(self, path: str, data):
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2, ensure_ascii=False)
+        fd, temp = tempfile.mkstemp(prefix=".queue-", suffix=".tmp", dir=os.path.dirname(path))
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                json.dump(data, f, indent=2, ensure_ascii=False)
+            os.replace(temp, path)
+        finally:
+            if os.path.exists(temp):
+                os.unlink(temp)
 
     def _project_dir(self, project_id: str) -> str:
         safe = "".join(c for c in (project_id or "default") if c.isalnum() or c in "_-")
@@ -183,7 +190,7 @@ class ResilientEngineV3:
         return {"skipped": False, "job": job}
 
     def check_storage_ok(self) -> Dict[str, Any]:
-        free_gb = SystemMonitor.get_disk_free_gb("C:\\")
+        free_gb = SystemMonitor.get_disk_free_gb(self.data_dir)
         return {"free_gb": free_gb, "min_margin_gb": self.min_disk_margin_gb, "ok": free_gb >= self.min_disk_margin_gb}
 
     def probe_providers(self) -> Dict[str, Any]:

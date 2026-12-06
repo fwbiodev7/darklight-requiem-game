@@ -4,6 +4,7 @@ import time
 import threading
 import uuid
 import shutil
+from functools import lru_cache
 from pathlib import Path
 from PIL import Image
 
@@ -37,6 +38,15 @@ def get_local_sd_status() -> Dict[str, Any]:
     }
 
 
+@lru_cache(maxsize=4)
+def supports_preview(cli):
+    try:
+        p=subprocess.run([cli,"--help"],capture_output=True,text=True,timeout=10)
+        help_text=(p.stdout or "")+(p.stderr or "")
+        return all(flag in help_text for flag in ("--preview","--preview-path","--preview-interval"))
+    except (OSError,subprocess.SubprocessError):
+        return False
+
 def generate_local_flux_klein(
     prompt: str,
     out_path: str,
@@ -47,6 +57,7 @@ def generate_local_flux_klein(
     seed: int = 108,
     pixel_adapter: bool = False,
     cfg_scale: float = 4.0,
+    preview_path: Optional[str] = None,
 ) -> Dict[str, Any]:
     if not 1 <= int(steps) <= 50 or not 1.0 <= float(cfg_scale) <= 6.0:
         return {"ok":False,"error":"Parâmetros de inferência inválidos."}
@@ -88,6 +99,9 @@ def generate_local_flux_klein(
         return {"ok": False, "error": "STORAGE_INSUFFICIENT"}
     tmp_path = os.path.join(os.path.dirname(out_path), f".{uuid.uuid4().hex}.png")
     cmd[cmd.index("-o")+1] = tmp_path
+    preview_enabled=bool(preview_path and supports_preview(st['sd_cli']))
+    if preview_enabled:
+        cmd.extend(['--preview','proj','--preview-path',str(preview_path),'--preview-interval','5'])
     t0 = time.time()
     if not _INFERENCE_LOCK.acquire(blocking=False):
         return {"ok": False, "error": "LOCAL_GPU_BUSY"}
@@ -101,7 +115,7 @@ def generate_local_flux_klein(
                 return {"ok": False, "error": f"INVALID_OUTPUT_SIZE: {image.size}"}
             image.verify()
         os.replace(tmp_path, out_path)
-        return {"ok": True, "out_path": out_path, "elapsed_s": elapsed, "seed": seed, "provider": "LocalFluxKlein(sd.cpp Vulkan)", "steps":steps, "cfg_scale":cfg_scale, "reference_count":len(ref_images or [])}
+        return {"ok": True, "out_path": out_path, "elapsed_s": elapsed, "seed": seed, "provider": "LocalFluxKlein(sd.cpp Vulkan)", "steps":steps, "cfg_scale":cfg_scale, "reference_count":len(ref_images or []),"preview_enabled":preview_enabled}
     except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
         return {"ok": False, "error": str(exc)}
     finally:

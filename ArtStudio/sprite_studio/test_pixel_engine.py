@@ -50,6 +50,8 @@ class TestPixelEngine(unittest.TestCase):
             self.assertEqual(m["grid"]["padding"],0)
             self.assertEqual(m["unity"]["ppu"],136)
             self.assertIsNone(m["sharedPalette"])
+            self.assertEqual(m["rowPreviews"][0]["to"],7)
+            self.assertEqual(len(m["rowPreviews"]),1)
             with Image.open(Path(t)/"out"/"sheet.png") as out:self.assertEqual(out.tobytes(),a.tobytes())
             with self.assertRaises(ValueError):compile_sheet(fixture(),Path(t)/"bad",mode="darklight",cell=488)
 

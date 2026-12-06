@@ -426,7 +426,9 @@ async function loadIsolatedProduction() {
     </div>
     <p><b>${doneCount}</b> quadros concluídos neste projeto • <b>${pending}</b> quadros pendentes na fila • Motor Local: <span class="pill ${ready?'':'warn'}">${ready?'FLUX.2 Klein 4B PRONTO':'Instalando pesos...'}</span></p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-      <button class="btn primary" onclick="generateNextFrame()">⚡ Gerar Próximo Quadro Agora (Local)</button>
+      <button class="btn primary" onclick="startAutoProduction()">⚡ Produção automática</button>
+      <button class="btn sm" onclick="pauseAutoProduction()">Pausar após quadro atual</button>
+      <button class="btn sm" onclick="generateNextFrame()">Gerar um quadro</button>
       <button class="btn sm" onclick="queueCtrl('pause')">Pausar</button>
       <button class="btn sm" onclick="queueCtrl('resume')">Retomar</button>
       <button class="btn sm" onclick="queueCtrl('cancel')">Cancelar</button>
@@ -441,6 +443,37 @@ async function loadIsolatedProduction() {
     </div>`;
 }
 
+let productionTimer = null;
+async function pollAutoProduction(pid) {
+  if (WIZ.id !== pid || !document.getElementById('prodBox')) return;
+  try {
+    const d = await (await fetch('/api/production/status')).json();
+    if (d.project_id !== pid) return;
+    await loadIsolatedProduction();
+    const st = document.getElementById('prodGenStatus');
+    if (st) st.textContent = 'JARVIS · ' + ({running:'Produzindo',pausing_after_current_frame:'Pausando após o quadro atual',paused:'Pausado',finished:'Fila concluída',error:'Interrompido por erro'}[d.status] || d.status) + ' · ' + d.completed + ' quadros nesta sessão' + (d.error ? ' · '+d.error : '');
+    if (d.status === 'running' || d.status === 'pausing_after_current_frame') {
+      clearTimeout(productionTimer);
+      productionTimer=setTimeout(()=>pollAutoProduction(pid),1800);
+    }
+  } catch(e) { toast(e.message); }
+}
+async function startAutoProduction() {
+  try {
+    const r=await fetch('/api/production/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({project_id:WIZ.id})});
+    const d=await r.json();
+    if(!d.ok) throw Error(d.error);
+    clearTimeout(productionTimer);
+    pollAutoProduction(WIZ.id);
+  }catch(e){toast(e.message)}
+}
+async function pauseAutoProduction() {
+  try {
+    const r=await fetch('/api/production/pause',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({project_id:WIZ.id})});
+    const d=await r.json();if(!d.ok)throw Error(d.error);
+    clearTimeout(productionTimer);pollAutoProduction(WIZ.id);
+  }catch(e){toast(e.message)}
+}
 async function generateNextFrame() {
   const st = document.getElementById('prodGenStatus');
   if (st) st.textContent = 'Gerando próximo quadro localmente na RTX 3050...';
@@ -449,7 +482,7 @@ async function generateNextFrame() {
   });
   const d = await r.json();
   if (d.ok) {
-    toast(`Quadro ${d.job.frame} gerado localmente!`);
+    toast(d.finished ? "Não há quadros pendentes." : `Quadro ${d.job.frame} gerado localmente!`);
     loadIsolatedProduction();
   } else {
     if (st) st.textContent = d.error;
@@ -458,7 +491,9 @@ async function generateNextFrame() {
 }
 
 async function queueCtrl(action) {
-  await fetch('/api/queue/control', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({action, project_id: WIZ.id}) });
+  const r=await fetch('/api/queue/control', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({action, project_id: WIZ.id}) });
+  const d=await r.json();
+  if(!d.ok){toast(d.error);return;}
   toast(`Fila do projeto atualizada: ${action}`);
   loadIsolatedProduction();
 }

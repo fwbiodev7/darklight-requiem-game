@@ -33,7 +33,8 @@ async function init() {
   if (!localStorage.getItem('dl_tutorial_seen')) {
     document.getElementById('tutorialModal').classList.remove('hidden');
   }
-  render();
+  const requestedProject = new URLSearchParams(location.search).get("project");
+  if (requestedProject && (STATE.projects || []).some(p=>p.id===requestedProject)) resumeProject(requestedProject); else render();
 }
 
 function openTutorial() { document.getElementById('tutorialModal').classList.remove('hidden'); }

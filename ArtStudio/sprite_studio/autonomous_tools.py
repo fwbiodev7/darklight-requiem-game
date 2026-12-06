@@ -197,16 +197,42 @@ def run_asset(root, data_dir, body):
             if kind not in KINDS: raise ValueError("Tipo inválido.")
             desc=str(body.get("description","")).strip()
             if not desc or len(desc)>4000: raise ValueError("Descreva o asset (até 4000 caracteres).")
-            refs=[str(asset_path(root,r)) for r in (body.get("references") or [])[:3]]
-            prompt=f"Crisp intentional 2D pixel art, coherent clusters and light direction, {KINDS[kind]}. {desc}"
+            from sprite_quality import prepare_inputs, character_prompt, process_candidate, QUALITY, strip_white_border, prepare_reference, checked_image
+            quality=body.get("quality","balanced")
+            if quality not in QUALITY:raise ValueError("Modo de qualidade inválido.")
+            references=body.get("references") or []
+            if len(references)>3:raise ValueError("Use até três referências.")
+            conditioning={}
             if kind=="character":
-                if not refs: raise ValueError("Personagem requer referência canônica.")
-                prompt=knowledge_plan(str(body.get("character","ultimate_loki")),str(body.get("action","Idle")),str(body.get("direction","E")),root)["recommended_prompt_prefix"]+prompt
-            preview=out/"raw.png"
-            result=generate_local_flux_klein(prompt,str(preview),ref_images=refs,width=512,height=512,steps=16,seed=seed,pixel_adapter=bool(body.get("pixel_adapter",False)))
-            if not result.get("ok"): raise ValueError(result.get("error","Geração local falhou."))
-            with Image.open(preview) as check: check.verify()
-            manifest.update({"prompt":prompt,"references":[{"path":str(Path(r).relative_to(root)),"sha256":hashlib.sha256(Path(r).read_bytes()).hexdigest()} for r in refs],"provider":result.get("provider"),"elapsed_s":result.get("elapsed_s"),"rawOnly":True,"pixelAdapterExperimental":bool(body.get("pixel_adapter",False))})
+                character=str(body.get("character","ultimate_loki"))
+                action=str(body.get("action","Idle"))
+                direction=str(body.get("direction","E"))
+                ref,refs,conditioning=prepare_inputs(root,out,character,direction,references)
+                prompt=character_prompt(character,action,direction,desc,ref_count=len(refs))
+            else:
+                refs=[]
+                for i,rel in enumerate(references):
+                    p=out/f"ref_{i}.png"
+                    prepare_reference(checked_image(root,rel)).save(p)
+                    refs.append(str(p))
+                prompt=f"Crisp intentional 2D pixel art, coherent clusters and light direction, {KINDS[kind]}. {desc}"
+            raw=out/"raw.png"
+            result=generate_local_flux_klein(prompt,str(raw),ref_images=refs,width=512,height=512,steps=QUALITY[quality],seed=seed,pixel_adapter=bool(body.get("pixel_adapter",False)))
+            if not result.get("ok"):raise ValueError(result.get("error","Geração local falhou."))
+            preview=raw
+            manifest.update({"prompt":prompt,"conditioning":conditioning,"provider":result.get("provider"),"elapsed_s":result.get("elapsed_s"),"steps":result.get("steps"),"cfg_scale":result.get("cfg_scale"),"rawOnly":True,"pixelAdapterExperimental":bool(body.get("pixel_adapter",False))})
+            if kind=="character":
+                try:
+                    with Image.open(raw) as im:candidate,cal=process_candidate(im,ref)
+                    preview=out/"candidate.png";candidate.save(preview)
+                    manifest.update({"calibration":cal,"rawOnly":False})
+                except ValueError as exc:
+                    manifest["warning"]="Imagem bruta preservada: "+str(exc)
+            elif kind!="texture":
+                with Image.open(raw) as im: candidate=strip_white_border(im)
+                if candidate.getchannel("A").getextrema()[0]==0 and candidate.getchannel("A").getbbox():
+                    preview=out/"candidate.png";candidate.save(preview);manifest["rawOnly"]=False
+
         else:
             raise ValueError("Modo desconhecido.")
         (out/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding="utf-8")

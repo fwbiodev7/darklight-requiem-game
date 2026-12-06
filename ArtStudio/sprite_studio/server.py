@@ -35,6 +35,7 @@ from production_controller import ProductionController
 from sprite_quality import prepare_inputs, character_prompt, process_candidate, QUALITY, DIRECTIONS
 from ruflo_bridge import plan as ruflo_plan
 from pixel_engine import run_pixel_engine
+from live_jobs import LiveJobs
 
 os.makedirs(DATA_DIR, exist_ok=True)
 os.makedirs(WEB_DIR, exist_ok=True)
@@ -45,6 +46,7 @@ PROJECTS_PATH = os.path.join(DATA_DIR, "projects.json")
 UPLOADS_DIR = os.path.join(DATA_DIR, "uploads")
 ENGINE = ResilientEngineV3(DATA_DIR)
 ENGINE.seed_benchmark02_state(BASE_DIR)
+LIVE=LiveJobs(BASE_DIR,DATA_DIR)
 
 
 
@@ -180,6 +182,13 @@ class SpriteStudioHandler(BaseHTTPRequestHandler):
 
         if p == "/" or p == "/index.html":
             return self._send_file(os.path.join(WEB_DIR, "index.html"))
+        if p == "/forge-hud.css":
+            return self._send_file(os.path.join(WEB_DIR,"forge-hud.css"))
+        if p == "/api/pixel-engine/live":
+            try:
+                return self._send_json(LIVE.status((urllib.parse.parse_qs(parsed.query).get("id") or [""])[0]))
+            except ValueError as exc:
+                return self._send_json({"ok":False,"error":str(exc)},404)
         if p == "/pixel-engine":
             return self._send_file(os.path.join(WEB_DIR, "pixel_engine.html"))
         if p == "/forge":
@@ -286,6 +295,13 @@ class SpriteStudioHandler(BaseHTTPRequestHandler):
         p = urllib.parse.urlparse(self.path).path
         body = self._read_body_json()
 
+        if p in ("/api/pixel-engine/start","/api/pixel-engine/cancel"):
+            try:
+                if p.endswith("/start"):
+                    return self._send_json(LIVE.start(body),202)
+                return self._send_json(LIVE.cancel(body.get("id")))
+            except (ValueError,TypeError,OSError) as exc:
+                return self._send_json({"ok":False,"error":str(exc)},400)
         if p == "/api/pixel-engine/run":
             try:
                 return self._send_json(run_pixel_engine(BASE_DIR, DATA_DIR, body))

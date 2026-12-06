@@ -2,12 +2,15 @@ import tempfile
 import unittest
 import zipfile
 import json
+import time
+import threading
 from pathlib import Path
 from unittest.mock import patch
 from PIL import Image
 from jarvis_inspector import inspect_frame, difference, analyze
 from project_export import export_project
 from local_sd_runner import generate_local_flux_klein
+from production_controller import ProductionController
 
 class TestJarvis(unittest.TestCase):
     def test_pixel_alpha_and_palette(self):
@@ -97,5 +100,40 @@ class TestJarvis(unittest.TestCase):
             r=generate_local_flux_klein("test",str(p))
             self.assertFalse(r["ok"])
             self.assertEqual(before,p.read_bytes())
+
+    def test_batch_sequence_and_pause(self):
+        calls=[]; entered=threading.Event(); release=threading.Event()
+        def next_frame(pid):
+            calls.append(pid)
+            if len(calls)==1:
+                entered.set(); release.wait(2)
+            if len(calls)==3: return {"finished":True,"ok":True}
+            return {"ok":True,"job":{"frame":"F"+str(len(calls))}}
+        c=ProductionController(next_frame)
+        c.start("p1")
+        self.assertTrue(entered.wait(2))
+        with self.assertRaises(ValueError): c.start("p2")
+        c.pause("p1");release.set()
+        deadline=time.monotonic()+2
+        while c.running and time.monotonic()<deadline:time.sleep(.01)
+        self.assertEqual(c.snapshot()["status"],"paused")
+        self.assertEqual(c.snapshot()["completed"],1)
+        c.start("p1")
+        deadline=time.monotonic()+2
+        while c.running and time.monotonic()<deadline:time.sleep(.01)
+        self.assertEqual(c.snapshot()["status"],"finished")
+        self.assertEqual(c.snapshot()["completed"],1)
+        self.assertEqual(calls,["p1"]*3)
+
+    def test_batch_stops_on_error(self):
+        calls=[]
+        def fail(pid):
+            calls.append(pid)
+            return {"ok":False,"error":"Synthetic error"}
+        c=ProductionController(fail);c.start("p1")
+        deadline=time.monotonic()+2
+        while c.running and time.monotonic()<deadline:time.sleep(.01)
+        self.assertEqual(c.snapshot()["status"],"error")
+        self.assertEqual(calls,["p1"])
 
 if __name__=="__main__": unittest.main()

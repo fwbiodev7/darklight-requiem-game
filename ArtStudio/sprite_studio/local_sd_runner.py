@@ -1,9 +1,14 @@
 import os
 import subprocess
 import time
+import threading
+from pathlib import Path
+from PIL import Image
+
+_INFERENCE_LOCK = threading.Lock()
 from typing import Optional, List, Dict, Any
 
-LOCAL_SD_ROOT = r"C:\Users\Usuario\.gemini\antigravity\scratch\darklight_art_studio\local_sd"
+LOCAL_SD_ROOT = os.environ.get("DARKLIGHT_LOCAL_SD_ROOT", r"C:\Users\Usuario\.gemini\antigravity\scratch\darklight_art_studio\local_sd")
 
 
 def find_sd_cli() -> str:
@@ -38,6 +43,7 @@ def generate_local_flux_klein(
     height: int = 512,
     steps: int = 16,
     seed: int = 108,
+    pixel_adapter: bool = False,
 ) -> Dict[str, Any]:
     st = get_local_sd_status()
     if not st["ready"]:
@@ -59,15 +65,33 @@ def generate_local_flux_klein(
         "-s", str(seed),
         "-o", out_path,
     ]
+    if pixel_adapter:
+        adapter_dir = Path(LOCAL_SD_ROOT) / "loras"
+        if not (adapter_dir / "darklight_pixel_art.safetensors").is_file():
+            return {"ok": False, "error": "Adapter experimental ausente; execute setup_pixel_adapter.py."}
+        cmd.extend(["--lora-model-dir", str(adapter_dir)])
+        cmd[cmd.index("-p")+1] = "pixel art sprite, " + prompt + "<lora:darklight_pixel_art:0.85>"
     for r in (ref_images or []):
         if r and os.path.exists(r):
             cmd.extend(["--ref-image", r])
 
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     t0 = time.time()
-    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+    if not _INFERENCE_LOCK.acquire(blocking=False):
+        return {"ok": False, "error": "LOCAL_GPU_BUSY"}
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return {"ok": False, "error": str(exc)}
+    finally:
+        _INFERENCE_LOCK.release()
     elapsed = round(time.time() - t0, 2)
     if proc.returncode == 0 and os.path.exists(out_path):
+        try:
+            with Image.open(out_path) as image:
+                image.verify()
+        except (OSError, ValueError) as exc:
+            return {"ok": False, "error": "INVALID_OUTPUT: " + str(exc)}
         return {"ok": True, "out_path": out_path, "elapsed_s": elapsed, "seed": seed, "provider": "LocalFluxKlein(sd.cpp Vulkan)"}
     return {
         "ok": False,

@@ -33,6 +33,7 @@ from project_export import export_project
 from jarvis_inspector import run_inspection, inspect_frame
 from production_controller import ProductionController
 from sprite_quality import prepare_inputs, character_prompt, process_candidate, QUALITY, DIRECTIONS
+from ruflo_bridge import plan as ruflo_plan
 
 os.makedirs(DATA_DIR, exist_ok=True)
 os.makedirs(WEB_DIR, exist_ok=True)
@@ -205,6 +206,9 @@ class SpriteStudioHandler(BaseHTTPRequestHandler):
                 "history": ENGINE.get_history(),
                 "knowledge_docs": [{"id": d["id"], "group": d["group"]} for d in list_knowledge_docs()],
             })
+
+        if p == "/api/ruflo/plan":
+            return self._send_json(ruflo_plan("whole-project"))
 
         if p == "/api/production/status":
             return self._send_json(CONTROLLER.snapshot())

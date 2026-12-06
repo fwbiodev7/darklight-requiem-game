@@ -31,6 +31,25 @@ def split_grid(image,cols,rows,padding=0,margin=0):
     cw,ch=w//cols,h//rows
     return [image.crop((margin+x*(cw+padding),margin+y*(ch+padding),margin+x*(cw+padding)+cw,margin+y*(ch+padding)+ch)).convert("RGBA") for y in range(rows) for x in range(cols)]
 
+def downsample_grid(frame,size,alpha_threshold):
+    """Integer block reconstruction: vote among visible source colors, preserve thin clusters.
+    Noninteger transforms use nearest sampling. This is not automatic grid detection.
+    """
+    w,h=frame.size;tw,th=size
+    if w<=tw or h<=th or w%tw or h%th:
+        return frame.resize(size,Image.Resampling.NEAREST)
+    bx=w//tw;by=h//th
+    a=np.asarray(frame).reshape(th,by,tw,bx,4).transpose(0,2,1,3,4).reshape(th,tw,bx*by,4)
+    result=np.zeros((th,tw,4),dtype=np.uint8)
+    visible=a[:,:,:,3]>=alpha_threshold
+    active=np.argwhere(visible.sum(axis=2)>=max(1,math.ceil(bx*by/8)))
+    for y,x in active:
+        colors=a[y,x,visible[y,x],:3]
+        u,n=np.unique(colors,axis=0,return_counts=True)
+        result[y,x,:3]=u[np.argmax(n)]
+        result[y,x,3]=255
+    return Image.fromarray(result,"RGBA")
+
 def prepare_classic(frames,cell,colors=16,alpha_threshold=128):
     if cell not in CLASSIC_CELLS:raise ValueError("Célula clássica inválida.")
     colors=integer(colors,"Cores",2,16);alpha_threshold=integer(alpha_threshold,"Alpha",1,255)
@@ -42,7 +61,7 @@ def prepare_classic(frames,cell,colors=16,alpha_threshold=128):
     size=(max(1,round(w*scale)),max(1,round(h*scale)))
     clean=[]
     for f in frames:
-        f=f.resize(size,Image.Resampling.NEAREST)
+        f=downsample_grid(f,size,alpha_threshold)
         im=Image.new("RGBA",(cell,cell))
         im.paste(f,((cell-size[0])//2,(cell-size[1])//2))
         a=np.asarray(im).copy()

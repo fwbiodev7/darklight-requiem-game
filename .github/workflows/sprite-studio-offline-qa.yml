@@ -1,0 +1,30 @@
+name: Sprite Studio offline QA
+on:
+  push:
+    branches:
+      - chatgpt/sprite-studio-autonomous-tools
+    paths:
+      - 'ArtStudio/sprite_studio/**'
+      - '.github/workflows/sprite-studio-offline-qa.yml'
+permissions:
+  contents: read
+jobs:
+  offline-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            ArtStudio/sprite_studio
+            Tools/Skills
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install Pillow==12.0.0
+      - name: Compile and test offline modules
+        working-directory: ArtStudio/sprite_studio
+        run: |
+          python -m py_compile autonomous_tools.py knowledge_rules.py local_sd_runner.py prepare_darklight_lora.py setup_pixel_adapter.py server.py
+          python -m unittest test_autonomous_tools -v

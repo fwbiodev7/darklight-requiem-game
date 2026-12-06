@@ -3,6 +3,7 @@ import json
 import mimetypes
 import threading
 import re
+import uuid
 import urllib.parse
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from typing import Dict, Any
@@ -31,6 +32,7 @@ from autonomous_tools import run_asset, knowledge_plan
 from project_export import export_project
 from jarvis_inspector import run_inspection, inspect_frame
 from production_controller import ProductionController
+from sprite_quality import prepare_inputs, character_prompt, process_candidate, QUALITY, DIRECTIONS
 
 os.makedirs(DATA_DIR, exist_ok=True)
 os.makedirs(WEB_DIR, exist_ok=True)
@@ -58,30 +60,28 @@ def generate_project_frame(pid):
     phase_index = int(job["frame"].lstrip("F"))
     phases = kc.get("frame_phases", [])
     phase = phases[phase_index] if 0 <= phase_index < len(phases) else ""
-    prompt = f"{kc['recommended_prompt_prefix']} Action: {job['action']} frame {job['frame']} facing {job['direction']}. Pose phase: {phase}. Weapon: {job.get('weapon','')}. {job.get('description','')}"
-    refs = [os.path.join(BASE_DIR, "references", "chars", f"{char_id}.png")]
     project = next((x for x in load_projects(PROJECTS_PATH) if x.get("id") == pid), {})
-    if project.get("conceptImage"):
-        candidate = os.path.realpath(os.path.join(BASE_DIR,project["conceptImage"]))
-        if os.path.commonpath([candidate,os.path.realpath(ENGINE._project_dir(pid))]) == os.path.realpath(ENGINE._project_dir(pid)) and os.path.isfile(candidate):
-            refs.insert(0,candidate)
-    for r in (job.get("references") or []):
-        rp = os.path.join(BASE_DIR, r)
-        if os.path.isfile(rp) and os.path.commonpath([os.path.realpath(rp),os.path.realpath(BASE_DIR)]) == os.path.realpath(BASE_DIR):
-            refs.append(rp)
     out_dir = os.path.join(ENGINE._project_dir(pid), "frames")
     os.makedirs(out_dir, exist_ok=True)
-    raw_out = os.path.join(out_dir, f"{job['action']}_{job['direction']}_{job['frame']}_raw.png")
-    clean_out = os.path.join(out_dir, f"{job['action']}_{job['direction']}_{job['frame']}.png")
-    gen = generate_local_flux_klein(prompt, raw_out, ref_images=refs[:3], width=512, height=512, steps=12, seed=job.get("seed", 301))
+    work_dir = os.path.join(out_dir, "attempt_" + uuid.uuid4().hex)
+    os.makedirs(work_dir)
+    concept = project.get("conceptImage") if project.get("conceptStatus")=="APPROVED_MANUAL" else None
+    reference,refs,conditioning=prepare_inputs(BASE_DIR,work_dir,char_id,job["direction"],job.get("references") or [],concept)
+    prompt=character_prompt(char_id,job["action"],job["direction"],job.get("description",""),weapon=job.get("weapon",""),phase=phase,ref_count=len(refs))
+    raw_out=os.path.join(work_dir,"raw.png")
+    clean_out=os.path.join(work_dir,"candidate.png")
+    gen=generate_local_flux_klein(prompt,raw_out,ref_images=refs,width=512,height=512,steps=QUALITY["balanced"],seed=job.get("seed",301))
     if gen.get("ok"):
         im = Image.open(raw_out).convert("RGBA")
-        clean = clean_background_and_interior_pockets(im).resize((488, 488), Image.Resampling.NEAREST)
+        concept_scale=(project.get("conceptCalibration") or {}).get("scale")
+        clean,calibration=process_candidate(im,reference,uniform_scale=concept_scale)
         audit = inspect_frame(clean)
         if not audit["visiblePixels"]:
             return {"ok":False,"error":"Candidato vazio após processamento; revisão necessária."}
         clean.save(clean_out)
-        job["diagnostics"] = {"visiblePixels":audit["visiblePixels"],"warnings":audit["warnings"],"visualReviewRequired":True}
+        job["diagnostics"] = {"visiblePixels":audit["visiblePixels"],"warnings":audit["warnings"],"visualReviewRequired":True,"calibration":calibration,"conditioning":conditioning}
+        if not concept_scale:
+            job["diagnostics"]["warnings"].append("Escala não calibrada por conceito aprovado; não certificar alinhamento do clip.")
         rel = os.path.relpath(clean_out, BASE_DIR).replace("\\", "/")
         job["status"] = "DONE"
         job["rel"] = rel
@@ -340,35 +340,46 @@ class SpriteStudioHandler(BaseHTTPRequestHandler):
             return self._send_json({"ok": True, "project": proj, **res})
 
         if p == "/api/generate/concept":
-            pid = body.get("id") or "proj_custom"
-            char_id = body.get("character", "ultimate_loki")
-            desc = body.get("description", "")
-            custom = body.get("custom") or {}
-            kc = retrieve_rules_for_task(char_id, "Concept", "E", "skin_transfer")
-            prompt = (
-                f"{kc['recommended_prompt_prefix']} "
-                f"Weapon/Equipment: {custom.get('weapons', '')}. "
-                f"Outfit: {custom.get('clothes', '')}, {custom.get('cape', '')}, {custom.get('helm', '')}. "
-                f"User instructions: {desc}"
-            )
-            refs = [os.path.join(BASE_DIR, "references", "chars", f"{char_id}.png")]
-            for r in (body.get("references") or []):
-                rp = os.path.join(BASE_DIR, r)
-                if os.path.exists(rp):
-                    refs.append(rp)
-
-            out_dir = os.path.join(ENGINE._project_dir(pid), "frames")
-            os.makedirs(out_dir, exist_ok=True)
-            raw_out = os.path.join(out_dir, "concept_raw.png")
-            clean_out = os.path.join(out_dir, "concept_clean.png")
-            gen = generate_local_flux_klein(prompt, raw_out, ref_images=refs[:3], width=512, height=512, steps=12, seed=body.get("seed", 404))
-            if gen.get("ok"):
-                im = Image.open(raw_out).convert("RGBA")
-                clean_background_and_interior_pockets(im).resize((488, 488), Image.Resampling.NEAREST).save(clean_out)
-                rel = os.path.relpath(clean_out, BASE_DIR).replace("\\", "/")
-                proj = save_project(PROJECTS_PATH, {**body, "conceptImage": rel, "conceptStatus": "GENERATED_LOCAL"})
-                return self._send_json({"ok": True, "conceptImage": rel, "url": f"/studio_asset/{urllib.parse.quote(rel)}", "elapsed_s": gen.get("elapsed_s"), "project": proj})
-            return self._send_json({"ok": False, "error": gen.get("error", "Local generation failed")}, 503)
+            pid=body.get("id")
+            if not isinstance(pid,str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,100}",pid):
+                return self._send_json({"ok":False,"error":"Projeto inválido."},400)
+            char_id=body.get("character","ultimate_loki")
+            if not any(c["id"]==char_id for c in load_or_init_profiles(PROFILES_PATH)):
+                return self._send_json({"ok":False,"error":"Perfil inválido."},400)
+            action=(body.get("animations") or ["Idle"])[0]
+            direction=(body.get("directions") or ["E"])[0]
+            desc=str(body.get("description","")).strip()
+            if not desc:return self._send_json({"ok":False,"error":"Descreva o protótipo."},400)
+            if CONTROLLER.running or not FRAME_LOCK.acquire(blocking=False):
+                return self._send_json({"ok":False,"error":"Outra produção está em execução."},409)
+            try:
+                custom=body.get("custom") or {}
+                out_dir=os.path.join(ENGINE._project_dir(pid),"frames","concept_"+uuid.uuid4().hex)
+                os.makedirs(out_dir,exist_ok=True)
+                reference,refs,conditioning=prepare_inputs(BASE_DIR,out_dir,char_id,direction,body.get("references") or [])
+                prompt=character_prompt(char_id,action,direction,desc,custom.get("weapons",""),custom.get("magic",""),ref_count=len(refs),task_type="skin_transfer")
+                quality=body.get("quality","balanced")
+                if quality not in QUALITY:raise ValueError("Modo de qualidade inválido.")
+                raw_out=os.path.join(out_dir,"raw.png")
+                clean_out=os.path.join(out_dir,"candidate.png")
+                gen=generate_local_flux_klein(prompt,raw_out,ref_images=refs,width=512,height=512,steps=QUALITY[quality],seed=int(body.get("seed",404)))
+                if not gen.get("ok"):
+                    return self._send_json({"ok":False,"error":gen.get("error","Falha na geração local.")},503)
+                raw_rel=os.path.relpath(raw_out,BASE_DIR).replace("\\","/")
+                try:
+                    with Image.open(raw_out) as im:clean,calibration=process_candidate(im,reference)
+                except ValueError as exc:
+                    return self._send_json({"ok":False,"error":str(exc),"rawImage":raw_rel},422)
+                clean.save(clean_out)
+                rel=os.path.relpath(clean_out,BASE_DIR).replace("\\","/")
+                metadata={"conditioning":conditioning,"calibration":calibration,"prompt":prompt,"steps":gen.get("steps"),"cfg_scale":gen.get("cfg_scale"),"elapsed_s":gen.get("elapsed_s"),"seed":gen.get("seed"),"audit":inspect_frame(clean)}
+                with open(os.path.join(out_dir,"diagnostics.json"),"w",encoding="utf-8") as f:json.dump(metadata,f,ensure_ascii=False,indent=2)
+                proj=save_project(PROJECTS_PATH,{**body,"conceptImage":rel,"conceptRaw":raw_rel,"conceptCalibration":calibration,"conceptStatus":"GENERATED_LOCAL","conceptDiagnostics":metadata})
+                return self._send_json({"ok":True,"conceptImage":rel,"rawImage":raw_rel,"url":"/studio_asset/"+urllib.parse.quote(rel),"elapsed_s":gen.get("elapsed_s"),"diagnostics":metadata,"project":proj})
+            except (ValueError,OSError,KeyError,TypeError) as exc:
+                return self._send_json({"ok":False,"error":str(exc)},400)
+            finally:
+                FRAME_LOCK.release()
 
         if p == "/api/generate/next":
             pid = body.get("project_id", "proj_loki_rajada")

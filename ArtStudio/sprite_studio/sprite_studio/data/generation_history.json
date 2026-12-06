@@ -1,0 +1,38 @@
+[
+  {
+    "id": "h1",
+    "benchmark": "B02",
+    "frame": "F4",
+    "seed": 42,
+    "provider": "FLUX.1-Kontext-Dev",
+    "status": "REJECTED",
+    "note": "Inverteu para Oeste"
+  },
+  {
+    "id": "h2",
+    "benchmark": "B02",
+    "frame": "F4",
+    "seed": 108,
+    "provider": "FLUX.1-Kontext-Dev",
+    "status": "APPROVED_BASE (84/100)",
+    "note": "Leste (+X), maos vazias, identidade fiel"
+  },
+  {
+    "id": "h3",
+    "benchmark": "B02",
+    "frame": "F4",
+    "seed": 202,
+    "provider": "FLUX.1-Kontext-Dev",
+    "status": "REJECTED",
+    "note": "Negacao 'NO sword/magic' gerou feixe verde"
+  },
+  {
+    "id": "h4",
+    "benchmark": "B02",
+    "frame": "F0",
+    "seed": 101,
+    "provider": "FLUX.1-Kontext-Dev",
+    "status": "BLOCKED_QUOTA",
+    "note": "ZeroGPU limite diario anonimo (error: null)"
+  }
+]

@@ -1,0 +1,84 @@
+[
+  {
+    "id": "proj_loki_sword_isolated",
+    "name": "Loki Espada",
+    "character": "ultimate_loki",
+    "animations": [
+      "Idle"
+    ],
+    "directions": [
+      "E"
+    ],
+    "updatedAt": "2026-12-06 19:34"
+  },
+  {
+    "id": "proj_test_v3",
+    "name": "Skin Teste",
+    "character": "ultimate_loki",
+    "step": 3,
+    "updatedAt": "2026-12-06 19:34"
+  },
+  {
+    "id": "proj_loki_rajada",
+    "name": "Nova Skin DARKLIGHT",
+    "character": "ultimate_loki",
+    "description": "Crie uma versão in-game do Ultimate Loki — Deus das Histórias, utilizando as imagens anexadas como referências visuais obrigatórias.\n\nPreserve rigorosamente a identidade original do personagem, incluindo rosto, cabelo, chifres dourados, anatomia, altura, proporções corporais, vestimenta, capa e braceletes.\n\nSubstitua a espada antiga pela nova espada mística apresentada na segunda referência, preservando seu formato, empunhadura, detalhes dourados e energia mágica verde.\n\nMantenha o estilo original de pixel art detalhada do DARKLIGHT: REQUIEM, com contornos definidos, iluminação gótica, sombreamento consistente e excelente nitidez.\n\nA magia deve possuir filamentos verdes orgânicos e ramificados, núcleo branco-esverdeado e partículas discretas, inspiradas nas linhas temporais do Loki.\n\nProduza inicialmente uma pose Idle voltada para Leste, com postura natural de combate e empunhadura anatomicamente correta.\n\nApós aprovação do conceito, utilize-o como referência para produzir animações consistentes, preservando a identidade visual em todos os quadros.\n\nRequisitos técnicos:\n- Fundo transparente RGBA.\n- Células de 488×488 pixels.\n- PPU 136.\n- Pivôs e escala compatíveis com os sprites originais.\n- Spritesheets de oito quadros organizados em quatro colunas e duas linhas.\n- Sem deformações anatômicas, alterações faciais ou acessórios inventados.\n- GIFs de demonstração e sprites individuais recortados.\n\nConsulte a Art Bible e o Knowledge Core antes da geração. Utilize somente provedores gratuitos disponíveis e não apresente imagens de referência como novas gerações.",
+    "references": [
+      "sprite_studio/data/uploads/1796595464_ImagemdoChatGPT5dedez.de202610_21_34.png",
+      "sprite_studio/data/uploads/1796595469_EspadaSombriadeEnergiaVerde.png"
+    ],
+    "custom": {
+      "clothes": "Traje gótico DARKLIGHT",
+      "cape": "Capa com veios dourados",
+      "helm": "Preservar original",
+      "weapons": "Punhos Arcanos (sem espada)",
+      "magic": "Linhas Temporais verdes"
+    },
+    "preserve": {
+      "face": true,
+      "hair": true,
+      "proportions": true,
+      "anatomy": true,
+      "movements": true
+    },
+    "animations": [
+      "Idle",
+      "Caminhada",
+      "Conjuração",
+      "Ataques leves",
+      "Ataques pesados",
+      "Combos"
+    ],
+    "directions": [
+      "E",
+      "N",
+      "NW",
+      "W",
+      "SW",
+      "S",
+      "SE",
+      "NE"
+    ],
+    "step": 6,
+    "updatedAt": "2026-12-06 19:20"
+  },
+  {
+    "id": "proj_loki_walk",
+    "name": "Ultimate Loki — Caminhada Punhos Arcanos",
+    "character": "ultimate_loki",
+    "action": "ArcaneWalk",
+    "directions": [
+      "E"
+    ],
+    "animations": [
+      "Caminhada"
+    ],
+    "description": "Ciclo de caminhada em postura de combate mágico com energia verde discreta.",
+    "step": 7,
+    "conceptStatus": "IN_REVIEW (v2 — 99.98% paleta)",
+    "references": [
+      "outputs/approach_c_v2/FabiusStoriesV3_UltimateLoki_ArcaneWalk_E_v2_magic_1x.png"
+    ],
+    "updatedAt": "2026-12-06 17:40"
+  }
+]

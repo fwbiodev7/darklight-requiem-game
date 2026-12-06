@@ -1,0 +1,27 @@
+{
+  "exportedAt": "2026-12-06 19:34:36",
+  "character": "ultimate_loki",
+  "action": "RajadaArcana",
+  "direction": "E",
+  "unityTarget": "FabiusStoriesV3_ultimate_loki_RajadaArcana_E",
+  "cell1x": 488,
+  "ppu1x": 136,
+  "cell2x": 976,
+  "ppu2x": 272,
+  "pivot": [
+    0.5,
+    0.139344
+  ],
+  "handEmitXY": [
+    350,
+    267
+  ],
+  "hitboxSuggestion": {
+    "x": 280,
+    "y": 210,
+    "w": 160,
+    "h": 110
+  },
+  "autoIntegrateUnity": false,
+  "instructionsForCodex": "1. Copiar spritesheet para Assets/Darklight/Resources/Darklight/FabiusStories/\n2. Configurar FilterMode.Point, mipmapCount=1, PPU 136 (1x 488px) ou 272 (2x 976px)\n3. Usar pivot [0.5, 0.139344] e ancora de emissao [350, 267] em 1x.\n4. Nao sobrescrever assets aprovados sem validacao PlayMode."
+}

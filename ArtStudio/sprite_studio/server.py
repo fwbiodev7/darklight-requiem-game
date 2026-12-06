@@ -14,15 +14,25 @@ WEB_DIR = os.path.join(STUDIO_DIR, "web")
 EXPORTS_DIR = os.path.join(STUDIO_DIR, "exports")
 
 sys.path.append(BASE_DIR)
+sys.path.append(os.path.join(BASE_DIR, "pipeline"))
+sys.path.append(STUDIO_DIR)
 from character_profiles import load_or_init_profiles
 from engine_v3 import ResilientEngineV3
 from art_studio_audit import audit_spritesheet
+from knowledge_rules import retrieve_rules_for_task
+from skin_engine import run_skin_transfer_benchmark, extract_palette
+from projects_store import load_projects, save_project, save_uploaded_reference, parse_creative_command, create_export_zip
+from local_sd_runner import get_local_sd_status, generate_local_flux_klein
+from fix_benchmark01_v2 import clean_background_and_interior_pockets
+from PIL import Image
 
 os.makedirs(DATA_DIR, exist_ok=True)
 os.makedirs(WEB_DIR, exist_ok=True)
 os.makedirs(EXPORTS_DIR, exist_ok=True)
 
 PROFILES_PATH = os.path.join(DATA_DIR, "character_profiles.json")
+PROJECTS_PATH = os.path.join(DATA_DIR, "projects.json")
+UPLOADS_DIR = os.path.join(DATA_DIR, "uploads")
 ENGINE = ResilientEngineV3(DATA_DIR)
 ENGINE.seed_benchmark02_state(BASE_DIR)
 
@@ -97,25 +107,69 @@ class SpriteStudioHandler(BaseHTTPRequestHandler):
 
         if p == "/" or p == "/index.html":
             return self._send_file(os.path.join(WEB_DIR, "index.html"))
+        if p == "/studio.css":
+            return self._send_file(os.path.join(WEB_DIR, "studio.css"))
+        if p == "/app.js":
+            return self._send_file(os.path.join(WEB_DIR, "app.js"))
 
         if p == "/api/state":
+            qs = urllib.parse.parse_qs(parsed.query)
+            pid = (qs.get("project_id") or ["proj_loki_rajada"])[0]
             return self._send_json({
-                "app": "DARKLIGHT SPRITE STUDIO 1.0",
+                "app": "DARKLIGHT SPRITE STUDIO 3.0",
                 "freeOnlyMode": ENGINE.free_only_mode,
                 "storage": ENGINE.check_storage_ok(),
+                "localSd": get_local_sd_status(),
                 "characters": load_or_init_profiles(PROFILES_PATH),
+                "projects": load_projects(PROJECTS_PATH),
                 "references": list_references(),
-                "queue": ENGINE.get_queue(),
-                "cache": ENGINE.get_cache(),
+                "queue": ENGINE.get_project_queue(pid),
+                "cache": ENGINE.get_project_cache(pid),
                 "history": ENGINE.get_history(),
                 "knowledge_docs": [{"id": d["id"], "group": d["group"]} for d in list_knowledge_docs()],
             })
+
+        if p == "/api/project_state":
+            qs = urllib.parse.parse_qs(parsed.query)
+            pid = (qs.get("id") or ["proj_loki_rajada"])[0]
+            return self._send_json({
+                "project_id": pid,
+                "localSd": get_local_sd_status(),
+                "queue": ENGINE.get_project_queue(pid),
+                "cache": ENGINE.get_project_cache(pid),
+            })
+
+        if p == "/api/projects":
+            return self._send_json(load_projects(PROJECTS_PATH))
+
+        if p == "/api/export/download":
+            qs = urllib.parse.parse_qs(parsed.query)
+            fn = os.path.basename((qs.get("file") or [""])[0])
+            return self._send_file(os.path.join(EXPORTS_DIR, fn))
+
+        if p == "/api/knowledge/rules":
+            qs = urllib.parse.parse_qs(parsed.query)
+            cid = (qs.get("character") or ["ultimate_loki"])[0]
+            act = (qs.get("action") or ["RajadaArcana"])[0]
+            dr = (qs.get("direction") or ["E"])[0]
+            tt = (qs.get("task_type") or ["sprite_gen"])[0]
+            return self._send_json(retrieve_rules_for_task(cid, act, dr, tt))
+
+        if p == "/api/skin/benchmark":
+            out_dir = os.path.join(BASE_DIR, "skin_transfer_benchmark")
+            manifest = run_skin_transfer_benchmark(BASE_DIR, out_dir)
+            manifest["board_rel"] = os.path.relpath(manifest["board_preview"], BASE_DIR).replace("\\", "/")
+            return self._send_json(manifest)
 
         if p == "/api/providers/probe":
             return self._send_json(ENGINE.probe_providers())
 
         if p == "/api/audit":
-            b01_p = os.path.join(BASE_DIR, "outputs", "approach_c_v2", "FabiusStoriesV3_UltimateLoki_ArcaneWalk_E_v2_magic_2x.png")
+            b01_candidates = [
+                os.path.join(BASE_DIR, "outputs", "approach_c_v2", "FabiusStoriesV3_UltimateLoki_ArcaneWalk_E_v2_magic_2x.png"),
+                os.path.join(BASE_DIR, "benchmark_01_loki_arcane_walk_e", "approach_c_v2", "FabiusStoriesV3_UltimateLoki_ArcaneWalk_E_v2_magic_2x.png"),
+            ]
+            b01_p = next((c for c in b01_candidates if os.path.exists(c)), b01_candidates[0])
             ref_p = os.path.join(BASE_DIR, "references", "loki_idle_e_976.png")
             out_j = os.path.join(DATA_DIR, "live_audit.json")
             if os.path.exists(b01_p) and os.path.exists(ref_p):
@@ -179,30 +233,115 @@ class SpriteStudioHandler(BaseHTTPRequestHandler):
             )
             return self._send_json(res)
 
-        if p == "/api/export":
-            # Export isolated package (never touches Unity main Assets!)
+        if p == "/api/projects":
+            proj = save_project(PROJECTS_PATH, body)
+            return self._send_json({"ok": True, "project": proj})
+
+        if p == "/api/projects/build_queue":
+            proj = save_project(PROJECTS_PATH, body)
+            res = ENGINE.build_project_queue(proj)
+            return self._send_json({"ok": True, "project": proj, **res})
+
+        if p == "/api/generate/concept":
+            pid = body.get("id") or "proj_custom"
             char_id = body.get("character", "ultimate_loki")
-            action = body.get("action", "RajadaArcana")
-            direction = body.get("direction", "E")
-            pkg_dir = os.path.join(EXPORTS_DIR, f"{char_id}_{action}_{direction}")
-            os.makedirs(pkg_dir, exist_ok=True)
-            manifest = {
-                "exportedAt": "2026-12-06",
-                "character": char_id,
-                "action": action,
-                "direction": direction,
-                "unityTarget": f"FabiusStoriesV3_{char_id}_{action}_{direction}",
-                "cell1x": 488, "ppu1x": 136, "cell2x": 976, "ppu2x": 272,
-                "pivot": body.get("pivot", [0.5, 0.139344]),
-                "handEmitXY": body.get("handEmitXY", [350, 267]),
-                "hitboxSuggestion": body.get("hitboxSuggestion", {"x": 280, "y": 210, "w": 160, "h": 110}),
-                "autoIntegrateUnity": False,
-                "note": "Exportado isoladamente. Integrar somente apos aprovacao humana.",
-            }
-            m_path = os.path.join(pkg_dir, "export_manifest.json")
-            with open(m_path, "w", encoding="utf-8") as f:
-                json.dump(manifest, f, indent=2, ensure_ascii=False)
-            return self._send_json({"ok": True, "exportDir": pkg_dir, "manifest": manifest})
+            desc = body.get("description", "")
+            custom = body.get("custom") or {}
+            kc = retrieve_rules_for_task(char_id, "Concept", "E", "skin_transfer")
+            prompt = (
+                f"{kc['recommended_prompt_prefix']} "
+                f"Weapon/Equipment: {custom.get('weapons', '')}. "
+                f"Outfit: {custom.get('clothes', '')}, {custom.get('cape', '')}, {custom.get('helm', '')}. "
+                f"User instructions: {desc}"
+            )
+            refs = [os.path.join(BASE_DIR, "references", "chars", f"{char_id}.png")]
+            for r in (body.get("references") or []):
+                rp = os.path.join(BASE_DIR, r)
+                if os.path.exists(rp):
+                    refs.append(rp)
+
+            out_dir = os.path.join(ENGINE._project_dir(pid), "frames")
+            os.makedirs(out_dir, exist_ok=True)
+            raw_out = os.path.join(out_dir, "concept_raw.png")
+            clean_out = os.path.join(out_dir, "concept_clean.png")
+            gen = generate_local_flux_klein(prompt, raw_out, ref_images=refs[:3], width=512, height=512, steps=12, seed=body.get("seed", 404))
+            if gen.get("ok"):
+                im = Image.open(raw_out).convert("RGBA")
+                clean_background_and_interior_pockets(im).resize((488, 488), Image.Resampling.NEAREST).save(clean_out)
+                rel = os.path.relpath(clean_out, BASE_DIR).replace("\\", "/")
+                proj = save_project(PROJECTS_PATH, {**body, "conceptImage": rel, "conceptStatus": "GENERATED_LOCAL"})
+                return self._send_json({"ok": True, "conceptImage": rel, "url": f"/studio_asset/{urllib.parse.quote(rel)}", "elapsed_s": gen.get("elapsed_s"), "project": proj})
+            return self._send_json({"ok": False, "error": gen.get("error", "Local generation failed")}, 503)
+
+        if p == "/api/generate/next":
+            pid = body.get("project_id", "proj_loki_rajada")
+            q = ENGINE.get_project_queue(pid)
+            job = next((j for j in q if j.get("status") in ("QUEUED", "PENDING_QUOTA")), None)
+            if not job:
+                return self._send_json({"ok": False, "error": "Nenhum quadro pendente na fila deste projeto."})
+            char_id = job["character"]
+            kc = retrieve_rules_for_task(char_id, job["action"], job["direction"], "sprite_gen")
+            prompt = f"{kc['recommended_prompt_prefix']} Action: {job['action']} frame {job['frame']} facing {job['direction']}. Weapon: {job.get('weapon','')}. {job.get('description','')}"
+            refs = [os.path.join(BASE_DIR, "references", "chars", f"{char_id}.png")]
+            for r in (job.get("references") or []):
+                rp = os.path.join(BASE_DIR, r)
+                if os.path.exists(rp):
+                    refs.append(rp)
+            out_dir = os.path.join(ENGINE._project_dir(pid), "frames")
+            os.makedirs(out_dir, exist_ok=True)
+            raw_out = os.path.join(out_dir, f"{job['action']}_{job['direction']}_{job['frame']}_raw.png")
+            clean_out = os.path.join(out_dir, f"{job['action']}_{job['direction']}_{job['frame']}.png")
+            gen = generate_local_flux_klein(prompt, raw_out, ref_images=refs[:3], width=512, height=512, steps=12, seed=job.get("seed", 301))
+            if gen.get("ok"):
+                im = Image.open(raw_out).convert("RGBA")
+                clean_background_and_interior_pockets(im).resize((488, 488), Image.Resampling.NEAREST).save(clean_out)
+                rel = os.path.relpath(clean_out, BASE_DIR).replace("\\", "/")
+                job["status"] = "DONE"
+                job["rel"] = rel
+                ENGINE.save_project_queue(pid, q)
+                cache = ENGINE.get_project_cache(pid)
+                cache_key = f"{pid}|{char_id}|{job['action']}|{job['direction']}|{job['frame']}"
+                cache[cache_key] = {"project_id": pid, "frame": job["frame"], "seed": job["seed"], "provider": gen["provider"], "rel": rel, "status": "generated_local"}
+                ENGINE.save_project_cache(pid, cache)
+                return self._send_json({"ok": True, "job": job, "url": f"/studio_asset/{urllib.parse.quote(rel)}"})
+            job["attempts"] = job.get("attempts", 0) + 1
+            job["last_error"] = gen.get("error", "Local gen error")
+            ENGINE.save_project_queue(pid, q)
+            return self._send_json({"ok": False, "error": job["last_error"]}, 503)
+
+        if p == "/api/references/upload":
+            out_p = save_uploaded_reference(UPLOADS_DIR, body.get("filename", "ref.png"), body.get("dataUrl", ""))
+            rel = os.path.relpath(out_p, BASE_DIR).replace("\\", "/")
+            return self._send_json({"ok": True, "rel": rel, "url": f"/studio_asset/{urllib.parse.quote(rel)}"})
+
+        if p == "/api/assistant/parse":
+            return self._send_json(parse_creative_command(body.get("text", "")))
+
+        if p == "/api/queue/control":
+            action = body.get("action", "pause")
+            pid = body.get("project_id", "proj_loki_rajada")
+            job_id = body.get("id")
+            q = ENGINE.get_project_queue(pid)
+            for j in q:
+                if not job_id or j["id"] == job_id:
+                    if action == "pause":
+                        j["status"] = "PAUSED"
+                    elif action == "resume":
+                        j["status"] = "QUEUED"
+                    elif action == "cancel":
+                        j["status"] = "CANCELLED"
+            ENGINE.save_project_queue(pid, q)
+            return self._send_json({"ok": True, "queue": q})
+
+        if p == "/api/export/zip":
+            return self._send_json(create_export_zip(EXPORTS_DIR, BASE_DIR, body))
+
+        if p == "/api/export/open":
+            os.startfile(EXPORTS_DIR)
+            return self._send_json({"ok": True, "path": EXPORTS_DIR})
+
+        if p == "/api/export":
+            return self._send_json(create_export_zip(EXPORTS_DIR, BASE_DIR, body))
 
         return self.send_error(404)
 

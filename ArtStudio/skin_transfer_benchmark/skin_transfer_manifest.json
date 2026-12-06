@@ -1,0 +1,49 @@
+{
+  "source_pose": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\art-studio-benchmark\\ArtStudio\\benchmark_02_f4_tests\\f4_real_processed_1x.png",
+  "target_skin": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\art-studio-benchmark\\ArtStudio\\skin_transfer_benchmark\\target_ruptura_arcana_e.png",
+  "segmentation": {
+    "head_end_y": 239,
+    "boot_start_y": 387,
+    "foot_y": 419
+  },
+  "extracted_palette": [
+    "#000000",
+    "#181815",
+    "#493531",
+    "#2C5124",
+    "#5C592A",
+    "#F6D9A8",
+    "#F0D35F",
+    "#6D6A15",
+    "#6A6A65",
+    "#624F49"
+  ],
+  "knowledge_core_rules": {
+    "character_id": "fabius_ruptura",
+    "action": "RajadaArcana",
+    "direction": "E",
+    "task_type": "skin_transfer",
+    "applied_rules": [
+      "PIXEL ART: FilterMode.Point, mipmapCount=1, contornos escuros definidos (#120E0B-#28201C), sem blur global.",
+      "IDENTIDADE: Rosto, cabelo, idade, altura e proporções (~4.5-5 cabeças) permanecem constantes.",
+      "DIREÇÃO: 8 direções reais (S, SW, W, NW, N, NE, E, SE). Nunca espelhar assimetrias.",
+      "NORMALIZAÇÃO: Usar UMA escala uniforme por folha (preservar oscilação natural de quadril/cabeça) e travar apenas plano do pé (y=420/840).",
+      "PROMPTING FLUX.1-KONTEXT: Usar apenas formulações POSITIVAS ('empty bare hands, open palm'). Nunca escrever 'NO sword' ou 'NO magic'.",
+      "SKIN TRANSFER: Preservar zona de cabeça/rosto/cabelo/altura do Fabius; transferir apenas vestimenta, capa, acessórios e paleta.",
+      "ANTI-RECOLORAÇÃO: Não usar simples recoloração RGB como substituto de redesign de roupas/acessórios."
+    ],
+    "recommended_prompt_prefix": "Keep the character strictly facing E direction. Preserve exact face, hair volume, proportions and height in crisp dark-outlined 2D pixel art on a pure solid white background. Empty bare hands, open conjuring palm. ",
+    "unity_contract": {
+      "cell1x": 488,
+      "ppu1x": 136,
+      "cell2x": 976,
+      "ppu2x": 272,
+      "pivot": [
+        0.5,
+        0.139344
+      ]
+    }
+  },
+  "board_preview": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\art-studio-benchmark\\ArtStudio\\skin_transfer_benchmark\\skin_transfer_benchmark_board.png",
+  "remote_inference_status": "QUEUED_FOR_QUOTA (ZeroGPU/Native exhausted; real segmentation & conditioning ready)"
+}

@@ -20,7 +20,7 @@ def audit_spritesheet(sheet_path: str, ref_idle_path: str, out_json: str):
     ref_h = int(rys.max() - rys.min() + 1)
 
     # Extract reference palette (quantized opaque pixels)
-    ref_opaque = ref_arr[ref_arr[:, :, 3] > 200][:, :3].astype(np.int16)
+    ref_opaque = ref_arr[ref_arr[:, :, 3] > 200][:, :3].astype(np.int32)
     # Subsample for fast nearest-color check
     step = max(1, len(ref_opaque) // 800)
     ref_pal = ref_opaque[::step]
@@ -60,7 +60,7 @@ def audit_spritesheet(sheet_path: str, ref_idle_path: str, out_json: str):
         semi_ratio = semi / max(1, total_opaque)
 
         # Palette adherence (% of opaque pixels within RGB L2 distance <= 45 of Idle8 palette)
-        op_rgb = c[alpha > 200][:, :3].astype(np.int16)
+        op_rgb = c[alpha > 200][:, :3].astype(np.int32)
         if len(op_rgb) > 0:
             sub_op = op_rgb[::max(1, len(op_rgb) // 500)]
             dists = np.sqrt(np.min(np.sum((sub_op[:, None, :] - ref_pal[None, :, :]) ** 2, axis=2), axis=1))

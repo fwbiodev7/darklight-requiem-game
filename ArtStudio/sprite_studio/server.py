@@ -8,7 +8,7 @@ from typing import Dict, Any
 import sys
 STUDIO_DIR = os.path.dirname(os.path.abspath(__file__))
 BASE_DIR = os.path.abspath(os.path.join(STUDIO_DIR, ".."))
-ART_WT = r"C:\Users\Usuario\Documents\Codex\2026-10-10\f\work\art-studio-benchmark\ArtStudio"
+ART_WT = BASE_DIR
 DATA_DIR = os.path.join(STUDIO_DIR, "data")
 WEB_DIR = os.path.join(STUDIO_DIR, "web")
 EXPORTS_DIR = os.path.join(STUDIO_DIR, "exports")
@@ -26,6 +26,7 @@ from local_sd_runner import get_local_sd_status, generate_local_flux_klein
 from fix_benchmark01_v2 import clean_background_and_interior_pockets
 from PIL import Image
 from autonomous_tools import run_asset, knowledge_plan
+from project_export import export_project
 
 os.makedirs(DATA_DIR, exist_ok=True)
 os.makedirs(WEB_DIR, exist_ok=True)
@@ -349,7 +350,14 @@ class SpriteStudioHandler(BaseHTTPRequestHandler):
             return self._send_json({"ok": True, "queue": q})
 
         if p == "/api/export/zip":
-            return self._send_json(create_export_zip(EXPORTS_DIR, BASE_DIR, body))
+            pid = body.get("project_id")
+            project = next((x for x in load_projects(PROJECTS_PATH) if x.get("id") == pid), None)
+            if not project:
+                return self._send_json({"ok": False, "error": "Selecione um projeto salvo."}, 400)
+            try:
+                return self._send_json(export_project(EXPORTS_DIR, BASE_DIR, project, ENGINE.get_project_cache(pid), ENGINE._project_dir(pid)))
+            except (ValueError, OSError, KeyError, TypeError) as exc:
+                return self._send_json({"ok": False, "error": str(exc)}, 409)
 
         if p == "/api/export/open":
             os.startfile(EXPORTS_DIR)

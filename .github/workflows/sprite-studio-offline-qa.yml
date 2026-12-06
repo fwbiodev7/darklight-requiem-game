@@ -28,7 +28,7 @@ jobs:
         run: |
           python -m py_compile autonomous_tools.py knowledge_rules.py local_sd_runner.py prepare_darklight_lora.py setup_pixel_adapter.py server.py
           python -m py_compile jarvis_inspector.py project_export.py
-          python -m unittest test_autonomous_tools test_jarvis test_quality_hotfix test_pixel_engine -v
+          python -m unittest test_autonomous_tools test_jarvis test_quality_hotfix test_pixel_engine test_live_jobs -v
           node --check web/app.js
           python -m py_compile production_controller.py test_browser_smoke.py sprite_quality.py ruflo_bridge.py pixel_engine.py
       - name: Browser smoke tests

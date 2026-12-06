@@ -1,0 +1,28 @@
+name: Ruflo isolated coordination smoke
+on:
+  push:
+    branches:
+      - chatgpt/sprite-studio-autonomous-tools
+    paths:
+      - '.github/workflows/sprite-studio-ruflo-smoke.yml'
+permissions:
+  contents: read
+jobs:
+  coordination:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: ArtStudio/sprite_studio
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned Ruflo into disposable workspace
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ruflo-smoke" --no-audit --no-fund --ignore-scripts ruflo@3.80.10
+      - name: Run isolated coordination without model keys
+        run: |
+          python ArtStudio/sprite_studio/ruflo_bridge.py --execute --scope whole-project --cli "$RUNNER_TEMP/ruflo-smoke/node_modules/.bin/ruflo" --workspace "$RUNNER_TEMP/darklight-ruflo" > "$RUNNER_TEMP/report.json"
+          python -c 'import json,sys; r=json.load(open(sys.argv[1])); print(r["status"]); print([(x["args"],x["returncode"],x["stderr"][-400:]) for x in r["commands"]]); assert r["status"]=="CLI_COORDINATION_COMPLETED"' "$RUNNER_TEMP/report.json"

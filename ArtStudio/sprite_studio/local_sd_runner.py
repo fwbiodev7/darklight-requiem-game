@@ -2,6 +2,8 @@ import os
 import subprocess
 import time
 import threading
+import uuid
+import shutil
 from pathlib import Path
 from PIL import Image
 
@@ -75,26 +77,31 @@ def generate_local_flux_klein(
         if r and os.path.exists(r):
             cmd.extend(["--ref-image", r])
 
+    out_path = os.path.abspath(out_path)
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    if shutil.disk_usage(os.path.dirname(out_path)).free < 8 * 1024**3:
+        return {"ok": False, "error": "STORAGE_INSUFFICIENT"}
+    tmp_path = os.path.join(os.path.dirname(out_path), f".{uuid.uuid4().hex}.png")
+    cmd[cmd.index("-o")+1] = tmp_path
     t0 = time.time()
     if not _INFERENCE_LOCK.acquire(blocking=False):
         return {"ok": False, "error": "LOCAL_GPU_BUSY"}
     try:
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
-    except (OSError, subprocess.TimeoutExpired) as exc:
+        elapsed = round(time.time() - t0, 2)
+        if proc.returncode != 0 or not os.path.isfile(tmp_path):
+            return {"ok": False, "error": f"sd-cli exit={proc.returncode}: {(proc.stderr or proc.stdout)[-400:]}", "elapsed_s": elapsed}
+        with Image.open(tmp_path) as image:
+            if image.size != (width, height):
+                return {"ok": False, "error": f"INVALID_OUTPUT_SIZE: {image.size}"}
+            image.verify()
+        os.replace(tmp_path, out_path)
+        return {"ok": True, "out_path": out_path, "elapsed_s": elapsed, "seed": seed, "provider": "LocalFluxKlein(sd.cpp Vulkan)"}
+    except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
         return {"ok": False, "error": str(exc)}
     finally:
-        _INFERENCE_LOCK.release()
-    elapsed = round(time.time() - t0, 2)
-    if proc.returncode == 0 and os.path.exists(out_path):
         try:
-            with Image.open(out_path) as image:
-                image.verify()
-        except (OSError, ValueError) as exc:
-            return {"ok": False, "error": "INVALID_OUTPUT: " + str(exc)}
-        return {"ok": True, "out_path": out_path, "elapsed_s": elapsed, "seed": seed, "provider": "LocalFluxKlein(sd.cpp Vulkan)"}
-    return {
-        "ok": False,
-        "error": f"sd-cli exit={proc.returncode}: {(proc.stderr or proc.stdout)[-400:]}",
-        "elapsed_s": elapsed,
-    }
+            if os.path.exists(tmp_path):
+                os.unlink(tmp_path)
+        finally:
+            _INFERENCE_LOCK.release()

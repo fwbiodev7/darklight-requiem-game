@@ -118,8 +118,9 @@ def compile_sheet(source,out,mode="classic",cols=4,rows=2,cell=64,colors=16,padd
     out=Path(out);out.mkdir(parents=True,exist_ok=False)
     width=cols*cell+(cols-1)*padding;height=rows*cell+(rows-1)*padding
     sheet=Image.new("RGBA",(width,height))
-    labels=row_labels or [f"Linha {i+1}" for i in range(rows)]
+    labels=row_labels or (["Animação"]*rows if mode=="darklight" else [f"Linha {i+1}" for i in range(rows)])
     if len(labels)!=rows or any(not isinstance(x,str) or len(x)>100 for x in labels):raise ValueError("Informe um nome por linha.")
+    if mode=="darklight" and len(set(labels))!=1:raise ValueError("DARKLIGHT: as duas linhas pertencem à mesma animação de oito quadros.")
     entries=[]
     for i,f in enumerate(frames):
         x=i%cols*(cell+padding);y=i//cols*(cell+padding)
@@ -131,11 +132,12 @@ def compile_sheet(source,out,mode="classic",cols=4,rows=2,cell=64,colors=16,padd
     frames[0].save(out/"preview.png",save_all=True,append_images=frames[1:],duration=duration,loop=0,disposal=1,blend=0)
     frames[0].save(out/"preview.gif",save_all=True,append_images=frames[1:],duration=duration,loop=0,disposal=2)
     clips=[]
-    for row,label in enumerate(labels):
-        sequence=frames[row*cols:(row+1)*cols]
+    groups=[(labels[0],0,len(frames))] if mode=="darklight" else [(label,row*cols,(row+1)*cols) for row,label in enumerate(labels)]
+    for row,(label,start,end) in enumerate(groups):
+        sequence=frames[start:end]
         name=f"row_{row+1:02}.gif"
         sequence[0].save(out/name,save_all=True,append_images=sequence[1:],duration=duration,loop=0,disposal=2)
-        clips.append({"name":label,"preview":name,"from":row*cols,"to":(row+1)*cols-1,"durationMs":cols*duration})
+        clips.append({"name":label,"preview":name,"from":start,"to":end-1,"durationMs":len(sequence)*duration})
     if palette is not None:
         (out/"palette.gpl").write_text("GIMP Palette\nName: DARKLIGHT Classic\nColumns: 8\n#\n"+"\n".join(f"{r} {g} {b} Color {i}" for i,(r,g,b) in enumerate(palette))+"\n",encoding="utf-8")
     manifest={"profile":mode,"status":"candidate" if report["structuralPass"] else "needs_review","experimentalGeneration":experimental,"grid":{"columns":cols,"rows":rows,"cellWidth":cell,"cellHeight":cell,"padding":padding,"width":width,"height":height},"frames":entries,"rowOrder":labels,"rowPreviews":clips,"sharedPalette":palette,"maxVisibleColors":colors if mode=="classic" else None,"sourceDiagnostics":raw_metrics,"diagnostics":report,"autoIntegrateUnity":False,"reviewRequired":True,"timingSource":"preview_default","unity":{"ppu":136 if cell==488 else 272,"pivot":[.5,.139344],"filterMode":"Point","mipmapCount":1,"compression":"None"} if mode=="darklight" else None}
@@ -149,7 +151,7 @@ def run_pixel_engine(root,data_dir,body):
     work=data_dir/"pixel_engine"/uuid.uuid4().hex;work.mkdir(parents=True)
     mode=body.get("profile","classic");operation=body.get("operation","compile")
     cols=integer(body.get("columns",4),"Colunas",1,16);rows=integer(body.get("rows",2),"Linhas",1,16)
-    labels=body.get("rowLabels") or [f"Linha {i+1}" for i in range(rows)]
+    labels=body.get("rowLabels") or (["Animação"]*rows if mode=="darklight" else [f"Linha {i+1}" for i in range(rows)])
     if len(labels)!=rows or any(not isinstance(x,str) or len(x)>100 for x in labels):raise ValueError("Uma ação por linha.")
     remove_white=bool(body.get("removeWhite",False))
     if operation=="generate":

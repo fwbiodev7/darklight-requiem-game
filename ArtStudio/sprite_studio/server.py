@@ -235,6 +235,7 @@ class SpriteStudioHandler(BaseHTTPRequestHandler):
 
         if p == "/api/queue/enqueue":
             res = ENGINE.enqueue_job(
+                project_id=body.get("project_id", "proj_loki_rajada"),
                 character=body.get("character", "ultimate_loki"),
                 action=body.get("action", "RajadaArcana"),
                 direction=body.get("direction", "E"),
@@ -292,7 +293,10 @@ class SpriteStudioHandler(BaseHTTPRequestHandler):
                 return self._send_json({"ok": False, "error": "Nenhum quadro pendente na fila deste projeto."})
             char_id = job["character"]
             kc = retrieve_rules_for_task(char_id, job["action"], job["direction"], "sprite_gen")
-            prompt = f"{kc['recommended_prompt_prefix']} Action: {job['action']} frame {job['frame']} facing {job['direction']}. Weapon: {job.get('weapon','')}. {job.get('description','')}"
+            phase_index = int(job["frame"].lstrip("F"))
+            phases = kc.get("frame_phases", [])
+            phase = phases[phase_index] if 0 <= phase_index < len(phases) else ""
+            prompt = f"{kc['recommended_prompt_prefix']} Action: {job['action']} frame {job['frame']} facing {job['direction']}. Pose phase: {phase}. Weapon: {job.get('weapon','')}. {job.get('description','')}"
             refs = [os.path.join(BASE_DIR, "references", "chars", f"{char_id}.png")]
             for r in (job.get("references") or []):
                 rp = os.path.join(BASE_DIR, r)

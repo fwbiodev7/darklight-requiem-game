@@ -41,6 +41,18 @@ def main():
             page.locator("#run").click()
             page.wait_for_function("document.querySelector('#status').textContent.includes('Candidato produzido')",timeout=20000)
             assert page.locator("#download").is_visible()
+            sheet=Path(d)/"sheet.png"
+            im=Image.new("RGBA",(128,64))
+            for i in range(8):im.putpixel((i%4*32+8,i//4*32+12),(24,195,82,255))
+            im.save(sheet)
+            page.goto(url+"/pixel-engine")
+            page.locator("#upload").set_input_files(str(sheet))
+            page.wait_for_function("document.querySelector('#sourceStatus').textContent.includes('importada')")
+            page.locator("#run").click()
+            page.wait_for_function("document.querySelector('#status').textContent.includes('Processamento concluído')",timeout=20000)
+            assert page.locator("#zip").is_visible()
+            assert page.locator("#clips .clip").count()==2
+            assert "64×64" in page.locator("#spec").inner_text()
             assert not errors,errors
             browser.close()
         print("Browser smoke OK: Forge plan, Jarvis real pixel inspection, offline VFX and ZIP")

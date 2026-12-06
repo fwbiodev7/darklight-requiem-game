@@ -189,10 +189,10 @@ def run_asset(root, data_dir, body):
                 if not refs: raise ValueError("Personagem requer referência canônica.")
                 prompt=knowledge_plan(str(body.get("character","ultimate_loki")),str(body.get("action","Idle")),str(body.get("direction","E")),root)["recommended_prompt_prefix"]+prompt
             preview=out/"raw.png"
-            result=generate_local_flux_klein(prompt,str(preview),ref_images=refs,width=512,height=512,steps=16,seed=seed)
+            result=generate_local_flux_klein(prompt,str(preview),ref_images=refs,width=512,height=512,steps=16,seed=seed,pixel_adapter=bool(body.get("pixel_adapter",False)))
             if not result.get("ok"): raise ValueError(result.get("error","Geração local falhou."))
             with Image.open(preview) as check: check.verify()
-            manifest.update({"prompt":prompt,"references":[{"path":str(Path(r).relative_to(root)),"sha256":hashlib.sha256(Path(r).read_bytes()).hexdigest()} for r in refs],"provider":result.get("provider"),"elapsed_s":result.get("elapsed_s"),"rawOnly":True})
+            manifest.update({"prompt":prompt,"references":[{"path":str(Path(r).relative_to(root)),"sha256":hashlib.sha256(Path(r).read_bytes()).hexdigest()} for r in refs],"provider":result.get("provider"),"elapsed_s":result.get("elapsed_s"),"rawOnly":True,"pixelAdapterExperimental":bool(body.get("pixel_adapter",False))})
         else:
             raise ValueError("Modo desconhecido.")
         (out/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding="utf-8")

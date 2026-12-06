@@ -27,6 +27,7 @@ from fix_benchmark01_v2 import clean_background_and_interior_pockets
 from PIL import Image
 from autonomous_tools import run_asset, knowledge_plan
 from project_export import export_project
+from jarvis_inspector import run_inspection
 
 os.makedirs(DATA_DIR, exist_ok=True)
 os.makedirs(WEB_DIR, exist_ok=True)
@@ -109,6 +110,8 @@ class SpriteStudioHandler(BaseHTTPRequestHandler):
 
         if p == "/" or p == "/index.html":
             return self._send_file(os.path.join(WEB_DIR, "index.html"))
+        if p == "/jarvis":
+            return self._send_file(os.path.join(WEB_DIR, "jarvis.html"))
         if p == "/asset-lab":
             return self._send_file(os.path.join(WEB_DIR, "asset_lab.html"))
         if p == "/studio.css":
@@ -202,6 +205,12 @@ class SpriteStudioHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         p = urllib.parse.urlparse(self.path).path
         body = self._read_body_json()
+
+        if p == "/api/jarvis/inspect":
+            try:
+                return self._send_json(run_inspection(BASE_DIR, DATA_DIR, body))
+            except (ValueError, OSError, KeyError, TypeError) as exc:
+                return self._send_json({"ok": False, "error": str(exc)}, 400)
 
         if p in ("/api/autonomous/plan", "/api/autonomous/generate"):
             try:

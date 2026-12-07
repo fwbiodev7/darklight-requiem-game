@@ -215,6 +215,10 @@ class SpriteStudioHandler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         p = parsed.path
 
+        if p == "/pixel-editor":
+            return self._send_file(os.path.join(WEB_DIR,"pixel_editor.html"))
+        if p == "/pixel-editor.js":
+            return self._send_file(os.path.join(WEB_DIR,"pixel_editor.js"))
         if p == "/workshop":
             return self._send_file(os.path.join(WEB_DIR,"workshop.html"))
         if p == "/api/workshop/status":
@@ -366,8 +370,16 @@ class SpriteStudioHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         p = urllib.parse.urlparse(self.path).path
+        if p == "/api/pixel-editor/export" and int(self.headers.get("Content-Length","0"))>64*1024**2:
+            return self._send_json({"ok":False,"error":"EDITOR_EXPORT_TOO_LARGE"},413)
         body = self._read_body_json()
 
+        if p == "/api/pixel-editor/export":
+            try:
+                from pixel_editor_export import export_editor
+                return self._send_json(export_editor(BASE_DIR,DATA_DIR,body))
+            except (ValueError,OSError,TypeError,KeyError) as exc:
+                return self._send_json({"ok":False,"error":str(exc)},400)
         if p == "/api/workshop/combat":
             try:
                 from workshop_tools import combat_plan

@@ -1,6 +1,6 @@
 {
-  "source_pose": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\art-studio-benchmark\\ArtStudio\\benchmark_02_f4_tests\\f4_real_processed_1x.png",
-  "target_skin": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\art-studio-benchmark\\ArtStudio\\skin_transfer_benchmark\\target_ruptura_arcana_e.png",
+  "source_pose": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\darklight-forge\\ArtStudio\\benchmark_02_f4_tests\\f4_real_processed_1x.png",
+  "target_skin": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\darklight-forge\\ArtStudio\\skin_transfer_benchmark\\target_ruptura_arcana_e.png",
   "segmentation": {
     "head_end_y": 239,
     "boot_start_y": 387,
@@ -19,6 +19,46 @@
     "#624F49"
   ],
   "knowledge_core_rules": {
+    "skill_sources": [
+      {
+        "name": "pixel-art-sprite-sheet-master",
+        "path": "Tools/Skills/pixel-art-sprite-sheet-master/SKILL.md",
+        "sha256": "9ea9b54afbc1cab33533e4bbcc3bb7fda680afe13ddcc257ec927b92e6de6bb6"
+      },
+      {
+        "name": "darklight-pixel-perfect-qa",
+        "path": "Tools/Skills/darklight-pixel-perfect-qa/SKILL.md",
+        "sha256": "5b2ac1c35ef977950e094a8c4899340c8e6e647757b29a6ea74bf6c43dec2948"
+      },
+      {
+        "name": "darklight-cinematic-camera",
+        "path": "Tools/Skills/darklight-cinematic-camera/SKILL.md",
+        "sha256": "f2bbea71ac27d1c9bb001d46591633f492c8eb1f21701735bb1279480d6e284d"
+      },
+      {
+        "name": "darklight-cutscene-engineering",
+        "path": "Tools/Skills/darklight-cutscene-engineering/SKILL.md",
+        "sha256": "a28da50431f16f5ecc72cc23e7629a348eae642caea18d6b85ad66713e79ad7e"
+      }
+    ],
+    "frame_phases": [
+      "ready stance",
+      "anticipation and weight shift",
+      "wind-up",
+      "pre-release",
+      "active strike or release",
+      "follow-through",
+      "recovery",
+      "return to ready stance"
+    ],
+    "learning_sources": [
+      "https://learn-anything.xyz/art",
+      "https://learn-anything.xyz/design",
+      "https://learn-anything.xyz/programming",
+      "https://lospec.com/pixel-art-tutorials",
+      "https://gameprogrammingpatterns.com/",
+      "https://docs.unity.cn/6000.6/Documentation/Manual/texture-type-sprite.html"
+    ],
     "character_id": "fabius_ruptura",
     "action": "RajadaArcana",
     "direction": "E",
@@ -29,10 +69,17 @@
       "DIREÇÃO: 8 direções reais (S, SW, W, NW, N, NE, E, SE). Nunca espelhar assimetrias.",
       "NORMALIZAÇÃO: Usar UMA escala uniforme por folha (preservar oscilação natural de quadril/cabeça) e travar apenas plano do pé (y=420/840).",
       "PROMPTING FLUX.1-KONTEXT: Usar apenas formulações POSITIVAS ('empty bare hands, open palm'). Nunca escrever 'NO sword' ou 'NO magic'.",
+      "SKILL Sprite Sheet Master: preservar figuras inteiras, fontes e quadros aprovados; jamais montar cabeça, membros ou armas por partes.",
+      "SKILL Pixel Perfect QA: PNG RGBA, Point, mipmaps desativados, compressão None; nunca instalar o pacote Pixel Perfect legado na URP.",
+      "APRENDIZADO: clusters intencionais, rampas coerentes, silhueta legível, sem suavização global; revisar na escala real.",
+      "ANIMAÇÃO: distinguir antecipação, ação ativa, continuação e recuperação; validar identidade e transferência de peso visualmente.",
+      "MECÂNICA: separar eventos de gameplay da aparência; não inferir alcance, dano ou hitbox definitiva da imagem.",
+      "CÂMERA/CUTSCENE: manter câmera de gameplay e estados; propostas de impacto e sinais não alteram runtime automaticamente.",
+      "ESTADOS: candidato, revisado visualmente, importado e validado em runtime são distintos.",
       "SKIN TRANSFER: Preservar zona de cabeça/rosto/cabelo/altura do Fabius; transferir apenas vestimenta, capa, acessórios e paleta.",
       "ANTI-RECOLORAÇÃO: Não usar simples recoloração RGB como substituto de redesign de roupas/acessórios."
     ],
-    "recommended_prompt_prefix": "Keep the character strictly facing E direction. Preserve exact face, hair volume, proportions and height in crisp dark-outlined 2D pixel art on a pure solid white background. Empty bare hands, open conjuring palm. ",
+    "recommended_prompt_prefix": "Keep the character strictly facing E direction. Preserve exact face, hair volume, proportions and height in crisp dark-outlined 2D pixel art on a pure solid white background. Empty bare hands, open conjuring palm. Complete intact figure, intentional pixel clusters, consistent lighting and silhouette. ",
     "unity_contract": {
       "cell1x": 488,
       "ppu1x": 136,
@@ -44,6 +91,6 @@
       ]
     }
   },
-  "board_preview": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\art-studio-benchmark\\ArtStudio\\skin_transfer_benchmark\\skin_transfer_benchmark_board.png",
+  "board_preview": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\darklight-forge\\ArtStudio\\skin_transfer_benchmark\\skin_transfer_benchmark_board.png",
   "remote_inference_status": "QUEUED_FOR_QUOTA (ZeroGPU/Native exhausted; real segmentation & conditioning ready)"
 }

@@ -47,6 +47,19 @@ def supports_preview(cli):
     except (OSError,subprocess.SubprocessError):
         return False
 
+
+@lru_cache(maxsize=4)
+def supports_speed_flags(cli):
+    try:
+        p = subprocess.run([cli, "--help"], capture_output=True, text=True, timeout=10)
+        help_text = (p.stdout or "") + (p.stderr or "")
+        return {
+            "flash_attn": "--flash-attn" in help_text,
+            "easycache": "--cache-mode" in help_text,
+        }
+    except (OSError, subprocess.SubprocessError):
+        return {"flash_attn": False, "easycache": False}
+
 def generate_local_flux_klein(
     prompt: str,
     out_path: str,
@@ -99,6 +112,11 @@ def generate_local_flux_klein(
         return {"ok": False, "error": "STORAGE_INSUFFICIENT"}
     tmp_path = os.path.join(os.path.dirname(out_path), f".{uuid.uuid4().hex}.png")
     cmd[cmd.index("-o")+1] = tmp_path
+    speed_flags = supports_speed_flags(st["sd_cli"])
+    if speed_flags.get("flash_attn"):
+        cmd.extend(["--flash-attn", "on"])
+    if speed_flags.get("easycache"):
+        cmd.extend(["--cache-mode", "easycache"])
     preview_enabled=bool(preview_path and supports_preview(st['sd_cli']))
     if preview_enabled:
         cmd.extend(['--preview','proj','--preview-path',str(preview_path),'--preview-interval','5'])

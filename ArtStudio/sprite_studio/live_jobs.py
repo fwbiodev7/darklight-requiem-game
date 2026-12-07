@@ -20,10 +20,44 @@ class LiveJobs:
         self.lock=threading.RLock()
         self.jobs={}
         self.active=None
+        self._load_persisted_jobs()
+
+    def _job_state_file(self, job):
+        return self.data / "live_jobs" / job / "job_state.json"
+
+    def _persist(self, job):
+        try:
+            st = self.jobs.get(job)
+            if not st:
+                return
+            p = self._job_state_file(job)
+            p.parent.mkdir(parents=True, exist_ok=True)
+            tmp = p.with_suffix(".tmp")
+            tmp.write_text(json.dumps(st, indent=2, ensure_ascii=False), encoding="utf-8")
+            os.replace(tmp, p)
+        except OSError:
+            pass
+
+    def _load_persisted_jobs(self):
+        jobs_root = self.data / "live_jobs"
+        if not jobs_root.is_dir():
+            return
+        for sub in jobs_root.iterdir():
+            sf = sub / "job_state.json"
+            if sf.is_file():
+                try:
+                    st = json.loads(sf.read_text(encoding="utf-8"))
+                    if st.get("status") == "running":
+                        st["status"] = "interrupted"
+                        st["phase"] = "Interrompido por reinicialização; pronto para retomada"
+                    self.jobs[sub.name] = st
+                except (OSError, ValueError):
+                    pass
 
     def update(self,job,**values):
         with self.lock:
             self.jobs[job].update(values)
+            self._persist(job)
 
     def start(self,body):
         if not isinstance(body,dict):raise ValueError("Configuração inválida.")

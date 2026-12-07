@@ -1,0 +1,25 @@
+name: Forge DNA next offline checks
+on:
+  push:
+    branches:
+      - chatgpt/forge-visual-dna-next
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: ArtStudio
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install Pillow==12.0.0 numpy
+      - working-directory: ArtStudio/sprite_studio
+        run: |
+          python -m py_compile dna_reference_bank.py darklight_visual_dna.py jarvis_intelligent_gen.py jarvis_core.py server.py local_sd_runner.py model_manager.py
+          python -m unittest test_dna_next -v
+          node --check web/app.js

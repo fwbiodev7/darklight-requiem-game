@@ -3,6 +3,8 @@ import os
 from typing import Any, Dict, List, Optional
 import numpy as np
 from PIL import Image
+from dna_reference_bank import lookup, DIRECTIONS
+from sprite_quality import DIRECTIONS as DIRECTION_TEXT, strip_white_border
 
 DARKLIGHT_RESOURCES = r"C:\Users\Usuario\Documents\Codex\2026-10-10\f\darklight-requiem-main\Assets\Darklight\Resources\Darklight"
 ARTSTUDIO_REFS = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "references"))
@@ -22,7 +24,7 @@ CHARACTER_PROFILES: Dict[str, Dict[str, Any]] = {
         "proportions": {"head_ratio": "1:3.3 chibi-gothic", "world_visual_scale": 1.325, "fallback_bounds_h": 2.63},
         "silhouette": "Fitted dark gothic trench coat with flared split hem, spiked shoulder pads, buckled knee-high boots, katana in right hand.",
         "palette_core": ["#140f12", "#2b1d21", "#5a2a2a", "#a61c24", "#d9c2b2", "#c8ccd4"],
-        "weapons": ["Katana", "PunhosArcanos", "MotoAbissal"],
+        "weapons": ["Katana", "Punhos/Grevas Abissais"],
         "magic_fx": "Subtle crimson sparks on heavy/skill strikes; no permanent aura.",
         "perspective_rules": "8 directions (S, SW, W, NW, N, NE, E, SE). Katana held in right hand; never mirror asymmetrically between E and W.",
         "canonical_folder": "FabiusForms20261111",
@@ -63,13 +65,13 @@ CHARACTER_PROFILES: Dict[str, Dict[str, Any]] = {
     },
     "fabius_deus_historias": {
         "id": "fabius_deus_historias",
-        "name": "Fabius — Deus das Histórias",
-        "category": "transformation",
+        "name": "Fabius — Deus das Histórias (skin base)",
+        "category": "skin",
         "base_character": "fabius_normal",
-        "is_transformation": True,
+        "is_transformation": False,
         "facial_identity": "Same Fabius face; radiant emerald-gold temporal eyes, sovereign calm expression.",
         "proportions": {"head_ratio": "1:3.3", "world_visual_scale": 1.325, "stories_stride_length": 1.4},
-        "silhouette": "Sovereign dark-emerald and gold-trimmed coat with temporal timeline threads and 24-pose 8-direction blade/aura bank (FabiusStories.png 3904x2928, 488x488 cells).",
+        "silhouette": "Base cosplay design, plain dark green cloak, black clothing and authorized golden accessories. Use verified base-skin references only.",
         "palette_core": ["#0b1410", "#14452f", "#2ecc71", "#d4af37", "#f0e2d0"],
         "weapons": ["Katana (bladeTip anchored in FabiusStories.json)"],
         "magic_fx": "Emerald-white temporal threads (Linhas Temporais) + afterimage echoes.",
@@ -84,7 +86,7 @@ CHARACTER_PROFILES: Dict[str, Dict[str, Any]] = {
         "base_character": "fabius_normal",
         "is_transformation": True,
         "facial_identity": "Fabius facial identity with arcane crimson-violet intensity.",
-        "silhouette": "Ruptura coat infused with arcane runes and fast-dodge afterimage silhouettes.",
+        "silhouette": "Deus das Histórias Ruptura Arcana: green cloak with golden Yggdrasil; preserve approved Fabius anatomy.",
         "palette_core": ["#100914", "#4a1230", "#c41e3a", "#9b59b6", "#f2d6c9"],
         "weapons": ["Katana", "PunhosArcanos"],
         "magic_fx": "Arcane rupture bursts + combat echoes.",
@@ -93,10 +95,11 @@ CHARACTER_PROFILES: Dict[str, Dict[str, Any]] = {
     },
     "ultimate_loki": {
         "id": "ultimate_loki",
-        "name": "Ultimate Loki (Skin Canônica de Fabius)",
-        "category": "skin",
+        "name": "Ultimate Loki (forma especial de Deus das Histórias)",
+        "category": "transformation",
         "base_character": "fabius_normal",
-        "is_transformation": False,
+        "skin": "fabius_deus_historias",
+        "is_transformation": True,
         "skin_rule": "Skin modifies authorized outfit/horns/cloak/FX while strictly preserving Fabius's facial identity and anatomical proportions.",
         "facial_identity": "Fabius's fair peach face, sharp focused emerald-green eyes, tousled dark brown hair.",
         "hair": "Dark brown layered hair tucked under golden horned circlet.",
@@ -104,7 +107,7 @@ CHARACTER_PROFILES: Dict[str, Dict[str, Any]] = {
         "proportions": {"head_ratio": "1:3.3", "world_visual_scale": 1.325, "cell_options": [488, 976], "ppu_options": [136, 272], "pivot": [0.5, 0.139344]},
         "silhouette": "Curved golden Loki horns on ornate gold headband, dark forest-green & black cloak with glowing golden geometric rune lines, black/gold bracers, dark buckled boots.",
         "palette_core": ["#121413", "#1e2e24", "#d4a838", "#f5d76e", "#28b463", "#f0ccb8"],
-        "weapons": ["PunhosArcanos (bare hands / open palm)", "LaminaRunica (green-edged katana)"],
+        "weapons": ["PunhosArcanos (bare hands / open palm)", "Nova Espada Mística"],
         "magic_fx": "Linhas Temporais: organic branching emerald-green energy threads with white-green 3-layer core and gradual tail dissipation, emitted independently from bare open palm.",
         "perspective_rules": "8 directions (S, SW, W, NW, N, NE, E, SE). Cloak drapes behind shoulders; golden horns curve symmetrically; never mirror asymmetric sword/hand poses.",
         "canonical_folder": ARTSTUDIO_REFS,
@@ -162,62 +165,19 @@ class DarklightVisualDNA:
         cid = (character_id or "ultimate_loki").lower().strip()
         if cid in self.profiles:
             return self.profiles[cid]
-        for k, v in self.profiles.items():
-            if cid in k or k in cid:
-                return v
-        return self.profiles["fabius_normal"]
+        raise ValueError("UNKNOWN_CHARACTER_PROFILE: "+cid)
 
     def find_canonical_refs(self, character_id: str, direction: str = "E", action: str = "Idle", weapon: str = "PunhosArcanos") -> List[str]:
-        prof = self.get_profile(character_id)
-        refs: List[str] = []
-        cid = prof["id"]
-        frames_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "data", "visual_dna_frames"))
-        act_low = (action or "idle").lower()
-        wp_low = (weapon or "").lower()
-
-        # 1. Individual high-res canonical character ref (never whole sheets)
-        if cid == "ultimate_loki" and os.path.isdir(ARTSTUDIO_REFS):
-            for fn in ("loki_idle_e_tight512.png", "loki_idle_e_976.png"):
-                p = os.path.join(ARTSTUDIO_REFS, fn)
-                if os.path.exists(p):
-                    refs.append(p)
-                    break
-            if "katana" in wp_low or "lamina" in wp_low or "espada" in wp_low:
-                for fn in ("fabius_stories_CutWindup8_E.png", "fabius_stories_Cut8_E.png"):
-                    kp = os.path.join(frames_dir, fn)
-                    if os.path.exists(kp):
-                        refs.append(kp)
-            fx_p = os.path.join(ARTSTUDIO_REFS, "loki_magic_fx_ref.png")
-            if ("rajada" in act_low or "magic" in act_low or "arcane" in act_low) and os.path.exists(fx_p):
-                refs.append(fx_p)
-            return refs
-
-        if cid.startswith("lucius"):
-            lp = os.path.join(frames_dir, f"lucius_normal_Idle_{direction.upper()}.png")
-            if not os.path.exists(lp):
-                lp = os.path.join(frames_dir, "lucius_normal_Idle_E.png")
-            if os.path.exists(lp):
-                refs.append(lp)
-
-        if cid.startswith("fabius") and os.path.isdir(frames_dir):
-            for pose in ("Cut8", "CutWindup8", "Walk8", "Guard8", "Idle8"):
-                if pose.lower()[:3] in act_low or pose == "Idle8":
-                    fp = os.path.join(frames_dir, f"fabius_stories_{pose}_E.png")
-                    if os.path.exists(fp) and fp not in refs:
-                        refs.append(fp)
-
-        folder = prof.get("canonical_folder", "")
-        if not refs and folder and not os.path.isabs(folder):
-            cand = os.path.join(DARKLIGHT_RESOURCES, folder)
-            if os.path.isfile(cand):
-                refs.append(cand)
-            elif os.path.isdir(cand):
-                for fn in sorted(os.listdir(cand)):
-                    if fn.lower().endswith(".png") and (act_low in fn.lower() or "idle" in fn.lower()):
-                        refs.append(os.path.join(cand, fn))
-                        if len(refs) >= 3:
-                            break
-        return refs
+        prof=self.get_profile(character_id)
+        direction=direction.upper()
+        if direction not in DIRECTIONS:raise ValueError("INVALID_DIRECTION")
+        cid=prof["id"]
+        if cid=="ultimate_loki":
+            for fn in (f"loki_idle_{direction.lower()}_976.png",f"loki_idle_{direction.lower()}_tight512.png"):
+                p=os.path.join(ARTSTUDIO_REFS,fn)
+                if os.path.isfile(p):return [p]
+            return []
+        return lookup(cid,direction,action)
 
     def query(self, character_id: str, action: str = "Idle", direction: str = "E", weapon: str = "PunhosArcanos") -> Dict[str, Any]:
         prof = self.get_profile(character_id)
@@ -248,17 +208,14 @@ class DarklightVisualDNA:
         identity_layer = (
             f"DARKLIGHT: REQUIEM in-game sprite, {prof['facial_identity']} "
             f"Hair: {prof.get('hair', '')} Skin: {prof.get('skin_tone', '')}. "
-            f"Outfit/Silhouette: {prof['silhouette']} Facing {direction}."
+            f"Outfit/Silhouette: {prof['silhouette']} Facing {DIRECTION_TEXT[direction]}."
         )
-        pose_layer = f"In-game combat action '{action}' facing {direction}, grounded boots on floor plane, dynamic readable silhouette."
+        pose_layer = f"In-game combat action '{action}' facing {DIRECTION_TEXT[direction]}, grounded boots on floor plane, dynamic readable silhouette."
         if "katana" in wp_low or "lamina" in wp_low or "espada" in wp_low:
-            weapon_layer = "Weapon: slender gothic runic katana with dark-gold hilt and subtle emerald edge glint, held cleanly in right hand."
+            weapon_layer = "Weapon: "+("approved Nova Espada Mística, correct right-hand grip, match equipment reference." if character_id=="ultimate_loki" else "canonical katana, correct right-hand grip.")
         else:
-            weapon_layer = "Weapon: empty bare open-palm hands without weapons."
-        vfx_layer = (
-            "Magic VFX: controlled organic branching emerald-green energy threads (Linhas Temporais) with crisp white-green core "
-            "and gradual tail dissipation, emitted cleanly without obscuring face or armor."
-        )
+            weapon_layer = "Weapon: two empty bare hands, open palms for arcane attack." if "arcano" in wp_low else "Weapon: canonical equipped arsenal, "+weapon+"."
+        vfx_layer = "Render body and equipment only, with clean face and hands; generate magical effects independently."
         return {
             "identity_layer": {"prompt": identity_layer, "ref_primary": refs[0] if refs else None},
             "pose_layer": {"prompt": pose_layer, "ref_pose": refs[1] if len(refs) > 1 else None},
@@ -274,12 +231,10 @@ class DarklightVisualDNA:
             return {"ok": False, "rejected": True, "identity_score": 0, "reasons": ["MISSING_IMAGE_OR_REF"]}
 
         def _crop_fg(path: str):
-            im = Image.open(path).convert("RGBA")
+            with Image.open(path) as src: im = strip_white_border(src.convert("RGBA"))
             arr = np.array(im)
             # Treat near-white background as transparent if image has no alpha cutout
-            if arr[:, :, 3].min() > 240:
-                white = (arr[:, :, 0] > 240) & (arr[:, :, 1] > 240) & (arr[:, :, 2] > 240)
-                arr[white, 3] = 0
+            if arr[:, :, 3].min() > 240: return None, None
             ys, xs = np.where(arr[:, :, 3] > 20)
             if len(ys) == 0:
                 return None, None
@@ -324,6 +279,8 @@ class DarklightVisualDNA:
             "ok": not rejected,
             "rejected": rejected,
             "identity_score": score,
+            "assessment_kind": "color_and_silhouette_proxy",
+            "human_approval_required": True,
             "metrics": {
                 "head_hair_similarity": round(head_sim, 3),
                 "torso_garment_similarity": round(torso_sim, 3),

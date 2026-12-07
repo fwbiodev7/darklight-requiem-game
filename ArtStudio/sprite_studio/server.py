@@ -151,6 +151,35 @@ def list_references():
     return refs
 
 
+from canonical_jobs import CanonicalJobs
+
+def _canonical_run(jid,body,resume_dir=None,progress=None,cancelled=None):
+    char_id = body.get("character", "ultimate_loki")
+    action = body.get("action", "RajadaArcana")
+    direction = body.get("direction", "E")
+    arsenal = body.get("arsenal", "PunhosArcanos")
+    plan = JARVIS_CORE.plan_production(char_id, action, direction, arsenal, prefer_speed=bool(body.get("prefer_speed", True)))
+    model_id = plan["selected_model"]["id"]
+    variant = "distilled" if model_id == "klein_distilled" else "base"
+    rep = JARVIS_GEN.run(
+        job_id=jid,
+        prompt_base=str(body.get("description", ""))[:3000],
+        canonical_ref_path=plan["visual_dna"]["canonical_refs"][0],
+        pose_descriptions=plan["anatomy_plan"]["phases"],
+        max_retries_per_frame=int(body.get("max_retries", 2)),
+        seed_base=int(body.get("seed", 108)),
+        steps=plan["selected_model"]["steps"],
+        character_id=char_id, direction=direction, action=action,
+        arsenal=arsenal, model_variant=variant, strategy="precision",
+        resume_dir=resume_dir,progress=progress,cancelled=cancelled,
+    )
+    for k in ("final_sheet","preview","artifact_dir","package","manifest","apng"):
+        if rep.get(k):
+            rep[k+"_rel"]=os.path.relpath(rep[k],BASE_DIR).replace("\\","/")
+    return rep
+
+CANONICAL=CanonicalJobs(os.path.join(DATA_DIR,"canonical_jobs"),_canonical_run,lambda:not CONTROLLER.running and not LIVE.active and not FRAME_LOCK.locked())
+
 class SpriteStudioHandler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         pass
@@ -251,6 +280,12 @@ class SpriteStudioHandler(BaseHTTPRequestHandler):
                 "active_server_model": JARVIS_CORE.persistent.active_model,
             })
 
+        if p == "/api/jarvis/jobs":
+            try:
+                jid=(urllib.parse.parse_qs(parsed.query).get("id") or [None])[0]
+                return self._send_json(CANONICAL.status(jid) if jid else {"jobs":CANONICAL.list()})
+            except ValueError as exc:return self._send_json({"ok":False,"error":str(exc)},404)
+
         if p == "/api/visual_dna":
             q = urllib.parse.parse_qs(parsed.query)
             ch = q.get("character", ["ultimate_loki"])[0]
@@ -327,6 +362,7 @@ class SpriteStudioHandler(BaseHTTPRequestHandler):
         body = self._read_body_json()
 
         if p in ("/api/pixel-engine/start","/api/pixel-engine/cancel"):
+            if p.endswith("/start") and CANONICAL.active:return self._send_json({"ok":False,"error":"JARVIS ocupado"},409)
             try:
                 if p.endswith("/start"):
                     return self._send_json(LIVE.start(body),202)
@@ -482,36 +518,24 @@ class SpriteStudioHandler(BaseHTTPRequestHandler):
             except (ValueError,OSError,KeyError) as exc:
                 return self._send_json({"ok":False,"error":str(exc)},400)
 
+        if p in ("/api/jarvis/jobs/start","/api/jarvis/jobs/resume","/api/jarvis/jobs/cancel"):
+            try:
+                if p.endswith("/cancel"):return self._send_json(CANONICAL.cancel(body.get("id")))
+                if p.endswith("/resume"):return self._send_json(CANONICAL.start({},resume=body.get("id")),202)
+                JARVIS_CORE.plan_production(body.get("character","ultimate_loki"),body.get("action","RajadaArcana"),body.get("direction","E"),body.get("arsenal","PunhosArcanos"),bool(body.get("prefer_speed",True)))
+                return self._send_json(CANONICAL.start(body),202)
+            except (ValueError,OSError,KeyError,TypeError) as exc:
+                return self._send_json({"ok":False,"error":str(exc)},400)
+
         if p == "/api/jarvis/intelligent_run":
-            if CONTROLLER.running or LIVE.active or not FRAME_LOCK.acquire(blocking=False):
+            if CANONICAL.active or CONTROLLER.running or LIVE.active or not FRAME_LOCK.acquire(blocking=False):
                 return self._send_json({"ok":False,"error":"Outra produção está em execução."},409)
             try:
-                char_id = body.get("character", "ultimate_loki")
-                action = body.get("action", "RajadaArcana")
-                direction = body.get("direction", "E")
-                arsenal = body.get("arsenal", "PunhosArcanos")
-                plan = JARVIS_CORE.plan_production(char_id, action, direction, arsenal, prefer_speed=bool(body.get("prefer_speed", True)))
-                model_id = plan["selected_model"]["id"]
-                variant = "distilled" if model_id == "klein_distilled" else "base"
-                rep = JARVIS_GEN.run(
-                    job_id=body.get("job_id") or f"jarvis_{char_id}_{action}_{direction}",
-                    prompt_base=str(body.get("description", ""))[:3000],
-                    canonical_ref_path=plan["visual_dna"]["canonical_refs"][0],
-                    pose_descriptions=plan["anatomy_plan"]["phases"],
-                    max_retries_per_frame=int(body.get("max_retries", 2)),
-                    seed_base=int(body.get("seed", 108)),
-                    steps=plan["selected_model"]["steps"],
-                    character_id=char_id, direction=direction, action=action,
-                    arsenal=arsenal, model_variant=variant, strategy="precision",
-                )
-                for k in ("final_sheet","preview","artifact_dir"):
-                    if rep.get(k):
-                        rep[k+"_rel"]=os.path.relpath(rep[k],BASE_DIR).replace("\\","/")
-                return self._send_json(rep)
-            except (ValueError, OSError, KeyError, TypeError) as exc:
+                import uuid
+                return self._send_json(_canonical_run(uuid.uuid4().hex,body))
+            except (ValueError,OSError,KeyError,TypeError) as exc:
                 return self._send_json({"ok":False,"error":str(exc)},400)
-            finally:
-                FRAME_LOCK.release()
+            finally:FRAME_LOCK.release()
 
         if p == "/api/vision/inspect":
             fp = os.path.abspath(os.path.join(BASE_DIR, body.get("frame_rel", "")))

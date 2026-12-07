@@ -2,6 +2,7 @@ import os
 from typing import Dict, Any, List
 import numpy as np
 from PIL import Image
+from vision_local import inspect as inspect_semantic
 
 
 class JarvisVisionEngine:
@@ -40,14 +41,6 @@ class JarvisVisionEngine:
                 "height_delta_vs_ref_pct": round(100.0 * (height_px - ref_h) / max(1, ref_h), 2),
                 "semi_transparent_ratio": round(semi / max(1, total_vis), 4),
             },
-            "semantic_vlm": {
-                "available": self.vlm_loaded,
-                "status": "READY" if self.vlm_loaded else "UNAVAILABLE_NO_VLM_WEIGHTS (human visual review required)",
-                "checklist": [
-                    "Identidade facial e olhos correspondem à referência?",
-                    "Mãos sem deformações e empunhadura correta?",
-                    "Capa, chifres e proporções preservados?",
-                ],
-            },
+            "semantic_vlm": inspect_semantic(frame_path, reference_path),
             "human_approval_required": True,
         }

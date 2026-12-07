@@ -73,6 +73,14 @@ jobs:
           & "$dst\runtime\python.exe" -m unittest test_pixel_editor_next test_workshop test_workshop_http test_dna_next test_production_next test_jarvis_intelligent test_autonomous_tools test_jarvis test_quality_hotfix test_pixel_engine test_live_jobs -v
           if($LASTEXITCODE -ne 0){throw 'Regression failure'}
           Pop-Location
+      - name: Verify native WebView2 window (optional on hosted desktop)
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $dst="$pwd\dist\DARKLIGHT-FORGE"
+          $proc=Start-Process -FilePath "$dst\runtime\python.exe" -ArgumentList @('"'+$dst+'\ArtStudio\sprite_studio\desktop_app.py"','--window-test') -PassThru
+          if(!$proc.WaitForExit(45000)){Stop-Process -Id $proc.Id -Force; throw "GUI smoke test timed out"}
+          if($proc.ExitCode -ne 0 -or !(Test-Path "$dst\desktop-window-test.ok")){throw "Native window not verified"}
       - name: Publish one-folder Windows app
         uses: actions/upload-artifact@v4
         with:

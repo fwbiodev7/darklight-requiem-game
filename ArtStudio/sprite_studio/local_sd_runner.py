@@ -80,7 +80,13 @@ def generate_local_flux_klein(
         return {"ok": False, "error": "LOCAL_SD_NOT_READY (models/cli downloading or missing)", "status": st}
 
     m_dir = os.path.join(LOCAL_SD_ROOT, "models")
-    diff_file = "flux-2-klein-4b-Q4_0.gguf" if model_variant == "distilled" and os.path.exists(os.path.join(m_dir, "flux-2-klein-4b-Q4_0.gguf")) else "flux-2-klein-base-4b-Q4_0.gguf"
+    if model_variant not in ("base","distilled"):
+        return {"ok":False,"error":"UNKNOWN_MODEL_VARIANT"}
+    diff_file = "flux-2-klein-4b-Q4_0.gguf" if model_variant == "distilled" else "flux-2-klein-base-4b-Q4_0.gguf"
+    if model_variant == "distilled" and not os.path.isfile(os.path.join(m_dir,diff_file)):
+        return {"ok":False,"error":"DISTILLED_WEIGHTS_MISSING"}
+    if model_variant == "distilled" and (steps != 4 or cfg_scale != 1.0):
+        return {"ok":False,"error":"DISTILLED_REQUIRES_4_STEPS_CFG_1"}
     cmd = [
         st["sd_cli"],
         "--diffusion-model", os.path.join(m_dir, diff_file),

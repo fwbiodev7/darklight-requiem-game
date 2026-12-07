@@ -6,7 +6,7 @@ import urllib.request
 import urllib.error
 from typing import Dict, Any, Optional, List
 
-LOCAL_SD = r"C:\Users\Usuario\.gemini\antigravity\scratch\darklight_art_studio\local_sd"
+from local_sd_runner import LOCAL_SD_ROOT as LOCAL_SD
 
 
 class PersistentServerEngine:

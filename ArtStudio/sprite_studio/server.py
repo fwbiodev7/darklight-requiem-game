@@ -251,6 +251,21 @@ class SpriteStudioHandler(BaseHTTPRequestHandler):
                 "active_server_model": JARVIS_CORE.persistent.active_model,
             })
 
+        if p == "/api/visual_dna":
+            q = urllib.parse.parse_qs(parsed.query)
+            ch = q.get("character", ["ultimate_loki"])[0]
+            act = q.get("action", ["Idle"])[0]
+            d = q.get("direction", ["E"])[0]
+            wp = q.get("weapon", ["PunhosArcanos"])[0]
+            return self._send_json(JARVIS_CORE.visual_dna.query(ch, act, d, wp))
+
+        if p == "/api/motion_db":
+            q = urllib.parse.parse_qs(parsed.query)
+            act = q.get("action", ["RajadaArcana"])[0]
+            wp = q.get("weapon", ["PunhosArcanos"])[0]
+            d = q.get("direction", ["E"])[0]
+            return self._send_json(JARVIS_CORE.motion_db.query(act, wp, d))
+
         if p == "/api/export/download":
             qs = urllib.parse.parse_qs(parsed.query)
             fn = os.path.basename((qs.get("file") or [""])[0])

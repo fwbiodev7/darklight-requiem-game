@@ -28,6 +28,13 @@ class TestForge5Core(unittest.TestCase):
         plan = core.plan_production("ultimate_loki", "RajadaArcana", "E", "PunhosArcanos", prefer_speed=True)
         self.assertEqual(plan["selected_model"]["id"], "klein_distilled")
         self.assertEqual(len(plan["anatomy_plan"]["phases"]), 8)
+        self.assertEqual(len(plan["protocol_steps"]), 14)
+        self.assertFalse(plan["is_transformation"])
+        self.assertIn("Fair peach-ivory", plan["visual_dna"]["character"]["skin_tone"])
+        self.assertEqual(plan["motion_db"]["hit_shape"], "Thrust")
+        # Transformation vs Skin distinction
+        rup = core.visual_dna.get_profile("fabius_ruptura")
+        self.assertTrue(rup["is_transformation"])
 
     def test_vision_and_lora_dataset(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -67,6 +74,12 @@ class TestForge5Core(unittest.TestCase):
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/models", timeout=5) as r:
                 mods = json.loads(r.read().decode("utf-8"))
                 self.assertIn("models", mods)
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/visual_dna?character=ultimate_loki&direction=E", timeout=5) as r:
+                dna = json.loads(r.read().decode("utf-8"))
+                self.assertEqual(dna["character"]["id"], "ultimate_loki")
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/motion_db?action=RajadaArcana&direction=E", timeout=5) as r:
+                mdb = json.loads(r.read().decode("utf-8"))
+                self.assertEqual(mdb["frame_count"], 8)
             req = urllib.request.Request(
                 f"http://127.0.0.1:{port}/api/jarvis/plan",
                 data=json.dumps({"character": "ultimate_loki", "anim": "RajadaArcana", "direction": "E", "prefer_speed": True}).encode("utf-8"),

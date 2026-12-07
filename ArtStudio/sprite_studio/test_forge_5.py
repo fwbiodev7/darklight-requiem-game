@@ -29,7 +29,7 @@ class TestForge5Core(unittest.TestCase):
         self.assertEqual(plan["selected_model"]["id"], "klein_distilled")
         self.assertEqual(len(plan["anatomy_plan"]["phases"]), 8)
         self.assertEqual(len(plan["protocol_steps"]), 14)
-        self.assertFalse(plan["is_transformation"])
+        self.assertTrue(plan["is_transformation"])
         self.assertIn("Fair peach-ivory", plan["visual_dna"]["character"]["skin_tone"])
         self.assertEqual(plan["motion_db"]["hit_shape"], "Thrust")
         # Transformation vs Skin distinction

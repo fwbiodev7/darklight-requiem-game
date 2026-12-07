@@ -71,6 +71,7 @@ def generate_local_flux_klein(
     pixel_adapter: bool = False,
     cfg_scale: float = 4.0,
     preview_path: Optional[str] = None,
+    model_variant: str = "base",
 ) -> Dict[str, Any]:
     if not 1 <= int(steps) <= 50 or not 1.0 <= float(cfg_scale) <= 6.0:
         return {"ok":False,"error":"Parâmetros de inferência inválidos."}
@@ -79,9 +80,10 @@ def generate_local_flux_klein(
         return {"ok": False, "error": "LOCAL_SD_NOT_READY (models/cli downloading or missing)", "status": st}
 
     m_dir = os.path.join(LOCAL_SD_ROOT, "models")
+    diff_file = "flux-2-klein-4b-Q4_0.gguf" if model_variant == "distilled" and os.path.exists(os.path.join(m_dir, "flux-2-klein-4b-Q4_0.gguf")) else "flux-2-klein-base-4b-Q4_0.gguf"
     cmd = [
         st["sd_cli"],
-        "--diffusion-model", os.path.join(m_dir, "flux-2-klein-base-4b-Q4_0.gguf"),
+        "--diffusion-model", os.path.join(m_dir, diff_file),
         "--vae", os.path.join(m_dir, "flux2-vae.safetensors"),
         "--llm", os.path.join(m_dir, "Qwen3-4B-Q4_K_S.gguf"),
         "-p", prompt,

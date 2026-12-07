@@ -1,13 +1,19 @@
+import json
 import os
 import tempfile
+import threading
 import unittest
+import urllib.request
 from PIL import Image, ImageDraw
 
+from http.server import ThreadingHTTPServer
 from model_manager import ModelManager
 from anatomical_engine import AnatomicalEngine
 from jarvis_vision import JarvisVisionEngine
 from darklight_artist_lora import build_darklight_style_dataset
 from jarvis_core import JarvisCore
+from live_jobs import LiveJobs
+from server import SpriteStudioHandler
 
 
 class TestForge5Core(unittest.TestCase):
@@ -39,6 +45,49 @@ class TestForge5Core(unittest.TestCase):
 
             ds = build_darklight_style_dataset([tmp], os.path.join(tmp, "out"))
             self.assertEqual(ds["total_unique_approved"], 1)
+
+    def test_live_jobs_restart_recovery(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            jdir = os.path.join(tmp, "live_jobs", "j1")
+            os.makedirs(jdir, exist_ok=True)
+            state_path = os.path.join(jdir, "job_state.json")
+            with open(state_path, "w", encoding="utf-8") as f:
+                json.dump({"id": "j1", "kind": "prod", "status": "running", "started": 1700000000.0, "ended": 1700000005.0, "log": ["started"]}, f)
+            lj = LiveJobs(tmp, tmp)
+            st = lj.status("j1")
+            self.assertIsNotNone(st)
+            self.assertEqual(st["status"], "interrupted")
+
+    def test_server_forge5_endpoints(self):
+        httpd = ThreadingHTTPServer(("127.0.0.1", 0), SpriteStudioHandler)
+        port = httpd.server_address[1]
+        t = threading.Thread(target=httpd.serve_forever, daemon=True)
+        t.start()
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/models", timeout=5) as r:
+                mods = json.loads(r.read().decode("utf-8"))
+                self.assertIn("models", mods)
+            req = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/jarvis/plan",
+                data=json.dumps({"character": "ultimate_loki", "anim": "RajadaArcana", "direction": "E", "prefer_speed": True}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=5) as r:
+                plan = json.loads(r.read().decode("utf-8"))
+                self.assertEqual(plan["selected_model"]["id"], "klein_distilled")
+            req2 = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/lora/prepare_dataset",
+                data=b"{}",
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req2, timeout=10) as r:
+                ds = json.loads(r.read().decode("utf-8"))
+                self.assertTrue(ds["ok"])
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
 
 
 if __name__ == "__main__":

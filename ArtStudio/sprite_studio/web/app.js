@@ -428,6 +428,7 @@ async function loadIsolatedProduction() {
     <p><b>${doneCount}</b> quadros concluídos neste projeto • <b>${pending}</b> quadros pendentes na fila • Motor Local: <span class="pill ${ready?'':'warn'}">${ready?'FLUX.2 Klein 4B PRONTO':'Instalando pesos...'}</span></p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
       <button class="btn primary" onclick="startAutoProduction()">⚡ Produção automática</button>
+      <button class="btn gold" onclick="runJarvisIntelligent()" title="Gera em Turbo, audita quadros e regenera apenas os problemáticos">🧠 JARVIS Intelligent Gen</button>
       <button class="btn sm" onclick="pauseAutoProduction()">Pausar após quadro atual</button>
       <button class="btn sm" onclick="generateNextFrame()">Gerar um quadro</button>
       <button class="btn sm" onclick="queueCtrl('pause')">Pausar</button>
@@ -435,6 +436,7 @@ async function loadIsolatedProduction() {
       <button class="btn sm" onclick="queueCtrl('cancel')">Cancelar</button>
     </div>
     <div id="prodGenStatus" class="muted" style="margin-bottom:10px;"></div>
+    <div id="jarvisIntelResult" class="muted" style="margin-bottom:10px;"></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;">
       ${Object.values(cache).map(c => `<div class="card" style="padding:8px;width:110px;text-align:center;"><img src="/studio_asset/${encodeURIComponent(c.rel)}" style="max-width:90px;image-rendering:pixelated"/><div class="muted">${c.frame}</div></div>`).join('')}
     </div>
@@ -488,6 +490,32 @@ async function generateNextFrame() {
   } else {
     if (st) st.textContent = d.error;
     toast(d.error);
+  }
+}
+
+async function runJarvisIntelligent() {
+  const st = document.getElementById('prodGenStatus');
+  const resEl = document.getElementById('jarvisIntelResult');
+  if (st) st.textContent = 'JARVIS Intelligent Gen: gerando Turbo + auditando quadros + regenerando seletivamente...';
+  try {
+    const r = await fetch('/api/jarvis/intelligent_run', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ project_id: WIZ.id, prompt_base: WIZ.description || 'dark fantasy pixel art sprite', steps: 4 })
+    });
+    const d = await r.json();
+    if (!d.ok) throw Error(d.error || 'Falha no JARVIS Intelligent Gen');
+    const rep = d.report || {};
+    if (st) st.textContent = `JARVIS concluído: ${rep.regenerated_frames ? rep.regenerated_frames.length : 0} quadros regenerados seletivamente.`;
+    if (resEl) {
+      resEl.innerHTML = `<div class="card" style="padding:10px;">
+        <b>JARVIS Intelligent Report</b> • Score médio: <b>${rep.average_score ?? '-'}</b> • Continuidade: <b>${rep.continuity_score ?? '-'}</b>
+        ${d.board_rel ? `<div style="margin-top:8px;"><img src="/studio_asset/${encodeURIComponent(d.board_rel)}" style="max-width:100%;image-rendering:pixelated;border:1px solid var(--border);border-radius:6px;"/></div>` : ''}
+      </div>`;
+    }
+    toast('JARVIS Intelligent Generation concluído!');
+  } catch (e) {
+    if (st) st.textContent = e.message;
+    toast(e.message);
   }
 }
 
@@ -663,9 +691,36 @@ function renderProduction(el) { WIZ_STEP = 6; renderWizard(el); }
 function renderExports(el) { WIZ_STEP = 8; renderWizard(el); }
 
 async function renderProviders(el) {
-  el.innerHTML = `<h2>Provedores de IA & Armazenamento</h2><div class="card">Consultando provedores...</div>`;
-  const d = await (await fetch('/api/providers/probe')).json();
-  el.innerHTML = `<h2>Provedores de IA & Armazenamento</h2><div class="card"><pre>${JSON.stringify(d, null, 2)}</pre></div>`;
+  el.innerHTML = `<h2>Provedores de IA, Servidor & LoRA</h2><div class="card">Consultando JARVIS Core...</div>`;
+  const [prov, mods] = await Promise.all([
+    fetch('/api/providers/probe').then(r => r.json()),
+    fetch('/api/models').then(r => r.json()).catch(() => ({}))
+  ]);
+  el.innerHTML = `<h2>Provedores de IA, Servidor & LoRA</h2>
+    <div class="card" style="margin-bottom:12px;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn primary" onclick="toggleSdServer('start')">▶ Iniciar sd-server</button>
+        <button class="btn" onclick="toggleSdServer('stop')">⏹ Parar sd-server</button>
+        <button class="btn gold" onclick="prepareLoraDataset()">🎨 Preparar Dataset LoRA DARKLIGHT</button>
+      </div>
+      <div id="advActionOut" class="muted" style="margin-top:8px;"></div>
+    </div>
+    <div class="card" style="margin-bottom:12px;"><h3 style="margin-top:0">Modelos Locais & Seleção</h3><pre>${JSON.stringify(mods, null, 2)}</pre></div>
+    <div class="card"><h3 style="margin-top:0">Provedores</h3><pre>${JSON.stringify(prov, null, 2)}</pre></div>`;
+}
+async function toggleSdServer(action) {
+  const out = document.getElementById('advActionOut');
+  if (out) out.textContent = 'Executando ' + action + ' no sd-server...';
+  const d = await (await fetch('/api/server/toggle', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({action}) })).json();
+  if (out) out.textContent = JSON.stringify(d);
+  toast(d.ok ? 'sd-server: ' + action : (d.error || 'Erro'));
+}
+async function prepareLoraDataset() {
+  const out = document.getElementById('advActionOut');
+  if (out) out.textContent = 'Preparando dataset DARKLIGHT Artist LoRA...';
+  const d = await (await fetch('/api/lora/prepare_dataset', { method:'POST', headers:{'Content-Type':'application/json'}, body: '{}' })).json();
+  if (out) out.textContent = JSON.stringify(d);
+  toast(d.ok ? `Dataset LoRA pronto (${d.total_unique_approved || 0} imagens únicas)!` : (d.error || 'Erro'));
 }
 async function renderKnowledge(el) {
   const btns = STATE.knowledge_docs.map(d => `<button class="btn sm" onclick="loadKcDoc('${d.id}')">${d.id}</button>`).join(' ');

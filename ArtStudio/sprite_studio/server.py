@@ -27,7 +27,13 @@ from skin_engine import run_skin_transfer_benchmark, extract_palette
 from projects_store import load_projects, save_project, save_uploaded_reference, parse_creative_command, create_export_zip
 from local_sd_runner import get_local_sd_status, generate_local_flux_klein
 from fix_benchmark01_v2 import clean_background_and_interior_pockets
+from jarvis_core import JarvisCore
+from jarvis_intelligent_gen import JarvisIntelligentGenerator
+from darklight_artist_lora import build_darklight_style_dataset
 from PIL import Image
+
+JARVIS_CORE = JarvisCore(DATA_DIR)
+JARVIS_GEN = JarvisIntelligentGenerator(os.path.join(DATA_DIR, "jarvis_intelligent"))
 from autonomous_tools import run_asset, knowledge_plan
 from project_export import export_project
 from jarvis_inspector import run_inspection, inspect_frame
@@ -238,6 +244,13 @@ class SpriteStudioHandler(BaseHTTPRequestHandler):
         if p == "/api/projects":
             return self._send_json(load_projects(PROJECTS_PATH))
 
+        if p == "/api/models":
+            return self._send_json({
+                "models": JARVIS_CORE.models.list_models(),
+                "server_healthy": JARVIS_CORE.persistent.is_healthy(),
+                "active_server_model": JARVIS_CORE.persistent.active_model,
+            })
+
         if p == "/api/export/download":
             qs = urllib.parse.parse_qs(parsed.query)
             fn = os.path.basename((qs.get("file") or [""])[0])
@@ -438,6 +451,57 @@ class SpriteStudioHandler(BaseHTTPRequestHandler):
 
         if p == "/api/assistant/parse":
             return self._send_json(parse_creative_command(body.get("text", "")))
+
+        if p == "/api/jarvis/plan":
+            return self._send_json(JARVIS_CORE.plan_production(
+                character_id=body.get("character", "ultimate_loki"),
+                action=body.get("action", "RajadaArcana"),
+                direction=body.get("direction", "E"),
+                arsenal=body.get("arsenal", "PunhosArcanos"),
+                prefer_speed=bool(body.get("prefer_speed", False)),
+            ))
+
+        if p == "/api/jarvis/intelligent_run":
+            char_id = body.get("character", "ultimate_loki")
+            action = body.get("action", "ArcaneWalk")
+            direction = body.get("direction", "E")
+            ref_path = os.path.join(BASE_DIR, "references", "loki_idle_e_tight512.png")
+            if not os.path.exists(ref_path):
+                ref_path = os.path.join(BASE_DIR, "references", "chars", f"{char_id}.png")
+            plan = JARVIS_CORE.plan_production(char_id, action, direction, body.get("arsenal", "PunhosArcanos"), prefer_speed=bool(body.get("prefer_speed", False)))
+            prompt_base = f"{plan['knowledge_rules']['recommended_prompt_prefix']} {body.get('description', '')}".strip()
+            rep = JARVIS_GEN.run(
+                job_id=body.get("job_id") or f"jarvis_{char_id}_{action}_{direction}",
+                prompt_base=prompt_base,
+                canonical_ref_path=ref_path,
+                pose_descriptions=plan["anatomy_plan"]["phases"],
+                max_retries_per_frame=int(body.get("max_retries", 1)),
+                seed_base=int(body.get("seed", 108)),
+                steps=int(body.get("steps", 20)),
+            )
+            return self._send_json(rep)
+
+        if p == "/api/vision/inspect":
+            fp = os.path.abspath(os.path.join(BASE_DIR, body.get("frame_rel", "")))
+            rp = os.path.abspath(os.path.join(BASE_DIR, body.get("ref_rel", "references/chars/ultimate_loki.png")))
+            if not fp.startswith(os.path.abspath(BASE_DIR)) or not os.path.exists(fp):
+                return self._send_json({"error": "Frame not found"}, 404)
+            return self._send_json(JARVIS_CORE.vision.inspect_frame(fp, rp))
+
+        if p == "/api/lora/prepare_dataset":
+            approved_dirs = [
+                os.path.join(BASE_DIR, "references", "chars"),
+                os.path.join(BASE_DIR, "benchmark_01_loki_arcane_walk_e", "approach_c_v2"),
+                os.path.join(BASE_DIR, "benchmark_02_f4_tests"),
+            ]
+            manifest = build_darklight_style_dataset(approved_dirs, os.path.join(DATA_DIR, "lora_dataset"))
+            return self._send_json({"ok": True, **manifest})
+
+        if p == "/api/server/toggle":
+            if body.get("action") == "start":
+                return self._send_json(JARVIS_CORE.persistent.start(body.get("model", "distilled")))
+            JARVIS_CORE.persistent.stop()
+            return self._send_json({"ok": True, "server_healthy": False})
 
         if p == "/api/queue/control":
             if CONTROLLER.running or FRAME_LOCK.locked():

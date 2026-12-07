@@ -143,6 +143,7 @@ class JarvisIntelligentGenerator:
         max_retries_per_frame=2, seed_base=108, steps=4,
         character_id="ultimate_loki", direction="E", action="RajadaArcana",
         arsenal="PunhosArcanos", model_variant="distilled", strategy="precision",
+        resume_dir=None, progress=None, cancelled=None,
     ):
         """Fail closed for Darklight animation; one full sprite per inference.
         Technical identity proxy is a rejection aid, never human approval.
@@ -152,6 +153,7 @@ class JarvisIntelligentGenerator:
         from pathlib import Path
         from darklight_visual_dna import DarklightVisualDNA
         from sprite_quality import strip_white_border, prepare_reference
+        from production_artifacts import atomic_json, package_clip, sha
         if not re.fullmatch(r"[A-Za-z0-9_-]{1,100}",job_id):
             raise ValueError("INVALID_JOB_ID")
         if not 1<=max_retries_per_frame<=3:
@@ -172,26 +174,56 @@ class JarvisIntelligentGenerator:
         rb=reference.getchannel("A").getbbox()
         if not rb:raise ValueError("EMPTY_CANONICAL")
         start=time.monotonic()
-        out=Path(self.work_dir)/job_id/uuid.uuid4().hex
-        out.mkdir(parents=True)
-        # New attempt directory preserves all previous results. No cross-job cache.
+        root=(Path(self.work_dir)/job_id).resolve()
+        out=Path(resume_dir).resolve() if resume_dir else root/uuid.uuid4().hex
+        if out.parent!=root:raise ValueError("INVALID_RESUME_DIRECTORY")
+        out.mkdir(parents=True,exist_ok=bool(resume_dir))
         identity=out/"identity_reference.png"
         prepare_reference(reference).save(identity)
         phases=list(pose_descriptions)
         frames=[]; logs=[]; evaluations=[]; unresolved=[]; uniform_scale=None
         cfg=1.0 if model_variant=="distilled" else 4.0
         steps=4 if model_variant=="distilled" else max(20,int(steps))
+        signature={"schema":1,"reference_sha256":sha(canonical),"character":character_id,"direction":direction,"action":action,"arsenal":arsenal,"prompt":prompt_base,"phases":phases,"model_variant":model_variant,"steps":steps,"seed":seed_base}
+        checkpoint=out/"checkpoint.json"
+        saved={}
+        if resume_dir:
+            previous=json.loads(checkpoint.read_text(encoding="utf-8"))
+            if previous["signature"]!=signature:raise ValueError("RESUME_PARAMETERS_CHANGED")
+            saved=previous["frames"]
+        def publish():
+            atomic_json(checkpoint,{"signature":signature,"frames":saved,"artifact_dir":str(out)})
+            if progress:progress({"artifact_dir":str(out),"completed":sorted(int(k) for k in saved),"total":8,"attempts":logs[-8:]})
+        publish()
         for i,phase in enumerate(phases):
+            if cancelled and cancelled():
+                unresolved.extend(range(i,8));break
+            existing=out/f"frame_F{i}.png"
+            if str(i) in saved and existing.is_file() and sha(existing)==saved[str(i)]["sha256"]:
+                with Image.open(existing) as im:frames.append(im.copy())
+                uniform_scale=saved[str(i)]["scale"]
+                evaluations.append({"frame":i,**saved[str(i)]["audit"]})
+                logs.append({"frame":i,"action":"RESUMED_VERIFIED_FRAME"})
+                continue
+            saved.pop(str(i),None)
             accepted=None
             for attempt in range(1,max_retries_per_frame+1):
-                raw=out/f"raw_F{i}_try{attempt}.png"
-                p=out/f"candidate_F{i}_try{attempt}.png"
+                if cancelled and cancelled():break
+                token=uuid.uuid4().hex[:8]
+                raw=out/f"raw_F{i}_try{attempt}_{token}.png"
+                p=out/f"candidate_F{i}_try{attempt}_{token}.png"
                 prompt=(plan["prompt_anchor"]+" "+str(prompt_base)+
                     f" Render exactly ONE whole figure, action phase {phase}. "+
                     "Keep the same adult body, face, costume, native pixel clusters and camera. "+
                     "A solid white background with clear margin around the entire figure. "+
                     "Body and equipment only, independent VFX.")
                 refs=[str(identity)]
+                # Match motion reference to phase when available; never use a different direction.
+                motion_refs=plan["canonical_refs"][1:]
+                if motion_refs:
+                    mp=out/f"motion_F{i}.png"
+                    with Image.open(motion_refs[min(len(motion_refs)-1,i*len(motion_refs)//8)]) as motion:prepare_reference(motion.convert("RGBA")).save(mp)
+                    refs.append(str(mp))
                 # The previous candidate is used only after passing the technical identity proxy.
                 if frames and frames[-1] is not None:
                     neighbor=out/"neighbor.png"
@@ -237,7 +269,11 @@ class JarvisIntelligentGenerator:
             frames.append(accepted)
             if accepted is None:
                 unresolved.append(i)
-            else:accepted.save(out/f"frame_F{i}.png")
+            else:
+                frame_path=out/f"frame_F{i}.png"
+                accepted.save(frame_path)
+                saved[str(i)]={"sha256":sha(frame_path),"scale":uniform_scale,"audit":evaluations[-1]}
+            publish()
         report={"ok":not unresolved,"job_id":job_id,"strategy":"precision","model_variant":model_variant,
             "status":"candidate_review_required" if not unresolved else "incomplete",
             "unresolved_frames":unresolved,"identity_evaluations":evaluations,
@@ -255,6 +291,7 @@ class JarvisIntelligentGenerator:
             report.update(final_sheet=str(sheet),preview=str(out/"preview.gif"),
                 grid={"columns":4,"rows":2,"cell":488,"ppu":136,"pivot":[.5,.139344]},
                 timing_source="preview_only",post_replacement_continuity=evaluate_individual_frames(frames,reference))
+            report.update(package_clip(out,report,character_id,action,direction))
         else:report["error"]="UNRESOLVED_FRAMES: "+",".join(map(str,unresolved))
-        (out/"jarvis_intelligent_report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+        atomic_json(out/"jarvis_intelligent_report.json",report)
         return report

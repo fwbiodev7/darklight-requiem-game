@@ -498,7 +498,7 @@ async function runJarvisIntelligent() {
   if(jarvisBusy)return;
   const st=document.getElementById('prodGenStatus'), box=document.getElementById('jarvisIntelResult');
   if(WIZ.animations.length!==1||WIZ.directions.length!==1){toast('Selecione uma ação e uma direção para este benchmark.');return;}
-  const actions={'Caminhada':'ArcaneWalk','Conjuração':'RajadaArcana','RajadaArcana':'RajadaArcana','ArcaneWalk':'ArcaneWalk','KatanaAttack':'KatanaAttack','Ataque':'KatanaAttack'};
+  const actions={'Caminhada':'ArcaneWalk','Conjuração':'RajadaArcana','RajadaArcana':'RajadaArcana','ArcaneWalk':'ArcaneWalk','KatanaAttack':'KatanaAttack','Ataque':'KatanaAttack','Ataques leves':'KatanaAttack','Ataques pesados':'KatanaAttack'};
   const action=actions[WIZ.animations[0]];
   if(!action){toast('Ação ainda sem plano anatômico validado para este motor.');return;}
   const body={character:WIZ.character,action,anim:action,direction:WIZ.directions[0],arsenal:action==='KatanaAttack'?'Katana':'PunhosArcanos',description:WIZ.description||'',prefer_speed:true,max_retries:2};
@@ -517,7 +517,8 @@ async function runJarvisIntelligent() {
       const p=document.createElement('p');p.textContent='Modelo: '+plan.selected_model.name+' · 8 poses individuais · revisão humana obrigatória.';box.append(p);
     }
     if(st)st.textContent='Gerando e auditando 8 poses individuais; sem progresso fictício.';
-    const d=await post('/api/jarvis/intelligent_run',body);
+    const initial=await post('/api/jarvis/jobs/start',body);
+    const d=await watchCanonicalJob(initial.id,st,box,post);
     if(box){
       const summary=document.createElement('p');summary.textContent=d.ok?'8 candidatos gerados. Revisão artística necessária.':'Produção incompleta: '+(d.unresolved_frames||[]).join(', ');box.append(summary);
       for(const ev of d.identity_evaluations||[]){const p=document.createElement('p');p.textContent='F'+ev.frame+' · Similaridade de cor/silhueta: '+ev.identity_score+' / 100 (não é nota artística)';box.append(p);}
@@ -527,6 +528,40 @@ async function runJarvisIntelligent() {
     if(st)st.textContent=d.ok?'Candidatos prontos para revisão.':d.error||'Produção incompleta.';
   }catch(e){if(st)st.textContent=e.message;toast(e.message)}
   finally{jarvisBusy=false}
+}
+
+async function watchCanonicalJob(id,st,box,post){
+  const row=document.createElement('div');row.className='live-controls';
+  const bar=document.createElement('progress');bar.max=8;bar.value=0;
+  const stop=document.createElement('button');stop.textContent='Pausar após quadro';stop.onclick=async()=>{await post('/api/jarvis/jobs/cancel',{id});stop.disabled=true};
+  row.append(bar,stop);if(box)box.append(row);
+  const board=document.createElement('div');board.className='liveboard';board.style.setProperty('--cols',4);
+  const slots=Array.from({length:8},(_,i)=>{const e=document.createElement('div');e.className='livecell';e.textContent='F'+i;board.append(e);return e});
+  if(box)box.append(board);
+  localStorage.setItem('forge_active_canonical_job',id);
+  for(;;){
+    const response=await fetch('/api/jarvis/jobs?id='+encodeURIComponent(id));const s=await response.json();
+    if(!response.ok)throw Error(s.error||'Falha ao consultar produção');
+    bar.value=(s.completed||[]).length;
+    if(st)st.textContent='JARVIS · '+bar.value+'/8 quadros salvos · '+s.status;
+    for(const i of s.completed||[]){
+      if(slots[i].querySelector('img')||!s.artifact_dir)continue;
+      const normalized=s.artifact_dir.replaceAll('\\','/');const marker=normalized.lastIndexOf('/sprite_studio/data/');
+      if(marker<0)continue;
+      const rel=normalized.slice(marker+1)+'/frame_F'+i+'.png';
+      const img=document.createElement('img');img.alt='F'+i;img.src='/studio_asset/'+rel.split('/').map(encodeURIComponent).join('/');slots[i].replaceChildren(img);slots[i].classList.add('done');
+    }
+    if(s.status!=='running'){
+      stop.remove();
+      if(s.status!=='candidate_review_required'&&s.artifact_dir){
+        const btn=document.createElement('button');btn.textContent='Retomar quadros faltantes';btn.onclick=async()=>{btn.disabled=true;try{await post('/api/jarvis/jobs/resume',{id});await watchCanonicalJob(id,st,box,post)}catch(e){toast(e.message);btn.disabled=false}};row.append(btn);
+      }
+      const result=s.result||{ok:false,error:s.error||s.status};
+      if(result.package_rel&&box){const link=document.createElement('a');link.href='/studio_asset/'+result.package_rel.split('/').map(encodeURIComponent).join('/');link.download='DARKLIGHT-candidate.zip';link.textContent='Baixar pacote candidato ZIP';box.append(link)}
+      return result;
+    }
+    await new Promise(resolve=>setTimeout(resolve,1200));
+  }
 }
 
 async function queueCtrl(action) {

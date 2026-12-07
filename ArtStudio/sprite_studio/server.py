@@ -217,6 +217,9 @@ class SpriteStudioHandler(BaseHTTPRequestHandler):
 
         if p == "/workshop":
             return self._send_file(os.path.join(WEB_DIR,"workshop.html"))
+        if p == "/api/workshop/status":
+            from workshop_tools import telemetry
+            return self._send_json(telemetry(DATA_DIR,get_local_sd_status()))
         if p == "/workshop.js":
             return self._send_file(os.path.join(WEB_DIR,"workshop.js"))
         if p == "/" or p == "/index.html":

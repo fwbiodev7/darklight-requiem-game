@@ -477,24 +477,31 @@ class SpriteStudioHandler(BaseHTTPRequestHandler):
             ))
 
         if p == "/api/jarvis/intelligent_run":
-            char_id = body.get("character", "ultimate_loki")
-            action = body.get("action", "ArcaneWalk")
-            direction = body.get("direction", "E")
-            ref_path = os.path.join(BASE_DIR, "references", "loki_idle_e_tight512.png")
-            if not os.path.exists(ref_path):
-                ref_path = os.path.join(BASE_DIR, "references", "chars", f"{char_id}.png")
-            plan = JARVIS_CORE.plan_production(char_id, action, direction, body.get("arsenal", "PunhosArcanos"), prefer_speed=bool(body.get("prefer_speed", False)))
-            prompt_base = f"{plan['knowledge_rules']['recommended_prompt_prefix']} {body.get('description', '')}".strip()
-            rep = JARVIS_GEN.run(
-                job_id=body.get("job_id") or f"jarvis_{char_id}_{action}_{direction}",
-                prompt_base=prompt_base,
-                canonical_ref_path=ref_path,
-                pose_descriptions=plan["anatomy_plan"]["phases"],
-                max_retries_per_frame=int(body.get("max_retries", 1)),
-                seed_base=int(body.get("seed", 108)),
-                steps=int(body.get("steps", 20)),
-            )
-            return self._send_json(rep)
+            try:
+                char_id = body.get("character", "ultimate_loki")
+                action = body.get("action", "RajadaArcana")
+                direction = body.get("direction", "E")
+                arsenal = body.get("arsenal", "PunhosArcanos")
+                plan = JARVIS_CORE.plan_production(char_id, action, direction, arsenal, prefer_speed=bool(body.get("prefer_speed", True)))
+                model_id = plan["selected_model"]["id"]
+                variant = "distilled" if model_id == "klein_distilled" else "base"
+                rep = JARVIS_GEN.run(
+                    job_id=body.get("job_id") or f"jarvis_{char_id}_{action}_{direction}",
+                    prompt_base=str(body.get("description", ""))[:3000],
+                    canonical_ref_path=plan["visual_dna"]["canonical_refs"][0],
+                    pose_descriptions=plan["anatomy_plan"]["phases"],
+                    max_retries_per_frame=int(body.get("max_retries", 2)),
+                    seed_base=int(body.get("seed", 108)),
+                    steps=plan["selected_model"]["steps"],
+                    character_id=char_id, direction=direction, action=action,
+                    arsenal=arsenal, model_variant=variant, strategy="precision",
+                )
+                for k in ("final_sheet","preview","artifact_dir"):
+                    if rep.get(k):
+                        rep[k+"_rel"]=os.path.relpath(rep[k],BASE_DIR).replace("\\","/")
+                return self._send_json(rep)
+            except (ValueError, OSError, KeyError) as exc:
+                return self._send_json({"ok":False,"error":str(exc)},400)
 
         if p == "/api/vision/inspect":
             fp = os.path.abspath(os.path.join(BASE_DIR, body.get("frame_rel", "")))

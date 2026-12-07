@@ -257,7 +257,10 @@ class SpriteStudioHandler(BaseHTTPRequestHandler):
             act = q.get("action", ["Idle"])[0]
             d = q.get("direction", ["E"])[0]
             wp = q.get("weapon", ["PunhosArcanos"])[0]
-            return self._send_json(JARVIS_CORE.visual_dna.query(ch, act, d, wp))
+            try:
+                return self._send_json(JARVIS_CORE.visual_dna.query(ch, act, d, wp))
+            except (ValueError,OSError,KeyError) as exc:
+                return self._send_json({"ok":False,"error":str(exc)},400)
 
         if p == "/api/motion_db":
             q = urllib.parse.parse_qs(parsed.query)
@@ -468,15 +471,20 @@ class SpriteStudioHandler(BaseHTTPRequestHandler):
             return self._send_json(parse_creative_command(body.get("text", "")))
 
         if p == "/api/jarvis/plan":
-            return self._send_json(JARVIS_CORE.plan_production(
-                character_id=body.get("character", "ultimate_loki"),
-                action=body.get("action", "RajadaArcana"),
-                direction=body.get("direction", "E"),
-                arsenal=body.get("arsenal", "PunhosArcanos"),
-                prefer_speed=bool(body.get("prefer_speed", False)),
-            ))
+            try:
+                return self._send_json(JARVIS_CORE.plan_production(
+                    character_id=body.get("character", "ultimate_loki"),
+                    action=body.get("action", body.get("anim","RajadaArcana")),
+                    direction=body.get("direction", "E"),
+                    arsenal=body.get("arsenal", "PunhosArcanos"),
+                    prefer_speed=bool(body.get("prefer_speed", True)),
+                ))
+            except (ValueError,OSError,KeyError) as exc:
+                return self._send_json({"ok":False,"error":str(exc)},400)
 
         if p == "/api/jarvis/intelligent_run":
+            if CONTROLLER.running or LIVE.active or not FRAME_LOCK.acquire(blocking=False):
+                return self._send_json({"ok":False,"error":"Outra produção está em execução."},409)
             try:
                 char_id = body.get("character", "ultimate_loki")
                 action = body.get("action", "RajadaArcana")
@@ -500,8 +508,10 @@ class SpriteStudioHandler(BaseHTTPRequestHandler):
                     if rep.get(k):
                         rep[k+"_rel"]=os.path.relpath(rep[k],BASE_DIR).replace("\\","/")
                 return self._send_json(rep)
-            except (ValueError, OSError, KeyError) as exc:
+            except (ValueError, OSError, KeyError, TypeError) as exc:
                 return self._send_json({"ok":False,"error":str(exc)},400)
+            finally:
+                FRAME_LOCK.release()
 
         if p == "/api/vision/inspect":
             fp = os.path.abspath(os.path.join(BASE_DIR, body.get("frame_rel", "")))

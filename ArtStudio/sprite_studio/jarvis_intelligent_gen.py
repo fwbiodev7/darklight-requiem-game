@@ -154,6 +154,7 @@ class JarvisIntelligentGenerator:
         from darklight_visual_dna import DarklightVisualDNA
         from sprite_quality import strip_white_border, prepare_reference
         from production_artifacts import atomic_json, package_clip, sha
+        from single_pose_guard import phase_prompt, inspect_single_pose
         if not re.fullmatch(r"[A-Za-z0-9_-]{1,100}",job_id):
             raise ValueError("INVALID_JOB_ID")
         if not 1<=max_retries_per_frame<=3:
@@ -173,6 +174,7 @@ class JarvisIntelligentGenerator:
             reference=strip_white_border(im.convert("RGBA"))
         rb=reference.getchannel("A").getbbox()
         if not rb:raise ValueError("EMPTY_CANONICAL")
+        if not inspect_single_pose(reference)["ok"]:raise ValueError("CANONICAL_REFERENCE_NOT_SINGLE_POSE")
         start=time.monotonic()
         root=(Path(self.work_dir)/job_id).resolve()
         out=Path(resume_dir).resolve() if resume_dir else root/uuid.uuid4().hex
@@ -184,7 +186,7 @@ class JarvisIntelligentGenerator:
         frames=[]; logs=[]; evaluations=[]; unresolved=[]; uniform_scale=None
         cfg=1.0 if model_variant=="distilled" else 4.0
         steps=4 if model_variant=="distilled" else max(20,int(steps))
-        signature={"schema":1,"reference_sha256":sha(canonical),"character":character_id,"direction":direction,"action":action,"arsenal":arsenal,"prompt":prompt_base,"phases":phases,"model_variant":model_variant,"steps":steps,"seed":seed_base}
+        signature={"schema":2,"reference_sha256":sha(canonical),"character":character_id,"direction":direction,"action":action,"arsenal":arsenal,"prompt":prompt_base,"phases":phases,"model_variant":model_variant,"steps":steps,"seed":seed_base}
         checkpoint=out/"checkpoint.json"
         saved={}
         if resume_dir:
@@ -212,8 +214,9 @@ class JarvisIntelligentGenerator:
                 token=uuid.uuid4().hex[:8]
                 raw=out/f"raw_F{i}_try{attempt}_{token}.png"
                 p=out/f"candidate_F{i}_try{attempt}_{token}.png"
-                prompt=(plan["prompt_anchor"]+" "+str(prompt_base)+
-                    f" Render exactly ONE whole figure, action phase {phase}. "+
+                global_text,current_phase=phase_prompt(prompt_base,i,phase)
+                prompt=(plan["prompt_anchor"]+" "+global_text+
+                    f" Render exactly ONE whole figure, action phase {current_phase}. "+
                     "Keep the same adult body, face, costume, native pixel clusters and camera. "+
                     "A solid white background with clear margin around the entire figure. "+
                     "Body and equipment only, independent VFX.")
@@ -222,8 +225,11 @@ class JarvisIntelligentGenerator:
                 motion_refs=plan["canonical_refs"][1:]
                 if motion_refs:
                     mp=out/f"motion_F{i}.png"
-                    with Image.open(motion_refs[min(len(motion_refs)-1,i*len(motion_refs)//8)]) as motion:prepare_reference(motion.convert("RGBA")).save(mp)
-                    refs.append(str(mp))
+                    with Image.open(motion_refs[min(len(motion_refs)-1,i*len(motion_refs)//8)]) as motion:
+                        motion_clean=strip_white_border(motion.convert("RGBA"))
+                    if inspect_single_pose(motion_clean)["ok"]:
+                        prepare_reference(motion_clean).save(mp)
+                        refs.append(str(mp))
                 # The previous candidate is used only after passing the technical identity proxy.
                 if frames and frames[-1] is not None:
                     neighbor=out/"neighbor.png"
@@ -241,6 +247,10 @@ class JarvisIntelligentGenerator:
                     if not box or box==(0,0,512,512) or any(v in (0,512) for v in box):
                         raise ValueError("EMPTY_CLIPPED_OR_OPAQUE_BACKGROUND")
                     clean.save(p)
+                    structural=inspect_single_pose(clean)
+                    record["structure"]=structural
+                    if not structural["ok"]:
+                        record["reason"]=structural["reason"];logs.append(record);continue
                     audit=dna.audit_identity_vs_canonical(str(p),character_id,direction)
                     record["identity_audit"]=audit
                     if audit.get("rejected") or not audit.get("ok"):

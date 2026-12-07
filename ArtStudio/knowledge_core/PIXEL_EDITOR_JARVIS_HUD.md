@@ -1,0 +1,10 @@
+# FORGE HUD and Pixel Editor — 2026-12-06
+The user requested cyan cinematic JARVIS HUD and Pixelorama-inspired workflow. Original implementation, no copied Pixelorama source. References: https://pixelorama.org/user_manual/user_interface/timeline/ ; https://pixelorama.org/concepts/layer/ ; https://pixelorama.org/user_manual/save_and_export/ ; https://pixelorama.org/user_manual/cli/ ; https://github.com/Orama-Interactive/Pixelorama (MIT). 
+## Critical generation issue
+User screenshot showed six figures per generated cell. The earlier prompt included instructions for all 8 frames and sheet layout. phase_prompt now strips packaging sentences and isolates F0–F7 instruction. inspect_single_pose checks connected alpha components and separated bands; rejects likely grids. This is a heuristic, not semantic figure detection. Previous schema-1 checkpoints are incompatible; start a new job and preserve old artifacts. Do not resume previous defective job. Existing rejected outputs are not deleted. Actual RTX generation still needs testing.
+## Manual editor
+/pixel-editor: 8-frame canvas, PNG or 4×2 import, base locked plus retouch and VFX layers, pencil/eraser/fill/picker, zoom, onion skin, guides, palette sampling, per-frame duration, one tag, undo/redo, JSON editable project, PNG/sheet and draft ZIP/GIF/APNG. Generated job frames open as copies. No auto Unity integration. Manual exports may include empty frames and are explicitly marked manual_draft. Pixelorama .pxo, advanced algorithms, masks, selection, tilemaps, audio and effects are not implemented; investigate future native interoperability rather than claim compatibility.
+## HUD
+/workshop: animated decorative circular core and real nvidia-smi telemetry, disk free, engine detection, job count and links to editor. Unavailable telemetry indicated, no fabricated GPU numbers.
+## Next validation
+Windows browser and RTX real generation required. Start with E direction and brief per-frame description; inspect each frame before exporting. If multiple figures survive guard, collect raw fixtures and improve detector. Keep 8 GiB disk free. Main and Unity untouched.

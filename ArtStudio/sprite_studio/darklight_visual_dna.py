@@ -1,6 +1,8 @@
 import json
 import os
 from typing import Any, Dict, List, Optional
+import numpy as np
+from PIL import Image
 
 DARKLIGHT_RESOURCES = r"C:\Users\Usuario\Documents\Codex\2026-10-10\f\darklight-requiem-main\Assets\Darklight\Resources\Darklight"
 ARTSTUDIO_REFS = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "references"))
@@ -220,12 +222,16 @@ class DarklightVisualDNA:
     def query(self, character_id: str, action: str = "Idle", direction: str = "E", weapon: str = "PunhosArcanos") -> Dict[str, Any]:
         prof = self.get_profile(character_id)
         refs = self.find_canonical_refs(character_id, direction, action, weapon)
+        if not refs:
+            raise ValueError(f"VISUAL_DNA_REQUIRED: No canonical references found for {prof['id']} ({direction})")
+        layered = self.build_layered_conditioning(prof["id"], action, direction, weapon, refs)
         return {
             "character": prof,
             "direction": direction,
             "action": action,
             "weapon": weapon,
             "canonical_refs": refs,
+            "layered_conditioning": layered,
             "art_style_contract": {
                 "style": "High-detail gothic pixel-painted DARKLIGHT style (NOT 16-color Classic limit)",
                 "proportions": prof.get("proportions", {}),
@@ -233,8 +239,97 @@ class DarklightVisualDNA:
                 "separate_magic_vfx": True,
                 "whole_figures_only": True,
             },
-            "prompt_anchor": (
-                f"DARKLIGHT: REQUIEM style, {prof['facial_identity']} "
-                f"{prof['silhouette']} Facing {direction}. {prof['magic_fx']}"
-            ),
+            "prompt_anchor": layered["combined_prompt"],
+        }
+
+    def build_layered_conditioning(self, character_id: str, action: str, direction: str, weapon: str, refs: List[str]) -> Dict[str, Any]:
+        prof = self.get_profile(character_id)
+        wp_low = (weapon or "").lower()
+        identity_layer = (
+            f"DARKLIGHT: REQUIEM in-game sprite, {prof['facial_identity']} "
+            f"Hair: {prof.get('hair', '')} Skin: {prof.get('skin_tone', '')}. "
+            f"Outfit/Silhouette: {prof['silhouette']} Facing {direction}."
+        )
+        pose_layer = f"In-game combat action '{action}' facing {direction}, grounded boots on floor plane, dynamic readable silhouette."
+        if "katana" in wp_low or "lamina" in wp_low or "espada" in wp_low:
+            weapon_layer = "Weapon: slender gothic runic katana with dark-gold hilt and subtle emerald edge glint, held cleanly in right hand."
+        else:
+            weapon_layer = "Weapon: empty bare open-palm hands without weapons."
+        vfx_layer = (
+            "Magic VFX: controlled organic branching emerald-green energy threads (Linhas Temporais) with crisp white-green core "
+            "and gradual tail dissipation, emitted cleanly without obscuring face or armor."
+        )
+        return {
+            "identity_layer": {"prompt": identity_layer, "ref_primary": refs[0] if refs else None},
+            "pose_layer": {"prompt": pose_layer, "ref_pose": refs[1] if len(refs) > 1 else None},
+            "weapon_layer": {"prompt": weapon_layer},
+            "vfx_layer": {"prompt": vfx_layer},
+            "combined_prompt": f"{identity_layer} {pose_layer} {weapon_layer} {vfx_layer}",
+        }
+
+    def audit_identity_vs_canonical(self, candidate_path: str, character_id: str, direction: str = "E") -> Dict[str, Any]:
+        prof = self.get_profile(character_id)
+        refs = self.find_canonical_refs(prof["id"], direction, "Idle")
+        if not refs or not os.path.exists(candidate_path):
+            return {"ok": False, "rejected": True, "identity_score": 0, "reasons": ["MISSING_IMAGE_OR_REF"]}
+
+        def _crop_fg(path: str):
+            im = Image.open(path).convert("RGBA")
+            arr = np.array(im)
+            # Treat near-white background as transparent if image has no alpha cutout
+            if arr[:, :, 3].min() > 240:
+                white = (arr[:, :, 0] > 240) & (arr[:, :, 1] > 240) & (arr[:, :, 2] > 240)
+                arr[white, 3] = 0
+            ys, xs = np.where(arr[:, :, 3] > 20)
+            if len(ys) == 0:
+                return None, None
+            fg = arr[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+            return Image.fromarray(fg).resize((64, 64), Image.Resampling.NEAREST), (fg.shape[1] / max(1, fg.shape[0]))
+
+        cand_im, cand_ar = _crop_fg(candidate_path)
+        ref_im, ref_ar = _crop_fg(refs[0])
+        if cand_im is None or ref_im is None:
+            return {"ok": False, "rejected": True, "identity_score": 0, "reasons": ["EMPTY_FOREGROUND"]}
+
+        ca = np.array(cand_im, dtype=np.float32)
+        ra = np.array(ref_im, dtype=np.float32)
+
+        def _zone_hist_sim(a_zone: np.ndarray, b_zone: np.ndarray) -> float:
+            va = a_zone[a_zone[:, :, 3] > 20][:, :3]
+            vb = b_zone[b_zone[:, :, 3] > 20][:, :3]
+            if len(va) < 10 or len(vb) < 10:
+                return 0.0
+            ha, _ = np.histogramdd(va, bins=(4, 4, 4), range=((0, 256), (0, 256), (0, 256)))
+            hb, _ = np.histogramdd(vb, bins=(4, 4, 4), range=((0, 256), (0, 256), (0, 256)))
+            ha = ha.flatten() / max(1.0, ha.sum())
+            hb = hb.flatten() / max(1.0, hb.sum())
+            return float(np.sum(np.minimum(ha, hb)))
+
+        head_sim = _zone_hist_sim(ca[:22, :, :], ra[:22, :, :])
+        torso_sim = _zone_hist_sim(ca[22:48, :, :], ra[22:48, :, :])
+        sil_iou = float(np.sum((ca[:, :, 3] > 20) & (ra[:, :, 3] > 20)) / max(1, np.sum((ca[:, :, 3] > 20) | (ra[:, :, 3] > 20))))
+        ar_diff = abs(cand_ar - ref_ar)
+
+        reasons: List[str] = []
+        if head_sim < 0.35:
+            reasons.append(f"FACE_HAIR_DRIFT({round(head_sim, 2)})")
+        if torso_sim < 0.35:
+            reasons.append(f"GARMENT_PALETTE_DRIFT({round(torso_sim, 2)})")
+        if sil_iou < 0.30 or ar_diff > 0.65:
+            reasons.append(f"SILHOUETTE_DRIFT(iou={round(sil_iou, 2)})")
+
+        score = round(100.0 * (0.40 * head_sim + 0.35 * torso_sim + 0.25 * sil_iou), 1)
+        rejected = len(reasons) >= 2 or score < 42.0
+        return {
+            "ok": not rejected,
+            "rejected": rejected,
+            "identity_score": score,
+            "metrics": {
+                "head_hair_similarity": round(head_sim, 3),
+                "torso_garment_similarity": round(torso_sim, 3),
+                "silhouette_iou": round(sil_iou, 3),
+                "aspect_diff": round(ar_diff, 3),
+            },
+            "reasons": reasons,
+            "canonical_ref": refs[0],
         }

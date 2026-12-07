@@ -69,3 +69,6 @@ class JarvisCore:
             "server_healthy": self.persistent.is_healthy(),
             "human_approval_required": True,
         }
+
+    def audit_candidate_identity(self, candidate_path: str, character_id: str, direction: str = "E") -> Dict[str, Any]:
+        return self.visual_dna.audit_identity_vs_canonical(candidate_path, character_id, direction)

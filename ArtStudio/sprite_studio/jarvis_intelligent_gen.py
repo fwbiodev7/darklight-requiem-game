@@ -147,7 +147,15 @@ class JarvisIntelligentGenerator:
         max_retries_per_frame: int = 2,
         seed_base: int = 108,
         steps: int = 20,
+        character_id: str = "ultimate_loki",
+        direction: str = "E",
     ) -> Dict[str, Any]:
+        if not canonical_ref_path or not os.path.exists(canonical_ref_path):
+            from darklight_visual_dna import DarklightVisualDNA
+            dna = DarklightVisualDNA().query(character_id, "Idle", direction)
+            canonical_ref_path = dna["canonical_refs"][0]
+        if not canonical_ref_path or not os.path.exists(canonical_ref_path):
+            return {"ok": False, "error": "VISUAL_DNA_REQUIRED: Canonical reference missing."}
         t_start = time.time()
         job_dir = os.path.join(self.work_dir, job_id)
         os.makedirs(job_dir, exist_ok=True)

@@ -35,6 +35,20 @@ class TestForge5Core(unittest.TestCase):
         # Transformation vs Skin distinction
         rup = core.visual_dna.get_profile("fabius_ruptura")
         self.assertTrue(rup["is_transformation"])
+        # Layered conditioning & identity audit
+        self.assertIn("weapon_layer", plan["visual_dna"]["layered_conditioning"])
+        self.assertIn("vfx_layer", plan["visual_dna"]["layered_conditioning"])
+        canon_ref = plan["visual_dna"]["canonical_refs"][0]
+        id_ok = core.audit_candidate_identity(canon_ref, "ultimate_loki", "E")
+        self.assertFalse(id_ok["rejected"])
+        self.assertGreaterEqual(id_ok["identity_score"], 75.0)
+        with tempfile.TemporaryDirectory() as tmp_id:
+            bad_p = os.path.join(tmp_id, "bad_red.png")
+            im = Image.new("RGBA", (128, 128), (255, 255, 255, 255))
+            ImageDraw.Draw(im).rectangle([10, 80, 118, 120], fill=(220, 30, 30, 255))
+            im.save(bad_p)
+            id_bad = core.audit_candidate_identity(bad_p, "ultimate_loki", "E")
+            self.assertTrue(id_bad["rejected"])
 
     def test_vision_and_lora_dataset(self):
         with tempfile.TemporaryDirectory() as tmp:

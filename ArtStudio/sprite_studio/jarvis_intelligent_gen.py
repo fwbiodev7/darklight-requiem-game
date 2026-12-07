@@ -139,128 +139,122 @@ class JarvisIntelligentGenerator:
             json.dump(data, f, indent=2, ensure_ascii=False)
 
     def run(
-        self,
-        job_id: str,
-        prompt_base: str,
-        canonical_ref_path: str,
-        pose_descriptions: Optional[List[str]] = None,
-        max_retries_per_frame: int = 2,
-        seed_base: int = 108,
-        steps: int = 20,
-        character_id: str = "ultimate_loki",
-        direction: str = "E",
-    ) -> Dict[str, Any]:
-        if not canonical_ref_path or not os.path.exists(canonical_ref_path):
-            from darklight_visual_dna import DarklightVisualDNA
-            dna = DarklightVisualDNA().query(character_id, "Idle", direction)
-            canonical_ref_path = dna["canonical_refs"][0]
-        if not canonical_ref_path or not os.path.exists(canonical_ref_path):
-            return {"ok": False, "error": "VISUAL_DNA_REQUIRED: Canonical reference missing."}
-        t_start = time.time()
-        job_dir = os.path.join(self.work_dir, job_id)
-        os.makedirs(job_dir, exist_ok=True)
-        cache = self._load_cache()
-
-        # Step 1: Turbo 4x2 generation (1024x512)
-        turbo_raw = os.path.join(job_dir, "turbo_4x2_raw.png")
-        turbo_key = hashlib.sha256(f"turbo|{prompt_base}|{seed_base}|{steps}".encode()).hexdigest()[:16]
-        if turbo_key in cache and os.path.exists(cache[turbo_key]):
-            shutil.copy2(cache[turbo_key], turbo_raw)
-            turbo_elapsed = 0.0
-            turbo_cached = True
-        else:
-            t0 = time.time()
-            turbo_prompt = f"4 columns by 2 rows sprite sheet of 8 distinct animation frames on solid white background. {prompt_base}"
-            tres = self.generator_fn(turbo_prompt, turbo_raw, ref_images=[canonical_ref_path], width=1024, height=512, steps=steps, seed=seed_base)
-            turbo_elapsed = round(time.time() - t0, 2)
-            turbo_cached = False
-            if not tres.get("ok"):
-                return {"ok": False, "phase": "turbo", "error": tres.get("error")}
-            cache[turbo_key] = turbo_raw
-            self._save_cache(cache)
-
-        # Split Turbo 4x2 into 8 cleaned frames
-        t_im = Image.open(turbo_raw).convert("RGBA")
-        cw, ch = t_im.width // 4, t_im.height // 2
-        before_frames = []
-        for i in range(8):
-            c = t_im.crop(((i % 4) * cw, (i // 4) * ch, (i % 4 + 1) * cw, (i // 4 + 1) * ch))
-            before_frames.append(remove_background_clean(c))
-
-        # Step 2: Individual frame evaluation
-        ref_im = Image.open(canonical_ref_path).convert("RGBA")
-        evals = evaluate_individual_frames(before_frames, ref_im)
-
-        # Step 3: Preserve good frames & selectively regenerate flagged frames via Precision
-        after_frames = list(before_frames)
-        regen_log = []
-        precision_total_s = 0.0
-        for ev in evals:
-            idx = ev["frame"]
-            f_path = os.path.join(job_dir, f"frame_F{idx}.png")
-            if not ev["needs_precision_regen"]:
-                after_frames[idx].save(f_path)
-                regen_log.append({"frame": idx, "action": "PRESERVED_FROM_TURBO", "elapsed_s": 0.0})
-                continue
-
-            # Condition on BOTH canonical ref AND previous neighbor frame
-            prev_path = os.path.join(job_dir, f"frame_F{(idx-1)%8}.png")
-            if not os.path.exists(prev_path):
-                after_frames[(idx - 1) % 8].save(prev_path)
-
-            pose_hint = (pose_descriptions[idx] if pose_descriptions and idx < len(pose_descriptions) else f"animation phase F{idx}")
-            success = False
-            for attempt in range(1, max_retries_per_frame + 1):
-                prec_raw = os.path.join(job_dir, f"precision_F{idx}_try{attempt}.png")
-                t_p = time.time()
-                pres = self.generator_fn(
-                    f"{prompt_base} Pose: {pose_hint}.",
-                    prec_raw,
-                    ref_images=[canonical_ref_path, prev_path],
-                    width=512,
-                    height=512,
-                    steps=steps,
-                    seed=seed_base + idx * 10 + attempt,
-                )
-                dt = round(time.time() - t_p, 2)
-                precision_total_s += dt
-                if pres.get("ok"):
-                    cleaned = remove_background_clean(Image.open(prec_raw).convert("RGBA"))
-                    after_frames[idx] = cleaned
-                    cleaned.save(f_path)
-                    regen_log.append({"frame": idx, "action": "REGENERATED_PRECISION", "attempt": attempt, "elapsed_s": dt})
-                    success = True
+        self, job_id, prompt_base, canonical_ref_path=None, pose_descriptions=None,
+        max_retries_per_frame=2, seed_base=108, steps=4,
+        character_id="ultimate_loki", direction="E", action="RajadaArcana",
+        arsenal="PunhosArcanos", model_variant="distilled", strategy="precision",
+    ):
+        """Fail closed for Darklight animation; one full sprite per inference.
+        Technical identity proxy is a rejection aid, never human approval.
+        """
+        import re
+        import uuid
+        from pathlib import Path
+        from darklight_visual_dna import DarklightVisualDNA
+        from sprite_quality import strip_white_border, prepare_reference
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,100}",job_id):
+            raise ValueError("INVALID_JOB_ID")
+        if not 1<=max_retries_per_frame<=3:
+            raise ValueError("INVALID_RETRY_LIMIT")
+        if model_variant not in ("base","distilled"):
+            raise ValueError("INVALID_MODEL_VARIANT")
+        if strategy!="precision":
+            raise ValueError("DARKLIGHT_ANIMATION_REQUIRES_PRECISION")
+        if not pose_descriptions or len(pose_descriptions)!=8:
+            raise ValueError("EXACTLY_EIGHT_PHASES_REQUIRED")
+        dna=DarklightVisualDNA()
+        plan=dna.query(character_id,action,direction,arsenal)
+        canonical=Path(plan["canonical_refs"][0]).resolve()
+        if canonical_ref_path and Path(canonical_ref_path).resolve()!=canonical:
+            raise ValueError("CANONICAL_REFERENCE_MISMATCH")
+        with Image.open(canonical) as im:
+            reference=strip_white_border(im.convert("RGBA"))
+        rb=reference.getchannel("A").getbbox()
+        if not rb:raise ValueError("EMPTY_CANONICAL")
+        start=time.monotonic()
+        out=Path(self.work_dir)/job_id/uuid.uuid4().hex
+        out.mkdir(parents=True)
+        # New attempt directory preserves all previous results. No cross-job cache.
+        identity=out/"identity_reference.png"
+        prepare_reference(reference).save(identity)
+        phases=list(pose_descriptions)
+        frames=[]; logs=[]; evaluations=[]; unresolved=[]; uniform_scale=None
+        cfg=1.0 if model_variant=="distilled" else 4.0
+        steps=4 if model_variant=="distilled" else max(20,int(steps))
+        for i,phase in enumerate(phases):
+            accepted=None
+            for attempt in range(1,max_retries_per_frame+1):
+                raw=out/f"raw_F{i}_try{attempt}.png"
+                p=out/f"candidate_F{i}_try{attempt}.png"
+                prompt=(plan["prompt_anchor"]+" "+str(prompt_base)+
+                    f" Render exactly ONE whole figure, action phase {phase}. "+
+                    "Keep the same adult body, face, costume, native pixel clusters and camera. "+
+                    "A solid white background with clear margin around the entire figure. "+
+                    "Body and equipment only, independent VFX.")
+                refs=[str(identity)]
+                # The previous candidate is used only after passing the technical identity proxy.
+                if frames and frames[-1] is not None:
+                    neighbor=out/"neighbor.png"
+                    prepare_reference(frames[-1]).save(neighbor)
+                    refs.append(str(neighbor))
+                res=self.generator_fn(prompt,str(raw),ref_images=refs,width=512,height=512,
+                     steps=steps,seed=seed_base+i*10+attempt,cfg_scale=cfg,model_variant=model_variant)
+                record={"frame":i,"attempt":attempt,"inference_ok":bool(res.get("ok")),"elapsed_s":res.get("elapsed_s")}
+                if not res.get("ok"):
+                    record["reason"]=res.get("error","INFERENCE_FAILED")
+                    logs.append(record);continue
+                try:
+                    with Image.open(raw) as im: clean=strip_white_border(im.convert("RGBA"))
+                    box=clean.getchannel("A").getbbox()
+                    if not box or box==(0,0,512,512) or any(v in (0,512) for v in box):
+                        raise ValueError("EMPTY_CLIPPED_OR_OPAQUE_BACKGROUND")
+                    clean.save(p)
+                    audit=dna.audit_identity_vs_canonical(str(p),character_id,direction)
+                    record["identity_audit"]=audit
+                    if audit.get("rejected") or not audit.get("ok"):
+                        record["reason"]="IDENTITY_PROXY_REJECTED";logs.append(record);continue
+                    if any(f is not None and clean.tobytes()==f.tobytes() for f in frames if f.size==clean.size):
+                        record["reason"]="EXACT_DUPLICATE";logs.append(record);continue
+                    # One scale per clip, estimated from the first candidate only.
+                    # Visible bounds cannot certify anatomical foot/pelvis anchors.
+                    cropped=clean.crop(box)
+                    target_h=round((rb[3]-rb[1])*488/reference.height) if reference.height in (488,976) else 290
+                    proposed=uniform_scale if uniform_scale is not None else target_h/cropped.height
+                    w,h=max(1,round(cropped.width*proposed)),max(1,round(cropped.height*proposed))
+                    if w>468 or h>410:raise ValueError("UNIFORM_SCALE_OUT_OF_CELL")
+                    cell=Image.new("RGBA",(488,488))
+                    cell.alpha_composite(cropped.resize((w,h),Image.Resampling.NEAREST),((488-w)//2,420-h))
+                    # Compare normalized output, which is the actual asset candidate.
+                    if any(f is not None and cell.tobytes()==f.tobytes() for f in frames):
+                        record["reason"]="EXACT_NORMALIZED_DUPLICATE";logs.append(record);continue
+                    uniform_scale=proposed
+                    accepted=cell
+                    record["action"]="CANDIDATE_TECHNICALLY_RETAINED"
+                    logs.append(record);evaluations.append({"frame":i,**audit})
                     break
-            if not success:
-                after_frames[idx].save(f_path)
-                regen_log.append({"frame": idx, "action": "FALLBACK_TURBO_AFTER_RETRIES", "attempts": max_retries_per_frame})
-
-        # Step 4: Compile final 4x2 sheet, before/after board, and post-replacement continuity check
-        final_sheet = Image.new("RGBA", (488 * 4, 488 * 2), (0, 0, 0, 0))
-        for i, fr in enumerate(after_frames):
-            fr_488 = fr.resize((488, 488), Image.Resampling.NEAREST)
-            final_sheet.paste(fr_488, ((i % 4) * 488, (i // 4) * 488), fr_488)
-        final_sheet_path = os.path.join(job_dir, "jarvis_intelligent_4x2.png")
-        final_sheet.save(final_sheet_path)
-
-        board_path = build_before_after_board(before_frames, after_frames, os.path.join(job_dir, "before_after_comparison.png"))
-        post_evals = evaluate_individual_frames(after_frames, ref_im)
-
-        report = {
-            "ok": True,
-            "job_id": job_id,
-            "strategy": "jarvis_intelligent",
-            "turbo_cached": turbo_cached,
-            "turbo_elapsed_s": turbo_elapsed,
-            "precision_total_s": round(precision_total_s, 2),
-            "total_elapsed_s": round(time.time() - t_start, 2),
-            "initial_evaluation": evals,
-            "selective_regeneration": regen_log,
-            "post_replacement_continuity": post_evals,
-            "final_sheet": final_sheet_path,
-            "before_after_board": board_path,
-            "human_approval_required": True,
-        }
-        with open(os.path.join(job_dir, "jarvis_intelligent_report.json"), "w", encoding="utf-8") as f:
-            json.dump(report, f, indent=2, ensure_ascii=False)
+                except (ValueError,OSError) as exc:
+                    record["reason"]=str(exc);logs.append(record)
+            frames.append(accepted)
+            if accepted is None:
+                unresolved.append(i)
+            else:accepted.save(out/f"frame_F{i}.png")
+        report={"ok":not unresolved,"job_id":job_id,"strategy":"precision","model_variant":model_variant,
+            "status":"candidate_review_required" if not unresolved else "incomplete",
+            "unresolved_frames":unresolved,"identity_evaluations":evaluations,
+            "selective_regeneration":logs,"total_elapsed_s":round(time.monotonic()-start,2),
+            "human_approval_required":True,"alignment_verified":False,
+            "semantic_identity_verified":False,"uniform_scale":uniform_scale,
+            "reference":str(canonical),"reference_sha256":hashlib.sha256(canonical.read_bytes()).hexdigest(),
+            "artifact_dir":str(out),"final_sheet":None}
+        # Never publish a completed sheet when any slot has failed.
+        if not unresolved:
+            final=Image.new("RGBA",(1952,976))
+            for i,fr in enumerate(frames):final.paste(fr,(i%4*488,i//4*488))
+            sheet=out/"jarvis_intelligent_4x2.png";final.save(sheet)
+            frames[0].save(out/"preview.gif",save_all=True,append_images=frames[1:],duration=100,loop=0,disposal=2)
+            report.update(final_sheet=str(sheet),preview=str(out/"preview.gif"),
+                grid={"columns":4,"rows":2,"cell":488,"ppu":136,"pivot":[.5,.139344]},
+                timing_source="preview_only",post_replacement_continuity=evaluate_individual_frames(frames,reference))
+        else:report["error"]="UNRESOLVED_FRAMES: "+",".join(map(str,unresolved))
+        (out/"jarvis_intelligent_report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
         return report

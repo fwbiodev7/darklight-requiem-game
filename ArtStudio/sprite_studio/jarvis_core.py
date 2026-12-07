@@ -49,10 +49,13 @@ class JarvisCore:
         dna = self.visual_dna.query(character_id, action, direction, arsenal)
         motion = self.motion_db.query(action, arsenal, direction)
         kc = retrieve_rules_for_task(character_id, action, direction, "sprite_gen")
-        strategy = select_strategy(action, speed_priority=prefer_speed)
+        if action not in ("ArcaneWalk","RajadaArcana","KatanaAttack"):
+            raise ValueError("ACTION_PLAN_NOT_VALIDATED: "+action)
+        strategy = "precision"
         model = self.models.select_for_task(action, prefer_speed=prefer_speed)
         anatomy_plan = self.anatomy.plan_animation(action, direction, arsenal)
-        time_est = estimate_production_time(strategy, num_frames=8, expected_regen=4)
+        seconds=model.get("measured_s_512")
+        time_est={"strategy":strategy,"estimated_seconds":round(seconds*8,2) if seconds else None,"basis":"Reported RTX benchmark per individual frame; excludes retries and processing."}
 
         return {
             "controller": "JARVIS_CORE_5.0",

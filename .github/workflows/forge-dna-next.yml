@@ -23,9 +23,10 @@ jobs:
       - working-directory: ArtStudio/sprite_studio
         run: |
           python -m py_compile dna_reference_bank.py darklight_visual_dna.py jarvis_intelligent_gen.py jarvis_core.py server.py local_sd_runner.py model_manager.py
-          python -m unittest test_workshop test_workshop_http test_dna_next test_production_next test_jarvis_intelligent test_autonomous_tools test_jarvis test_quality_hotfix test_pixel_engine test_live_jobs -v
+          python -m unittest test_pixel_editor_next test_workshop test_workshop_http test_dna_next test_production_next test_jarvis_intelligent test_autonomous_tools test_jarvis test_quality_hotfix test_pixel_engine test_live_jobs -v
           node --check web/app.js
           node --check web/workshop.js
+          node --check web/pixel_editor.js
       - uses: actions/upload-artifact@v4
         with:
           name: DARKLIGHT-FORGE-Workshop-source
@@ -38,4 +39,5 @@ jobs:
             !ArtStudio/sprite_studio/data/jarvis_intelligent/**
             !ArtStudio/sprite_studio/data/combat_designs/**
             !ArtStudio/sprite_studio/data/uploads/**
+            !ArtStudio/sprite_studio/data/editor_exports/**
           retention-days: 14

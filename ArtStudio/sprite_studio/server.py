@@ -215,6 +215,10 @@ class SpriteStudioHandler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         p = parsed.path
 
+        if p == "/workshop":
+            return self._send_file(os.path.join(WEB_DIR,"workshop.html"))
+        if p == "/workshop.js":
+            return self._send_file(os.path.join(WEB_DIR,"workshop.js"))
         if p == "/" or p == "/index.html":
             return self._send_file(os.path.join(WEB_DIR, "index.html"))
         if p == "/forge-hud.css":
@@ -361,6 +365,12 @@ class SpriteStudioHandler(BaseHTTPRequestHandler):
         p = urllib.parse.urlparse(self.path).path
         body = self._read_body_json()
 
+        if p == "/api/workshop/combat":
+            try:
+                from workshop_tools import combat_plan
+                return self._send_json(combat_plan(BASE_DIR,DATA_DIR,body))
+            except (ValueError,OSError,TypeError) as exc:
+                return self._send_json({"ok":False,"error":str(exc)},400)
         if p in ("/api/pixel-engine/start","/api/pixel-engine/cancel"):
             if p.endswith("/start") and CANONICAL.active:return self._send_json({"ok":False,"error":"JARVIS ocupado"},409)
             try:
@@ -479,12 +489,13 @@ class SpriteStudioHandler(BaseHTTPRequestHandler):
 
         if p == "/api/generate/next":
             pid = body.get("project_id", "proj_loki_rajada")
-            if CONTROLLER.running:
+            if CONTROLLER.running or CANONICAL.active or LIVE.active:
                 return self._send_json({"ok":False,"error":"Produção automática em execução."},409)
             res = guarded_next_frame(pid)
             return self._send_json(res,200 if res.get("ok") else 503)
 
         if p == "/api/production/start":
+            if CANONICAL.active or LIVE.active:return self._send_json({"ok":False,"error":"Outro motor ocupado"},409)
             pid=body.get("project_id")
             if not isinstance(pid,str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,100}",pid):
                 return self._send_json({"ok":False,"error":"Projeto inválido."},400)

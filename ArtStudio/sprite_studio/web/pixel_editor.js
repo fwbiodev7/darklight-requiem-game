@@ -4,7 +4,7 @@ const names=["Base original","Retoques","VFX"], colors=["#10151b","#29303a","#54
 let size=488,index=0,layer=1,tool="pencil",zoom=1,frames=[],visible=[true,true,true],undo=[],redo=[],drawing=false,last=null,playing=false,timer=null,tag="Attack";
 function canvas(n=size){const c=document.createElement("canvas");c.width=c.height=n;return c}
 function frame(){return {layers:names.map(()=>canvas()),duration:100}}
-function fresh(n=488){stop();size=n;frames=Array.from({length:8},frame);index=0;layer=1;undo=[];redo=[];refresh()}
+function fresh(n=488){stop();visible=[true,true,true];size=n;frames=Array.from({length:8},frame);index=0;layer=1;undo=[];redo=[];refresh()}
 function composite(i){const c=canvas(),g=c.getContext("2d");for(let k=0;k<3;k++)if(visible[k])g.drawImage(frames[i].layers[k],0,0);return c}
 function render(){cv.width=cv.height=size;cv.style.width=cv.style.height=Math.round(size*zoom)+"px";$("zoomLabel").textContent=Math.round(zoom*100)+"%";ctx.imageSmoothingEnabled=false;if($("onion").checked&&!playing){if(index>0){ctx.globalAlpha=.23;ctx.drawImage(composite(index-1),0,0)}if(index<7){ctx.globalAlpha=.15;ctx.drawImage(composite(index+1),0,0)}ctx.globalAlpha=1}ctx.drawImage(composite(index),0,0);if($("guides").checked){ctx.strokeStyle="#66dbff";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,size*420/488);ctx.lineTo(size,size*420/488);ctx.moveTo(size/2,0);ctx.lineTo(size/2,size);ctx.stroke()}$("duration").value=frames[index].duration;$("tag").value=tag}
 function thumbnails(){const root=$("frames");root.replaceChildren();frames.forEach((f,i)=>{const b=document.createElement("button");b.className="frame";b.setAttribute("aria-pressed",String(i===index));const c=canvas();c.getContext("2d").drawImage(composite(i),0,0);const s=document.createElement("span");s.textContent="F"+i+" · "+f.duration+"ms";b.append(c,s);b.onclick=()=>{index=i;refresh()};root.append(b)})}
@@ -15,6 +15,7 @@ for(const b of document.querySelectorAll("[data-tool]"))b.onclick=()=>setTool(b.
 function snapshot(){return {i:index,k:layer,data:frames[index].layers[layer].getContext("2d").getImageData(0,0,size,size)}}
 function remember(){undo.push(snapshot());if(undo.length>24)undo.shift();redo=[]}
 function restore(from,to){const s=from.pop();if(!s)return;index=s.i;layer=s.k;to.push(snapshot());frames[index].layers[layer].getContext("2d").putImageData(s.data,0,0);refresh()}
+$("copyBase").onclick=()=>{if(!confirm("Copiar a base de todos os quadros para Retoques? Os retoques atuais serão substituídos. Salve o projeto primeiro se necessário."))return;for(const f of frames){const g=f.layers[1].getContext("2d");g.clearRect(0,0,size,size);g.drawImage(f.layers[0],0,0)}visible=[false,true,visible[2]];layer=1;undo=[];redo=[];refresh();$("status").textContent="Base original preservada e oculta; cópias editáveis em Retoques."};
 $("undo").onclick=()=>restore(undo,redo);$("redo").onclick=()=>restore(redo,undo);
 function point(e){const r=cv.getBoundingClientRect();return [Math.max(0,Math.min(size-1,Math.floor((e.clientX-r.left)*size/r.width))),Math.max(0,Math.min(size-1,Math.floor((e.clientY-r.top)*size/r.height)))]}
 function dab(x,y){const g=frames[index].layers[layer].getContext("2d"),b=Math.max(1,Math.min(16,Number($("brush").value)||1));if(tool==="eraser")g.clearRect(x,y,b,b);else{g.fillStyle=$("color").value;g.fillRect(x,y,b,b)}}

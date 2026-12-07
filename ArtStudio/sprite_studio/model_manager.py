@@ -1,8 +1,9 @@
 import os
 from typing import Dict, Any, List
 
-LOCAL_SD_MODELS = r"C:\Users\Usuario\.gemini\antigravity\scratch\darklight_art_studio\local_sd\models"
-LOCAL_SD_LORAS = r"C:\Users\Usuario\.gemini\antigravity\scratch\darklight_art_studio\local_sd\loras"
+from local_sd_runner import LOCAL_SD_ROOT
+LOCAL_SD_MODELS = os.path.join(LOCAL_SD_ROOT,"models")
+LOCAL_SD_LORAS = os.path.join(LOCAL_SD_ROOT,"loras")
 
 
 MODEL_REGISTRY = {
@@ -34,7 +35,7 @@ MODEL_REGISTRY = {
         "steps": 20,
         "cfg_scale": 4.0,
         "sampler": "euler",
-        "measured_s_512": 54.0,
+        "measured_s_512": None,
         "role": "Pixel art estilizada com adapter",
     },
     "darklight_artist": {
@@ -55,7 +56,7 @@ MODEL_REGISTRY = {
         "steps": 0,
         "cfg_scale": 0.0,
         "sampler": "deterministic",
-        "measured_s_512": 0.4,
+        "measured_s_512": None,
         "role": "Efeitos mágicos orgânicos, projéteis e terrenos",
     },
 }

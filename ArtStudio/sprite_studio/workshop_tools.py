@@ -32,3 +32,15 @@ def combat_plan(root,data,body):
     atomic_json(out/"combat_plan.json",record)
     with zipfile.ZipFile(out/"combat_plan.zip","w",zipfile.ZIP_DEFLATED) as z:z.write(out/"combat_plan.json","combat_plan.json")
     return {"ok":True,"plan":record,"zip":(out/"combat_plan.zip").relative_to(root).as_posix()}
+
+def telemetry(data_dir,local_status):
+    import shutil,subprocess
+    disk=shutil.disk_usage(data_dir)
+    gpu=None
+    try:
+        p=subprocess.run(["nvidia-smi","--query-gpu=name,memory.total,memory.used,utilization.gpu,temperature.gpu","--format=csv,noheader,nounits"],capture_output=True,text=True,timeout=2)
+        if p.returncode==0:
+            name,total,used,util,temp=[v.strip() for v in p.stdout.splitlines()[0].split(",")]
+            gpu={"name":name,"vram_total_mib":int(total),"vram_used_mib":int(used),"util_percent":int(util),"temperature_c":int(temp)}
+    except (OSError,ValueError,IndexError,subprocess.SubprocessError):pass
+    return {"gpu":gpu,"disk_free_gib":round(disk.free/1024**3,2),"engine_ready":bool(local_status.get("ready"))}

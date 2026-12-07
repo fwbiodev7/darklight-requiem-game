@@ -493,30 +493,40 @@ async function generateNextFrame() {
   }
 }
 
+let jarvisBusy=false;
 async function runJarvisIntelligent() {
-  const st = document.getElementById('prodGenStatus');
-  const resEl = document.getElementById('jarvisIntelResult');
-  if (st) st.textContent = 'JARVIS Intelligent Gen: gerando Turbo + auditando quadros + regenerando seletivamente...';
-  try {
-    const r = await fetch('/api/jarvis/intelligent_run', {
-      method: 'POST', headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({ project_id: WIZ.id, prompt_base: WIZ.description || 'dark fantasy pixel art sprite', steps: 4 })
-    });
-    const d = await r.json();
-    if (!d.ok) throw Error(d.error || 'Falha no JARVIS Intelligent Gen');
-    const rep = d.report || {};
-    if (st) st.textContent = `JARVIS concluído: ${rep.regenerated_frames ? rep.regenerated_frames.length : 0} quadros regenerados seletivamente.`;
-    if (resEl) {
-      resEl.innerHTML = `<div class="card" style="padding:10px;">
-        <b>JARVIS Intelligent Report</b> • Score médio: <b>${rep.average_score ?? '-'}</b> • Continuidade: <b>${rep.continuity_score ?? '-'}</b>
-        ${d.board_rel ? `<div style="margin-top:8px;"><img src="/studio_asset/${encodeURIComponent(d.board_rel)}" style="max-width:100%;image-rendering:pixelated;border:1px solid var(--border);border-radius:6px;"/></div>` : ''}
-      </div>`;
+  if(jarvisBusy)return;
+  const st=document.getElementById('prodGenStatus'), box=document.getElementById('jarvisIntelResult');
+  if(WIZ.animations.length!==1||WIZ.directions.length!==1){toast('Selecione uma ação e uma direção para este benchmark.');return;}
+  const actions={'Caminhada':'ArcaneWalk','Conjuração':'RajadaArcana','RajadaArcana':'RajadaArcana','ArcaneWalk':'ArcaneWalk','KatanaAttack':'KatanaAttack','Ataque':'KatanaAttack'};
+  const action=actions[WIZ.animations[0]];
+  if(!action){toast('Ação ainda sem plano anatômico validado para este motor.');return;}
+  const body={character:WIZ.character,action,anim:action,direction:WIZ.directions[0],arsenal:action==='KatanaAttack'?'Katana':'PunhosArcanos',description:WIZ.description||'',prefer_speed:true,max_retries:2};
+  const post=async(path,data)=>{const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const d=await r.json();if(!r.ok)throw Error(d.error||'Falha no servidor');return d};
+  jarvisBusy=true;
+  try{
+    if(st)st.textContent='Consultando Visual DNA e Motion Database...';
+    const plan=await post('/api/jarvis/plan',body);
+    if(!plan.visual_dna?.canonical_refs?.length)throw Error(plan.error||'Referência canônica ausente.');
+    if(box){
+      box.replaceChildren();
+      const title=document.createElement('h3');title.textContent='Visual DNA · '+plan.character_id+' · '+body.direction;box.append(title);
+      for(const key of ['identity_layer','pose_layer','weapon_layer','vfx_layer']){
+        const p=document.createElement('p');p.textContent=key+': '+(plan.visual_dna.layered_conditioning[key]?.prompt||'Não disponível');box.append(p);
+      }
+      const p=document.createElement('p');p.textContent='Modelo: '+plan.selected_model.name+' · 8 poses individuais · revisão humana obrigatória.';box.append(p);
     }
-    toast('JARVIS Intelligent Generation concluído!');
-  } catch (e) {
-    if (st) st.textContent = e.message;
-    toast(e.message);
-  }
+    if(st)st.textContent='Gerando e auditando 8 poses individuais; sem progresso fictício.';
+    const d=await post('/api/jarvis/intelligent_run',body);
+    if(box){
+      const summary=document.createElement('p');summary.textContent=d.ok?'8 candidatos gerados. Revisão artística necessária.':'Produção incompleta: '+(d.unresolved_frames||[]).join(', ');box.append(summary);
+      for(const ev of d.identity_evaluations||[]){const p=document.createElement('p');p.textContent='F'+ev.frame+' · Similaridade de cor/silhueta: '+ev.identity_score+' / 100 (não é nota artística)';box.append(p);}
+      if(d.final_sheet_rel){const im=document.createElement('img');im.src='/studio_asset/'+d.final_sheet_rel.split('/').map(encodeURIComponent).join('/');im.style.cssText='max-width:100%;image-rendering:pixelated';box.append(im)}
+      if(d.preview_rel){const im=document.createElement('img');im.src='/studio_asset/'+d.preview_rel.split('/').map(encodeURIComponent).join('/');im.style.cssText='max-width:244px;image-rendering:pixelated';box.append(im)}
+    }
+    if(st)st.textContent=d.ok?'Candidatos prontos para revisão.':d.error||'Produção incompleta.';
+  }catch(e){if(st)st.textContent=e.message;toast(e.message)}
+  finally{jarvisBusy=false}
 }
 
 async function queueCtrl(action) {

@@ -15,8 +15,13 @@ namespace Darklight
         public bool HasAgeHead=>false;
         public Sprite PresentedHead=>null;
         public Sprite PresentedAura=>smallAura!=null?smallAura.PresentedFrame:null;
-        public void Present(SpriteRenderer body,int skin,int age,int direction,int form,float clock,bool dead,bool wholeCharacter=false,bool crouched=false,bool allowDeathTransition=true)
+        public void Present(SpriteRenderer body,int skin,int age,int direction,int form,float clock,bool dead,bool wholeCharacter=false,bool crouched=false,bool allowDeathTransition=true,bool storiesForm=false)
         {
+            if (storiesForm)
+            {
+                ClearEffects();
+                return;
+            }
             var game=DarklightCampaign.Instance;
             Sprite approved=null;
             bool official=allowDeathTransition&&!dead&&game!=null&&game.enabled&&game.OfficialTransformationPresentation&&

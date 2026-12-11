@@ -1,17 +1,19 @@
 using UnityEngine;
 namespace Darklight
 {
-    public sealed class DarklightCombatTrail:MonoBehaviour
+    public sealed partial class DarklightCombatTrail:MonoBehaviour
     {
         Mesh mesh;MeshRenderer display;int quads;
         readonly Vector3[] vertices=new Vector3[2048];readonly Color[] colors=new Color[2048];readonly int[] indices=new int[3072];
-        public void Present(SpriteRenderer body,int weapon,CombatModel model,int form)
+        public void Present(SpriteRenderer body,int weapon,CombatModel model,int form,bool temporal=false,Vector3? bladeTip=null)
         {
             if(mesh==null)
             {
                 mesh=new Mesh{name="Combat ribbons and chain links"};mesh.MarkDynamic();gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;display=gameObject.AddComponent<MeshRenderer>();display.sharedMaterial=Resources.Load<Material>("Darklight/SmallTransformationAura");
                 for(int i=0;i<512;i++){int v=i*4,t=i*6;indices[t]=v;indices[t+1]=v+1;indices[t+2]=v+2;indices[t+3]=v;indices[t+4]=v+2;indices[t+5]=v+3;}
             }
+            if(temporal){PresentTemporal(body,weapon,model,form,bladeTip);return;}
+            if(temporalModel!=null)ClearTemporalPresentation();
             if(weapon==3){PresentRider(body,model,form);return;}
             // These complete figures already contain their authored punch energy.
             // The old centered fist streak would otherwise draw across the waist.

@@ -1,0 +1,226 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Darklight
+{
+    public static partial class DarklightStoriesBank
+    {
+        [Serializable] sealed class ActionCatalog
+        {
+            public string[] atlases;
+            public ActionClip[] clips;
+        }
+
+        [Serializable] sealed class ActionClip
+        {
+            public string action;
+            public int startupFrames, activeFrames;
+            public float seconds;
+            public bool embeddedTrail;
+            public ActionFrame[] frames;
+            [NonSerialized] public Pose[] poses;
+        }
+
+        [Serializable] sealed class ActionFrame
+        {
+            public int atlas, cell;
+            public bool hasBladeTip, hasBladeBase;
+            public Vector2 bladeTip, bladeBase;
+        }
+
+        static readonly Dictionary<(string, int), ActionClip> V3Actions = new();
+
+        static readonly Dictionary<(string, int), ActionClip> V3ArcaneActions = new();
+
+        static readonly Dictionary<(string, int), ActionClip>[] FormArcaneActions =
+            new Dictionary<(string, int), ActionClip>[FormCount];
+
+        static Dictionary<(string, int), ActionClip> ArcaneActionsForForm(int form)
+        {
+            if (!Ready) return null;
+            if (form == 0) return V3ArcaneActions;
+            return form > 0 && form <= FormArcaneActions.Length ? FormArcaneActions[form - 1] : null;
+        }
+
+        public static bool TryArcaneIdle(int direction, out Sprite pose, int form = 0) =>
+            TryArcaneIdle(direction, out pose, out _, form);
+
+        static bool TryArcaneIdle(int direction, out Sprite pose, out Vector2? hand, int form)
+        {
+            pose = null;
+            hand = null;
+            var clips = ArcaneActionsForForm(form);
+            if (clips == null || !clips.TryGetValue(("Direto da Ruína", direction), out var clip))
+                return false;
+            var frame = clip.poses[0];
+            pose = frame.Sprite;
+            hand = frame.Tip;
+            return pose != null;
+        }
+
+        public static bool TryResolveArcaneAttack(int direction, CombatModel model, out Sprite sprite, out Vector2? hand, int form = 0)
+        {
+            sprite = null;
+            hand = null;
+            var clips = ArcaneActionsForForm(form);
+            return clips != null && TryV3Action(direction, model, out sprite, out hand, clips, arcaneFallback: true);
+        }
+
+        public static bool TryResolveFormAction(int form, int direction, CombatModel model, out Sprite sprite, out Vector2? bladeTip, float deathTime)
+        {
+            sprite = null;
+            bladeTip = null;
+            if (!HasFormPilot(form)) return false;
+            if (model.State == CombatState.Dodge && model.DodgeDirection.sqrMagnitude > .01f)
+                direction = DarklightCharacterView.DirectionIndex(model.DodgeDirection);
+            return TryV3Action(direction, model, out sprite, out bladeTip, FormActions[form - 1], deathTime);
+        }
+
+        static void LoadV3Actions(int direction, string variant, Dictionary<(string, int), ActionClip> actions)
+        {
+            string suffix = Directions[direction];
+            var source = DarklightDeliveryAssets.Load<TextAsset>(ResourceRoot + "FabiusStoriesV3_" + variant + "_" + suffix);
+            if (source == null) return;
+            var catalog = JsonUtility.FromJson<ActionCatalog>(source.text);
+            if (catalog?.atlases == null || catalog.clips == null) return;
+
+            var textures = new Texture2D[catalog.atlases.Length];
+            for (int page = 0; page < textures.Length; page++)
+            {
+                if (!string.IsNullOrEmpty(catalog.atlases[page]))
+                    textures[page] = DarklightDeliveryAssets.Load<Texture2D>(ResourceRoot + catalog.atlases[page]);
+            }
+            var idle = Poses[("Idle8", direction)].Sprite;
+            var pivot = new Vector2(idle.pivot.x / idle.rect.width, idle.pivot.y / idle.rect.height);
+            foreach (var clip in catalog.clips)
+            {
+                if (clip == null || string.IsNullOrEmpty(clip.action) || clip.frames == null || clip.frames.Length < 2 ||
+                    clip.startupFrames < 0 || clip.activeFrames < 0 ||
+                    clip.startupFrames + clip.activeFrames >= clip.frames.Length ||
+                    actions.ContainsKey((clip.action, direction))) continue;
+
+                int cell = V3BaseCell * 2;
+                bool valid = Array.TrueForAll(clip.frames, frame =>
+                {
+                    if (frame == null || frame.atlas < 0 || frame.atlas >= textures.Length || frame.cell < 0)
+                        return false;
+                    var texture = textures[frame.atlas];
+                    return texture != null && texture.filterMode == FilterMode.Point && texture.mipmapCount == 1 &&
+                           texture.width == V3Columns * cell && texture.height % cell == 0 &&
+                           frame.cell < V3Columns * (texture.height / cell);
+                });
+                if (!valid) continue;
+
+                clip.poses = new Pose[clip.frames.Length];
+                for (int i = 0; i < clip.poses.Length; i++)
+                {
+                    var frame = clip.frames[i];
+                    var texture = textures[frame.atlas];
+                    var rect = new Rect(frame.cell % V3Columns * cell,
+                        texture.height - (frame.cell / V3Columns + 1) * cell, cell, cell);
+                    var sprite = Sprite.Create(texture, rect, pivot, idle.pixelsPerUnit * 2, 0, SpriteMeshType.FullRect);
+                    string variantPrefix = variant == "Actions" ? "" : variant + "_";
+                    sprite.name = $"FabiusStoriesV3_{variantPrefix}{clip.action}_{suffix}_{i}";
+                    clip.poses[i] = new Pose { Sprite = sprite, Tip = frame.hasBladeTip ? frame.bladeTip : (Vector2?)null };
+                }
+                actions.Add((clip.action, direction), clip);
+            }
+        }
+
+        internal static bool HasEmbeddedTrail(Sprite sprite) =>
+            sprite != null && sprite.texture != null &&
+            (sprite.texture.name.StartsWith("FabiusStoriesV3_UltimateLoki_KatanaUser_", StringComparison.Ordinal) ||
+             sprite.texture.name.StartsWith("FabiusStoriesV3_UltimateLoki_TimeSeverance_", StringComparison.Ordinal));
+
+        internal static bool TryGetActiveBladeSegment(int form, int direction, CombatModel model, out Vector2 baseLocal, out Vector2 tipLocal)
+        {
+            baseLocal = default;
+            tipLocal = default;
+            if (!Ready || model?.Attack == null || model.State != CombatState.Attack || direction < 0 || direction >= Directions.Length)
+                return false;
+            var library = form > 0 && form <= FormActions.Length ? FormActions[form - 1] : V3Actions;
+            if (library == null) return false;
+            string key = DarklightCombatProfiles.AttackAnimationKey(model.Attack);
+            if (!library.TryGetValue((key, direction), out var clip) && !library.TryGetValue(("Leve1", direction), out clip))
+                return false;
+            if (clip?.frames == null || clip.startupFrames == 0 || clip.activeFrames == 0) return false;
+            int index = clip.startupFrames + FrameInPhase(model.StateTime - model.Attack.startup, model.Attack.active, clip.activeFrames);
+            if (index < 0 || index >= clip.frames.Length) return false;
+            var frame = clip.frames[index];
+            if (!frame.hasBladeBase || !frame.hasBladeTip) return false;
+            // Project from sprite local space (x, y) onto 2D gameplay plane preserving horizontal reach and ground contact.
+            baseLocal = new Vector2(frame.bladeBase.x, frame.bladeBase.y * .5f);
+            tipLocal = new Vector2(frame.bladeTip.x, frame.bladeTip.y * .5f);
+            return true;
+        }
+
+        internal static bool UsesBraidedArcanePulse(AttackDefinition attack) => attack != null &&
+            (attack.kind is StrikeKind.Heavy or StrikeKind.Charged or StrikeKind.Skill or StrikeKind.Aerial or StrikeKind.WeaponSpecial ||
+             attack.finisher || attack.ruinStrike is DarklightRuinStrike.SpinKick or DarklightRuinStrike.Cyclone);
+
+        static bool TryV3Action(int direction, CombatModel model, out Sprite sprite, out Vector2? bladeTip, Dictionary<(string, int), ActionClip> actions = null, float deathTime = 0, bool arcaneFallback = false)
+        {
+            sprite = null;
+            bladeTip = null;
+            var attack = model.State == CombatState.Attack ? model.Attack : null;
+            string key = attack != null ? DarklightCombatProfiles.AttackAnimationKey(attack) : model.State switch
+            {
+                CombatState.Dodge => "Dodge",
+                CombatState.Parry => "Parry",
+                CombatState.Hurt => "Hurt",
+                CombatState.Dead => "Dead",
+                CombatState.Charging => "Charging",
+                _ => null
+            };
+            if (key == null) return false;
+            var library = actions ?? V3Actions;
+            if (attack?.kind == StrikeKind.WeaponSpecial && library.ContainsKey(("TimeSeverance", direction)))
+                key = "TimeSeverance";
+            bool hasExactPose = library.TryGetValue((key, direction), out var clip);
+            if (!hasExactPose && !arcaneFallback && attack != null)
+                hasExactPose = library.TryGetValue(("Leve1", direction), out clip);
+            bool sharedArcanePose = !hasExactPose;
+            if (sharedArcanePose)
+            {
+                if (!arcaneFallback || (attack == null && model.State != CombatState.Charging)) return false;
+                bool hasBraidedPose = UsesBraidedArcanePulse(attack) &&
+                    library.TryGetValue(("Juízo da Ruína", direction), out clip);
+                if (!hasBraidedPose && !library.TryGetValue(("Direto da Ruína", direction), out clip)) return false;
+            }
+            int index;
+            if (attack != null)
+            {
+                if (clip.startupFrames == 0 || clip.activeFrames == 0) return false;
+                float activeEnd = attack.startup + attack.active;
+                int recoveryStart = clip.startupFrames + clip.activeFrames;
+                if (model.StateTime < attack.startup)
+                    index = FrameInPhase(model.StateTime, attack.startup, clip.startupFrames);
+                else if (model.ActiveThisTick || model.StateTime < activeEnd)
+                    index = clip.startupFrames + FrameInPhase(model.StateTime - attack.startup, attack.active, clip.activeFrames);
+                else
+                    index = recoveryStart + FrameInPhase(model.StateTime - activeEnd, attack.recovery, clip.poses.Length - recoveryStart);
+            }
+            else
+            {
+                float duration = model.State switch
+                {
+                    CombatState.Dodge => CombatModel.DodgeDuration,
+                    CombatState.Hurt => model.HurtDuration,
+                    CombatState.Charging => model.Loadout?.charged?.chargeSeconds ?? .45f,
+                    _ => clip.seconds
+                };
+                float elapsed = model.State == CombatState.Dead ? Mathf.Max(deathTime, model.StateTime) : model.StateTime;
+                int frameCount = sharedArcanePose && model.State == CombatState.Charging
+                    ? clip.startupFrames : clip.poses.Length;
+                index = FrameInPhase(elapsed, duration, frameCount);
+            }
+            sprite = clip.poses[index].Sprite;
+            bladeTip = clip.poses[index].Tip;
+            return true;
+        }
+
+        static int FrameInPhase(float elapsed, float duration, int frames) =>
+            Mathf.Clamp(Mathf.FloorToInt(Mathf.Clamp01(elapsed / Mathf.Max(duration, .001f)) * frames), 0, frames - 1);
+    }
+}

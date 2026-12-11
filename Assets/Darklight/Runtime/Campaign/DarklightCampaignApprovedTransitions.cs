@@ -51,6 +51,7 @@ namespace Darklight
                 StopPower();
                 var saved=PlaytestSession||DarklightAutomation.Silent&&!DarklightProgress.HasIsolatedTestStorage?null:DarklightProgress.Load();
                 if(saved!=null)Progress=saved;
+                if(!DarklightCampaignRoute.TryBoss(Progress.chapter,out _))Progress.bossPhase=1;
                 deathMenuPending=false;LoadMap(Progress.chapter);Close();
             }
             catch(Exception ex){failure=ex;Open("Death");}

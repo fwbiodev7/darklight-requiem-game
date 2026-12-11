@@ -1,0 +1,131 @@
+{
+  "atlases": [
+    "FabiusStoriesV3_UltimateLoki_Cut_E",
+    "FabiusStoriesV3_UltimateLoki_ReacoesV3_E",
+    "FabiusStoriesV3_UltimateLoki_KatanaUser_0",
+    "FabiusStoriesV3_UltimateLoki_KatanaUser_1",
+    "FabiusStoriesV3_UltimateLoki_TimeSeverance_E"
+  ],
+  "clips": [
+    {
+      "action": "Dodge",
+      "frames": [
+        {
+          "atlas": 1,
+          "cell": 0
+        },
+        {
+          "atlas": 1,
+          "cell": 1
+        },
+        {
+          "atlas": 1,
+          "cell": 2
+        }
+      ],
+      "startupFrames": 0,
+      "activeFrames": 0,
+      "seconds": 0.32
+    },
+    {
+      "action": "Hurt",
+      "frames": [
+        {
+          "atlas": 1,
+          "cell": 3
+        },
+        {
+          "atlas": 1,
+          "cell": 4
+        }
+      ],
+      "startupFrames": 0,
+      "activeFrames": 0,
+      "seconds": 0.18
+    },
+    {
+      "action": "Dead",
+      "frames": [
+        {
+          "atlas": 1,
+          "cell": 5
+        },
+        {
+          "atlas": 1,
+          "cell": 6
+        },
+        {
+          "atlas": 1,
+          "cell": 7
+        }
+      ],
+      "startupFrames": 0,
+      "activeFrames": 0,
+      "seconds": 0.65
+    },
+    {
+      "action": "Leve1",
+      "startupFrames": 2,
+      "activeFrames": 1,
+      "frames": [
+        {
+          "atlas": 2,
+          "cell": 8
+        },
+        {
+          "atlas": 2,
+          "cell": 9
+        },
+        {
+          "atlas": 2,
+          "cell": 10
+        },
+        {
+          "atlas": 2,
+          "cell": 11
+        }
+      ]
+    },
+    {
+      "action": "TimeSeverance",
+      "startupFrames": 4,
+      "activeFrames": 1,
+      "seconds": 0.68,
+      "embeddedTrail": true,
+      "frames": [
+        {
+          "atlas": 4,
+          "cell": 0
+        },
+        {
+          "atlas": 4,
+          "cell": 1
+        },
+        {
+          "atlas": 4,
+          "cell": 2
+        },
+        {
+          "atlas": 4,
+          "cell": 3
+        },
+        {
+          "atlas": 4,
+          "cell": 4
+        },
+        {
+          "atlas": 4,
+          "cell": 5
+        },
+        {
+          "atlas": 4,
+          "cell": 6
+        },
+        {
+          "atlas": 4,
+          "cell": 7
+        }
+      ]
+    }
+  ]
+}

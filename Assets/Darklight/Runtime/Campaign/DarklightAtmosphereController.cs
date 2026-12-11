@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 namespace Darklight
 {
@@ -44,18 +45,27 @@ namespace Darklight
         }
         // Visual treatments of the existing Places, not new events or a day/night gameplay clock.
         static readonly Preset[] Presets = {
-            new Preset("Rua das Cinzas / noite chuvosa", new Color(.45f,.57f,.60f), new Color(.76f,.85f,.91f),66,.32f,1f,new Color(.70f,.82f,.96f),.105f,1f,.48f),
+            new Preset("Rua das Cinzas / noite chuvosa", new Color(.38f,.52f,.73f), new Color(.66f,.79f,.99f),82,.56f,.99f,new Color(.65f,.81f,1f),.115f,1f,.62f),
             new Preset("Distrito do Vinil / noite urbana",new Color(.47f,.52f,.57f),new Color(.83f,.87f,.92f),28,.28f,.7f,new Color(.74f,.82f,.94f),.07f,.7f,.35f),
             new Preset("Catedral do Sangue / interior",new Color(.52f,.56f,.53f),new Color(.89f,.92f,.89f),0,.08f,.38f,new Color(.88f,.85f,.73f),0,.18f,.24f),
             new Preset("Laboratorio Eclipse / luz artificial",new Color(.50f,.60f,.61f),new Color(.90f,.96f,.97f),0,.05f,.15f,new Color(.71f,.90f,.95f),0,0,.16f),
-            new Preset("Jardim dos Ecos / dia encoberto",new Color(.65f,.72f,.64f),new Color(.97f,.99f,.94f),0,.19f,.40f,new Color(1f,.96f,.79f),.075f,.12f,.12f,true),
+            new Preset("Jardim dos Ecos / dia encoberto",new Color(.62f,.71f,.77f),new Color(.87f,.93f,.99f),0,.19f,.62f,new Color(.87f,.93f,1f),.17f,.12f,.64f,true),
             new Preset("Observatorio Vespera / crepusculo",new Color(.56f,.56f,.65f),new Color(.88f,.87f,.97f),12,.42f,.6f,new Color(.89f,.81f,.95f),.065f,.4f,.26f),
             new Preset("Cripta dos Primeiros / subterraneo",new Color(.44f,.54f,.51f),new Color(.84f,.90f,.88f),0,.05f,.55f,new Color(.58f,.72f,.71f),0,.22f,.30f),
             new Preset("Catedral do Crepusculo / interior",new Color(.59f,.54f,.51f),new Color(.95f,.89f,.85f),0,.06f,.32f,new Color(.97f,.83f,.66f),0,.08f,.20f),
-            new Preset("Veu Profundo / frio sobrenatural",new Color(.42f,.55f,.62f),new Color(.77f,.86f,.94f),48,.34f,.95f,new Color(.66f,.80f,1f),.08f,.8f,.42f),
+            new Preset("Veu Profundo / frio sobrenatural",new Color(.31f,.46f,.82f),new Color(.74f,.86f,1f),0,.26f,1.28f,new Color(.60f,.77f,1f),.13f,0,.68f),
             new Preset("Coracao do Eclipse / interior ritual",new Color(.57f,.48f,.55f),new Color(.91f,.85f,.92f),0,.05f,.30f,new Color(.84f,.71f,.84f),0,0,.24f)
         };
-        struct Mote { public SpriteRenderer View; public Vector2 Position; public bool Rain; public float Speed, Depth; }
+        struct Mote
+        {
+            public SpriteRenderer View;
+            public Vector2 Position, SplashPoint;
+            public bool Rain, Splash, SplashOnGround, Front;
+            public float Speed, Depth, SplashAge;
+            public int SplashCycle;
+        }
+        float ClimatePalette => PresetIndex switch { 0 => 1, 4 => 2, 8 => 3, _ => 0 };
+        bool HasSurfaceRain => PresetIndex == 0 && game?.Map?.Art != null;
         readonly Dictionary<SpriteRenderer,Color> originals = new Dictionary<SpriteRenderer,Color>();
         readonly SpriteRenderer[] fog = new SpriteRenderer[3];
         readonly SpriteRenderer[] boundaryFog = new SpriteRenderer[12];
@@ -63,9 +73,13 @@ namespace Darklight
         readonly SpriteRenderer[] lampReflections = new SpriteRenderer[4];
         readonly Vector2[] reflectionPoints = new Vector2[4];
         int reflectionCount;
+        readonly List<(Light2D Light, Vector2 Foot)> modularReflectionSources = new();
+        readonly Light2D[] reflectionLights = new Light2D[4];
+        readonly float[] reflectionScores = new float[4];
         static readonly int Wetness = Shader.PropertyToID("_Wetness");
+        static readonly int Palette = Shader.PropertyToID("_ClimatePalette");
         static readonly int SurfaceClock = Shader.PropertyToID("_SurfaceClock");
-        readonly Sprite[] fogArt = new Sprite[3], moonArt = new Sprite[3];
+        readonly Sprite[] mistArt = new Sprite[3], rainArt = new Sprite[3], splashArt = new Sprite[3], moonArt = new Sprite[3];
         readonly List<Sprite> atlasSlices = new List<Sprite>();
         readonly Dictionary<SpriteRenderer,SpriteRenderer> filters = new Dictionary<SpriteRenderer,SpriteRenderer>();
         readonly Mote[] particles = new Mote[88];
@@ -73,10 +87,10 @@ namespace Darklight
         Transform mapRoot, effectsRoot;
         Camera view;
         Material material, filterMaterial, reflectionMaterial;
-        Texture2D texture;
-        Sprite soft, drop;
+        Texture2D texture, weatherTexture;
+        Sprite soft, sunArt, coldMote;
         bool built, visible;
-        int quality=-1;
+        int quality=-1, weatherOpacityStep=-1;
         bool reduced;
         float intensity=.85f, clock;
         Rect boundaryBounds;
@@ -97,7 +111,7 @@ namespace Darklight
             game=owner; mapRoot=root; view=camera;
             var boundaryMap=root!=null&&root.name=="ArenaDeTreinamento"
                 ? DarklightMapDefinition.TrainingArena() : owner?.Map;
-            hasBoundary=boundaryMap!=null;
+            hasBoundary=boundaryMap!=null&&!DarklightModularMaps.IsActive(root);
             if(hasBoundary)
             {
                 boundaryBounds=boundaryMap.Bounds;
@@ -107,6 +121,13 @@ namespace Darklight
             // Capture only explicit ground renderers, never NPCs, props, actors or UI.
             if(mapRoot!=null)
             {
+                var approved=mapRoot.Find(DarklightApprovedMaps.Scenery);
+                if(approved!=null)
+                    foreach(Transform child in approved)
+                    {
+                        var ground=child.GetComponent<SpriteRenderer>();
+                        if(ground!=null && ground.sortingOrder is -199 or -198) Capture(ground);
+                    }
                 var painted=mapRoot.Find("MapaIlustrado");
                 if(painted!=null) Capture(painted.GetComponent<SpriteRenderer>());
                 foreach(Transform child in mapRoot)
@@ -115,6 +136,27 @@ namespace Darklight
                 if(floors!=null) foreach(var renderer in floors.GetComponentsInChildren<SpriteRenderer>(true)) Capture(renderer);
             }
             reflectionCount=0;
+            modularReflectionSources.Clear();
+            var approvedLamps=mapRoot!=null ? mapRoot.Find(DarklightApprovedMaps.Scenery+"/LuzesModulares") : null;
+            if(approvedLamps!=null && game?.Map?.Art?.lights!=null)
+                foreach(var source in game.Map.Art.lights)
+                {
+                    if(source.kind is not ("lantern" or "torch" or "candle" or "forge" or "flame" or "brazier")) continue;
+                    var light=approvedLamps.Find(source.name)?.GetComponent<Light2D>();
+                    if(light!=null) modularReflectionSources.Add((light,light.transform.position));
+                }
+            if(DarklightModularMaps.IsActive(mapRoot))
+            {
+                var structures=mapRoot.Find("MapaModular3/Estruturas e objetos");
+                foreach(var light in DarklightModularMaps.ReadLamps(mapRoot))
+                {
+                    int delimiter=light.name.IndexOf(" · ",System.StringComparison.Ordinal);
+                    if(delimiter<0||structures==null)continue;
+                    var source=structures.Find(light.name.Substring(delimiter+3));
+                    if(source==null)continue;
+                    modularReflectionSources.Add((light,source.position));
+                }
+            }
             if(mapRoot!=null && mapRoot.name=="ArenaDeTreinamento")
             {
                 // Reuse actual arena braziers; never invent lamps at campaign coordinates.
@@ -122,12 +164,49 @@ namespace Darklight
                     if(child.name=="BrasasDaArena" && reflectionCount<reflectionPoints.Length)
                         reflectionPoints[reflectionCount++]=child.position;
             }
-            else if(game?.Map?.Checkpoints!=null)
+            else if(approvedLamps==null&&!DarklightModularMaps.IsActive(mapRoot)&&game?.Map?.Checkpoints!=null)
                 foreach(var checkpoint in game.Map.Checkpoints)
                     if(reflectionCount<reflectionPoints.Length)
                         reflectionPoints[reflectionCount++]=DarklightRemaster.LampPosition(checkpoint);
             ApplyRegion(region);
         }
+
+        void UpdateSourceReflections(Preset preset,float lightStrength)
+        {
+            if(modularReflectionSources.Count==0)return;
+            System.Array.Clear(reflectionLights,0,reflectionLights.Length);
+            System.Array.Clear(reflectionScores,0,reflectionScores.Length);
+            foreach(var source in modularReflectionSources)
+            {
+                if(source.Light==null||!source.Light.isActiveAndEnabled)continue;
+                float score=1/(1+((Vector2)view.transform.position-source.Foot).sqrMagnitude);
+                int slot=reflectionLights.Length-1;
+                if(reflectionLights[slot]!=null&&score<=reflectionScores[slot])continue;
+                while(slot>0&&(reflectionLights[slot-1]==null||score>reflectionScores[slot-1]))
+                {
+                    reflectionLights[slot]=reflectionLights[slot-1];
+                    reflectionScores[slot]=reflectionScores[slot-1];
+                    reflectionPoints[slot]=reflectionPoints[slot-1];
+                    slot--;
+                }
+                reflectionLights[slot]=source.Light;
+                reflectionScores[slot]=score;
+                reflectionPoints[slot]=source.Foot;
+            }
+            for(int i=0;i<lampReflections.Length;i++)
+            {
+                var reflection=lampReflections[i];
+                var light=reflectionLights[i];
+                reflection.enabled=visible&&quality>0&&preset.Rain>0&&light!=null;
+                if(!reflection.enabled)continue;
+                reflection.transform.position=reflectionPoints[i]+Vector2.down*.40f;
+                Fit(reflection,.98f,1.66f);
+                Color color=light.color;
+                color.a=.46f*intensity*lightStrength*Mathf.Clamp01(preset.Rain/28f)*Mathf.Clamp01(light.intensity*2.4f);
+                reflection.color=color;
+            }
+        }
+
         void Capture(SpriteRenderer renderer)
         {
             if(renderer==null) return;
@@ -156,6 +235,9 @@ namespace Darklight
             {
                 var p=particles[i];
                 p.Position=new Vector2(Fraction(i*37+13)*2-1,Fraction(i*59+7)*2-1);
+                p.SplashAge=Fraction(i*29+8)*.54f;
+                p.SplashCycle=0;
+                p.SplashOnGround=false;
                 particles[i]=p;
             }
             Refresh();
@@ -185,7 +267,7 @@ namespace Darklight
             }
             texture.SetPixels(colors); texture.Apply(false,true);
             soft=Sprite.Create(texture,new Rect(0,0,64,64),Vector2.one*.5f,64);
-            drop=Sprite.Create(texture,new Rect(28,0,8,64),Vector2.one*.5f,64);
+            BuildWeatherSprites();
             effectsRoot=new GameObject("AtmosferaFriaSemColisao").transform;
             effectsRoot.SetParent(transform,false);
             LoadAtlas();
@@ -201,6 +283,69 @@ namespace Darklight
             for(int i=0;i<particles.Length;i++) particles[i].View=Create("ChuvaOuVento"+i,soft,-190);
             built=true;
         }
+        void BuildWeatherSprites()
+        {
+            const int stride=224;
+            var pixels=new Color32[stride*128];
+            weatherTexture=new Texture2D(stride,128,TextureFormat.RGBA32,false)
+                { name="ClimaPixel",filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp };
+            for(int plane=0;plane<3;plane++)
+            {
+                int depth=plane;
+                rainArt[plane]=Draw(plane*10,0,8,24,(x,y)=>
+                {
+                    int start=6-depth*2;
+                    if(y<start || y>22)return 0;
+                    int diagonal=1+(y-start)/4;
+                    if(x!=diagonal)return x==diagonal-1 && y<start+7+depth ? .49f : 0;
+                    if(y<start+4)return .95f;
+                    return y<19 ? .72f : .40f;
+                },"Chuva em degraus "+plane);
+                splashArt[plane]=Draw(3+plane*32,109,28,13,(x,y)=>
+                {
+                    float radius=Vector2.Distance(new Vector2((x-13.5f)/12f,(y-6f)/4f),Vector2.zero);
+                    float ring=1-Mathf.Abs(radius-(.34f+depth*.30f))*4.7f;
+                    if((x+2*y+depth*3)%11==0) ring*=.48f;
+                    float splash=depth==0 && (x==13 || x==14) && y is >=7 and <=11 ? (y-6)*.17f : 0;
+                    return Mathf.Max(splash,ring*(.87f-depth*.13f));
+                },"Impacto da chuva "+plane);
+                mistArt[plane]=Draw(0,28+plane*26,104,24,(x,y)=>
+                {
+                    float u=x/103f,v=y/23f;
+                    float sides=Mathf.Clamp01(Mathf.Min(u,1-u)*6);
+                    float bank=.34f+Mathf.Sin(u*10+depth*1.7f)*.11f+Mathf.Sin(u*25+depth)*.06f;
+                    float silhouette=1-Mathf.Abs(v-bank)/(.34f+depth*.045f);
+                    float wisps=.74f+.26f*Mathf.Sin(u*16+v*5+depth*2.1f);
+                    return Mathf.Clamp01(silhouette)*sides*wisps;
+                },"Véu rasteiro "+plane);
+            }
+            coldMote=Draw(108,111,5,5,(x,y)=>x==2&&y==2 ? 1f : Mathf.Abs(x-2)+Mathf.Abs(y-2)==1 ? .40f : 0,"Cristal de frio");
+            sunArt=Draw(108,0,112,92,(x,y)=>
+            {
+                float u=x/111f,v=y/91f;
+                float beam=u+v*.59f;
+                float center=Mathf.Clamp01(1-Mathf.Abs(beam-.80f)*15);
+                float side=Mathf.Clamp01(1-Mathf.Abs(beam-1.01f)*19)*.66f;
+                float fringe=Mathf.Clamp01(1-Mathf.Abs(beam-.65f)*29)*.42f;
+                float ends=Mathf.Clamp01(Mathf.Min(v,1-v)*6)*Mathf.Clamp01(Mathf.Min(u,1-u)*9);
+                float canopy=.60f+.40f*Mathf.Clamp01((Mathf.Sin(beam*146)+Mathf.Cos(beam*81))/2+.55f);
+                return Mathf.Max(center,Mathf.Max(side,fringe))*ends*canopy;
+            },"Sol filtrado pela copa");
+            weatherTexture.SetPixels32(pixels);
+            weatherTexture.Apply(false,true);
+
+            Sprite Draw(int left,int bottom,int width,int height,System.Func<int,int,float> opacity,string title)
+            {
+                for(int y=0;y<height;y++)for(int x=0;x<width;x++)
+                {
+                    byte alpha=(byte)Mathf.RoundToInt(Mathf.Round(Mathf.Clamp01(opacity(x,y))*8)*255/8);
+                    pixels[(bottom+y)*stride+left+x]=new Color32(255,255,255,alpha);
+                }
+                var sprite=Sprite.Create(weatherTexture,new Rect(left,bottom,width,height),Vector2.one*.5f,48,0,SpriteMeshType.FullRect);
+                sprite.name=title;
+                return sprite;
+            }
+        }
         void LoadAtlas()
         {
             const string path="Darklight/AtmosphereTextures20261101/AtmosphereTextures";
@@ -208,7 +353,6 @@ namespace Darklight
             foreach(var sprite in sprites)
                 for(int i=0;i<3;i++)
                 {
-                    if(sprite.name=="fog_"+i || sprite.name.EndsWith("_fog_"+i)) fogArt[i]=sprite;
                     if(sprite.name=="moon_"+i || sprite.name.EndsWith("_moon_"+i)) moonArt[i]=sprite;
                 }
             var image=Resources.Load<Texture2D>(path);
@@ -225,11 +369,10 @@ namespace Darklight
                 if(frame.x<0 || y<0 || frame.x+frame.width>image.width || y+frame.height>image.height) continue;
                 for(int i=0;i<3;i++)
                 {
-                    bool isFog=frame.name=="fog_"+i, isMoon=frame.name=="moon_"+i;
-                    if(!isFog && !isMoon || isFog && fogArt[i]!=null || isMoon && moonArt[i]!=null) continue;
+                    if(frame.name!="moon_"+i || moonArt[i]!=null) continue;
                     var sprite=Sprite.Create(image,new Rect(frame.x,y,frame.width,frame.height),Vector2.one*.5f,256,0,SpriteMeshType.FullRect);
                     sprite.name=frame.name; atlasSlices.Add(sprite);
-                    if(isFog) fogArt[i]=sprite; else moonArt[i]=sprite;
+                    moonArt[i]=sprite;
                 }
             }
         }
@@ -246,6 +389,7 @@ namespace Darklight
             reduced=game!=null && game.ReducedFlashes;
             // Pausing freezes the world clock, but must preserve its lighting and fog.
             visible=Allowed;
+            weatherOpacityStep=-1;
             var preset=Presets[PresetIndex];
             foreach(var item in originals)
                 if(item.Key!=null) item.Key.color=item.Value;
@@ -254,6 +398,7 @@ namespace Darklight
                 filterMaterial.SetColor("_FilterColor",preset.Ground);
                 filterMaterial.SetFloat("_Strength",preset.FilterStrength*intensity);
                 filterMaterial.SetFloat(Wetness,quality>0 ? preset.Wetness : 0);
+                filterMaterial.SetFloat(Palette,ClimatePalette);
             }
             for(int i=0;i<lampReflections.Length;i++)
             {
@@ -271,35 +416,43 @@ namespace Darklight
                 if(item.Key!=null) item.Value.color=originals[item.Key];
             }
             int rain=quality==0 ? 0 : quality==1 ? preset.Rain/2 : preset.Rain;
-            int motes=quality==0 ? 4 : quality==1 ? 8 : 14;
+            int motes=quality==1 ? 8 : PresetIndex==8 ? 20 : 14;
             ActiveParticleCount=visible ? Mathf.Min(MaxParticles,Mathf.RoundToInt((rain+motes)*intensity)) : 0;
             ActiveRainPlaneCount=visible && rain>0 ? (quality==1?2:3) : 0;
             for(int i=0;i<particles.Length;i++)
             {
                 var p=particles[i];
-                p.Depth=quality==1 ? (i%2==0?.42f:.78f) : (.36f+(i%3)*.32f);
-                p.Rain=i<Mathf.RoundToInt(rain*intensity); p.Speed=(.72f+Fraction(i*11+5)*.38f)*(.7f+p.Depth*.65f);
+                int plane=quality==1 ? (i%2)*2 : i%3;
+                p.Depth=.36f+plane*.32f;
+                p.Rain=i<Mathf.RoundToInt(rain*intensity);
+                p.Splash=HasSurfaceRain && !p.Rain;
+                // A sparse near field gives depth with a low opacity budget across actors.
+                p.Front=quality>=2 && plane==2 && i%9==2 && !p.Splash && (PresetIndex==8 || PresetIndex==0 && p.Rain);
+                p.Speed=(.72f+Fraction(i*11+5)*.38f)*(.7f+p.Depth*.65f);
                 if(p.View!=null)
                 {
-                    p.View.enabled=i<ActiveParticleCount;
-                    p.View.sprite=p.Rain?drop:soft;
-                    p.View.color=p.Rain ? new Color(.67f,.81f,.94f,(.16f+.14f*p.Depth)*intensity) : new Color(.60f,.74f,.73f,.09f*intensity);
-                    p.View.transform.localScale=p.Rain ? new Vector3(.07f+.035f*p.Depth,.22f+.26f*p.Depth,1) : new Vector3(.035f,.035f,1);
-                    p.View.transform.localRotation=Quaternion.Euler(0,0,p.Rain?16:0);
-                    p.View.sortingOrder=-190+(i%3);
+                    p.View.enabled=i<ActiveParticleCount && !p.Splash;
+                    p.View.sprite=p.Rain?rainArt[plane]:p.Splash?splashArt[0]:PresetIndex==8?coldMote:soft;
+                    p.View.color=p.Rain
+                        ? new Color(.74f,.87f,1f,(.23f+.48f*p.Depth)*intensity)
+                        : PresetIndex==8 ? new Color(.68f,.83f,1f,.32f*intensity) : new Color(.60f,.74f,.83f,.09f*intensity);
+                    if(p.Rain) Fit(p.View,.12f+.07f*p.Depth,.28f+.42f*p.Depth);
+                    else if(p.Splash) Fit(p.View,.33f+.16f*p.Depth,.14f+.06f*p.Depth);
+                    else if(PresetIndex==8) Fit(p.View,.034f+.025f*p.Depth,.034f+.025f*p.Depth);
+                    else p.View.transform.localScale=Vector3.one*.035f;
+                    p.View.sortingOrder=-190+plane;
                 }
                 particles[i]=p;
             }
             ActiveFogLayerCount=visible ? (quality==1?2:3) : 0;
             for(int i=0;i<fog.Length;i++) if(fog[i]!=null)
             {
-                // Three sparse low veils occupy different depth bands, always below actors.
+                // Broad veils stay below actors. Near rain and ice particles supply foreground depth.
                 fog[i].enabled=visible && i<ActiveFogLayerCount;
-                // The supplied fog atlas has bright filaments; a sparse soft veil avoids
-                // horizontal silver ribbons and preserves pavement texture.
-                fog[i].sprite=soft;
+                fog[i].sprite=mistArt[i];
                 var color=preset.Fog;
-                color.a=(i==0?.065f:i==1?.042f:.026f)*preset.FogStrength*intensity; fog[i].color=color;
+                color.a=(i==0?.225f:i==1?.143f:.093f)*preset.FogStrength*intensity;
+                fog[i].color=color;
             }
             ActiveBoundaryFogCount=visible&&hasBoundary ? boundaryFog.Length : 0;
             foreach(var edge in boundaryFog) if(edge!=null)
@@ -310,7 +463,7 @@ namespace Darklight
             for(int i=0;i<moon.Length;i++) if(moon[i]!=null)
             {
                 moon[i].enabled=visible && preset.LightStrength>0 && i<(quality==1?1:2);
-                moon[i].sprite=preset.Daylight ? soft : (moonArt[i]!=null?moonArt[i]:soft);
+                moon[i].sprite=preset.Daylight ? sunArt : (moonArt[i]!=null?moonArt[i]:soft);
                 var light=preset.Light; light.a=preset.LightStrength*(i==0?1f:.5f)*intensity;
                 moon[i].color=light;
             }
@@ -335,36 +488,128 @@ namespace Darklight
                 reflectionMaterial.SetFloat(SurfaceClock,clock);
             }
             float height=view.orthographicSize*2, width=height*view.aspect;
+            float pixelStep=2*height/Mathf.Max(1,view.pixelHeight);
             Vector3 center=view.transform.position; center.z=0;
             var preset=Presets[PresetIndex];
+            bool deepCold=PresetIndex==8;
+            // Weather variation is slow and uses the same frozen clock as the rest of the scene.
+            float rainStrength=reduced ? 1 : 1+.11f*Mathf.Sin(clock*.25f);
+            float lightStrength=reduced ? 1 : 1+.07f*Mathf.Sin(clock*.19f+.65f);
+            int opacityStep=Mathf.RoundToInt(rainStrength*96);
+            bool refreshRain=opacityStep!=weatherOpacityStep;
+            weatherOpacityStep=opacityStep;
+            float windPulse=deepCold && !reduced ? Mathf.Max(0,Mathf.Sin(clock*.66f)) : 0;
+            float gust=windPulse*windPulse*windPulse;
+            int nearOrder=DarklightSorting.OrderForY(center.y-height*.5f-1);
+            Vector2 player=DarklightCombatLab.Instance?.Player != null
+                ? (Vector2)DarklightCombatLab.Instance.Player.transform.position : (Vector2)center;
             UpdateBoundaryFog();
+            UpdateSourceReflections(preset,lightStrength);
             for(int i=0;i<fog.Length;i++)
             {
                 if(!fog[i].enabled) continue;
                 // Fog stays behind every actor and prop. Slow drift has no flashes or opacity pulse.
-                float drift=reduced ? 0 : Mathf.Sin(clock*.045f+i*2)*.15f;
-                fog[i].transform.position=center+new Vector3(width*(drift*.2f+(i-1)*.18f),height*(-.39f+i*.20f),0);
-                Fit(fog[i],width*(.85f-i*.13f),height*(.28f+i*.045f));
+                float drift=reduced ? 0 : Mathf.Sin(clock*(.18f+i*.035f)+i*2)*(.27f-i*.035f);
+                if(deepCold) drift-=gust*(.11f+i*.03f);
+                float band=preset.Daylight ? -.47f+i*.29f : PresetIndex==8 ? -.57f+i*.25f : -.39f+i*.20f;
+                fog[i].transform.position=center+Snap(width*(drift*.24f+(i-1)*.18f),height*band,pixelStep*.5f);
+                float coverage=preset.Daylight || PresetIndex==8 ? 1.07f : .91f;
+                Fit(fog[i],width*(coverage-i*.12f),height*(.28f+i*.045f));
             }
             for(int i=0;i<moon.Length;i++)
             {
                 if(!moon[i].enabled) continue;
+                var light=preset.Light;
+                light.a=preset.LightStrength*(i==0?1f:.5f)*intensity*lightStrength;
+                moon[i].color=light;
+                if(preset.Daylight && game?.Map!=null)
+                {
+                    var map=game.Map;
+                    Vector2 anchor=i==0 || map.Arenas.Length==0 ? map.Spawn : map.Arenas[0];
+                    moon[i].transform.position=mapRoot.position+(Vector3)(anchor+new Vector2(2.1f,2.8f));
+                    moon[i].transform.rotation=Quaternion.identity;
+                    Fit(moon[i],i==0?12f:14f,i==0?13f:15f);
+                    continue;
+                }
                 moon[i].transform.position=center+new Vector3(width*(i==0?-.31f:.24f),height*(i==0?.25f:.36f),0);
-                moon[i].transform.rotation=Quaternion.Euler(0,0,preset.Daylight?-22:moonArt[i]!=null?0:-24);
-                Fit(moon[i],width*(preset.Daylight?.48f:moonArt[i]!=null?(i==0?.53f:.32f):.16f),height*(preset.Daylight?.9f:1.15f));
+                moon[i].transform.rotation=Quaternion.Euler(0,0,moonArt[i]!=null?0:-24);
+                Fit(moon[i],width*(moonArt[i]!=null?(i==0?.53f:.32f):.16f),height*1.15f);
             }
             for(int i=0;i<ActiveParticleCount;i++)
             {
                 var p=particles[i];
-                p.Position.x+=dt*preset.Wind*p.Speed*(p.Rain?.20f:.045f);
-                p.Position.y+=dt*(p.Rain ? -1.1f*p.Speed : .012f);
+                if(p.Splash)
+                {
+                    AdvanceSplash(ref p,i,dt,center,width,height,pixelStep);
+                    particles[i]=p;
+                    continue;
+                }
+                if(deepCold)
+                {
+                    p.Position.x-=dt*p.Speed*(.037f+gust*.21f);
+                    p.Position.y+=dt*(.035f+Mathf.Sin(clock*1.09f+i*.71f)*.027f);
+                }
+                else
+                {
+                    p.Position.x-=dt*preset.Wind*p.Speed*(p.Rain?.29f:.045f);
+                    p.Position.y+=dt*(p.Rain ? -1.1f*p.Speed : .012f);
+                }
                 if(p.Position.y < -1.1f) p.Position.y+=2.2f;
                 if(p.Position.y > 1.1f) p.Position.y-=2.2f;
-                if(p.Position.x > 1.1f) p.Position.x-=2.2f;
-                p.View.transform.position=center+new Vector3(p.Position.x*width*.5f,p.Position.y*height*.5f,0);
+                if(p.Position.x < -1.1f) p.Position.x+=2.2f;
+                Vector3 position=center+Snap(p.Position.x*width*.5f,p.Position.y*height*.5f,pixelStep);
+                p.View.transform.position=position;
+                if(p.Front)
+                {
+                    p.View.sortingOrder=nearOrder;
+                    float distance=((Vector2)position-player).sqrMagnitude;
+                    float clearance=Mathf.SmoothStep(0,1,Mathf.Clamp01((distance-.96f)/2.28f));
+                    var tint=p.View.color;
+                    tint.a=(p.Rain?.34f*rainStrength:.26f)*intensity*clearance;
+                    p.View.color=tint;
+                }
+                else if(p.Rain && refreshRain)
+                {
+                    var tint=p.View.color;
+                    tint.a=(.23f+.48f*p.Depth)*intensity*rainStrength;
+                    p.View.color=tint;
+                }
                 particles[i]=p;
             }
         }
+        void AdvanceSplash(ref Mote mote,int index,float dt,Vector2 center,float width,float height,float pixelStep)
+        {
+            float cycleLength=.62f+Fraction(index*61+5)*.33f;
+            mote.SplashAge+=dt;
+            if(mote.SplashCycle==0 || mote.SplashAge>=cycleLength)
+            {
+                if(mote.SplashAge>=cycleLength) mote.SplashAge-=cycleLength;
+                mote.SplashCycle++;
+                mote.SplashOnGround=false;
+                int seed=index*31+mote.SplashCycle*73;
+                for(int attempt=0;attempt<5;attempt++)
+                {
+                    float x=(Fraction(seed+attempt*17)*.94f-.47f)*width;
+                    float y=(Fraction(seed*3+attempt*29)*.82f-.46f)*height;
+                    Vector2 point=center+(Vector2)Snap(x,y,pixelStep);
+                    if(!game.Map.Art.Contains(point-(Vector2)mapRoot.position)) continue;
+                    mote.SplashPoint=point;
+                    mote.SplashOnGround=true;
+                    break;
+                }
+            }
+            float progress=mote.SplashAge/.44f;
+            mote.View.enabled=mote.SplashOnGround && progress<1 && visible;
+            if(!mote.View.enabled) return;
+            mote.View.transform.position=mote.SplashPoint;
+            mote.View.sprite=splashArt[Mathf.Clamp(Mathf.FloorToInt(progress*3),0,2)];
+            mote.View.color=new Color(.64f,.80f,1f,.55f*(1-progress)*intensity);
+            mote.View.sortingOrder=-188;
+        }
+
+        static Vector3 Snap(float x,float y,float step) =>
+            new Vector3(Mathf.Round(x/step)*step,Mathf.Round(y/step)*step,0);
+
         void UpdateBoundaryFog()
         {
             if(!hasBoundary||ActiveBoundaryFogCount==0)return;
@@ -406,7 +651,13 @@ namespace Darklight
             RestoreGround();
             if(Current==this) Current=null;
             if(effectsRoot!=null) Destroy(effectsRoot.gameObject);
-            if(soft!=null) Destroy(soft); if(drop!=null) Destroy(drop);
+            if(soft!=null) Destroy(soft);
+            if(sunArt!=null) Destroy(sunArt);
+            if(coldMote!=null) Destroy(coldMote);
+            foreach(var sprite in rainArt) if(sprite!=null) Destroy(sprite);
+            foreach(var sprite in splashArt) if(sprite!=null) Destroy(sprite);
+            foreach(var sprite in mistArt) if(sprite!=null) Destroy(sprite);
+            if(weatherTexture!=null) Destroy(weatherTexture);
             if(texture!=null) Destroy(texture); if(material!=null) Destroy(material);
             if(filterMaterial!=null) Destroy(filterMaterial);
             if(reflectionMaterial!=null) Destroy(reflectionMaterial);

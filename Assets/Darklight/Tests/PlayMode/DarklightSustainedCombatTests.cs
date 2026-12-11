@@ -14,6 +14,7 @@ namespace Darklight.Tests
 {
     public sealed class DarklightSustainedCombatTests
     {
+        [TearDown] public void TearDown() => DarklightTestCleanup.ResetCampaignAndStorage();
         [Serializable] sealed class Sample {public int skin,weapon,frames,attacks,enemies;public float medianMs,p95Ms,maxMs;}
         [Serializable] sealed class Report {public string environment="Unity Editor PlayMode, actual campaign, silent simulated input; not standalone FPS";public Sample[] samples;}
         [UnityTest] public IEnumerator SevenEquipmentModesSurviveSustainedActualCombat()

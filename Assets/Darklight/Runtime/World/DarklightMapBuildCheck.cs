@@ -18,6 +18,7 @@ namespace Darklight
         static void Call(object o,string n,params object[] args)=>o.GetType().GetMethod(n,BindingFlags.Instance|BindingFlags.NonPublic).Invoke(o,args);
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]static void Install()
         {
+            DarklightApprovedRouteCheck.Install();
             var args=Environment.GetCommandLineArgs();int i=Array.IndexOf(args,"--requiem-map-check");if(i<0||i+1>=args.Length)return;
             output=args[i+1];Directory.CreateDirectory(output);DarklightAutomation.Silent=true;AudioListener.volume=0;Application.runInBackground=true;
             UnityEngine.SceneManagement.SceneManager.sceneLoaded+=(s,m)=>{if(FindAnyObjectByType<DarklightMapBuildCheck>()==null)new GameObject("VerificacaoMapasWindows").AddComponent<DarklightMapBuildCheck>();};

@@ -13,7 +13,7 @@ namespace Darklight
         public void Restore()
         {
             pending=-1;swapClock=0;lastSerial=-1;game.Progress.weaponUnlocks|=1;DarklightPlayableScope.Migrate(game.Progress);
-            if(game.Progress.chapter>0||(game.Progress.chapter==0&&game.Progress.checkpoint==4))game.Progress.weaponUnlocks|=2;
+            if(DarklightPlayableScope.WeaponActive(1)&&(game.Progress.chapter>0||(game.Progress.chapter==0&&game.Progress.checkpoint==4)))game.Progress.weaponUnlocks|=2;
             if(game.Progress.chapter>2||(game.Progress.chapter==2&&game.Progress.checkpoint==4))game.Progress.weaponUnlocks|=4;
             int index=Unlocked(game.Progress.equippedWeapon)?game.Progress.equippedWeapon:0;
             game.Progress.equippedWeapon=index;if(index<3)lastCompatible=index;

@@ -6,18 +6,35 @@ namespace Darklight
     {
         public static DarklightNavigation Instance { get;private set; }
         DarklightMapDefinition map;
+        float navigationCellSize;
+        RectInt navigationBounds;
         readonly Dictionary<Vector2Int,Vector2Int> parents=new();readonly Queue<Vector2Int> queue=new();
         readonly Dictionary<Vector2Int,List<Vector2Int>> links=new();bool cached;
         static readonly Vector2Int[] Steps={Vector2Int.up,Vector2Int.right,Vector2Int.down,Vector2Int.left};
         static readonly RaycastHit2D[] clearanceHits=new RaycastHit2D[128],travelHits=new RaycastHit2D[128];
         static readonly Collider2D[] overlaps=new Collider2D[128];
-        public void Initialize(DarklightMapDefinition definition){map=definition;Instance=this;}
-        Vector2Int Cell(Vector2 p)=>new Vector2Int(Mathf.FloorToInt(p.x/map.CellSize),Mathf.FloorToInt(p.y/map.CellSize));
-        Vector2 Center(Vector2Int c)=>(new Vector2(c.x,c.y)+Vector2.one*.5f)*map.CellSize;
-        public static bool Clear(Vector2 a,Vector2 b,float radius=.3f)
+        public void Initialize(DarklightMapDefinition definition)
         {
+            map = definition;
+            int division = map.Art?.navigationGridDivision == 2 ? 2 : 1;
+            navigationCellSize = map.CellSize / division;
+            var bounds = map.GridBounds;
+            navigationBounds = new RectInt(bounds.x * division, bounds.y * division,
+                bounds.width * division, bounds.height * division);
+            cached = false;
+            links.Clear();
+            Instance = this;
+        }
+        Vector2Int Cell(Vector2 p)=>new Vector2Int(Mathf.FloorToInt(p.x/navigationCellSize),Mathf.FloorToInt(p.y/navigationCellSize));
+        Vector2 Center(Vector2Int c)=>(new Vector2(c.x,c.y)+Vector2.one*.5f)*navigationCellSize;
+        bool CanWalk(Vector2Int cell) => map.Art == null
+            ? map.Walkable(cell)
+            : navigationBounds.Contains(cell) && map.Art.Contains(Center(cell));
+        public static bool Clear(Vector2 a,Vector2 b,float radius=.22f)
+        {
+            Vector2 offset=new Vector2(0,.14f);
             Vector2 delta=b-a;
-            int count=Physics2D.CircleCast(a,radius,delta.normalized,new ContactFilter2D{useTriggers=false,useLayerMask=false},clearanceHits,delta.magnitude);
+            int count=Physics2D.CircleCast(a+offset,radius,delta.normalized,new ContactFilter2D{useTriggers=false,useLayerMask=false},clearanceHits,delta.magnitude);
             if(count>=clearanceHits.Length)return false;
             for(int i=0;i<count;i++)if(clearanceHits[i].collider.GetComponentInParent<DarklightCombatant>()==null)return false;
             return true;
@@ -28,23 +45,24 @@ namespace Darklight
             if(!cached)
             {
                 // Scenery is static for a chapter. Physics queries are paid once, not every enemy repath.
-                Physics2D.SyncTransforms();var grid=map.GridBounds;
+                Physics2D.SyncTransforms();var grid=navigationBounds;
                 for(int y=grid.yMin;y<grid.yMax;y++)for(int x=grid.xMin;x<grid.xMax;x++)
                 {
-                    var c=new Vector2Int(x,y);if(!map.Walkable(c))continue;var neighbours=new List<Vector2Int>(4);
-                    foreach(var step in Steps)if(map.Walkable(c+step)&&Clear(Center(c),Center(c+step)))neighbours.Add(c+step);
+                    var c=new Vector2Int(x,y);if(!CanWalk(c))continue;var neighbours=new List<Vector2Int>(4);
+                    foreach(var step in Steps)if(CanWalk(c+step)&&Clear(Center(c),Center(c+step),.24f))neighbours.Add(c+step);
                     links[c]=neighbours;
                 }
                 cached=true;
             }
             var start=ConnectedCell(from);var end=ConnectedCell(to);parents.Clear();queue.Clear();
-            if(map==null||!map.Walkable(start)||!map.Walkable(end))return false;
+            if(!CanWalk(start)||!CanWalk(end))return false;
             parents[start]=start;queue.Enqueue(start);
             while(queue.Count>0)
             {
                 var current=queue.Dequeue();if(current==end)
                 {
-                    for(var c=end;c!=start;c=parents[c])route.Add(Center(c));route.Reverse();route.Add(to);return true;
+                    for(var c=end;c!=start;c=parents[c])route.Add(Center(c));
+                    route.Add(Center(start));route.Reverse();route.Add(to);return true;
                 }
                 foreach(var next in links[current])
                 {
@@ -66,6 +84,14 @@ namespace Darklight
                 var candidate=cell+new Vector2Int(x,y);var center=Center(candidate);
                 float d=(center-point).sqrMagnitude;
                 if(d<distance&&links.TryGetValue(candidate,out var neighbours)&&neighbours.Count>0&&Clear(point,center))
+                {best=candidate;distance=d;}
+            }
+            if(distance<float.MaxValue)return best;
+            for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++)
+            {
+                var candidate=cell+new Vector2Int(x,y);var center=Center(candidate);
+                float d=(center-point).sqrMagnitude;
+                if(d<distance&&links.TryGetValue(candidate,out var neighbours)&&neighbours.Count>0&&Clear(point,center,.18f))
                 {best=candidate;distance=d;}
             }
             return best;
@@ -180,6 +206,12 @@ namespace Darklight
             }
             return allowed;
         }
+        public static bool DirectBodyTravel(Rigidbody2D body,Vector2 destination)
+        {
+            if(body==null)return false;
+            Vector2 delta=destination-body.position;
+            return delta.sqrMagnitude<.000001f||BodyTravel(body,delta,out _)>=delta.magnitude-.012f;
+        }
         public static Vector2 SlidingVelocity(Rigidbody2D body,Vector2 velocity,float step)
         {
             if(body==null||step<=0||velocity.sqrMagnitude<.00000001f)return Vector2.zero;
@@ -200,4 +232,3 @@ namespace Darklight
         void OnDestroy(){if(Instance==this)Instance=null;}
     }
 }
-

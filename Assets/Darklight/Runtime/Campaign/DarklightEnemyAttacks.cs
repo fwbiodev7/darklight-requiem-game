@@ -167,15 +167,20 @@ namespace Darklight
 
         void FireEnemySpread(DarklightCampaign game, float damage, float speed)
             => FireEnemyProjectiles(game, EnemyProjectileOrigin, locked, committedProjectiles,
-                DarklightAttackWarning.DefaultProjectileSpacing, damage, speed);
+                DarklightAttackWarning.DefaultProjectileSpacing, damage, speed, kind switch
+                {
+                    RequiemEnemyKind.Shooter => DarklightProjectileStyle.Bullet,
+                    RequiemEnemyKind.Spectral => DarklightProjectileStyle.Spectral,
+                    _ => DarklightProjectileStyle.Veil
+                });
 
         static void FireEnemyProjectiles(DarklightCampaign game, Vector2 origin, Vector2 direction, int projectileCount,
-            int spacing, float damage, float speed)
+            int spacing, float damage, float speed, DarklightProjectileStyle style = DarklightProjectileStyle.Veil)
         {
             for (int i = 0; i < projectileCount; i++)
             {
                 float angle = DarklightAttackWarning.ProjectileOffset(i, projectileCount, spacing);
-                game.Fire(origin, (Vector2)(Quaternion.Euler(0, 0, angle) * direction), damage, speed);
+                game.Fire(origin, (Vector2)(Quaternion.Euler(0, 0, angle) * direction), damage, speed, style);
             }
         }
 

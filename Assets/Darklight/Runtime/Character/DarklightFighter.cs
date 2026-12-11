@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Darklight
@@ -15,6 +16,15 @@ namespace Darklight
         DarklightCharacterView view => _view != null ? _view : (_view = GetComponent<DarklightCharacterView>());
         DarklightWeaponController weapons;
         readonly Collider2D[] contacts = new Collider2D[128];
+        readonly HashSet<(int serial, int pulse, DarklightCombatant target)> burstHits = new();
+        int burstSerial = -1, burstForm;
+        uint burstReleasedPulses, burstActivePulses;
+        float burstAge = float.PositiveInfinity;
+        Vector2 burstOrigin, burstHeading;
+        AttackDefinition burstAttack;
+        int bladeSerial = -1;
+        bool hasPrevBlade;
+        Vector2 prevBladeBase, prevBladeTip;
         void Awake() { _model = new CombatModel(loadout); _body = GetComponent<Rigidbody2D>(); _view = GetComponent<DarklightCharacterView>();weapons=GetComponent<DarklightWeaponController>();gameObject.AddComponent<DarklightCombatDebug>(); var col=GetComponent<Collider2D>(); if(col!=null&&col.sharedMaterial==null) col.sharedMaterial=DarklightNavigation.Frictionless; }
         void Update()
         {
@@ -40,13 +50,23 @@ namespace Darklight
             Model.FormStyle=game?.Form??0;Model.Tick(delta,input,game?.AbyssRider?.AttackClockSpeed(game.AttackSpeed)??game?.AttackSpeed??1);
             if(delta>0)game?.AbyssRider?.AfterCombat();
             if(delta>0)weapons?.AfterTick();
-            if (delta > 0 && Model.ActiveThisTick){game?.WeaponSwing(Model.Attack,Model.AttackSerial);ResolveStrike();}
+            if (delta > 0 && Model.ActiveThisTick){game?.WeaponSwing(Model.Attack,Model.AttackSerial);ResolveStrike(game);}
+            TickStoriesArcaneBurst(delta, game);
             // Animate the motion accepted by physics, including wall sliding,
             // rather than walking in place against an obstacle from input alone.
             view.Present(Model, body.linearVelocity);
             if (game == null && input.move.sqrMagnitude < .01f && lab.Input.Action("Interact").WasPressedThisFrame()) lab.ResetEncounter();
         }
-        public void ResetModel() { Model = new CombatModel(loadout); body.linearVelocity = Vector2.zero; AirCombo?.ResetMotion();GetComponent<DarklightAbyssRider>()?.ResetMotion(); }
+        public void ResetModel()
+        {
+            Model = new CombatModel(loadout);
+            body.linearVelocity = Vector2.zero;
+            AirCombo?.ResetMotion();
+            GetComponent<DarklightAbyssRider>()?.ResetMotion();
+            burstSerial = -1; burstAge = float.PositiveInfinity; burstAttack = null; burstHits.Clear();
+            burstReleasedPulses = burstActivePulses = 0;
+            bladeSerial = -1; hasPrevBlade = false;
+        }
         void FixedUpdate()
         {
             DarklightNavigation.ResolvePenetration(body);
@@ -54,6 +74,56 @@ namespace Darklight
             var rider=DarklightCampaign.Instance?.AbyssRider;
             body.linearVelocity=rider?.Dashing==true&&Model.ActiveThisTick?rider.DashVelocity(body,requested,Time.fixedDeltaTime):DarklightNavigation.SlidingVelocity(body,requested,Time.fixedDeltaTime);
         }
-        void ResolveStrike()=>DarklightStrikeResolver.Resolve(this,body,contacts);
+        void ResolveStrike(DarklightCampaign game)
+        {
+            if (game?.EquippedCosmetic == 1 && Model.Loadout?.weapon == DarklightRuinFistsProfile.WeaponIndex && Model.Attack != null)
+            {
+                if (burstSerial != Model.AttackSerial)
+                {
+                    burstHits.Clear();
+                    burstSerial = Model.AttackSerial;
+                    burstReleasedPulses = 0;
+                }
+
+                // ContactPulses contains every window crossed by this tick. Only newly opened
+                // windows release a burst, even if the combat model remains active next tick.
+                uint newPulses = Model.ContactPulses & ~burstReleasedPulses;
+                if (newPulses == 0) return;
+                burstReleasedPulses |= newPulses;
+                burstActivePulses = newPulses;
+                burstAttack = Model.Attack;
+                burstHeading = Model.Facing.sqrMagnitude > .01f ? Model.Facing.normalized : Vector2.down;
+                burstOrigin = body.position + DarklightArcaneBurstGeometry.PalmFloorOffset(burstHeading);
+                burstForm = game.PresentedForm;
+                burstAge = 0;
+                return;
+            }
+            if (bladeSerial != Model.AttackSerial) { bladeSerial = Model.AttackSerial; hasPrevBlade = false; }
+            if (game?.EquippedCosmetic == 1 && Model.Loadout?.weapon == 0 &&
+                DarklightStoriesBank.TryGetActiveBladeSegment(game.PresentedForm, DarklightCharacterView.DirectionIndex(Model.Facing), Model, out Vector2 baseLocal, out Vector2 tipLocal))
+            {
+                Vector2 currBase = body.position + baseLocal;
+                Vector2 currTip = body.position + tipLocal;
+                if (!hasPrevBlade) { prevBladeBase = currBase; prevBladeTip = currTip; hasPrevBlade = true; }
+                DarklightStrikeResolver.Resolve(this, body, contacts, true, prevBladeBase, prevBladeTip, currBase, currTip);
+                prevBladeBase = currBase; prevBladeTip = currTip;
+                return;
+            }
+            DarklightStrikeResolver.Resolve(this, body, contacts);
+        }
+
+        void TickStoriesArcaneBurst(float delta, DarklightCampaign game)
+        {
+            if (delta <= 0 || burstAttack == null || burstAge >= DarklightArcaneBurstGeometry.Lifetime) return;
+            if (game?.EquippedCosmetic != 1 || Model.Loadout?.weapon != DarklightRuinFistsProfile.WeaponIndex)
+            {
+                burstAttack = null; burstAge = float.PositiveInfinity; return;
+            }
+            float nextAge = Mathf.Min(DarklightArcaneBurstGeometry.Lifetime, burstAge + delta);
+            DarklightStrikeResolver.ResolveArcaneBurst(this, body, contacts, burstAttack, burstOrigin, burstHeading,
+                burstAge / DarklightArcaneBurstGeometry.Lifetime, nextAge / DarklightArcaneBurstGeometry.Lifetime,
+                burstForm, burstSerial, burstActivePulses, burstHits);
+            burstAge = nextAge;
+        }
     }
 }

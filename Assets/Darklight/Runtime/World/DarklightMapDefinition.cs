@@ -14,10 +14,12 @@ namespace Darklight
         public RectInt GridBounds { get; private set; }
         public float CellSize {get;private set;}=DarklightMapLayout.TileSize;
         public DarklightMapArt Art {get;private set;}
+        public bool Approved {get;private set;}
+        public int LayoutRevision => Approved ? Art.revision : 0;
         static readonly DarklightMapDefinition[] authored=new DarklightMapDefinition[10];
-        DarklightMapDefinition(DarklightMapArt art)
+        DarklightMapDefinition(DarklightMapArt art,bool approved=false)
         {
-            art.pixelsPerUnit/=DarklightWorldScale.Environment;Art=art;CellSize=.5f*DarklightWorldScale.Environment;Spawn=art.World(art.spawn);Ally=art.World(art.ally);Relic=art.World(art.relic);Portal=art.World(art.portal);
+            Approved=approved;art.pixelsPerUnit/=DarklightWorldScale.Environment;Art=art;CellSize=.5f*DarklightWorldScale.Environment;Spawn=art.World(art.spawn);Ally=art.World(art.ally);Relic=art.World(art.relic);Portal=art.World(art.portal);
             Arenas=Array.ConvertAll(art.arenas,art.World);Checkpoints=Array.ConvertAll(art.checkpoints,art.World);
             Bounds=new Rect(-art.width/art.pixelsPerUnit*.5f,-art.height/art.pixelsPerUnit*.5f,art.width/art.pixelsPerUnit,art.height/art.pixelsPerUnit);
             int x0=Mathf.FloorToInt(Bounds.xMin/CellSize),y0=Mathf.FloorToInt(Bounds.yMin/CellSize);
@@ -59,6 +61,7 @@ namespace Darklight
             {
                 if(!Walkable(new Vector2Int(Mathf.FloorToInt(p.x/CellSize),Mathf.FloorToInt(p.y/CellSize))))return false;
                 foreach(var c in Physics2D.OverlapCircleAll(p,radius))if(!c.isTrigger&&c.GetComponentInParent<DarklightCombatant>()==null)return false;
+                foreach(var c in Physics2D.OverlapCircleAll(p+Vector2.up*.14f,.25f))if(!c.isTrigger&&c.GetComponentInParent<DarklightCombatant>()==null)return false;
                 return true;
             }
             if(ClearPoint(point))return point;
@@ -72,7 +75,8 @@ namespace Darklight
             if(distance==float.MaxValue)throw new InvalidOperationException("No clear spawn near "+point);
             return best;
         }
-        public bool InArena(int index,Vector2 p)=>Vector2.Distance(p,Arenas[index])<3.8f*DarklightWorldScale.Environment;
+        public bool InArena(int index,Vector2 p)=>Vector2.Distance(p,Arenas[index])<3.8f*DarklightWorldScale.Environment&&
+            (!Approved||DarklightNavigation.Clear(p,Arenas[index]));
         static DarklightMapDefinition trainingArena;
         public static DarklightMapDefinition TrainingArena()
         {
@@ -88,6 +92,8 @@ namespace Darklight
         {
             chapter=Mathf.Clamp(chapter,0,9);
             if(authored[chapter]!=null)return authored[chapter];
+            var curated=DarklightApprovedMaps.Data(chapter);
+            if(curated!=null)return authored[chapter]=new DarklightMapDefinition(JsonUtility.FromJson<DarklightMapArt>(curated.text),true);
             var data=Resources.Load<TextAsset>("Darklight/Maps/Map"+(chapter+1)+"Data");
             if(data!=null)return authored[chapter]=new DarklightMapDefinition(JsonUtility.FromJson<DarklightMapArt>(data.text));
             if(chapter>=6)throw new InvalidOperationException("Missing authored region map "+(chapter+1));

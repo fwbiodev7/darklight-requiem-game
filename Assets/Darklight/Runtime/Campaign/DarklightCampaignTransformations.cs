@@ -15,8 +15,18 @@ namespace Darklight
         public float TransformationProgress=>Transforming?1-formPresentationTime/formPresentationDuration:1;
         public int TransformationForm=>presentationForm;
         public bool EnteringTransformation=>enteringForm;
+        internal float StoriesRevealElapsed => formPresentationDuration - formPresentationTime;
+        internal float StoriesRevealDuration => !enteringForm ? formPresentationDuration : presentationForm == 1 ? .85f : 1.35f;
         // Gameplay stats use Form; presentation changes at the energy release, never by scaling the body.
         public int PresentedForm=>!Transforming?Form:enteringForm?(formReleased?Form:0):(formReleased?0:presentationForm);
+        internal bool UsesStoriesFormPilot(int form) =>
+            EquippedCosmetic == 1 && (Weapons?.Equipped?.id is DarklightWeaponId.Katana or DarklightWeaponId.Chain) &&
+            DarklightStoriesBank.HasFormPilot(form);
+
+        string PresentedFormName(int form) => UsesStoriesFormPilot(form)
+            ? (form == 1 ? "RUPTURA ARCANA" : "ULTIMATE LOKI")
+            : DarklightPlayableScope.FormName(form);
+
         public bool TryTransformPlayer()
         {
             if(!Active||MenuDismissedThisFrame||health.IsDead||Transforming||VampireCasting||WearingHeadphones||Weapons.Swapping||lab.Player.Model.State!=CombatState.Neutral)return false;
@@ -26,15 +36,15 @@ namespace Darklight
             if(Energy<60){Notice("TRANSFORMACAO: PRECISA 60 DE SANGUE");return false;}
             Form=Progress.preferredForm>0?Mathf.Min(unlocked,DarklightPlayableScope.Form(Progress.preferredForm)):unlocked;
             Energy-=60;FormTime=TransformationDuration(Progress.mastery);BeginFormPresentation(Form,true);
-            Notice(DarklightPlayableScope.FormName(Form));Sound(3);return true;
+            Notice(PresentedFormName(Form));Sound(3);return true;
         }
         void BeginFormPresentation(int form,bool entering)
         {
             presentationForm=form;enteringForm=entering;formReleased=false;
             formPresentationTime=formPresentationDuration=entering?TransformationEntryDuration(form):TransformationExitDuration;
-            officialFormPresentation=entering&&Weapons?.Equipped!=null&&(int)Weapons.Equipped.id==0&&DarklightOfficialTransitionBank.TryPose(form,0,out _);
+            officialFormPresentation=entering&&!UsesStoriesFormPilot(form)&&Weapons?.Equipped!=null&&(int)Weapons.Equipped.id==0&&DarklightOfficialTransitionBank.TryPose(form,0,out _);
             lab.Player.Model.SuspendInput();
-            if(!officialFormPresentation)DarklightCombatFX.Transformation(lab.Player.transform.position,form,false,DarklightFormController.ColorRuptura);
+            if(!officialFormPresentation&&!UsesStoriesFormPilot(form))DarklightCombatFX.Transformation(lab.Player.transform.position,form,false,DarklightFormController.ColorRuptura);
         }
         void TickFormPresentation(float dt)
         {
@@ -43,7 +53,7 @@ namespace Darklight
             formPresentationTime=Mathf.Max(0,formPresentationTime-dt);
             if(!formReleased&&TransformationProgress>=.52f)
             {
-                formReleased=true;if(!officialFormPresentation)DarklightCombatFX.Transformation(lab.Player.transform.position,presentationForm,true,DarklightFormController.ColorRuptura);
+                formReleased=true;if(!officialFormPresentation&&!UsesStoriesFormPilot(presentationForm))DarklightCombatFX.Transformation(lab.Player.transform.position,presentationForm,true,DarklightFormController.ColorRuptura);
             }
         }
         void TickFormState(float dt)

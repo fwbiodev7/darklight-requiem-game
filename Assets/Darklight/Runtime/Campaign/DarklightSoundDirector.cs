@@ -151,7 +151,8 @@ namespace Darklight
                 string cue = region == 2 || region == 7 ? "thunder" : region == 3 || region == 6 ? "drip" : region == 4 ? "creature" : region == 8 || region == 9 ? "whisper" : "portal";
                 if(region>=6&&game.Map?.Art?.revision>=2)cue=DarklightRegionAtmosphere.Cue(region);
                 Vector2 p = DarklightCombatLab.Instance.Player.transform.position;
-                if (game.Map != null && Vector2.Distance(p, game.Map.Portal) < 4) cue = "portal";
+                if (game.CampaignPortalVisible && Vector2.Distance(p, game.CampaignPortalPoint) < 4) cue = "portal";
+                else if (cue == "portal") cue = "whisper";
                 Play("dl-ambient-" + cue, DarklightAudioCategory.Ambient, .17f, p + Random.insideUnitCircle * 7, 1, 3);
                 if (region == 4) Play("dl-ambient-water", DarklightAudioCategory.Ambient, .11f, p, 1, 8);
             }

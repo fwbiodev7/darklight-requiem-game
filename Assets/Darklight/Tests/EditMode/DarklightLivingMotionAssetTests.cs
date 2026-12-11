@@ -5,6 +5,21 @@ namespace Darklight.Tests
 {
     public sealed class DarklightLivingMotionAssetTests
     {
+        // Approved native sheets have different figure sizes; density is calibrated per sheet.
+        // Exact authored densities remain guarded; do not force them to the Normal sheet PPU.
+        static float CalibratedDensity(string page,int form)
+        {
+            float[] values;
+            switch(page)
+            {
+                case "RequiemLivingMotionCardinal20261017":values=new[]{114.331505f,114.331505f,117.85714f,116.34615f};break;
+                case "RequiemLivingMotionDiagonal20261017":values=new[]{121.886444f,121.886444f,114.26855f,119.347145f};break;
+                case "RockLivingMotionCardinal20261017":values=new[]{121.07958f,121.07958f,121.07958f,121.07958f};break;
+                case "RockLivingMotionDiagonal20261017":values=new[]{116.096886f,116.096886f,116.096886f,119.58478f};break;
+                default:Assert.Fail("No reviewed density contract for "+page);return 0;
+            }
+            return values[form];
+        }
         [Test] public void StartBrakeAndTurnResolveWholePosesInAllDirectionsAndForms()
         {
             if(TodayCharacterBank.Page(0,0,0,0,"Motion")==null)Assert.Ignore("Motion sources are awaiting complete-form import");
@@ -24,7 +39,8 @@ namespace Darklight.Tests
                 {
                     Assert.That(DarklightTransformedBank.TryResolve(sprite,form,out var transformed,out var mask,out int owner),Is.True);
                     Assert.That(transformed,Is.Not.Null);Assert.That(mask,Is.Not.Null);Assert.That(owner,Is.EqualTo(frame+1));
-                    Assert.That(transformed.pixelsPerUnit,Is.EqualTo(sprite.pixelsPerUnit));
+                    Assert.That(sprite.pixelsPerUnit,Is.EqualTo(CalibratedDensity(page.name,0)).Within(.00001f));
+                    Assert.That(transformed.pixelsPerUnit,Is.EqualTo(CalibratedDensity(page.name,form)).Within(.00001f),"Preserve per-sheet body calibration: "+page.name+" form "+form);
                 }
             }
         }

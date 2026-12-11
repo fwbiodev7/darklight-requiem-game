@@ -1,0 +1,79 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Build.Player;
+using UnityEngine;
+
+namespace Darklight.Editor
+{
+    public static class DarklightIncrementalTestBuild
+    {
+        public static void BuildBundleAndScripts()
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            int outputArg = Array.IndexOf(args, "-darklightIncrementalOutput");
+            string stage = Path.GetFullPath(outputArg >= 0 && outputArg + 1 < args.Length
+                ? args[outputArg + 1]
+                : Path.Combine(Application.dataPath, "../work/incremental-test-build-20261205"));
+            string scriptsOut = Path.Combine(stage, "Managed");
+            string bundleOut = Path.Combine(stage, "BundleStage");
+            Directory.CreateDirectory(scriptsOut);
+            Directory.CreateDirectory(bundleOut);
+
+            var compile = PlayerBuildInterface.CompilePlayerScripts(
+                new ScriptCompilationSettings
+                {
+                    group = BuildTargetGroup.Standalone,
+                    target = BuildTarget.StandaloneWindows64,
+                    options = ScriptCompilationOptions.None
+                },
+                scriptsOut);
+            if (compile.assemblies == null || compile.assemblies.Count == 0)
+                throw new InvalidOperationException("Player script compilation failed.");
+
+            var assetNames = new List<string>();
+            var addressableNames = new List<string>();
+            string[] dirs =
+            {
+                "Assets/Darklight/Resources/Darklight/FabiusStories",
+                "Assets/Darklight/Resources/Darklight/StoriesMagic"
+            };
+            foreach (string dir in dirs)
+            {
+                string abs = Path.GetFullPath(Path.Combine(Application.dataPath, "..", dir));
+                if (!Directory.Exists(abs)) continue;
+                foreach (string file in Directory.GetFiles(abs))
+                {
+                    string ext = Path.GetExtension(file).ToLowerInvariant();
+                    if (ext != ".png" && ext != ".json") continue;
+                    string name = Path.GetFileName(file);
+                    bool include = dir.EndsWith("StoriesMagic", StringComparison.Ordinal)
+                        ? name is "StoriesUltimateAura.png" or "StoriesUltimateCut.png" or "StoriesUltimateBand.png" or "StoriesArcaneTimeline.png"
+                        : name.StartsWith("FabiusStoriesV3_UltimateLoki_", StringComparison.Ordinal) ||
+                          name.StartsWith("FabiusStoriesV3_RupturaArcana_", StringComparison.Ordinal) ||
+                          name.StartsWith("FabiusStoriesV3_Arcane", StringComparison.Ordinal) ||
+                          name.StartsWith("FabiusStoriesV3_KatanaV3_", StringComparison.Ordinal) ||
+                          name.StartsWith("FabiusStoriesV3_Actions_", StringComparison.Ordinal);
+                    if (!include) continue;
+                    string assetPath = dir + "/" + name;
+                    string subFolder = dir.EndsWith("StoriesMagic", StringComparison.Ordinal) ? "darklight/storiesmagic/" : "darklight/fabiusstories/";
+                    assetNames.Add(assetPath);
+                    addressableNames.Add((subFolder + Path.GetFileNameWithoutExtension(name)).ToLowerInvariant());
+                }
+            }
+
+            var build = new AssetBundleBuild
+            {
+                assetBundleName = "darklight-requiem-content",
+                assetNames = assetNames.ToArray(),
+                addressableNames = addressableNames.ToArray()
+            };
+            var manifest = BuildPipeline.BuildAssetBundles(bundleOut, new[] { build },
+                BuildAssetBundleOptions.ChunkBasedCompression, BuildTarget.StandaloneWindows64);
+            if (manifest == null)
+                throw new InvalidOperationException("AssetBundle build failed.");
+        }
+    }
+}

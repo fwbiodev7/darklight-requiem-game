@@ -25,7 +25,10 @@ namespace Darklight.Tests
             File.WriteAllText(path,primary);File.WriteAllText(path+".bak",backup);
             var restored=DarklightProgress.LoadFromPath(path);
             Assert.That(restored.chapter,Is.EqualTo(3));Assert.That(restored.level,Is.EqualTo(9));
-            Assert.That(restored.equippedWeapon,Is.EqualTo(1));Assert.That(restored.TryReturnPoint(3,2,out var point),Is.True);
+            Assert.That(restored.equippedWeapon,Is.EqualTo(0),"Removed dagger selection migrates to canonical Katana");
+            Assert.That(restored.legacyEquippedWeapon,Is.EqualTo(1),"Legacy selection must remain recoverable");
+            Assert.That(restored.weaponUnlocks,Is.EqualTo(7),"Migration preserves historical unlock bits");
+            Assert.That(restored.TryReturnPoint(3,2,out var point),Is.True);
             Assert.That(point,Is.EqualTo(new Vector2(10,12)));
             Assert.That(File.ReadAllText(path),Is.EqualTo(primary));Assert.That(File.ReadAllText(path+".bak"),Is.EqualTo(backup));
         }

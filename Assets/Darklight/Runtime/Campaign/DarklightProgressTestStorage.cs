@@ -11,7 +11,8 @@ namespace Darklight
 #if UNITY_EDITOR
                 return editorTestPath;
 #else
-                return playerTestPath;
+                var profile = DarklightManualProfile.DirectoryPath;
+                return playerTestPath ?? (profile == null ? null : System.IO.Path.Combine(profile,"requiem-campaign.json"));
 #endif
             }
         }
@@ -50,6 +51,7 @@ namespace Darklight
             System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(absolute));editorTestPath=absolute;
             return new StorageScope();
         }
+        public static void ClearTestStorageForIsolation() => editorTestPath = null;
         sealed class StorageScope:IDisposable
         {
             bool disposed;

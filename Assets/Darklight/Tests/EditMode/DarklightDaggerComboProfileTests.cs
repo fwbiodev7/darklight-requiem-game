@@ -105,8 +105,16 @@ namespace Darklight.Tests
             for(int step=0;step<5;step++){PressLight(model);Finish(model);}
             Assert.That(originals[1].loadout.lights.Length,Is.EqualTo(3));
             Assert.That(copies[1].loadout.lights.Length,Is.EqualTo(4));
-            Assert.That(copies[0].loadout.lights.Length,Is.EqualTo(3));
-            Assert.That(copies[2].loadout.lights.Length,Is.EqualTo(3));
+            Assert.That(copies[0].loadout.lights.Length,Is.EqualTo(4));
+            Assert.That(copies[0].loadout.lights[3].displayName,Is.EqualTo("Corte do Crepúsculo"));
+            Assert.That(copies[0].loadout.lights[3].finisher,Is.True);
+            Assert.That(copies[0].loadout.lights[3],Is.Not.SameAs(originals[0].loadout.lights[2]));
+            Assert.That(copies[2].loadout.lights.Length,Is.EqualTo(DarklightRuinFistsBank.Ready?4:3));
+            if(DarklightRuinFistsBank.Ready)
+            {
+                Assert.That(copies[2].loadout.lights[3].ruinStrike,Is.EqualTo(DarklightRuinStrike.GroundSlam));
+                Assert.That(copies[2].loadout.lights[3].finisher,Is.True);
+            }
             Assert.That(copies[3].loadout.lights.Length,Is.EqualTo(3));
             Assert.That(copies[1].loadout.lights[3],Is.Not.SameAs(copies[1].loadout.lights[2]));
             copies[1].loadout.lights[3].damage+=100;

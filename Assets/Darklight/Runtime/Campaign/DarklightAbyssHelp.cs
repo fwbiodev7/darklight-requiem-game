@@ -4,6 +4,7 @@ namespace Darklight
 {
     public sealed partial class DarklightCampaign
     {
+        string arsenalReturnPanel="Pause";
         Image abyssHelpImage;readonly Image[] abyssGears=new Image[3];float nextAbyssHUD;int lastAbyssMistakes;float abyssMistakeUntil;
         string AbyssKey(string action)=>lab.Input.BindingLabel(action);
         public bool MarkAbyssEquipped()
@@ -16,7 +17,7 @@ namespace Darklight
         {
             gothicWeaponSelection=-1;heading.text="ARSENAL";bodyText.text="Katana e Punhos/Grevas Abissais.\n\nEscolha o equipamento ou consulte os combos existentes.";
             foreach(int index in new[]{0,2}){int selected=index;Button(index==0?"KATANA":"PUNHOS / GREVAS",()=>{Weapons.Request(selected);Close();},Weapons.Unlocked(index),WeaponIcon(weaponDefinitions[index]));}
-            Button("COMBOS E ESPECIAIS",()=>{guideWeapon=(int)(Weapons?.Equipped?.id??DarklightWeaponId.Katana)==2?2:0;Open("WeaponCombos");});Button("VOLTAR",()=>Open("Pause"));
+            Button("COMBOS E ESPECIAIS",()=>{guideWeapon=(int)(Weapons?.Equipped?.id??DarklightWeaponId.Katana)==2?2:0;Open("WeaponCombos");});Button("VOLTAR",()=>Open(arsenalReturnPanel));
         }
         void BuildAbyssHelp()
         {

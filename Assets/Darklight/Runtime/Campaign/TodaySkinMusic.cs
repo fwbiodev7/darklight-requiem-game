@@ -90,12 +90,22 @@ namespace Darklight
             eventWeight = Fade(eventWeight, priority && (source.isPlaying || DarklightAutomation.Silent) ? 1 : 0, dt);
             source.volume = DarklightAutomation.Silent ? 0 : game.MusicVolume * eventWeight;
             if (eventEnding && eventWeight <= 0) { source.Stop(); eventEnding = false; }
-            bool suspend = priority || game.WearingHeadphones || game.TransformationMusic != null && game.TransformationMusic.HasTheme;
+            bool exclusive = game.TransformationMusic?.StoriesOwnsMix == true;
+            bool suspend = priority || game.WearingHeadphones || game.TransformationMusic?.HasTheme == true || exclusive;
             AdvanceSkinFade(game.SelectedSkin, suspend, dt);
+            if (exclusive) { PauseForStoriesTheme(); return; }
             if (DarklightAutomation.Silent) { rock.Pause(); requiem.Pause(); source.Pause(); rock.main.volume = rock.tail.volume = requiem.main.volume = requiem.tail.volume = 0; return; }
             float gain = game.MusicVolume * .7f * (game.AudioDirector?.MusicDucking ?? 1);
             Tick(rock, dt, gain); Tick(requiem, dt, gain);
         }
+        internal void PauseForStoriesTheme()
+        {
+            if (rock == null || requiem == null) return;
+            rock.main.volume = rock.tail.volume = requiem.main.volume = requiem.tail.volume = 0;
+            rock.Pause();
+            requiem.Pause();
+        }
+
         public void AdvanceSkinFade(int skin, bool suspend, float dt)
         {
             rock.weight = Fade(rock.weight, !suspend && skin == 1 ? 1 : 0, dt);

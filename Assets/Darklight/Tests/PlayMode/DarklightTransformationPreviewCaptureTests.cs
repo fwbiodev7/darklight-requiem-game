@@ -15,6 +15,7 @@ namespace Darklight.Tests
     // Simulation is stepped explicitly at 12 fps while gameplay/audio remain paused.
     public sealed class DarklightTransformationPreviewCaptureTests
     {
+        [TearDown] public void TearDown() => DarklightTestCleanup.ResetCampaignAndStorage();
         const int Fps=12,Size=768,Layer=30;
         static void Call(object actor,string method,params object[] args)=>actor.GetType().GetMethod(method,BindingFlags.Instance|BindingFlags.NonPublic).Invoke(actor,args);
         readonly Dictionary<GameObject,int> layers=new();

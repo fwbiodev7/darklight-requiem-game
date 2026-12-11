@@ -19,7 +19,20 @@ namespace Darklight
     }
     [Serializable] public sealed class DarklightMapForeground
     {
-        public string name;public Vector2 foot;public Vector2[] outline;
+        public string name,asset;public Vector2 foot;public Vector2[] outline;public float x,y,width,height;
+    }
+    [Serializable] public sealed class DarklightFloorDetail
+    {
+        public string asset;
+        public float x,y,width,height;
+        public bool baseLayer;
+    }
+    [Serializable] public sealed class DarklightMapLight
+    {
+        public string name,kind,color;
+        public Vector2 point;
+        public float radiusPixels,intensity;
+        public int rank;
     }
     [Serializable] public sealed class DarklightMapArea
     {
@@ -28,9 +41,11 @@ namespace Darklight
     [Serializable] public sealed class DarklightMapArt
     {
         public int width,height;public int revision;public float pixelsPerUnit=24;
+        public int navigationGridDivision;
         public string title,chapterTitle,description;public DarklightMapArea[] areas;
-        public Vector2 spawn,ally,relic,portal;public Vector2[] arenas,checkpoints;
-        public DarklightMapShape[] walk,blocked;public DarklightMapForeground[] foreground;
+        public Vector2 spawn,ally,relic,portal,portalArchFoot;public Vector2[] arenas,checkpoints;
+        public DarklightMapShape[] walk,blocked;public DarklightMapForeground[] foreground;public DarklightMapLight[] lights;
+        public DarklightFloorDetail[] floorDetails;
         public Vector2 World(Vector2 p)=>new Vector2(p.x-width*.5f,height*.5f-p.y)/pixelsPerUnit;
         public Vector2 Pixel(Vector2 p)=>new Vector2(p.x*pixelsPerUnit+width*.5f,height*.5f-p.y*pixelsPerUnit);
         public bool Contains(Vector2 p)

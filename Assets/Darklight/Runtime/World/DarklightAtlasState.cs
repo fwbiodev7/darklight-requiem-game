@@ -6,7 +6,7 @@ namespace Darklight
 {
     [Serializable] public sealed class DarklightAtlasRegion
     {
-        public int id,width,height;
+        public int id,width,height,layoutRevision;
         public string fog="",tracked="";
         public bool hasWaypoint;
         public Vector2 waypoint;
@@ -16,11 +16,11 @@ namespace Darklight
     {
         public int version=1;
         public List<DarklightAtlasRegion> regions=new();
-        public DarklightAtlasRegion Region(int id,int width,int height)
+        public DarklightAtlasRegion Region(int id,int width,int height,int revision=0)
         {
             var r=regions.Find(x=>x.id==id);
             if(r==null){r=new DarklightAtlasRegion{id=id,width=width,height=height};regions.Add(r);}
-            if(r.width!=width||r.height!=height){r.width=width;r.height=height;r.fog="";r.hasWaypoint=false;r.tracked="";}
+            if(r.width!=width||r.height!=height||r.layoutRevision!=revision){r.layoutRevision=revision;r.width=width;r.height=height;r.fog="";r.hasWaypoint=false;r.tracked="";}
             return r;
         }
         public static string EncodeFog(bool[] cells)

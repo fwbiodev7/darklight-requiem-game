@@ -11,8 +11,8 @@ namespace Darklight
         float captureAfter,captureDeadline;
         DarklightInput.BindingSlot bindingSlot;
         string candidatePath;
-        readonly string[] gameplayCommands={"Move","Interact","Light","Heavy","Dodge","Parry","Skill","Transform","Potion","MP3","Journal","Map","Pause","Power","PowerNext","PowerPrevious","WeaponNext","Aerial","WeaponSpecial","Vampire","VampireNext"};
-        readonly string[] mapCommands={"MapPan","MapCursor","MapZoomIn","MapZoomOut","MapCenter","MapMark","MapClear","MapObjective"};
+        readonly string[] gameplayCommands={"Move","Interact","Light","Heavy","Dodge","Parry","Skill","LadyAssist","Transform","Potion","MP3","Journal","Map","Pause","Power","PowerNext","PowerPrevious","WeaponNext","Aerial","WeaponSpecial","Vampire","VampireNext"};
+        readonly string[] mapCommands={"MapPan","MapCursor","MapZoomIn","MapZoomOut","MapCenter","MapMark","MapClear","MapObjective","MapView"};
         string SlotTitle(DarklightInput.BindingSlot slot)
         {
             string title=ActionLabel(slot.action.name);
@@ -104,9 +104,10 @@ namespace Darklight
         }
         void BuildTransformations()
         {
-            heading.text="TRANSFORMACOES";bodyText.text="Normal, Ruptura e Serafim Carmesim estão disponíveis.\nEscolha a forma e pressione "+lab.Input.BindingLabel("Transform")+" durante o jogo.\nPressione novamente para voltar ao normal.\n\nCusto: 60 de sangue.\nDuracao minima: 3 minutos.\nDominio do Veu aumenta a duracao.";
+            gothicFormSelection=-1;heading.text="TRANSFORMAÇÕES";bodyText.text="";
+            Button("NORMAL",()=>{StopPower();Close();});
             for(int i=1;i<=DarklightPlayableScope.FinalForm;i++){int form=i;Button(DarklightPlayableScope.FormName(i)+(Progress.preferredForm==i?" [EQUIPADA]":""),()=>{Progress.preferredForm=form;SaveCheckpoint();RefreshPanel();});}
-            Button("VOLTAR",()=>Open("Pause"));
+            Button("VOLTAR",()=>Open("Character"));
         }
     }
 }

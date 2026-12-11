@@ -74,6 +74,100 @@ namespace Darklight
             return Vector2.Angle(facing,delta)<=angle*.5f;
         }
     }
+
+    // Single source of truth for Stories Arcane Burst presentation and swept gameplay-plane collision.
+    public static class DarklightArcaneBurstGeometry
+    {
+        public const float Lifetime = .216f;
+        public const float VisualPalmHeight = 1.06f;
+
+        public static Vector2 PalmFloorOffset(Vector2 heading) =>
+            (heading.sqrMagnitude > .01f ? heading.normalized : Vector2.down) * .60f;
+
+        public static float Scale(AttackDefinition attack, int form)
+        {
+            float strikeScale = attack == null ? 1f : attack.kind switch
+            {
+                StrikeKind.Light => attack.finisher ? 1.08f : 1f,
+                StrikeKind.Charged or StrikeKind.Skill => 1.14f,
+                _ => 1.06f
+            };
+            return strikeScale * (form == 2 ? 1.12f : form == 1 ? 1.06f : 1f);
+        }
+
+        public static void Sample(Vector2 origin, Vector2 heading, float sizeScale, bool twisted, float phase,
+            out Vector2 center, out Vector2 size)
+        {
+            Vector2 dir = heading.sqrMagnitude > .01f ? heading.normalized : Vector2.down;
+            float p = Mathf.Clamp01(phase);
+            float advance = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(p * 1.65f));
+            float compression = Mathf.Lerp(1f, .58f, Mathf.Abs(dir.y));
+            center = origin + dir * (compression * Mathf.Lerp(.43f, 1.18f, advance));
+            size = new Vector2(Mathf.Lerp(1.16f, 2.36f, advance) * compression,
+                Mathf.Lerp(.55f, twisted ? .89f : .76f, advance)) * sizeScale;
+        }
+
+        public static bool SweptContains(Vector2 origin, Vector2 heading, float sizeScale, bool twisted,
+            float prevPhase, float currPhase, Vector2 targetPoint, float extraRange)
+        {
+            Vector2 dir = heading.sqrMagnitude > .01f ? heading.normalized : Vector2.down;
+            Vector2 perp = new(-dir.y, dir.x);
+            float p0 = Mathf.Clamp01(Mathf.Min(prevPhase, currPhase));
+            float p1 = Mathf.Clamp01(Mathf.Max(prevPhase, currPhase));
+            Sample(origin, dir, sizeScale, twisted, p0, out Vector2 c0, out Vector2 s0);
+            Sample(origin, dir, sizeScale, twisted, p1, out Vector2 c1, out Vector2 s1);
+
+            float d0 = Vector2.Dot(c0 - origin, dir);
+            float d1 = Vector2.Dot(c1 - origin, dir);
+            float minForward = Mathf.Min(d0 - s0.x * .5f, d1 - s1.x * .5f);
+            float maxForward = Mathf.Max(d0 + s0.x * .5f, d1 + s1.x * .5f) + Mathf.Max(0f, extraRange);
+            float maxHalfWidth = Mathf.Max(s0.y, s1.y) * .5f;
+            if (p1 - p0 > .25f)
+            {
+                Sample(origin, dir, sizeScale, twisted, (p0 + p1) * .5f, out Vector2 cm, out Vector2 sm);
+                float dm = Vector2.Dot(cm - origin, dir);
+                minForward = Mathf.Min(minForward, dm - sm.x * .5f);
+                maxForward = Mathf.Max(maxForward, dm + sm.x * .5f + Mathf.Max(0f, extraRange));
+                maxHalfWidth = Mathf.Max(maxHalfWidth, sm.y * .5f);
+            }
+
+            Vector2 delta = targetPoint - origin;
+            float forward = Vector2.Dot(delta, dir);
+            float lateral = Mathf.Abs(Vector2.Dot(delta, perp));
+            return forward >= minForward && forward <= maxForward && lateral <= maxHalfWidth;
+        }
+    }
+
+    // Swept material blade segment collision projected onto the 2D gameplay plane.
+    public static class DarklightBladeGeometry
+    {
+        public static bool SweptSegmentContains(Vector2 prevBase, Vector2 prevTip, Vector2 currBase, Vector2 currTip,
+            Vector2 targetPoint, float bladeRadius = .28f)
+        {
+            float rSq = bladeRadius * bladeRadius;
+            if (DistanceSqToSegment(targetPoint, prevBase, prevTip) <= rSq ||
+                DistanceSqToSegment(targetPoint, currBase, currTip) <= rSq)
+                return true;
+            // Sample intermediate blade poses to avoid tunneling on fast swings / frame drops.
+            for (int step = 1; step <= 3; step++)
+            {
+                float t = step * .25f;
+                Vector2 b = Vector2.Lerp(prevBase, currBase, t);
+                Vector2 tip = Vector2.Lerp(prevTip, currTip, t);
+                if (DistanceSqToSegment(targetPoint, b, tip) <= rSq) return true;
+            }
+            return false;
+        }
+
+        static float DistanceSqToSegment(Vector2 p, Vector2 a, Vector2 b)
+        {
+            Vector2 ab = b - a;
+            float lenSq = ab.sqrMagnitude;
+            if (lenSq <= 1e-6f) return (p - a).sqrMagnitude;
+            float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / lenSq);
+            return (p - (a + ab * t)).sqrMagnitude;
+        }
+    }
     // Bound simultaneous commitments; defenders and flankers continue to move.
     public sealed class DarklightThreatDirector
     {

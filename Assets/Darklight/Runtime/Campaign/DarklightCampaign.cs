@@ -60,7 +60,7 @@ namespace Darklight
         }
         void Start()
         {
-            health=lab.Player.GetComponent<HealthSystem>();InitializeWeapons();SelectSkin(PlayerPrefs.GetInt("Darklight.Skin",0),false);CreateUI();InitializeAtlas();InitializeSoundDesign();LoadMap(0);Open("Main");
+            health=lab.Player.GetComponent<HealthSystem>();InitializeWeapons();LoadEquippedCosmetic();SelectSkin(PlayerPrefs.GetInt("Darklight.Skin",0),false);CreateUI();InitializeAtlas();InitializeSoundDesign();LoadMap(0);Open("Main");
             lab.PixelHUD.death.gameObject.SetActive(false);ambient.clip=null;ambient.volume=0;ApplySavedVideoPreferences();StartRequestedLocation();
         }
         void Update()
@@ -72,14 +72,14 @@ namespace Darklight
             TickUI(); if(!Active||MenuDismissedThisFrame)return;TryStartFirstAwakeningMusic();
             float dt=lab.CombatDelta;if(dt<=0)return;
             TickFormState(dt);TickVampire(dt);noticeTime=Mathf.Max(0,noticeTime-dt); idleStyle+=dt;
-            Style.Tick(dt);style=Style.Points;if(!Training)StageStats.Tick(dt);
+            Style.Tick(dt);style=Style.Points;if(!Training&&!ExploringNewRegion&&!previewMode)StageStats.Tick(dt);
             slowTime=Mathf.Max(0,slowTime-dt);
 
             int previousPower=Resonance.Active;Resonance.Tick(dt);resonance=Resonance.Active;resonanceTime=Resonance.Remaining;resonanceCooldown=Resonance.Recovery[Resonance.Selected];
             if(previousPower>=0 && resonance<0){FinishMusicEvent();Notice("DARK RESONANCE: recarga do modo");}
             if(lab.Input.Action("PowerNext").WasPressedThisFrame())Resonance.Cycle(1);
             if(lab.Input.Action("PowerPrevious").WasPressedThisFrame())Resonance.Cycle(-1);
-            if(lab.Input.Action("Power").WasPressedThisFrame())TryActivatePower();
+            if(lab.Input.Action("Power").WasPerformedThisFrame())TryActivatePower();
             if(phonesTime>0)
             {
                 phonesTime-=dt;if(lab.Player.Model.State==CombatState.Hurt){phonesTime=0;Notice("Fones interrompidos");}
@@ -97,8 +97,9 @@ namespace Darklight
             if(lab.Input.Action("Interact").WasPressedThisFrame())Interact();
             if(Training){TickTraining(dt);UpdateAura();return;}
             if(ExploringNewRegion){UpdateRegionExploration();UpdateAura();return;}
+            if(lab.Input.Action("LadyAssist").WasPressedThisFrame())CallLady();
             if(!encounterStarted&&!chapterCleared&&!FinalRitualReady&&Map.InArena(encounter,lab.Player.transform.position)){StartEncounter();return;}
-            if(encounterStarted&&enemies.TrueForAll(e=>e==null||e.Health.IsDead||e.Resolved))ClearEncounter();
+            if(encounterStarted&&enemies.TrueForAll(e=>e==null||e.ReadyForCampaignClear))ClearEncounter();
             UpdateAura();
             // Walking contacts are emitted in TodayCampaignSoundDesign after movement presentation.
         }
@@ -110,8 +111,11 @@ namespace Darklight
         IEnumerator BuildMapInStages(int chapter)
         {
             battleSettleUntil=cueDuration=0;if(cueRoot!=null)cueRoot.gameObject.SetActive(false);
-            deathMenuPending=false;exploredRegion=-1;notice="";noticeTime=0;Style.Reset();threats.Clear();if(!Training)StageStats.Begin(Progress.StageResult(chapter));
+            deathMenuPending=false;exploredRegion=-1;notice="";noticeTime=0;Style.Reset();threats.Clear();if(!Training&&!previewMode&&!exploringLoad)StageStats.Begin(Progress.StageResult(chapter));else StageStats.Begin(null);
+            StopCampaignAlly();
+            ResetCampaignExit();
             if(levelRoot!=null){levelRoot.gameObject.SetActive(false);Destroy(levelRoot.gameObject);}
+            DarklightProjectile.ClearPool();
             foreach(var shot in FindObjectsByType<DarklightProjectile>())Destroy(shot.gameObject);
             enemies.Clear();levelRoot=new GameObject(DarklightStory.Places[chapter]).transform;
             Map=DarklightMapDefinition.ForChapter(chapter);
@@ -121,8 +125,8 @@ namespace Darklight
             Physics2D.SyncTransforms();
             encounter=Mathf.Clamp(Progress.checkpoint,0,3);encounterStarted=false;chapterCleared=Progress.checkpoint==4;
             Vector2 fallback=Progress.checkpoint==4?Map.Arenas[3]:Map.Checkpoints[encounter];
-            Vector3 start=Map.SafeSpawn(Progress.TryReturnPoint(Progress.chapter,Progress.checkpoint,out var savedReturn)?savedReturn:fallback);
-            Progress.RecordReturnPoint(Progress.chapter,Progress.checkpoint,start);
+            Vector3 start=Map.SafeSpawn(Progress.TryReturnPoint(Progress.chapter,Progress.checkpoint,out var savedReturn,Map.LayoutRevision)?savedReturn:fallback);
+            if(!Training&&!previewMode&&!exploringLoad)Progress.RecordReturnPoint(Progress.chapter,Progress.checkpoint,start,Map.LayoutRevision);
             lab.Player.transform.position=start;lab.Player.GetComponent<Rigidbody2D>().position=start;
             Weapons.Restore();RestoreAppearance();health.SetMaxHealth(Progress.MaxHealth,false);
             var mapCamera=lab.WorldCamera.GetComponent<DarklightLabCamera>();mapCamera.bounds=Map.Bounds;mapCamera.followOffset=new Vector2(0,.75f);
@@ -134,14 +138,14 @@ namespace Darklight
             AddProp("Checkpoint",Resources.Load<Sprite>("Darklight/Props/CheckpointShrine")??extras[3],Map.Spawn+Vector2.up*1.8f,1.3f);
             if(!Progress.relics[chapter])AddProp("Fragmento",extras[5],Map.Relic,.7f);
             if(chapter==1)AddProp("IcaroNox",extras[0],Map.Ally,1.8f);
-            else if(chapter==DarklightCampaignRoute.FinalChapter)
-                AddProp("KaelAliado",bossFrames[0],Map.Ally,1.8f);
-            else if(chapter!=DarklightCampaignRoute.NeroChapter||!chapterCleared)
+            else if(Progress.LadyAvailable&&chapter!=DarklightCampaignRoute.FinalChapter&&
+                (chapter!=DarklightCampaignRoute.NeroChapter||!chapterCleared))
                 AddProp("LyraMoreau",extras[1],Map.Ally,1.8f);
-            if(chapterCleared)AddProp("Portal",extras[3],Map.Portal,2.5f);
+
             SetLoadingProgress(.88f,"PREPARANDO OBJETIVOS E ATMOSFERA");yield return null;
-            PrepareNarrativeMap();PrepareFinalRitual();Objective=Goal();firstAwakeningMusicPending=false;music.Stop();ambient.clip=null;ambient.volume=0;AudioDirector?.Region(chapter);InitializeRemaster(chapter);InitializeRegionAtmosphere(chapter);
+            PrepareNarrativeMap();PrepareFinalRitual();MaterializeCampaignExit(true);Objective=Goal();firstAwakeningMusicPending=false;music.Stop();ambient.clip=null;ambient.volume=0;AudioDirector?.Region(chapter);InitializeRemaster(chapter);InitializeRegionAtmosphere(chapter);
             BuildMultiverse(chapter);
+            RegroupLady();
             SetLoadingProgress(.99f,"CONCLUINDO A PASSAGEM");yield return null;
         }
         void InitializeRemaster(int chapter){var view=GetComponent<DarklightRemaster>()??gameObject.AddComponent<DarklightRemaster>();view.Initialize(lab.WorldCamera,lab.Player.transform,levelRoot,chapter);}
@@ -161,7 +165,9 @@ namespace Darklight
             const float ladyHeightRatio=.96f;
             float officialScale=DarklightCharacterView.WorldVisualScale*(name=="LyraMoreau"?ladyHeightRatio:1f);
             obj.transform.localScale=Vector3.one*(officialActor!=null?officialScale:height/sprite.bounds.size.y);
-            r.sortingOrder=100-Mathf.RoundToInt(position.y*10);
+            bool actor=officialActor!=null||name=="IcaroNox"||name=="LyraMoreau";
+            r.sortingOrder=actor?DarklightSorting.OrderForY(position.y):100-Mathf.RoundToInt(position.y*10);
+            if(actor)DarklightRemaster.TrackVisibleActor(r);
             if(name=="IcaroNox"||(name=="LyraMoreau"&&officialActor==null))
             {
                 var view=obj.AddComponent<DarklightNPCView>();view.frames=name=="IcaroNox"?icaroFrames:lyraFrames;
@@ -171,17 +177,20 @@ namespace Darklight
         }
         string Goal()
         {
-            if(chapterCleared)return "PORTAL LIBERTO - INTERAGIR PARA AVANCAR";
+            if(AwaitingLucius)return "ENCONTRE LUCIUS NA ARENA FINAL";
+            if(chapterCleared)return CampaignPortalVisible ? "PORTAL LIBERTO - INTERAGIR PARA AVANÇAR" : Progress.chapter==DarklightCampaignRoute.FinalChapter&&Progress.luciusFate==0 ? "CONFRONTE LUCIUS" : "AGUARDE A ABERTURA DO PORTAL";
             if(FinalRitualReady)return "LEIA A INSCRIÇÃO E ATIVE OS TRÊS SELOS";
+            if(Progress.chapter==0&&encounter==3)return "VÁ AO PORTÃO E DERROTE OS GUARDAS";
             if(ExpandedChapter)return MissionTitle;
             return encounter==3?DarklightCampaignRoute.GateTitle(Progress.chapter):"ENCONTRE O SELO "+(encounter+1)+" / 3";
         }
-        public void PreviewCampaign() { Progress=new DarklightProgress();LoadMap(0);Close(); }
-        public void PreviewChapter(int chapter) { Progress=new DarklightProgress{chapter=Mathf.Clamp(chapter,0,DarklightStory.Chapters.Length-1)};LoadMap(Progress.chapter);Close(); }
+        bool previewMode,exploringLoad;
+        public void PreviewCampaign() { previewMode=true;ladyFollowing=false;Progress=new DarklightProgress();LoadMap(0);Close(); }
+        public void PreviewChapter(int chapter) { previewMode=true;ladyFollowing=false;Progress=new DarklightProgress{chapter=Mathf.Clamp(chapter,0,DarklightStory.Chapters.Length-1)};LoadMap(Progress.chapter);Close(); }
         public void NewGame()
-        {if(phaseLoading)return;var old=DarklightProgress.Load();StopMenuMusic();BeginPhaseTransition(0,()=>{atlas?.ResetCampaign();Progress=new DarklightProgress{difficulty=newGameDifficulty,extremeUnlocked=DarklightDifficultyProfile.ExtremeUnlocked(old)};LoadMap(0);},()=>{SaveCheckpoint();Speak(DarklightStory.Introductions[0]);});}
+        {if(phaseLoading)return;previewMode=false;var old=DarklightProgress.Load();StopMenuMusic();BeginPhaseTransition(0,()=>{ladyFollowing=false;atlas?.ResetCampaign();Progress=new DarklightProgress{difficulty=newGameDifficulty,extremeUnlocked=DarklightDifficultyProfile.ExtremeUnlocked(old)};LoadMap(0);},()=>{SaveCheckpoint();Speak(DarklightStory.Introductions[0]);});}
         public void ContinueGame()
-        {if(phaseLoading)return;var data=DarklightProgress.Load();if(data==null){Notice("Nenhum save valido");return;}StopMenuMusic();if(data.completed){Progress=data;Open("Victory");return;}BeginPhaseTransition(data.chapter,()=>{Progress=data;LoadMap(Progress.chapter);},()=>SaveCheckpoint());}
+        {if(phaseLoading)return;previewMode=false;var data=DarklightProgress.Load();if(data==null){Notice("Nenhum save valido");return;}StopMenuMusic();if(data.completed){Progress=data;Open("Victory");return;}BeginPhaseTransition(data.chapter,()=>{ladyFollowing=false;Progress=data;LoadMap(Progress.chapter);},()=>SaveCheckpoint());}
         void StartMenuMusic()
         {
             if(MenuMusicSource==null)return;
@@ -233,8 +242,11 @@ namespace Darklight
             var foe=obj.AddComponent<DarklightEnemy>();foe.kind=kind;foe.elite=elite;
             foe.poses=frames;foe.attackFrames=new Sprite[4];foe.UsesOfficialCombatArt=officialFrames!=null;
             art.transform.localScale=Vector3.one*foe.PresentationScale;
+            art.sortingOrder=DarklightSorting.OrderForY(pos.y);
+            DarklightRemaster.TrackVisibleActor(art);
             if(fullSheet!=null)Array.Copy(fullSheet,4,foe.attackFrames,0,4);
             else Array.Copy(foe.Boss?bossAttacks:enemyAttacks,(foe.Boss?(int)kind-5:(int)kind)*4,foe.attackFrames,0,4);
+            IgnoreCompanionContact(collider);
             hp.SetMaxHealth((foe.Boss?260+Progress.chapter*65:kind==RequiemEnemyKind.Armored?90:50+Progress.chapter*7)*(elite?1.45f:1),false);if(foe.ExpandedBoss)foe.RestorePhase(Progress.bossPhase);enemies.Add(foe);AddEnemyBar(foe);obj.AddComponent<TodayEnemyAudio>();if(Training)obj.AddComponent<DarklightCombatDebug>();
             if(foe.Boss&&!Training)ShowPresentationCue(DarklightStory.Bosses[(int)kind-5],"ENTER / A: DISPENSAR   ·   COMANDOS LIVRES",true);
         }
@@ -266,11 +278,12 @@ namespace Darklight
         }
         void ClearEncounter()
         {
-            if(FinishNarrativeCombat()||AdvanceFinalGuardWave())return;encounterStarted=false;BeginBattleSettle();
+            RegroupLady();
+            if(FinishNarrativeCombat()||AdvanceFinalGuardWave())return;StopNeroAlly();encounterStarted=false;BeginBattleSettle();
             if(encounter==3)
             {
                 chapterCleared=true;Progress.checkpoint=4;Progress.missionWave=0;Progress.formsUnlocked=Mathf.Max(Progress.formsUnlocked,Progress.chapter>=9?3:Progress.chapter>=3?2:1);Progress.potions=Mathf.Min(9,Progress.potions+2);Progress.points++;Energy=100;health.FullHeal();
-                AddProp("Portal",extras[3],Map.Portal,2.5f);Objective=Goal();
+                MaterializeCampaignExit();Objective=Goal();
                 ExpandedChapterReward();Progress.bossPhase=1;VampireChapterReward();UnlockWeaponReward();StageStats.Finish(Style);SaveCheckpoint();Speak(DarklightStory.Conclusions[Progress.chapter],()=>Open("StageResults"));if(Progress.chapter!=0&&Progress.chapter!=2)Notice("CAPITULO CONCLUIDO");
             }
             else {encounter++;Progress.checkpoint=encounter;Progress.missionWave=0;health.Heal(health.MaxHealth*.18f);Energy=Mathf.Min(100,Energy+15);if(FinalRitualReady)PrepareFinalRitual();Objective=Goal();SaveCheckpoint();Notice("SELO LIBERTO - CHECKPOINT SALVO");}
@@ -283,11 +296,12 @@ namespace Darklight
             if(lab?.WorldCamera!=null)lab.WorldCamera.GetComponent<DarklightLabCamera>().duelOpponent=null;
             if(Training || enemy!=finalDuelOpponent || Progress.luciusFate!=0)return;
             Progress.luciusFate=enemy.Resolved ? 1 : -1;
+            EndNeroTruce();
             SaveCheckpoint();
             Speak(Progress.luciusFate>0 ?
                 new[]{"FABIUS|Larga a espada. Ainda tem um lugar ao meu lado.","LUCIUS|Ao seu lado, sim. Sob suas ordens, nunca."} :
                 new[]{"LUCIUS|Vai guardar minha espada tambem?","FABIUS|Vou lembrar de quem me ensinou a segura-la."},
-                ()=>Open("Ending"));
+                FinishAllianceDialogue);
         }
         public void EnemyDefeated(DarklightEnemy enemy)
         {
@@ -382,18 +396,19 @@ namespace Darklight
             float pulse=ReducedFlashes?1:1+.08f*beat;aura.transform.localScale=Vector3.one*(2.5f*DarklightCharacterView.WorldVisualScale/aura.sprite.bounds.size.y)*pulse;
             aura.color=phonesTime>0?new Color(.6f,.7f,1,.45f):Form==3?new Color(1,.9f,.65f,.65f):Form==2?new Color(.78f,.65f,1,.7f):resonance>=0?new Color(DarklightResonance.Colors[resonance].r,DarklightResonance.Colors[resonance].g,DarklightResonance.Colors[resonance].b,.6f):new Color(1,.2f,.3f,.6f);
         }
-        public void Fire(Vector3 position,Vector2 direction,float damage,float speed)
-        {var obj=new GameObject("CorteDoVeu");obj.transform.position=position;var sprite=obj.AddComponent<SpriteRenderer>();sprite.sprite=extras[5];sprite.sharedMaterial=pixelMaterial;sprite.sortingOrder=140;obj.transform.localScale=Vector3.one*.38f/sprite.sprite.bounds.size.y;var projectile=obj.AddComponent<DarklightProjectile>();projectile.direction=direction;projectile.damage=damage;projectile.speed=speed;}
+        public void Fire(Vector3 position,Vector2 direction,float damage,float speed,
+            DarklightProjectileStyle style=DarklightProjectileStyle.Veil)
+        {DarklightProjectile.Spawn(this,position,direction,damage,speed,style);}
         public void Telegraph(Vector3 position,Vector2 direction,float radius,bool area)
         {var obj=new GameObject("Aviso");obj.transform.SetParent(levelRoot,false);obj.transform.position=position+(Vector3)(area?Vector2.zero:direction*.65f);var sprite=obj.AddComponent<SpriteRenderer>();sprite.sprite=extras[4];sprite.sharedMaterial=pixelMaterial;sprite.sortingOrder=80;sprite.color=new Color(1,.13f,.2f,.48f);obj.transform.localScale=Vector3.one*(radius/sprite.sprite.bounds.size.y);Destroy(obj,.04f);}
         public void Notice(string message){notice=message;noticeTime=3.5f;}
         bool SaveCheckpoint()
         {
             if(Training)return false;if(Progress.completed)Progress.extremeUnlocked=true;SaveMapExploration();
-            if(health!=null&&!health.IsDead&&Map!=null&&!ExploringNewRegion&&!Progress.TryReturnPoint(Progress.chapter,Progress.checkpoint,out _))
+            if(health!=null&&!health.IsDead&&Map!=null&&!ExploringNewRegion&&!Progress.TryReturnPoint(Progress.chapter,Progress.checkpoint,out _,Map.LayoutRevision))
             {
                 Vector2 anchor=Progress.checkpoint==4?Map.Arenas[3]:Map.Checkpoints[Mathf.Clamp(Progress.checkpoint,0,3)];
-                Progress.RecordReturnPoint(Progress.chapter,Progress.checkpoint,Map.SafeSpawn(anchor));
+                Progress.RecordReturnPoint(Progress.chapter,Progress.checkpoint,Map.SafeSpawn(anchor),Map.LayoutRevision);
             }
             if((DarklightAutomation.Silent&&!DarklightProgress.HasIsolatedTestStorage)||ExploringNewRegion||PlaytestSession)return !ExploringNewRegion;
             Resonance.Store(Progress);Blood.Store(Progress);try{Progress.Save();return true;}catch(Exception e){Notice("NAO FOI POSSIVEL SALVAR");Debug.LogError(e);return false;}
@@ -406,6 +421,3 @@ namespace Darklight
         void OnDestroy(){combatProfiles?.Dispose();if(Instance==this)Instance=null;rebinding?.Dispose();foreach(var tone in tones)if(tone!=null)Destroy(tone);}
     }
 }
-
-
-

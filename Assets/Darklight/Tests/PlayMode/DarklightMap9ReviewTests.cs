@@ -107,7 +107,7 @@ namespace Darklight.Tests
         [UnityTest]public IEnumerator Map9OriginalWeaponsContactEightDirectionsInNewArena()
         {
             game.PreviewChapter(8);Call(game,"Close");game.Progress.weaponUnlocks=7;yield return null;lab.SetPaused(true);
-            Vector2 center=game.Map.Art.World(new Vector2(1301,235));Call(game,"Spawn",RequiemEnemyKind.Crawler,center,false);yield return null;
+            Vector2 center=game.Map.SafeSpawn(game.Map.Arenas[0]);Call(game,"Spawn",RequiemEnemyKind.Crawler,center,false);yield return null;
             var enemy=game.MapEnemies.Last();enemy.enabled=false;enemy.Health.SetMaxHealth(100000);enemy.Health.FullHeal();
             for(int weapon=0;weapon<3;weapon++)
             {

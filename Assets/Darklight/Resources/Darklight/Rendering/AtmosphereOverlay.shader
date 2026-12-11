@@ -8,6 +8,7 @@ Shader "Darklight/AtmosphereOverlay"
         _Wetness ("Wet stone", Range(0,1)) = 0
         _LampReflection ("Amber reflection", Float) = 0
         _SurfaceClock ("Campaign time", Float) = 0
+        _ClimatePalette ("Regional palette", Float) = 0
     }
     SubShader
     {
@@ -17,8 +18,8 @@ Shader "Darklight/AtmosphereOverlay"
         #include "UnityCG.cginc"
         struct A { float4 vertex:POSITION; float2 uv:TEXCOORD0; fixed4 color:COLOR; };
         struct V { float4 vertex:SV_POSITION; float2 uv:TEXCOORD0; float2 world:TEXCOORD1; fixed4 color:COLOR; };
-        sampler2D _MainTex;
-        float _GroundFilter,_Strength,_Wetness,_LampReflection,_SurfaceClock; fixed4 _FilterColor;
+        sampler2D _MainTex; float4 _MainTex_TexelSize;
+        float _GroundFilter,_Strength,_Wetness,_LampReflection,_SurfaceClock,_ClimatePalette; fixed4 _FilterColor;
         V vert(A a) { V v; v.vertex=UnityObjectToClipPos(a.vertex); v.world=mul(unity_ObjectToWorld,a.vertex).xy; v.uv=a.uv; v.color=a.color; return v; }
         fixed4 frag(V v):SV_Target {
             fixed4 c=tex2D(_MainTex,v.uv)*v.color;
@@ -29,15 +30,38 @@ Shader "Darklight/AtmosphereOverlay"
                 float3 cold=desaturated*_FilterColor.rgb;
                 cold=lerp(cold,cold*float3(.82,.94,1.02),saturate(1-luma)*.25);
                 float warm=saturate((c.r-max(c.g,c.b)) * 4);
-                c.rgb=lerp(saturate((cold-.012)*1.04),c.rgb,warm);
+                float emissive=warm*smoothstep(.24,.68,luma);
+                if (_ClimatePalette > 2.5) {
+                    float violet=smoothstep(.13,.52,c.b-c.g)*smoothstep(.14,.52,c.r-c.g);
+                    float3 ice=float3(luma*.52+c.b*.16,luma*1.11+c.b*.17,luma*1.52+c.b*.27);
+                    cold=lerp(ice,desaturated,float3(.28,.15,.13));
+                    emissive=max(emissive,violet);
+                    // Crystallize lit top edges in pixel-sized patches. Stay inside each floor module.
+                    float2 upperUv=clamp(v.uv+float2(0,abs(_MainTex_TexelSize.y)),.5*_MainTex_TexelSize.xy,1-.5*_MainTex_TexelSize.xy);
+                    float3 above=tex2D(_MainTex,upperUv).rgb*v.color.rgb;
+                    float rim=smoothstep(.026,.13,luma-dot(above,float3(.2126,.7152,.0722)));
+                    float2 cell=floor(v.world*24);
+                    float patch=frac(dot(cell,float2(.618,.371)));
+                    float frost=rim*smoothstep(.26,.68,patch)*smoothstep(.09,.31,luma)*(1-emissive);
+                    cold=lerp(cold,float3(.65,.79,.98),frost*.34);
+                } else if (_ClimatePalette > 1.5) {
+                    float3 cloudy=c.rgb*float3(1.12,1.15,1.18)+float3(.058,.069,.083)*(1-luma);
+                    cold=lerp(cloudy,c.rgb,.18);
+                } else if (_ClimatePalette > .5) {
+                    float3 wetStone=desaturated*float3(.64,.78,1.00)+float3(.003,.013,.034);
+                    cold=lerp(wetStone,c.rgb,.16);
+                }
+                c.rgb=lerp(saturate(cold),c.rgb,warm);
                 if (_Wetness>0) {
                     // Elongated glints in the stone, stable while the camera pans.
-                    float2 pixel=floor(v.world*48)/48;
-                    float basin=smoothstep(.60,.93,sin(pixel.x*1.8+pixel.y*.8)*cos(pixel.y*2.2));
-                    float streak=smoothstep(.78,.98,sin(pixel.y*47+sin(pixel.x*3.5+_SurfaceClock*.45)));
+                    float2 pixel=floor(v.world*48);
+                    float2 basinCell=floor(pixel/float2(27,16));
+                    float basin=smoothstep(.62,.95,frac(dot(basinCell,float2(.618,.472))));
+                    float glint=frac((pixel.y+floor(pixel.x/6)+floor(_SurfaceClock*3))*.173);
+                    float streak=smoothstep(.81,.98,glint);
                     c.rgb+=float3(.025,.04,.055)*basin*streak*_Wetness*(1-warm);
                 }
-                c.a*=_Strength;
+                c.a*=_Strength*(1-emissive*.88);
             } else if (_LampReflection>.5) {
                 float2 pixel=floor(v.world*48)/48;
                 float stripe=sin(pixel.y*43+1.9*sin(pixel.x*4+_SurfaceClock*.6));

@@ -8,6 +8,7 @@ namespace Darklight.Tests
 {
     public sealed class DarklightBridgeDepthTests
     {
+        [TearDown] public void TearDown() => DarklightTestCleanup.ResetCampaignAndStorage();
         [UnityTest] public IEnumerator OpaqueTreeFloorCannotConcealTheHeroOnTheBridge()
         {
             DarklightAutomation.Silent=true;AudioListener.pause=true;AudioListener.volume=0;

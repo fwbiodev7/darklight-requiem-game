@@ -28,7 +28,7 @@ namespace Darklight
         public void ExploreRegion(int chapter)
         {
             if(chapter<6||chapter>9)throw new ArgumentOutOfRangeException(nameof(chapter));
-            StopPower();LoadMap(Progress.chapter);
+            StopPower();exploringLoad=true;try{LoadMap(Progress.chapter);}finally{exploringLoad=false;}
             levelRoot.gameObject.SetActive(false);Destroy(levelRoot.gameObject);
             Map=DarklightMapDefinition.ForChapter(chapter);
             levelRoot=new GameObject(Map.Art.title).transform;

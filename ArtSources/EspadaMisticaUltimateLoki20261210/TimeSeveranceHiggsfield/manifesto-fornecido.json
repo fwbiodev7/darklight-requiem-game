@@ -1,0 +1,89 @@
+{
+  "attack": "Time Severance",
+  "rows": 2,
+  "columns": 4,
+  "frame_order": "row-major",
+  "expected_frames_total": 64,
+  "files": [
+    {
+      "file": "Sprites/Leste_E.png",
+      "width": 2720,
+      "height": 1530,
+      "mode": "RGB",
+      "source": "Higgsfield / Nano Banana 3, original",
+      "sha256": "36f4a348c6662672745f4f7c1e790b0f9168eca6a4f4787425d23f90662c3072",
+      "expected_frames": 8,
+      "validation": "pendente de inspeção visual e temporal"
+    },
+    {
+      "file": "Sprites/Nordeste_NE.png",
+      "width": 2720,
+      "height": 1530,
+      "mode": "RGB",
+      "source": "Higgsfield / Nano Banana 3, original",
+      "sha256": "c9dc3e6c16c2e2176f36a012c33f542648e035c1046c9ee981c9e3fe62dba909",
+      "expected_frames": 8,
+      "validation": "pendente de inspeção visual e temporal"
+    },
+    {
+      "file": "Sprites/Noroeste_NW.png",
+      "width": 2720,
+      "height": 1530,
+      "mode": "RGB",
+      "source": "Higgsfield / Nano Banana 3, original",
+      "sha256": "72efabcaa66991c5e42a23769362e2255a2222f7e22074e17c32fb312e3e2d11",
+      "expected_frames": 8,
+      "validation": "pendente de inspeção visual e temporal"
+    },
+    {
+      "file": "Sprites/Norte_N.png",
+      "width": 2720,
+      "height": 1530,
+      "mode": "RGB",
+      "source": "Higgsfield / Nano Banana 3, original",
+      "sha256": "a35cd1c54cdb76e415e1eca54eedbc7290d5372c7e711e3d57151fb888e2e0e2",
+      "expected_frames": 8,
+      "validation": "pendente de inspeção visual e temporal"
+    },
+    {
+      "file": "Sprites/Oeste_W.png",
+      "width": 2720,
+      "height": 1530,
+      "mode": "RGB",
+      "source": "Espelhamento horizontal individual das 8 células de Leste_E.png, sem inverter ordem temporal",
+      "sha256": "75bae967fe84cb8bbf96b2d02e0285086890fbc81a328809b360f520355577a7",
+      "expected_frames": 8,
+      "validation": "pendente de inspeção visual e temporal"
+    },
+    {
+      "file": "Sprites/Sudeste_SE.png",
+      "width": 2720,
+      "height": 1530,
+      "mode": "RGB",
+      "source": "Higgsfield / Nano Banana 3, original",
+      "sha256": "9cf7536d9486be5d23f9847837a1012560011d8e2e4787af11a9c3f409249d83",
+      "expected_frames": 8,
+      "validation": "pendente de inspeção visual e temporal"
+    },
+    {
+      "file": "Sprites/Sudoeste_SW.png",
+      "width": 2720,
+      "height": 1530,
+      "mode": "RGB",
+      "source": "Higgsfield / Nano Banana 3, original",
+      "sha256": "ef6fed80b5df5f7ce698dcd0e0fde961a2d1cfc47480a37032af250affb091da",
+      "expected_frames": 8,
+      "validation": "pendente de inspeção visual e temporal"
+    },
+    {
+      "file": "Sprites/Sul_S.png",
+      "width": 2720,
+      "height": 1530,
+      "mode": "RGB",
+      "source": "Higgsfield / Nano Banana 3, original",
+      "sha256": "9fb40f54a2c89c2e25da8f35241dfd3c098080d5eff2a1327c68720757b1ba56",
+      "expected_frames": 8,
+      "validation": "pendente de inspeção visual e temporal"
+    }
+  ]
+}

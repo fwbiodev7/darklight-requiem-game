@@ -1,0 +1,239 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+
+namespace Darklight
+{
+    // Opt-in verification of the exported player's actual sprite renderer.
+    public sealed class DarklightCombatArtBuildCheck : MonoBehaviour
+    {
+        static readonly string[] Directions = { "S", "SW", "W", "NW", "N", "NE", "E", "SE" };
+        static readonly string[] Forms = { "", "RupturaArcana_", "UltimateLoki_" };
+
+        [Serializable] sealed class Receipt
+        {
+            public bool passed;
+            public string[] walks, attacks, failures;
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Launch()
+        {
+            var args = Environment.GetCommandLineArgs();
+            int index = Array.IndexOf(args, "--requiem-combat-art-capture");
+            if (index < 0 || index + 1 >= args.Length) return;
+            if (!DarklightProgress.HasIsolatedTestStorage)
+            {
+                Debug.LogError("Combat artwork audit requires --darklight-isolated-session.");
+                Application.Quit(3);
+                return;
+            }
+
+            var check = new GameObject("CombatArtBuildCheck").AddComponent<DarklightCombatArtBuildCheck>();
+            check.StartCoroutine(check.Run(args[index + 1], true));
+        }
+
+        public IEnumerator Run(string output, bool standalone = false, bool captureFrames = true)
+        {
+            bool wasSilent = DarklightAutomation.Silent;
+            bool audioPaused = AudioListener.pause;
+            float audioVolume = AudioListener.volume;
+            bool ranInBackground = Application.runInBackground;
+            DarklightAutomation.Silent = true;
+            AudioListener.pause = true;
+            AudioListener.volume = 0f;
+            Application.runInBackground = true;
+            yield return null;
+            var walks = new List<string>();
+            var attacks = new List<string>();
+            var failures = new List<string>();
+            try
+            {
+                var game = DarklightCampaign.Instance;
+                var lab = DarklightCombatLab.Instance;
+                if (game == null || lab == null || lab.Player == null)
+                    throw new InvalidOperationException("Campaign player did not load.");
+                game.PreviewCampaign();
+                yield return null;
+                game.SelectSkin(0, false);
+                if (!game.TryEquipCosmetic(1))
+                    throw new InvalidOperationException("Deus das Histórias did not load.");
+                foreach (var enemy in game.MapEnemies)
+                    if (enemy != null) enemy.enabled = false;
+
+                var player = lab.Player;
+                var view = player.GetComponent<DarklightCharacterView>();
+                var renderer = player.GetComponentInChildren<SpriteRenderer>();
+                Vector3 origin = player.transform.position;
+                using var capture = captureFrames ? new GameFrames(lab.WorldCamera, output) : null;
+                game.Progress.formsUnlocked = 3;
+                game.Progress.weaponUnlocks |= 4;
+                for (int form = 0; form < Forms.Length; form++)
+                {
+                    game.Progress.equippedWeapon = 2;
+                    game.Weapons.Restore();
+                    lab.SetPaused(false);
+                    player.ResetModel();
+                    if (game.Form > 0 && game.Form != form && !game.TryTransformPlayer())
+                        throw new InvalidOperationException("Could not leave the previous form.");
+                    float deadline = Time.realtimeSinceStartup + 15f;
+                    while (game.Transforming && Time.realtimeSinceStartup < deadline) yield return null;
+                    if (form > 0 && game.Form != form)
+                    {
+                        game.Progress.preferredForm = form;
+                        game.Blood.Set(100);
+                        if (!game.TryTransformPlayer()) throw new InvalidOperationException($"Could not enter form {form}.");
+                        deadline = Time.realtimeSinceStartup + 15f;
+                        while (game.Transforming && Time.realtimeSinceStartup < deadline) yield return null;
+                    }
+                    if (game.Transforming || game.PresentedForm != form)
+                        throw new InvalidOperationException($"Expected presented form {form}, got {game.PresentedForm}.");
+
+                    lab.SetPaused(true);
+                    CheckWalks(player, view, renderer, origin, form, true, walks, failures, null);
+                    if (form != 2) continue;
+                    game.Progress.equippedWeapon = 0;
+                    game.Weapons.Restore();
+                    CheckWalks(player, view, renderer, origin, form, false, walks, failures, capture);
+                    for (int direction = 0; direction < Directions.Length; direction++)
+                    {
+                        CheckStrike(player, view, renderer, direction, false, attacks, failures, null);
+                        CheckStrike(player, view, renderer, direction, true, attacks, failures, capture);
+                    }
+                }
+            }
+            finally
+            {
+                var result = new Receipt
+                {
+                    passed = failures.Count == 0 && walks.Count == 32 && attacks.Count == 16,
+                    walks = walks.ToArray(),
+                    attacks = attacks.ToArray(),
+                    failures = failures.ToArray()
+                };
+                Directory.CreateDirectory(output);
+                File.WriteAllText(Path.Combine(output, "combat-art.json"), JsonUtility.ToJson(result, true));
+                DarklightAutomation.Silent = wasSilent;
+                AudioListener.pause = audioPaused;
+                AudioListener.volume = audioVolume;
+                Application.runInBackground = ranInBackground;
+                if (standalone) Application.Quit(result.passed ? 0 : 3);
+            }
+        }
+
+        sealed class GameFrames : IDisposable
+        {
+            readonly Camera camera;
+            readonly RenderTexture target;
+            readonly Texture2D image;
+            readonly string output;
+            static readonly Vector3 FrameCenter = new Vector3(0f, 1.12f, 0f);
+
+            public GameFrames(Camera camera, string output)
+            {
+                this.camera = camera;
+                this.output = Path.Combine(output, "game-frames");
+                target = new RenderTexture(640, 360, 24) { filterMode = FilterMode.Point };
+                target.Create();
+                image = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
+            }
+
+            public void Write(string group, string pose, Vector3 actor)
+            {
+                Vector3 previous = camera.transform.position;
+                float oldSize = camera.orthographicSize;
+                var renderTarget = RenderTexture.active;
+                try
+                {
+                    var center = actor + FrameCenter;
+                    camera.transform.position = new Vector3(center.x, center.y, previous.z);
+                    camera.orthographicSize = 2.4f;
+                    DarklightNativeCapture.Render(camera, target);
+                    RenderTexture.active = target;
+                    image.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
+                    image.Apply(false);
+                    string directory = Path.Combine(output, group);
+                    Directory.CreateDirectory(directory);
+                    string index = pose.Substring(pose.LastIndexOf('_') + 1);
+                    File.WriteAllBytes(Path.Combine(directory, index + ".png"), image.EncodeToPNG());
+                }
+                finally
+                {
+                    RenderTexture.active = renderTarget;
+                    camera.transform.position = previous;
+                    camera.orthographicSize = oldSize;
+                }
+            }
+
+            public void Dispose()
+            {
+                target.Release();
+                Destroy(target);
+                Destroy(image);
+            }
+        }
+
+        static Vector2 Heading(int direction) => Quaternion.Euler(0, 0, -45f * direction) * Vector2.down;
+
+        static void CheckWalks(DarklightFighter player, DarklightCharacterView view, SpriteRenderer renderer,
+            Vector3 origin, int form, bool fists, List<string> passed, List<string> failures, GameFrames capture)
+        {
+            for (int direction = 0; direction < Directions.Length; direction++)
+            {
+                player.ResetModel();
+                var model = player.Model;
+                model.FormStyle = form;
+                Vector2 heading = Heading(direction);
+                string name = $"FabiusStoriesV3_{Forms[form]}{(fists ? "ArcaneWalk_" : "Walk_")}{Directions[direction]}";
+                player.transform.position = origin;
+                view.Present(model, Vector2.zero);
+                var poses = new HashSet<Sprite>();
+                for (int step = 0; step < 18; step++)
+                {
+                    player.transform.position = origin + (Vector3)(heading * step * .148f);
+                    model.Tick(.06f, new CombatInput { move = heading, aim = heading });
+                    view.Present(model, heading);
+                    if (renderer.sprite != null && renderer.sprite.texture.name == name && poses.Add(renderer.sprite) &&
+                        Directions[direction] is "E" or "W" or "SE" or "SW")
+                        capture?.Write("Walk-" + Directions[direction], renderer.sprite.name, player.transform.position);
+                }
+                player.transform.position = origin;
+                if (poses.Count == 8) passed.Add($"{name}: {poses.Count} poses");
+                else failures.Add($"{name}: only {poses.Count} authored motion poses reached the renderer; last={renderer.sprite?.name}");
+            }
+        }
+
+        static void CheckStrike(DarklightFighter player, DarklightCharacterView view, SpriteRenderer renderer,
+            int direction, bool special, List<string> passed, List<string> failures, GameFrames capture)
+        {
+            player.ResetModel();
+            var model = player.Model;
+            model.FormStyle = 2;
+            Vector2 aim = Heading(direction);
+            model.Tick(.01f, new CombatInput { aim = aim, weaponSpecialPressed = special, heavyPressed = !special, heavyHeld = !special });
+            if (!special) model.Tick(.01f, new CombatInput { aim = aim, heavyReleased = true });
+            string name = "FabiusStoriesV3_UltimateLoki_TimeSeverance_" + Directions[direction];
+            string action = special ? "Special" : "Heavy";
+            bool activePose = false;
+            var poses = new HashSet<Sprite>();
+            for (int step = 0; step < 60 && model.State == CombatState.Attack; step++)
+            {
+                model.Tick(.02f, new CombatInput { aim = aim });
+                view.Present(model, Vector2.zero);
+                if (renderer.sprite != null && renderer.sprite.texture.name == name)
+                {
+                    if (model.ActiveThisTick) activePose = true;
+                    if (poses.Add(renderer.sprite))
+                        capture?.Write("TimeSeverance-" + Directions[direction], renderer.sprite.name, player.transform.position);
+                }
+            }
+            if (activePose) passed.Add($"{action} {name}");
+            else failures.Add($"{action} {name}: artwork did not reach the renderer during contact");
+        }
+    }
+}
+
+
+

@@ -133,6 +133,14 @@ namespace Darklight
             (sprite.texture.name.StartsWith("FabiusStoriesV3_UltimateLoki_KatanaUser_", StringComparison.Ordinal) ||
              sprite.texture.name.StartsWith("FabiusStoriesV3_UltimateLoki_TimeSeverance_", StringComparison.Ordinal));
 
+        static bool IsUltimateLokiMysticAttack(AttackDefinition attack, Dictionary<(string, int), ActionClip> library) =>
+            attack != null && (attack.kind is StrikeKind.Heavy or StrikeKind.WeaponSpecial) &&
+            library != null && ReferenceEquals(library, FormActions[1]);
+
+        static string ResolveAttackKey(AttackDefinition attack, int direction, Dictionary<(string, int), ActionClip> library) =>
+            IsUltimateLokiMysticAttack(attack, library) && library.ContainsKey(("TimeSeverance", direction))
+                ? "TimeSeverance" : DarklightCombatProfiles.AttackAnimationKey(attack);
+
         internal static bool TryGetActiveBladeSegment(int form, int direction, CombatModel model, out Vector2 baseLocal, out Vector2 tipLocal)
         {
             baseLocal = default;
@@ -141,9 +149,13 @@ namespace Darklight
                 return false;
             var library = form > 0 && form <= FormActions.Length ? FormActions[form - 1] : V3Actions;
             if (library == null) return false;
-            string key = DarklightCombatProfiles.AttackAnimationKey(model.Attack);
-            if (!library.TryGetValue((key, direction), out var clip) && !library.TryGetValue(("Leve1", direction), out clip))
-                return false;
+            string key = ResolveAttackKey(model.Attack, direction, library);
+            if (!library.TryGetValue((key, direction), out var clip))
+            {
+                // A missing Mystic segment belongs to the authored Heavy/Special sweep, never a light pose.
+                if (IsUltimateLokiMysticAttack(model.Attack, library) ||
+                    !library.TryGetValue(("Leve1", direction), out clip)) return false;
+            }
             if (clip?.frames == null || clip.startupFrames == 0 || clip.activeFrames == 0) return false;
             int index = clip.startupFrames + FrameInPhase(model.StateTime - model.Attack.startup, model.Attack.active, clip.activeFrames);
             if (index < 0 || index >= clip.frames.Length) return false;
@@ -164,7 +176,8 @@ namespace Darklight
             sprite = null;
             bladeTip = null;
             var attack = model.State == CombatState.Attack ? model.Attack : null;
-            string key = attack != null ? DarklightCombatProfiles.AttackAnimationKey(attack) : model.State switch
+            var library = actions ?? V3Actions;
+            string key = attack != null ? ResolveAttackKey(attack, direction, library) : model.State switch
             {
                 CombatState.Dodge => "Dodge",
                 CombatState.Parry => "Parry",
@@ -174,9 +187,6 @@ namespace Darklight
                 _ => null
             };
             if (key == null) return false;
-            var library = actions ?? V3Actions;
-            if (attack?.kind == StrikeKind.WeaponSpecial && library.ContainsKey(("TimeSeverance", direction)))
-                key = "TimeSeverance";
             bool hasExactPose = library.TryGetValue((key, direction), out var clip);
             if (!hasExactPose && !arcaneFallback && attack != null)
                 hasExactPose = library.TryGetValue(("Leve1", direction), out clip);

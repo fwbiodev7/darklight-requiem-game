@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -63,6 +64,43 @@ namespace Darklight.Tests
             Assert.That(DarklightStoriesBank.TryResolveFormAction(2, direction, model, out var impact, out _, 0), Is.True);
             Assert.That(impact.texture.name, Is.EqualTo($"FabiusStoriesV3_UltimateLoki_TimeSeverance_{suffix}"));
             Assert.That(impact.name, Does.EndWith("_4"));
+        }
+
+        [TestCase(0, "S")]
+        [TestCase(1, "SW")]
+        [TestCase(2, "W")]
+        [TestCase(3, "NW")]
+        [TestCase(4, "N")]
+        [TestCase(5, "NE")]
+        [TestCase(6, "E")]
+        [TestCase(7, "SE")]
+        public void UltimateLokiHeavyInputUsesMysticContactWithoutLightBladeFallback(int direction, string suffix)
+        {
+            var heavy = ScriptableObject.CreateInstance<AttackDefinition>();
+            owned.Add(heavy);
+            heavy.kind = StrikeKind.Heavy;
+            heavy.animationKey = "Pesado";
+            heavy.startup = .16f;
+            heavy.active = .22f;
+            heavy.recovery = .30f;
+            var model = new CombatModel(new CombatLoadout { heavy = heavy }) { FormStyle = 2 };
+            model.Tick(.01f, new CombatInput { heavyPressed = true, heavyHeld = true });
+            Assert.That(model.State, Is.EqualTo(CombatState.Charging));
+            model.Tick(.01f, new CombatInput { heavyReleased = true });
+            for (int step = 0; step < 8; step++) model.Tick(.025f, default);
+
+            Assert.That(model.Attack, Is.SameAs(heavy));
+            Assert.That(DarklightStoriesBank.TryResolveFormAction(2, direction, model, out var impact, out _, 0), Is.True);
+            Assert.That(impact.texture.name, Is.EqualTo($"FabiusStoriesV3_UltimateLoki_TimeSeverance_{suffix}"));
+            Assert.That(impact.name, Does.EndWith("_4"));
+
+            // The new clip has no authored blade segment; its Heavy profile owns the sweep.
+            var segmentLookup = typeof(DarklightStoriesBank).GetMethod("TryGetActiveBladeSegment",
+                BindingFlags.Static | BindingFlags.NonPublic);
+            Assert.That(segmentLookup, Is.Not.Null);
+            var arguments = new object[] { 2, direction, model, Vector2.zero, Vector2.zero };
+            Assert.That((bool)segmentLookup.Invoke(null, arguments), Is.False,
+                "Mystic Heavy must not borrow the old Leve1 blade segment.");
         }
 
         [Test]

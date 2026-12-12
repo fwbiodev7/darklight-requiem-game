@@ -36,7 +36,7 @@
 
 ## A1 · Cancelamento de ataque e buffer de entrada (P1)
 
-- **Problema comprovado:** `Models/CombatModel` avança `startup → active → recovery` sem janela de
+- **Problema comprovado:** `Runtime/Combat/CombatModel.cs` avança `startup → active → recovery` sem janela de
   cancelamento; `DarklightFighter` só lê a intenção de entrada no quadro, e existe teste dedicado a
   buffer (`DarklightCombatBufferRegressionTests`) — o próprio nome registra que o buffer já regrediu
   uma vez. Hoje o jogador que aperta esquiva no meio do `startup` sente o comando perdido.

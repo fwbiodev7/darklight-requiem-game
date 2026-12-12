@@ -78,6 +78,19 @@ namespace Darklight
             if(neroAllyCollider!=null)Physics2D.IgnoreCollision(neroAllyCollider,collider);
         }
 
+        /// <summary>
+        /// Actor bodies never block the player's feet. Navigation already ignores combatant colliders
+        /// when it moves actors, so a solid enemy only ever produced one effect in practice: a pack
+        /// could wedge the player against scenery and stop him from moving at all. Hits keep working
+        /// because damage is resolved by overlap queries on the enemy collider, not by contact.
+        /// </summary>
+        void IgnorePlayerContact(Collider2D collider)
+        {
+            if(collider==null||lab?.Player==null)return;
+            foreach(var playerCollider in lab.Player.GetComponentsInChildren<Collider2D>())
+                if(playerCollider!=null)Physics2D.IgnoreCollision(collider,playerCollider);
+        }
+
         void StopCampaignAlly()
         {
             StopNeroAlly();

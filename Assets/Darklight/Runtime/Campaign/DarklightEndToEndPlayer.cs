@@ -33,6 +33,8 @@ namespace Darklight.Tests.EndToEnd
         bool disposed;
 
         public Vector2 Position => lab.Player.transform.position;
+        // Optional diagnostic sink: never feeds input or state back into gameplay.
+        public static Action<string> Trace;
         public DarklightEndToEndPlayer(DarklightCombatLab lab)
         {
             this.lab = lab ?? throw new ArgumentNullException(nameof(lab));
@@ -191,11 +193,34 @@ namespace Darklight.Tests.EndToEnd
             if (now - motionSampleAt > .5f)
             {
                 if (Vector2.Distance(here, lastSample) > .06f) lastMotionAt = now;
+                Trace?.Invoke("nav here=" + here + " target=" + target + " waypoint=" + waypoint + "/" + route.Count +
+                    " moved=" + Vector2.Distance(here, lastSample).ToString("0.000") +
+                    " since=" + (now - lastMotionAt).ToString("0.0") + " state=" + lab.Player.Model.State +
+                    " delta=" + lab.CombatDelta.ToString("0.000") + " paused=" + lab.Paused +
+                    " active=" + (DarklightCampaign.Instance != null && DarklightCampaign.Instance.Active) +
+                    " solid=" + SolidAt(here));
                 lastSample = here; motionSampleAt = now;
             }
             if (now - lastMotionAt > 10f)
                 throw new TimeoutException("Movement input stuck at " + here + " toward " + target);
             return false;
+        }
+
+        static readonly Collider2D[] traceHits = new Collider2D[32];
+        static string SolidAt(Vector2 point)
+        {
+            var count = 0;
+            string names = null;
+            int found = Physics2D.OverlapCircle(point + Vector2.up * .14f, .45f,
+                new ContactFilter2D { useTriggers = false, useLayerMask = false }, traceHits);
+            for (int i = 0; i < found && i < traceHits.Length; i++)
+            {
+                var hit = traceHits[i];
+                if (hit == null || hit.isTrigger || hit.GetComponentInParent<DarklightCombatant>() != null) continue;
+                count++;
+                if (names == null) names = hit.name; else if (names.Length < 60) names += "+" + hit.name;
+            }
+            return count + (names == null ? "" : ":" + names);
         }
 
         public void ApproachCombat(DarklightEnemy enemy, float attackRange, Action<string> diagnostic)

@@ -23,6 +23,14 @@ namespace Darklight
             EquippedCosmetic == 1 && (Weapons?.Equipped?.id is DarklightWeaponId.Katana or DarklightWeaponId.Chain) &&
             DarklightStoriesBank.HasFormPilot(form);
 
+        /// <summary>
+        /// Ultimate Loki answers with Time Severance and the weapon special only; its light chain
+        /// belongs to the normal body and to Ruptura Arcana, which keep theirs untouched.
+        /// </summary>
+        internal bool FormHasLightChain(int form, DarklightWeaponId? weapon = null) =>
+            !(form == 2 && EquippedCosmetic == 1 &&
+              ((weapon ?? Weapons?.Equipped?.id) is DarklightWeaponId.Katana or DarklightWeaponId.Chain));
+
         string PresentedFormName(int form) => UsesStoriesFormPilot(form)
             ? (form == 1 ? "RUPTURA ARCANA" : "ULTIMATE LOKI")
             : DarklightPlayableScope.FormName(form);

@@ -32,7 +32,11 @@ namespace Darklight
             skillText.text=remaining>0 ? remaining.ToString("0.0")+" s" : "PRONTA";
             bool pad=lab.Input.UsingGamepad;
             lightKey.text=pad?"X":"M1";parryKey.text=pad?"LB":"Q";dodgeKey.text=pad?"B":"ESPACO";
+            if (lab.Player.Model.LightChainSuppressed) lightKey.text = "";
             help.text=DarklightCampaign.Instance != null ? (pad?"X: CORTE  LB: PARRY  B: ESQUIVA  START: MENU":"M1: CORTE  Q: PARRY  ESPACO: ESQUIVA  ESC: MENU") : pad?"LS: MOVER  A: REINICIAR  START: PAUSA":"WASD: MOVER  E: REINICIAR  ESC: PAUSA";
+            if (DarklightCampaign.Instance != null && lab.Player.Model.LightChainSuppressed)
+                help.text = lab.Input.BindingLabel("Heavy") + ": PESADO  " + lab.Input.BindingLabel("WeaponSpecial") + ": ESPECIAL  " +
+                    lab.Input.BindingLabel("Parry") + ": PARRY  " + lab.Input.BindingLabel("Dodge") + ": ESQUIVA";
             death.gameObject.SetActive(health.IsDead && DarklightCampaign.Instance == null);
             death.text="O VEU TE ALCANCOU\n"+(pad?"A":"E")+": RECOMECAR";
             for(int i=0;i<targetFrames.Length;i++)

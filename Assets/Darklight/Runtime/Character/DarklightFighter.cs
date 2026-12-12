@@ -44,10 +44,14 @@ namespace Darklight
             if(game?.Transforming==true)input=default;
             weapons?.BeforeTick(delta,!mapPointer&&!lab.Paused&&game?.WearingHeadphones!=true&&game?.VampireCasting!=true&&game?.Transforming!=true);
             if(lab.Paused){delta=0;input=default;}
+            Model.FormStyle = game?.Form ?? 0;
+            Model.LightChainSuppressed = game != null && !game.FormHasLightChain(game.Form);
+            if (Model.LightChainSuppressed)
+                input.lightPressed = input.lightHeld = input.lightReleased = false;
             AirCombo??=GetComponent<DarklightAirCombo>()??gameObject.AddComponent<DarklightAirCombo>();
             AirCombo.BeforeCombat(delta,ref input);
             game?.AbyssRider?.BeforeCombat(delta,ref input);
-            Model.FormStyle=game?.Form??0;Model.Tick(delta,input,game?.AbyssRider?.AttackClockSpeed(game.AttackSpeed)??game?.AttackSpeed??1);
+            Model.Tick(delta,input,game?.AbyssRider?.AttackClockSpeed(game.AttackSpeed)??game?.AttackSpeed??1);
             if(delta>0)game?.AbyssRider?.AfterCombat();
             if(delta>0)weapons?.AfterTick();
             if (delta > 0 && Model.ActiveThisTick){game?.WeaponSwing(Model.Attack,Model.AttackSerial);ResolveStrike(game);}

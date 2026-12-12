@@ -24,6 +24,29 @@ namespace Darklight
         public float ContactStartProgress {get;private set;}
         public int Branch { get;private set; }
         public int FormStyle {get;set;}
+        /// <summary>
+        /// A form that answers only with the heavy sweep and the weapon special. Ultimate Loki
+        /// has no light chain; the flag is set by the owner and never changes reach or cadence.
+        /// </summary>
+        bool lightChainSuppressed;
+        public bool LightChainSuppressed
+        {
+            get => lightChainSuppressed;
+            set
+            {
+                if (lightChainSuppressed == value) return;
+                lightChainSuppressed = value;
+                if (!value) return;
+                if (hasQueue && queued == StrikeKind.Light) ClearQueue();
+                if (State == CombatState.Attack && Attack?.kind == StrikeKind.Light)
+                {
+                    EnterNeutral();
+                    Attack = null;
+                    ActiveThisTick = false;
+                    ContactPulses = 0;
+                }
+            }
+        }
         public bool Invulnerable => State == CombatState.Dodge && StateTime >= .02f && StateTime < (FormStyle==2?.21f:FormStyle==1?.18f:.19f);
         public bool PerfectParry => State == CombatState.Parry && StateTime < .14f;
         public float SkillRemaining => Mathf.Max(0, skillReady - Clock);
@@ -54,7 +77,7 @@ namespace Darklight
             ActiveThisTick = false;ContactPulses=0;
             if (State != CombatState.Dead)
             {
-                if(input.lightPressed)Queue(StrikeKind.Light,delta);
+                if(input.lightPressed && !LightChainSuppressed)Queue(StrikeKind.Light,delta);
                 if(input.heavyPressed && State==CombatState.Attack)Queue(StrikeKind.Heavy,delta);
                 Buffer(ref pendingDodge,ref dodgeUntil,input.dodgePressed,delta);
                 Buffer(ref pendingParry,ref parryUntil,input.parryPressed,delta);
@@ -135,6 +158,7 @@ namespace Darklight
         void ConsumeQueue()
         {
             StrikeKind kind=queued;ClearQueue();
+            if (kind == StrikeKind.Light && LightChainSuppressed) return;
             if(kind==StrikeKind.Heavy){Branch=2;BeginAttack(ComboCount>=2&&loadout.heavyBranch!=null?loadout.heavyBranch:loadout.heavy);}
             else if(Clock<counterUntil){BeginAttack(loadout.counter);counterUntil=0;}
             else if(ComboCount>0&&Clock-lastRecovery>=.18f&&Clock-lastRecovery<.55f&&loadout.pauseBranch!=null){Branch=1;ComboCount++;BeginAttack(loadout.pauseBranch);lastRecovery=-10;}
@@ -155,7 +179,7 @@ namespace Darklight
         }
         void BeginAttack(AttackDefinition attack)
         {
-            if (attack == null) return;
+            if (attack == null || (LightChainSuppressed && attack.kind == StrikeKind.Light)) return;
             Attack = attack; State = CombatState.Attack; StateTime = 0;contactFinished=false;
             // Starting the selected move consumes competing earlier commands.
             // Only inputs received after this startup may extend the sequence.
@@ -180,7 +204,7 @@ namespace Darklight
         // Contextual air moves obey the same committed contact and recovery windows.
         public bool TryAirFollowup(AttackDefinition next, CombatInput input)
         {
-            if(next==null||State!=CombatState.Neutral&&
+            if(next==null||(LightChainSuppressed && next.kind==StrikeKind.Light)||State!=CombatState.Neutral&&
                 !(State==CombatState.Attack&&AttackConnected&&!ActiveThisTick&&StateTime>=Attack.startup+Attack.active+Attack.recovery*.12f))return false;
             Face(input);ClearQueue();BeginAttack(next);Motion=Vector2.zero;return true;
         }

@@ -130,8 +130,11 @@ namespace Darklight
 
         internal static bool HasEmbeddedTrail(Sprite sprite) =>
             sprite != null && sprite.texture != null &&
-            (sprite.texture.name.StartsWith("FabiusStoriesV3_UltimateLoki_KatanaUser_", StringComparison.Ordinal) ||
-             sprite.texture.name.StartsWith("FabiusStoriesV3_UltimateLoki_TimeSeverance_", StringComparison.Ordinal));
+            sprite.texture.name.StartsWith("FabiusStoriesV3_UltimateLoki_TimeSeverance_", StringComparison.Ordinal);
+
+        /// <summary>Ultimate Loki owns no light poses: it must never borrow the removed Leve1 art.</summary>
+        static bool IsUltimateLokiLibrary(Dictionary<(string, int), ActionClip> library) =>
+            library != null && FormActions[1] != null && ReferenceEquals(library, FormActions[1]);
 
         static bool IsUltimateLokiMysticAttack(AttackDefinition attack, Dictionary<(string, int), ActionClip> library) =>
             attack != null && (attack.kind is StrikeKind.Heavy or StrikeKind.WeaponSpecial) &&
@@ -153,7 +156,7 @@ namespace Darklight
             if (!library.TryGetValue((key, direction), out var clip))
             {
                 // A missing Mystic segment belongs to the authored Heavy/Special sweep, never a light pose.
-                if (IsUltimateLokiMysticAttack(model.Attack, library) ||
+                if (IsUltimateLokiMysticAttack(model.Attack, library) || IsUltimateLokiLibrary(library) ||
                     !library.TryGetValue(("Leve1", direction), out clip)) return false;
             }
             if (clip?.frames == null || clip.startupFrames == 0 || clip.activeFrames == 0) return false;
@@ -188,7 +191,7 @@ namespace Darklight
             };
             if (key == null) return false;
             bool hasExactPose = library.TryGetValue((key, direction), out var clip);
-            if (!hasExactPose && !arcaneFallback && attack != null)
+            if (!hasExactPose && !arcaneFallback && attack != null && !IsUltimateLokiLibrary(library))
                 hasExactPose = library.TryGetValue(("Leve1", direction), out clip);
             bool sharedArcanePose = !hasExactPose;
             if (sharedArcanePose)

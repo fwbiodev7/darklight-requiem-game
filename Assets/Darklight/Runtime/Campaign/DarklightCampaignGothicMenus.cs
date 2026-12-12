@@ -213,6 +213,12 @@ namespace Darklight
             gothicWeaponArt.enabled=true;int index=selection==1?2:0;
             gothicWeaponTitle.text=index==0?"KATANA":"PUNHOS / GREVAS";gothicWeaponArt.sprite=index==0?gothicKatana:WeaponIcon(weaponDefinitions[index]);gothicWeaponArt.material=null;
             bodyText.text=(index==0?"Precisão, alcance e cortes encadeados.":"Pressão corpo a corpo com socos e chutes.")+"\n\nNÍVEL DE FABIUS: "+Progress.level+"\nATAQUE: "+Progress.attack+"\nMAESTRIA: "+Progress.mastery+"\nDANO DA CAMPANHA: "+Progress.Damage.ToString("0.00")+"x\n\n"+lab.Input.BindingLabel("Light")+": LEVE   "+lab.Input.BindingLabel("Heavy")+": PESADO\nConsulte COMBOS E ESPECIAIS para os comandos.";
+            if (!FormHasLightChain(Form, (DarklightWeaponId)index))
+            {
+                gothicWeaponTitle.text = "ESPADA MÍSTICA";
+                bodyText.text = "ULTIMATE LOKI\n\n" + lab.Input.BindingLabel("Heavy") + ": TIME SEVERANCE\n" +
+                    lab.Input.BindingLabel("WeaponSpecial") + ": ESPECIAL DA ARMA\n\nConsulte COMBOS E ESPECIAIS para os comandos.";
+            }
         }
         void UpdateGothicForm()
         {

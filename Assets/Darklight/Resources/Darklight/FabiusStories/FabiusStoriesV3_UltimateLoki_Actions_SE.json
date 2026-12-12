@@ -1,15 +1,32 @@
 {
   "atlases": [
-    "FabiusStoriesV3_UltimateLoki_KatanaUser_0",
-    "FabiusStoriesV3_UltimateLoki_KatanaUser_1",
-    "FabiusStoriesV3_UltimateLoki_TimeSeverance_SE"
+    "FabiusStoriesV3_UltimateLoki_TimeSeverance_SE",
+    "FabiusStoriesV3_UltimateLoki_Dead_SE"
   ],
   "clips": [
     {
-      "action": "Leve1",
-      "startupFrames": 2,
+      "action": "TimeSeverance",
+      "startupFrames": 4,
       "activeFrames": 1,
+      "seconds": 0.68,
+      "embeddedTrail": true,
       "frames": [
+        {
+          "atlas": 0,
+          "cell": 0
+        },
+        {
+          "atlas": 0,
+          "cell": 1
+        },
+        {
+          "atlas": 0,
+          "cell": 2
+        },
+        {
+          "atlas": 0,
+          "cell": 3
+        },
         {
           "atlas": 0,
           "cell": 4
@@ -29,43 +46,50 @@
       ]
     },
     {
-      "action": "TimeSeverance",
-      "startupFrames": 4,
-      "activeFrames": 1,
-      "seconds": 0.68,
-      "embeddedTrail": true,
+      "action": "Dead",
+      "startupFrames": 0,
+      "activeFrames": 0,
+      "seconds": 0.52,
       "frames": [
         {
-          "atlas": 2,
-          "cell": 0
+          "atlas": 1,
+          "cell": 0,
+          "hasBladeTip": false
         },
         {
-          "atlas": 2,
-          "cell": 1
+          "atlas": 1,
+          "cell": 1,
+          "hasBladeTip": false
         },
         {
-          "atlas": 2,
-          "cell": 2
+          "atlas": 1,
+          "cell": 2,
+          "hasBladeTip": false
         },
         {
-          "atlas": 2,
-          "cell": 3
+          "atlas": 1,
+          "cell": 3,
+          "hasBladeTip": false
         },
         {
-          "atlas": 2,
-          "cell": 4
+          "atlas": 1,
+          "cell": 4,
+          "hasBladeTip": false
         },
         {
-          "atlas": 2,
-          "cell": 5
+          "atlas": 1,
+          "cell": 5,
+          "hasBladeTip": false
         },
         {
-          "atlas": 2,
-          "cell": 6
+          "atlas": 1,
+          "cell": 6,
+          "hasBladeTip": false
         },
         {
-          "atlas": 2,
-          "cell": 7
+          "atlas": 1,
+          "cell": 7,
+          "hasBladeTip": false
         }
       ]
     }

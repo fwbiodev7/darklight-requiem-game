@@ -74,5 +74,60 @@ namespace Darklight.Tests
             Assert.DoesNotThrow(()=>model.Tick(.01f,new CombatInput{skillPressed=true}));
             Assert.That(model.AttackSerial,Is.EqualTo(1));
         }
+        [Test]
+        public void SuppressedLightCannotEnterFromInputDirectCommandOrAirFollowup()
+        {
+            var light = Move(StrikeKind.Light);
+            var heavy = Move(StrikeKind.Heavy);
+            var special = Move(StrikeKind.WeaponSpecial);
+            var model = new CombatModel(new CombatLoadout { lights = new[] { light }, heavy = heavy })
+                { LightChainSuppressed = true };
+            model.Tick(.01f, new CombatInput { lightPressed = true });
+            model.TriggerAttack(light);
+            Assert.That(model.TryAirFollowup(light, default), Is.False);
+            Assert.That(model.AttackSerial, Is.Zero);
+            Assert.That(model.State, Is.EqualTo(CombatState.Neutral));
+            model.TriggerAttack(heavy);
+            Assert.That(model.Attack, Is.SameAs(heavy));
+            model.Tick(.3f, default);
+            model.TriggerAttack(special);
+            Assert.That(model.Attack, Is.SameAs(special));
+            Assert.That(model.AttackSerial, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void EnteringSuppressedFormClearsBufferedLightAndRestoresItWhenLeaving()
+        {
+            var light = Move(StrikeKind.Light);
+            var heavy = Move(StrikeKind.Heavy);
+            var model = new CombatModel(new CombatLoadout { lights = new[] { light }, attackBuffer = 2 });
+            model.TriggerAttack(heavy);
+            model.Tick(.001f, new CombatInput { lightPressed = true });
+            model.LightChainSuppressed = true;
+            model.Tick(.3f, default);
+            model.Tick(.01f, default);
+            Assert.That(model.AttackSerial, Is.EqualTo(1));
+            model.LightChainSuppressed = false;
+            model.Tick(.01f, new CombatInput { lightPressed = true });
+            Assert.That(model.Attack, Is.SameAs(light));
+            Assert.That(model.AttackSerial, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void EnteringSuppressedFormCancelsAnActiveLightWithoutCancellingHeavy()
+        {
+            var light = Move(StrikeKind.Light);
+            var heavy = Move(StrikeKind.Heavy);
+            var model = new CombatModel(new CombatLoadout { lights = new[] { light } });
+            model.TriggerAttack(light);
+            model.LightChainSuppressed = true;
+            Assert.That(model.State, Is.EqualTo(CombatState.Neutral));
+            Assert.That(model.Attack, Is.Null);
+            Assert.That(model.ActiveThisTick, Is.False);
+            model.TriggerAttack(heavy);
+            model.LightChainSuppressed = true;
+            Assert.That(model.Attack, Is.SameAs(heavy));
+            Assert.That(model.State, Is.EqualTo(CombatState.Attack));
+        }
     }
 }

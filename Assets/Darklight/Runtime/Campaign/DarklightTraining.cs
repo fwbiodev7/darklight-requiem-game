@@ -113,6 +113,12 @@ namespace Darklight
         {
             heading.text="ARENA DE TREINAMENTO";
             bodyText.text="O progresso real fica preservado.\nSangue e tempo de forma ilimitados.\n\nLeve repetido: sequencia\nLeve, pausa, leve: variacao\nDois leves + pesado: final\nTroca de arma apos acerto\nAereo: suspender alvo leve\n\nAlvo atual: "+(luciusDuelMode?"X1 LUCIUS":TrainingPassive?"PASSIVO":"ATIVO");
+            if (!FormHasLightChain(Form))
+                bodyText.text = "Sangue e tempo de forma ilimitados.\n\nULTIMATE LOKI\n" +
+                    lab.Input.BindingLabel("Heavy") + ": TIME SEVERANCE\n" +
+                    lab.Input.BindingLabel("WeaponSpecial") + ": ESPECIAL DA ARMA\n" +
+                    lab.Input.BindingLabel("Parry") + ": PARRY\n" + lab.Input.BindingLabel("Dodge") + ": ESQUIVA\n\nAlvo atual: " +
+                    (luciusDuelMode ? "X1 LUCIUS" : TrainingPassive ? "PASSIVO" : "ATIVO");
             if(luciusDuelMode)
             {
                 Button("REINICIAR X1 LUCIUS",RestartLuciusDuel);

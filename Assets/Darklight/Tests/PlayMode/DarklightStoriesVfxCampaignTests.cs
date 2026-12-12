@@ -336,33 +336,23 @@ namespace Darklight.Tests
                         player.transform.position = east;
                         Physics2D.SyncTransforms();
                         var eastCut = new System.Collections.Generic.HashSet<string>();
-                        bool correctedGrip = false, eastContact = false;
                         probe.Sample = () =>
                         {
                             string name = art.sprite?.name;
-                            if (name == null || !name.StartsWith("FabiusStoriesV3_UltimateLoki_Actions_Leve1_E_")) return;
-                            eastCut.Add(name);
-                            if (!correctedGrip && name.EndsWith("_2"))
-                            {
-                                DarklightNativeCapture.Screen(Path.Combine(output, "UltimateLoki-katana-E-pegada.png"), true);
-                                correctedGrip = true;
-                            }
-                            if (!eastContact && player.Model.ActiveThisTick)
-                            {
-                                Assert.That(art.sprite.texture.name, Does.StartWith("FabiusStoriesV3_UltimateLoki_KatanaUser_"));
-                                DarklightNativeCapture.Screen(Path.Combine(output, "UltimateLoki-katana-E.png"), true);
-                                eastContact = true;
-                            }
+                            if (name != null && name.StartsWith("FabiusStoriesV3_UltimateLoki_Actions_Leve1_"))
+                                eastCut.Add(name);
                         };
-                        for (int frame = 0; frame < 56; frame++)
+                        int eastSerial = player.Model.AttackSerial;
+                        for (int frame = 0; frame < 28; frame++)
                         {
                             var state = new GamepadState { leftStick = frame < 4 ? Vector2.right : Vector2.zero };
                             if (frame == 4) state = state.WithButton(GamepadButton.West);
                             InputSystem.QueueStateEvent(pad, state);
                             yield return null;
                         }
-                        Assert.That(eastCut.Count, Is.EqualTo(4), "The first East cut must show the four authored poses.");
-                        Assert.That(correctedGrip && eastContact, Is.True);
+                        Assert.That(eastCut, Is.Empty, "Ultimate Loki must never play the removed light poses.");
+                        Assert.That(player.Model.AttackSerial, Is.EqualTo(eastSerial),
+                            "Ultimate Loki answers with Time Severance and the special; its light chain is gone.");
                         probe.Sample = null;
                         lab.WorldCamera.transform.position = cameraPosition;
                         body.position = start;
@@ -388,35 +378,61 @@ namespace Darklight.Tests
                     body.position = start;
                     player.transform.position = start;
                     Physics2D.SyncTransforms();
-                    var cutPoses = new System.Collections.Generic.HashSet<Sprite>();
-                    bool cutShown = false;
-                    probe.Sample = () =>
-                    {
-                        if (player.Model.State != CombatState.Attack || art.sprite == null ||
-                            !art.sprite.name.StartsWith("FabiusStoriesV3_" + formName + "_Actions_Leve1_S_")) return;
-                        if (cutPoses.Add(art.sprite))
-                            DarklightNativeCapture.Screen(Path.Combine(output, $"{formName}-katana-pose-{cutPoses.Count:D2}.png"), true);
-                        if (cutShown || !player.Model.ActiveThisTick) return;
-                        if (form == 1) AssertPngLayerIfAvailable(fx, "StoriesCut");
-                        AssertPngLayerIfAvailable(fx, auraName);
-                        string cutPath = Path.Combine(output, formName + "-katana-S.png");
-                        DarklightNativeCapture.Screen(cutPath, true);
-                        var renderer = fx.GetComponent<MeshRenderer>();
-                        WriteCaptureBounds(cutPath, lab.WorldCamera, fx, renderer, art, player.Model,
-                            fx.GetComponent<MeshFilter>().sharedMesh, formName + "-katana", 0, 0);
-                        cutShown = true;
-                    };
                     int priorAttack = player.Model.AttackSerial;
-                    for (int frame = 0; frame < 44; frame++)
+                    if (form != 2)
                     {
-                        var state = new GamepadState();
-                        if (frame == 1) state = state.WithButton(GamepadButton.West);
-                        InputSystem.QueueStateEvent(pad, state);
-                        yield return null;
+                        var cutPoses = new System.Collections.Generic.HashSet<Sprite>();
+                        bool cutShown = false;
+                        probe.Sample = () =>
+                        {
+                            if (player.Model.State != CombatState.Attack || art.sprite == null ||
+                                !art.sprite.name.StartsWith("FabiusStoriesV3_" + formName + "_Actions_Leve1_S_")) return;
+                            if (cutPoses.Add(art.sprite))
+                                DarklightNativeCapture.Screen(Path.Combine(output, $"{formName}-katana-pose-{cutPoses.Count:D2}.png"), true);
+                            if (cutShown || !player.Model.ActiveThisTick) return;
+                            AssertPngLayerIfAvailable(fx, "StoriesCut");
+                            AssertPngLayerIfAvailable(fx, auraName);
+                            string cutPath = Path.Combine(output, formName + "-katana-S.png");
+                            DarklightNativeCapture.Screen(cutPath, true);
+                            var renderer = fx.GetComponent<MeshRenderer>();
+                            WriteCaptureBounds(cutPath, lab.WorldCamera, fx, renderer, art, player.Model,
+                                fx.GetComponent<MeshFilter>().sharedMesh, formName + "-katana", 0, 0);
+                            cutShown = true;
+                        };
+                        for (int frame = 0; frame < 44; frame++)
+                        {
+                            var state = new GamepadState();
+                            if (frame == 1) state = state.WithButton(GamepadButton.West);
+                            InputSystem.QueueStateEvent(pad, state);
+                            yield return null;
+                        }
+                        Assert.That(cutShown, Is.True, $"{formName} must show its authored cut at real combat contact.");
+                        Assert.That(cutPoses.Count, Is.EqualTo(4));
+                        Assert.That(player.Model.AttackSerial, Is.EqualTo(priorAttack + 1));
                     }
-                    Assert.That(cutShown, Is.True, $"{formName} must show its authored cut at real combat contact.");
-                    Assert.That(cutPoses.Count, Is.EqualTo(4));
-                    Assert.That(player.Model.AttackSerial, Is.EqualTo(priorAttack + 1));
+                    else
+                    {
+                        // Ultimate Loki has no light chain: the same press must leave the sweep untouched.
+                        var strayLight = new System.Collections.Generic.HashSet<string>();
+                        probe.Sample = () =>
+                        {
+                            string name = art.sprite?.name;
+                            if (name != null && name.StartsWith("FabiusStoriesV3_" + formName + "_Actions_Leve1_"))
+                                strayLight.Add(name);
+                        };
+                        for (int frame = 0; frame < 28; frame++)
+                        {
+                            var state = new GamepadState();
+                            if (frame == 1) state = state.WithButton(GamepadButton.West);
+                            InputSystem.QueueStateEvent(pad, state);
+                            yield return null;
+                        }
+                        Assert.That(strayLight, Is.Empty, "Ultimate Loki must never play the removed light poses.");
+                        Assert.That(player.Model.AttackSerial, Is.EqualTo(priorAttack),
+                            "The light press must not start an attack in Ultimate Loki.");
+                        Assert.That(player.Model.State, Is.EqualTo(CombatState.Neutral));
+                        probe.Sample = null;
+                    }
 
                     var dodgePoses = new System.Collections.Generic.HashSet<Sprite>();
                     bool wakeShown = false;

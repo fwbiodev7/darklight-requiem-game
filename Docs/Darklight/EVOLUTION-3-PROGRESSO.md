@@ -138,3 +138,7 @@ gravado**: a execução foi interrompida antes dessa etapa. Rodar de novo amanh�
   4. Seguir o plano nos itens 4–9 (Fabius, Lady, Lucius, IA, mapas).
 - **Não iniciado hoje:** itens 4 (Fabius 2.0), 6 (Lady 2.1), 7 (Lucius 3.0), 8 (IA de inimigos e
   aliados), 9 (exploração/progressão), 11 (provedor gratuito do Pixel Studio).
+
+## Retomada da integração artística
+
+O [handoff de integração de arte](HANDOFF-ART-INTEGRATION-20261212.md) registra cobertura das folhas, commits, validação e estado da build.

@@ -1,5 +1,9 @@
 # HANDOFF — Lady 2.0, validadores e iluminação (Claude Code, 12/12/2026)
 
+> **Estado final:** consolidado e publicado na `main` (`6d62b753`). Resumo da entrega, commits e
+> limitações em [`ENTREGA-20261212-CONSOLIDACAO.md`](ENTREGA-20261212-CONSOLIDACAO.md). Próxima
+> etapa planejada em [`PLANO-EVOLUCAO-POS-LADY2.md`](PLANO-EVOLUCAO-POS-LADY2.md).
+
 **De:** Claude Code (retomada autônoma)
 **Workspace:** `C:\Users\Usuario\Documents\Codex\2026-10-10\f\work\tech-stab-20261201`
 **Branch:** `antigravity/tech-stabilization-20261201`

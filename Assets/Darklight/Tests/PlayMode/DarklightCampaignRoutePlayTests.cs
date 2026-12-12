@@ -53,8 +53,17 @@ namespace Darklight.Tests
             Assert.That(lady.transform.localScale.x, Is.EqualTo(DarklightCharacterView.WorldVisualScale * .96f).Within(.0001f));
             Assert.That(game.MapEnemies, Is.Empty);
             Assert.That(game.Progress.checkpoint, Is.EqualTo(3));
-            Assert.That(GameObject.Find("ritual_seal_0"), Is.Null);
-            Move(game.Map.SafeSpawn(game.Map.Arenas[3]));
+            // Checkpoint 3 opens the chapter's final ritual: FinalRitualReady is already true when
+            // the map loads, so the seals exist and the guardians appear when the third one closes.
+            // The previous rewrite expected neither, which kept this test red on main.
+            Assert.That(GameObject.Find("ritual_seal_0"), Is.Not.Null);
+            foreach (string sealId in new[] { "ritual_seal_0", "ritual_seal_1", "ritual_seal_2" })
+            {
+                var seal = GameObject.Find(sealId);
+                Assert.That(seal, Is.Not.Null, sealId);
+                Move(seal.transform.position);
+                Assert.That(game.TryInteract(), Is.True, "Could not activate " + sealId);
+            }
             yield return null;
             CollectionAssert.AreEquivalent(new[] {RequiemEnemyKind.Crawler, RequiemEnemyKind.Hunter},
                 game.MapEnemies.Select(enemy => enemy.kind).ToArray());
@@ -81,7 +90,10 @@ namespace Darklight.Tests
             Assert.That(game.Progress.checkpoint, Is.EqualTo(4));
             Assert.That(GameObject.Find("Portal"), Is.Not.Null);
             Assert.That(Object.FindFirstObjectByType<DarklightCampaignAlly>(), Is.SameAs(ally));
+            Call("Close");
             Call("CallLady");
+            // The companion is destroyed deferred, so the dismissal needs a frame to land.
+            yield return null;
             Assert.That(Object.FindFirstObjectByType<DarklightCampaignAlly>(), Is.Null);
             if (DarklightProgress.HasIsolatedTestStorage)
                 Assert.That(DarklightProgress.Load().checkpoint, Is.EqualTo(4));

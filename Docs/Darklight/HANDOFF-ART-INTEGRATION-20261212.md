@@ -24,6 +24,7 @@
 
 ## Estado dos recibos
 
-As tentativas completas de EditMode e a tentativa focada foram interrompidas pelo monitor antes do XML. PlayMode e screenshots seguem pendentes. A compilação chegou ao runner e à etapa de build sem erro de C# nos logs consultados. Considere os resultados em `f/work/art-integration-20261212` como autoridade após retomar.
-
-A saída candidata é `f/work/build-art-integration-20261212/Windows`. A geração foi iniciada com LZ4 e monitoramento de espaço. Confirme o recibo e o bundle antes de usar essa pasta como build jogável.
+- EditMode completo foi tentado em três processos e o EditMode focado em mais um. Todos pararam no monitor de disco antes de gravar XML. PlayMode, screenshots da integração, E2E do checkpoint 3 e performance da nova versão seguem pendentes.
+- Build Windows x64 com LZ4 interrompida durante a preparação do player. O monitor mediu pico de 6.109.437.952 bytes de crescimento. Sem executável novo e sem `build-result.json`. O log e o recibo de disco estão em `f/work/art-integration-20261212/build-final.log` e `build-final.log.disk.json`.
+- Disco livre ao encerrar. 26,22 GB. Limpeza restrita a cache regenerável, cópia de cache de player com hash idêntico à build Evolution e pacotes temporários do instalador. A tentativa de limpeza recursiva foi bloqueada pela política automática e substituída por limpeza de arquivos identificados.
+- Retome com folga de armazenamento e uma estratégia que mantenha os picos dentro do orçamento de disco. Valide os XMLs antes de promover a build. O runner de runtime Windows está em `f/work/art-integration-20261212/Run-ArtIntegrationWindows.ps1`.

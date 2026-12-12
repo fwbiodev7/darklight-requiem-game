@@ -293,6 +293,7 @@ namespace Darklight
         public float damage, speed;
         float age;
         bool pooled;
+        bool fromAlly;
         DarklightMapDefinition flightMap;
         SpriteRenderer art;
 
@@ -307,8 +308,37 @@ namespace Darklight
             }
         }
 
+        /// <summary>
+        /// Earliest hostile shot that would cross <paramref name="point"/> inside the look-ahead.
+        /// Allies use it to decide whether stepping aside is worth it; it never mutates the pool.
+        /// </summary>
+        public static bool TryGetIncoming(Vector2 point, float radius, float lookahead,
+            out Vector2 threatPosition, out Vector2 threatDirection)
+        {
+            threatPosition = threatDirection = Vector2.zero;
+            float best = float.MaxValue;
+            bool found = false;
+            foreach (var shot in pool)
+            {
+                if (shot == null || !shot.gameObject.activeSelf || shot.fromAlly || shot.speed <= 0f) continue;
+                float reach = shot.speed * Mathf.Max(.05f, lookahead);
+                Vector2 toPoint = point - (Vector2)shot.transform.position;
+                float forward = Vector2.Dot(toPoint, shot.direction);
+                if (forward <= 0f || forward > reach) continue;
+                float lateral = Mathf.Abs(Vector2.Dot(toPoint, new Vector2(-shot.direction.y, shot.direction.x)));
+                if (lateral > Mathf.Max(.05f, radius)) continue;
+                float time = forward / shot.speed;
+                if (time >= best) continue;
+                best = time;
+                threatPosition = shot.transform.position;
+                threatDirection = shot.direction;
+                found = true;
+            }
+            return found;
+        }
+
         public static void Spawn(DarklightCampaign game, Vector3 position, Vector2 heading, float amount, float velocity,
-            DarklightProjectileStyle style = DarklightProjectileStyle.Veil)
+            DarklightProjectileStyle style = DarklightProjectileStyle.Veil, bool fromAlly = false)
         {
             DarklightProjectile shot = null;
             for (int i = pool.Count - 1; i >= 0; i--)
@@ -338,8 +368,10 @@ namespace Darklight
             shot.transform.localScale = Vector3.one * visualHeight / shot.art.sprite.bounds.size.y;
             shot.direction = heading; shot.damage = amount; shot.speed = velocity;
             shot.age = 0; shot.flightMap = game.Map;
+            // Faction travels with the shot: a pooled projectile must never keep the previous owner's side.
+            shot.fromAlly = fromAlly;
             shot.gameObject.SetActive(true);
-            DarklightProjectilePresentation.Configure(shot.art, heading, false);
+            DarklightProjectilePresentation.Configure(shot.art, heading, fromAlly);
         }
 
         public static void ClearPool()
@@ -365,7 +397,7 @@ namespace Darklight
         void OnDisable()
         {
             age = damage = speed = 0;
-            direction = Vector2.zero; flightMap = null;
+            direction = Vector2.zero; flightMap = null; fromAlly = false;
             if (art != null) DarklightProjectilePresentation.Clear(art);
         }
 
@@ -382,7 +414,11 @@ namespace Darklight
                 var actor=hit.collider.GetComponentInParent<DarklightCombatant>();
                 if (actor != null)
                 {
-                    if (!actor.player) continue;
+                    // Enemy shots only reach the player; ally arrows only reach hostiles, never the player or another ally.
+                    bool canHit = fromAlly
+                        ? !actor.player && actor.GetComponentInParent<DarklightCampaignAlly>() == null
+                        : actor.player;
+                    if (!canHit) continue;
                     if (actor.Receive(damage, direction, contact: hit.point)) PresentContact(hit.point);
                     Retire();
                     return;

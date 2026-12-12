@@ -7,7 +7,13 @@ namespace Darklight
     [RequireComponent(typeof(Rigidbody2D), typeof(DarklightCombatant))]
     public sealed class DarklightCampaignAlly : MonoBehaviour
     {
-        public enum AllyState { Follow, Wait, Reposition, Attack, Recovery, Incapacitated }
+        public enum AllyState { Follow, Wait, Reposition, Attack, Recovery, Incapacitated, Dodge }
+        // Arrow flight speed in metres per second; tuned so a 4.8 m shot is readable but dodgeable.
+        const float ArrowSpeed = 11f;
+        // How far ahead the archer reads incoming shots, and how far she steps aside.
+        const float DodgeLookahead = .55f;
+        const float DodgeWidth = .7f;
+        const float DodgeReach = DarklightLadyDodge.DefaultReach;
         public AllyState State { get; private set; }
         public CombatModel Model { get; private set; }
         public DarklightEnemy Target => target;
@@ -20,15 +26,21 @@ namespace Darklight
         SpriteRenderer art;
         Sprite idle;
         DarklightLadyPresentation ladyPresentation;
+        DarklightAttackWarning telegraph;
+        GameObject telegraphObject;
+        int skin;
         Color restingTint;
         AttackDefinition assist;
         DarklightEnemy target;
         readonly List<Vector2> route = new();
         Vector2 desiredVelocity;
         float cooldown, recovery, repath;
+        // Which side she flanks on. Persisted across ticks on purpose: flipping every frame reads as a tremor.
+        float flankSign = 1f;
         bool ranged, initialized;
 
-        public void Initialize(DarklightCampaign campaign, DarklightCombatLab combatLab, bool ranged)
+        public void Initialize(DarklightCampaign campaign, DarklightCombatLab combatLab, bool ranged,
+            int skin = DarklightLadySkins.Requiem)
         {
             Stop();
             if (health != null) health.OnDamageReceived -= Hurt;
@@ -37,6 +49,7 @@ namespace Darklight
             lab = combatLab;
             map = campaign != null ? campaign.Map : null;
             this.ranged = ranged;
+            this.skin = skin;
             body = GetComponent<Rigidbody2D>();
             health = GetComponent<HealthSystem>();
             art = GetComponentInChildren<SpriteRenderer>();
@@ -49,7 +62,15 @@ namespace Darklight
                 health != null && combatant != null && !combatant.player &&
                 GetComponent<DarklightEnemy>() == null && GetComponent<DarklightFighter>() == null;
             if (!initialized) { enabled = false; return; }
-            if (ranged && art != null) ladyPresentation = new DarklightLadyPresentation(art, body.position);
+            if (ranged && art != null)
+            {
+                ladyPresentation = new DarklightLadyPresentation(art, body.position, skin);
+                // A floor mark on the release wind-up: the arrow is readable before it exists.
+                telegraphObject = new GameObject("AvisoDaFlecha");
+                telegraphObject.transform.SetParent(transform, false);
+                telegraph = telegraphObject.AddComponent<DarklightAttackWarning>();
+                telegraph.Hide();
+            }
             assist = ScriptableObject.CreateInstance<AttackDefinition>();
             assist.hideFlags = HideFlags.HideAndDontSave;
             assist.displayName = ranged ? "Apoio de Lady" : "Intervenção de Nero";
@@ -92,23 +113,37 @@ namespace Darklight
             repath -= dt;
             Model.Tick(dt, default);
             desiredVelocity=Vector2.zero;
+            telegraph?.Hide();
             if (recovery > 0)
                 State = AllyState.Recovery;
             else if (Model.State == CombatState.Attack)
             {
                 State = Model.StateTime >= assist.startup + assist.active ? AllyState.Recovery : AllyState.Attack;
+                TelegraphWindup();
                 if (!CanAssistTarget(target) || ReservedForPlayer(target)) Model.FinishAttackContact();
                 else if (Model.ActiveThisTick &&
                     Vector2.Distance(body.position, target.transform.position) <= assist.range &&
                     DarklightNavigation.Clear(body.position, target.transform.position) && Model.RegisterHit(target))
                 {
-                    // No area overlap or projectile: only the validated hostile receives this contact.
+                    // No area overlap: only the validated hostile receives this contact.
                     var receiver = target.GetComponent<DarklightCombatant>();
                     if (receiver != null && !receiver.player)
                     {
-                        bool hit = receiver.Receive(assist.damage, ((Vector2)target.transform.position - body.position).normalized);
-                        if (ladyPresentation != null)
-                            DarklightCombatFX.LadyShot(ladyPresentation.Muzzle(Model.Facing), (Vector2)target.transform.position + Vector2.up * .62f, hit);
+                        Vector2 foe = (Vector2)target.transform.position + Vector2.up * .62f;
+                        Vector2 origin = ladyPresentation != null ? ladyPresentation.Muzzle(Model.Facing) : (Vector2)body.position;
+                        Vector2 heading = (foe - (Vector2)body.position).normalized;
+                        if (ranged)
+                        {
+                            // The release frame only launches the arrow. Damage lands when the arrow reaches the hostile,
+                            // so the trajectory, the speed and the obstacle collision are real and the target can step out of it.
+                            DarklightProjectile.Spawn(game, origin, heading, assist.damage, ArrowSpeed,
+                                DarklightProjectileStyle.Bullet, fromAlly: true);
+                        }
+                        else
+                        {
+                            bool hit = receiver.Receive(assist.damage, heading);
+                            if (ladyPresentation != null) DarklightCombatFX.LadyShot(origin, foe, hit);
+                        }
                     }
                 }
             }
@@ -126,16 +161,60 @@ namespace Darklight
                     Vector2 foe = target.transform.position;
                     float distance = Vector2.Distance(body.position, foe);
                     bool sight = DarklightNavigation.Clear(body.position, foe);
-                    if (cooldown <= 0 && distance <= assist.range && sight)
+                    if (ranged)
+                    {
+                        // Only the caller can see walls, so the side step is validated here and the
+                        // brain only decides that dodging outranks shooting this tick.
+                        Vector2 dodgeStep = Vector2.zero;
+                        if (DarklightProjectile.TryGetIncoming(body.position, DodgeWidth, DodgeLookahead,
+                                out Vector2 threat, out Vector2 threatDirection))
+                            DarklightLadyDodge.TryStep(body.position, threat, threatDirection, flankSign, DodgeReach,
+                                (from, to) => DarklightNavigation.Clear(from, to), out dodgeStep);
+                        // Tactics come from the pure brain so they stay testable without a scene.
+                        var input = new LadyRangedInput
+                        {
+                            self = body.position,
+                            player = player,
+                            target = foe,
+                            hasTarget = true,
+                            lineClear = sight,
+                            targetReserved = ReservedForPlayer(target),
+                            cooldownReady = cooldown <= 0,
+                            recentlyHurt = recovery > 0,
+                            followDistance = DarklightLadyRangedBrain.DefaultFollowDistance,
+                            idealMin = DarklightLadyRangedBrain.DefaultIdealMin,
+                            // Keep the far edge inside the weapon reach, so "in band" always means "can reach".
+                            idealMax = Mathf.Min(DarklightLadyRangedBrain.DefaultIdealMax, assist.range * .9f),
+                            range = assist.range,
+                            flankSign = flankSign,
+                            dodgeStep = dodgeStep
+                        };
+                        var decision = DarklightLadyRangedBrain.Evaluate(input);
+                        if (decision.fire)
+                        {
+                            Model.TriggerAttack(assist, foe - body.position);
+                            cooldown = 2f;
+                            State = AllyState.Attack;
+                        }
+                        else if (decision.state == LadyRangedState.Dodge && decision.move.sqrMagnitude > .0001f)
+                        {
+                            State = AllyState.Dodge;
+                            MoveToward(body.position + decision.move * 1.5f, 6f);
+                        }
+                        else if (decision.move.sqrMagnitude > .0001f)
+                        {
+                            // The brain owns direction and the caller owns the side memory, so flanking never oscillates.
+                            if (decision.state == LadyRangedState.Flank) flankSign = -flankSign;
+                            State = AllyState.Reposition;
+                            MoveToward(body.position + decision.move * 1.5f);
+                        }
+                        else State = AllyState.Wait;
+                    }
+                    else if (cooldown <= 0 && distance <= assist.range && sight)
                     {
                         Model.TriggerAttack(assist, foe - body.position);
-                        cooldown = ranged ? 2f : 1.65f;
+                        cooldown = 1.65f;
                         State = AllyState.Attack;
-                    }
-                    else if (ranged && distance < 2.2f)
-                    {
-                        State = AllyState.Reposition;
-                        MoveToward(body.position + (body.position - foe).normalized * 1.5f);
                     }
                     else if (distance > assist.range * .85f || !sight)
                     {
@@ -264,7 +343,8 @@ namespace Darklight
             if (body == null) return;
             if(!CanTick){body.linearVelocity=Vector2.zero;return;}
             float step=Time.fixedDeltaTime;
-            bool locomotion=State==AllyState.Follow||State==AllyState.Reposition||State==AllyState.Wait;
+            bool locomotion=State==AllyState.Follow||State==AllyState.Reposition||
+                State==AllyState.Wait||State==AllyState.Dodge;
             Vector2 requested=ranged&&locomotion
                 ? Vector2.MoveTowards(body.linearVelocity,desiredVelocity,30f*step)
                 : desiredVelocity;
@@ -286,6 +366,19 @@ namespace Darklight
             if (body != null) body.linearVelocity = Vector2.zero;
         }
 
+        /// <summary>Floor mark that announces the arrow during the release wind-up.</summary>
+        void TelegraphWindup()
+        {
+            if (telegraph == null || target == null) return;
+            if (Model.StateTime >= assist.startup) return;
+            Vector2 foe = (Vector2)target.transform.position + Vector2.up * .62f;
+            Vector2 heading = foe - (Vector2)body.position;
+            float distance = heading.magnitude;
+            if (distance <= .01f) return;
+            telegraph.Show(body.position, heading / distance, Mathf.Max(1.2f, distance),
+                DarklightThreat.Projectile, Mathf.Clamp01(Model.StateTime / Mathf.Max(.01f, assist.startup)));
+        }
+
         void OnDisable()
         {
             Stop();
@@ -296,6 +389,7 @@ namespace Darklight
         void OnDestroy()
         {
             if (health != null) health.OnDamageReceived -= Hurt;
+            if (telegraphObject != null) Destroy(telegraphObject);
             ReleaseDefinition();
         }
 

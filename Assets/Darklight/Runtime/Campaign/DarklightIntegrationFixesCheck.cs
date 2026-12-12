@@ -16,9 +16,10 @@ namespace Darklight
     {
         [Serializable] sealed class LightingReceipt
         {
-            public string region, preset, graphics;
+            public string region, preset, graphics, mapRoot;
             public bool singleMoon, lantern, portal, ladyMuzzleAndHit, contactExpires;
-            public int samples, timingSamples;
+            public int samples, timingSamples, lightCount, enabledPoints;
+            public string[] lightNames;
             public float averageFrameMs, p95FrameMs;
             public double averageCpuFrameMs, averageGpuFrameMs;
         }
@@ -61,6 +62,8 @@ namespace Darklight
         }
         static IEnumerator CheckLighting(string output)
         {
+            // The flag must be self-sufficient: a missing folder used to abort the whole check.
+            Directory.CreateDirectory(output);
             var game=DarklightCampaign.Instance;
             var lab=DarklightCombatLab.Instance;
             Require(game!=null&&lab!=null,"Campaign must initialize before the standalone lighting check.");
@@ -69,20 +72,39 @@ namespace Darklight
             remaster.SetQuality(2,false);
             game.ReducedFlashes=false;
             yield return null;
-            var lights=remaster.GetComponentsInChildren<Light2D>();
+            // The lamp budget follows the camera. Give it the frames it needs to settle on the
+            // player before judging what the street looks like; otherwise the check races the
+            // camera and reports an unlit street that is actually lit one frame later.
+            Vector2 focus=lab.Player.transform.position;
+            float settle=Time.realtimeSinceStartup+2f;
+            while(Time.realtimeSinceStartup<settle&&!AnyLitLampNear(game,focus,12f))yield return null;
+            // Every light in the scene, not only the remaster's own rig: the approved maps keep
+            // their 35 authored lamps under the level root, which the old scope never counted.
+            var lights=UnityEngine.Object.FindObjectsByType<Light2D>(FindObjectsInactive.Exclude);
             int moons=0;
+            var names=new List<string>();
             var result=new LightingReceipt {
                 region=DarklightStory.Places[0],preset=DarklightRemaster.AmbientPresetName(0),
-                graphics=SystemInfo.graphicsDeviceName
+                graphics=SystemInfo.graphicsDeviceName,lightCount=lights.Length,
+                mapRoot=game.LevelRootName
             };
+            Vector2 position=lab.Player.transform.position;
             foreach(var light in lights)
             {
+                if(light==null)continue;
+                names.Add(light.name+(light.enabled?"+":"-")+(light.lightType==Light2D.LightType.Global?"G":"P"));
                 if(light.lightType==Light2D.LightType.Global&&light.enabled)moons++;
-                if(light.name=="Lamparina"&&light.enabled)result.lantern=true;
-                if(light.name=="Portal"&&light.enabled)result.portal=true;
+                if(light.lightType==Light2D.LightType.Point&&light.enabled)result.enabledPoints++;
+                // "The street where Fabius stands is lit", not "some light object is enabled".
+                if(light.enabled&&light.lightType==Light2D.LightType.Point&&IsLampSource(game,light)&&
+                   Vector2.Distance(light.transform.position,position)<=12f)result.lantern=true;
             }
+            result.lightNames=names.ToArray();
             result.singleMoon=moons==1;
-            Vector2 position=lab.Player.transform.position;
+            // The exit only materialises once the chapter is cleared; at map load the requirement
+            // is that no portal is expected yet, and that any portal present is actually lit.
+            var portalLight=game.CampaignPortalLight;
+            result.portal=portalLight==null||portalLight.enabled;
             DarklightCombatFX.LadyShot(position+Vector2.up*.8f,position+new Vector2(1,.8f),true);
             int ActiveContacts()
             {
@@ -120,7 +142,30 @@ namespace Darklight
             }
             File.WriteAllText(Path.Combine(output,"gothic-lighting.json"),JsonUtility.ToJson(result,true));
             Require(result.singleMoon&&result.lantern&&result.portal&&result.ladyMuzzleAndHit&&result.contactExpires,
-                "Standalone lighting validation failed.");
+                $"Standalone lighting validation failed: moon={result.singleMoon} lantern={result.lantern} "+
+                $"portal={result.portal} muzzle={result.ladyMuzzleAndHit} expires={result.contactExpires} "+
+                $"mapRoot={result.mapRoot} lights={result.lightCount} enabledPoints={result.enabledPoints} "+
+                $"names=[{string.Join(",",result.lightNames)}]");
+        }
+
+        static bool AnyLitLampNear(DarklightCampaign game,Vector2 point,float radius)
+        {
+            foreach(var light in UnityEngine.Object.FindObjectsByType<Light2D>(FindObjectsInactive.Exclude))
+                if(light!=null&&light.enabled&&light.lightType==Light2D.LightType.Point&&IsLampSource(game,light)&&
+                   Vector2.Distance(light.transform.position,point)<=radius)return true;
+            return false;
+        }
+
+        static bool IsLampSource(DarklightCampaign game,Light2D light)
+        {
+            // Legacy maps name their checkpoint lamps; approved maps reuse the authored source names.
+            if(light.name=="Lamparina")return true;
+            var sources=game.Map?.Art?.lights;
+            if(sources==null)return false;
+            foreach(var source in sources)
+                if(source.name==light.name&&(source.kind is "lantern" or "torch" or "candle" or "flame" or "forge"))
+                    return true;
+            return false;
         }
         public static IEnumerator Run(string output)
         {

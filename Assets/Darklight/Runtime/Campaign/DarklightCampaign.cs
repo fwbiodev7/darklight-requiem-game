@@ -40,6 +40,8 @@ namespace Darklight
         public bool ResistsStagger => resonance==1;
         public DarklightResonance Resonance {get;}=new DarklightResonance();
         public DarklightMapDefinition Map {get;private set;}
+        // Name of the loaded region root. QA receipts and map audits report it instead of guessing.
+        public string LevelRootName => levelRoot != null ? levelRoot.name : "";
         public float EnemyTimeScale => slowTime>0?.55f:1;
         public Sprite[] formFrames;
         public float StrikeRangeBonus => Form==2?.15f:0;

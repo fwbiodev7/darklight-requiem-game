@@ -33,6 +33,10 @@ namespace Darklight.Editor
             Directory.CreateDirectory(outputDir);
             string exePath = Path.Combine(outputDir, "DarklightRequiem.exe");
 
+            // FrameTimingManager only reports CPU/GPU frame times when this is on; without it the
+            // QA receipts keep coming back with timingSamples 0 and zeroed averages.
+            PlayerSettings.enableFrameTimingStats = true;
+
             var options = new BuildPlayerOptions
             {
                 scenes = new[]
@@ -42,7 +46,8 @@ namespace Darklight.Editor
                 },
                 locationPathName = exePath,
                 target = BuildTarget.StandaloneWindows64,
-                options = (Array.IndexOf(Environment.GetCommandLineArgs(),"-darklightUncompressedPlayer")>=0 ? BuildOptions.None : BuildOptions.CompressWithLz4) |
+                options = (Array.IndexOf(Environment.GetCommandLineArgs(),"-darklightUncompressedPlayer")>=0 ? BuildOptions.None
+                        : (Array.IndexOf(Environment.GetCommandLineArgs(),"-darklightCompressHigh")>=0 ? BuildOptions.CompressWithLz4HC : BuildOptions.CompressWithLz4)) |
                     (Array.IndexOf(Environment.GetCommandLineArgs(),"-darklightFinalizeStagedPlayer")>=0 ? BuildOptions.BuildScriptsOnly : BuildOptions.None) |
                     (Array.IndexOf(Environment.GetCommandLineArgs(),"-darklightCleanBuildCache")>=0 ? BuildOptions.CleanBuildCache : BuildOptions.None)
             };
@@ -63,12 +68,24 @@ namespace Darklight.Editor
                 createdUtc=DateTime.UtcNow.ToString("O")},true));
 
             string dataDir = Path.Combine(outputDir, "DarklightRequiem_Data");
-            bool hasIncompleteTmp = File.Exists(Path.Combine(dataDir, "data.unity3d.tmp"));
-            bool hasDataBundle = File.Exists(Path.Combine(dataDir, "data.unity3d")) || File.Exists(Path.Combine(dataDir, "globalgamemanagers"));
+            string dataFile = Path.Combine(dataDir, "data.unity3d");
+            string dataTemporary = dataFile + ".tmp";
+            // The player archive can still be flushing when BuildPlayer returns. Wait for the
+            // final rename before validating, so a disk-full truncation is never reported as success.
+            for (int attempt = 0; attempt < 600 && !File.Exists(dataFile) && File.Exists(dataTemporary); attempt++)
+                System.Threading.Thread.Sleep(100);
+            bool hasIncompleteTmp = File.Exists(dataTemporary);
+            bool hasDataBundle = File.Exists(dataFile) || File.Exists(Path.Combine(dataDir, "globalgamemanagers"));
             if (summary.result != BuildResult.Succeeded || hasIncompleteTmp || !hasDataBundle)
             {
+                string failure = "Build failed with result: " + summary.result + " (errors: " + summary.totalErrors + ", hasTmp: " + hasIncompleteTmp + ", hasData: " + hasDataBundle + ")";
+                File.WriteAllText(Path.Combine(outputDir, "build-result.json"), JsonUtility.ToJson(new Receipt{
+                    result="Failed",path=exePath,errors=(int)summary.totalErrors,warnings=(int)summary.totalWarnings,
+                    bytes=summary.totalSize,seconds=summary.totalTime.TotalSeconds,unityVersion=Application.unityVersion,
+                    createdUtc=DateTime.UtcNow.ToString("O")},true));
+                Debug.LogError("[LuciusTestBuild] " + failure);
                 if(Application.isBatchMode)EditorApplication.Exit(1);
-                throw new InvalidOperationException("Build failed with result: " + summary.result + " (errors: " + summary.totalErrors + ", hasTmp: " + hasIncompleteTmp + ")");
+                throw new InvalidOperationException(failure);
             }
 
             if (Application.isBatchMode)

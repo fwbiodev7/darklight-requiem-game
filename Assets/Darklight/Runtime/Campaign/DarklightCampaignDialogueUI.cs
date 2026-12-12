@@ -102,7 +102,7 @@ namespace Darklight
             if(key.Contains("ICARO"))return extras[0];
             if(key.StartsWith("LADY")||key.StartsWith("LYRA"))return OfficialCastSprite("Lady")??extras[1];
             if(key=="FABIO"||key=="FABIUS")
-                return hudPortraits[0]??Resources.Load<Sprite>("Darklight/HUD/Portrait0");
+                return FabiusPortraitSprite();
             if(key.Contains("NERO")||key.Contains("KAEL"))return OfficialCastSprite("Nero")??bossFrames[0];
             if(key.Contains("MATRIARCA"))return OfficialCastSprite("MatriarcaRubra")??bossFrames[8];
             if(key=="LUCIUS"&&DarklightLuciusSpriteBank.TryPose("Idle",0,0,out var lucius))return lucius;

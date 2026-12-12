@@ -20,19 +20,19 @@ namespace Darklight
         {
             // The existing health/skill objects remain connected to DarklightPixelHUD.
             var life=uiRoot.Find("VidaMoldura") as RectTransform;HUDPlace(life,46,13,125,55);DarklightHUDTheme.Frame(life);
-            HUDPlace(uiRoot.Find("Nome"),58,17,102,11,7);uiRoot.Find("Nome").GetComponent<UnityEngine.UI.Text>().text="FABIUS";
-            var healthBack=ImageAt(uiRoot,"FundoVida",56,31,108,10,null);healthBack.color=new Color(.12f,.018f,.033f);healthBack.transform.SetSiblingIndex(life.GetSiblingIndex()+1);
-            HUDPlace(lab.PixelHUD.healthFill.transform,57,32,106,8);HUDPlace(lab.PixelHUD.healthText.transform,57,32,106,9,6);lab.PixelHUD.healthText.alignment=TextAnchor.MiddleCenter;
-            var energyBack=ImageAt(uiRoot,"FundoEnergia",56,44,108,4,null);energyBack.color=new Color(.015f,.09f,.14f);energyBack.transform.SetSiblingIndex(life.GetSiblingIndex()+1);
-            HUDPlace(energyFill.transform,57,45,106,2);energyFill.color=new Color(.1f,.71f,.87f);
-            var bloodBack=ImageAt(uiRoot,"FundoSangue",56,49,108,6,null);
+            HUDPlace(uiRoot.Find("Nome"),60,19,102,11,7);uiRoot.Find("Nome").GetComponent<UnityEngine.UI.Text>().text="FABIUS";
+            var healthBack=ImageAt(uiRoot,"FundoVida",58,33,108,10,null);healthBack.color=new Color(.12f,.018f,.033f);healthBack.transform.SetSiblingIndex(life.GetSiblingIndex()+1);
+            HUDPlace(lab.PixelHUD.healthFill.transform,59,34,106,8);HUDPlace(lab.PixelHUD.healthText.transform,59,34,106,9,6);lab.PixelHUD.healthText.alignment=TextAnchor.MiddleCenter;
+            var energyBack=ImageAt(uiRoot,"FundoEnergia",58,46,108,4,null);energyBack.color=new Color(.015f,.09f,.14f);energyBack.transform.SetSiblingIndex(life.GetSiblingIndex()+1);
+            HUDPlace(energyFill.transform,59,47,106,2);energyFill.color=new Color(.1f,.71f,.87f);
+            var bloodBack=ImageAt(uiRoot,"FundoSangue",58,51,108,6,null);
             bloodBack.color=new Color(.14f,.055f,.22f);
             hudBloodFill=ImageAt(bloodBack.transform,"SangueTransformacao",1,1,106,4,null);
             ImageAt(bloodBack.transform,"LimiarTransformacao",65,0,1,6,null).color=new Color(.9f,.72f,1f);
-            HUDPlace(statusText.transform,57,58,110,9,5);energyText.gameObject.SetActive(false);
-            hudResources=TextAt(uiRoot,"RecursosHUD",7,70,174,9,4);
-            hudLadyHint=TextAt(uiRoot,"ApoioLady",7,82,174,9,5);
-            var border=RectAt(uiRoot,"RetratoHUD",7,7,54,54).gameObject.AddComponent<DarklightHUDDiamond>();border.color=new Color(.39f,.36f,.35f);border.raycastTarget=false;
+            HUDPlace(statusText.transform,59,60,110,9,5);energyText.gameObject.SetActive(false);
+            hudResources=TextAt(uiRoot,"RecursosHUD",9,72,174,9,4);
+            hudLadyHint=TextAt(uiRoot,"ApoioLady",9,84,174,9,5);
+            var border=RectAt(uiRoot,"RetratoHUD",9,9,54,54).gameObject.AddComponent<DarklightHUDDiamond>();border.color=new Color(.39f,.36f,.35f);border.raycastTarget=false;
             var trim=RectAt(border.transform,"Sangue",1,1,52,52).gameObject.AddComponent<DarklightHUDDiamond>();trim.color=new Color(.25f,.035f,.055f);trim.raycastTarget=false;
             var mask=RectAt(trim.transform,"Recorte",1,1,50,50).gameObject.AddComponent<DarklightHUDDiamond>();mask.color=new Color(.018f,.022f,.03f);mask.raycastTarget=false;mask.gameObject.AddComponent<UnityEngine.UI.Mask>().showMaskGraphic=true;
             hudPortrait=ImageAt(mask.transform,"Fábio",1,3,48,47,null);hudPortrait.preserveAspect=true;hudPortrait.material=null;
@@ -42,7 +42,7 @@ namespace Darklight
                 if(hudPortraits[i]==null){var frames=Resources.LoadAll<Sprite>(path);if(frames.Length>0)hudPortraits[i]=frames[0];}
             }
             HUDPlace(uiRoot.Find("HabilidadeMoldura"),8,94,124,34);DarklightHUDTheme.Frame(uiRoot.Find("HabilidadeMoldura") as RectTransform);
-            ImageAt(uiRoot,"EmblemaOnda",5,92,37,38,Resources.Load<Sprite>("Darklight/HUD/Wave")).preserveAspect=true;
+            ImageAt(uiRoot,"EmblemaOnda",9,92,34,38,Resources.Load<Sprite>("Darklight/HUD/Wave")).preserveAspect=true;
             HUDPlace(uiRoot.Find("HabilidadeNome"),44,97,83,9,5);hudSkillName=uiRoot.Find("HabilidadeNome").GetComponent<UnityEngine.UI.Text>();hudSkillName.text="ONDA DO VÉU";
             var waveBack=ImageAt(uiRoot,"FundoOnda",44,109,62,10,null);waveBack.color=new Color(.14f,.02f,.035f);waveBack.transform.SetSiblingIndex(uiRoot.Find("HabilidadeMoldura").GetSiblingIndex()+1);
             HUDPlace(lab.PixelHUD.skillFill.transform,45,110,60,8);HUDPlace(lab.PixelHUD.skillText.transform,45,110,60,9,5);lab.PixelHUD.skillText.alignment=TextAnchor.MiddleCenter;
@@ -69,7 +69,8 @@ namespace Darklight
         {
             TickStyleHUD();
             if(hudPortrait==null)return;
-            int skin=Mathf.Clamp(SelectedSkin,0,1);if(hudPortraitSkin!=skin){hudPortrait.sprite=hudPortraits[skin];hudPortraitSkin=skin;}
+            var portraitSprite=FabiusPortraitSprite();
+            if(portraitSprite!=null&&hudPortrait.sprite!=portraitSprite)hudPortrait.sprite=portraitSprite;
             energyFill.rectTransform.sizeDelta=new Vector2(106*Mathf.Clamp01(Resonance.Energy/100),2);
             hudBloodFill.rectTransform.sizeDelta=new Vector2(106*Mathf.Clamp01(Blood.Amount/100),4);
             hudBloodFill.color=Blood.Amount>=60?new Color(.68f,.36f,.98f):new Color(.44f,.21f,.72f);
@@ -102,8 +103,21 @@ namespace Darklight
             }
             powerFill.rectTransform.sizeDelta=new Vector2(134*Mathf.Clamp01(Resonance.Energy/100),2);
         }
-        void RestoreMinimalHUDVisibility()
+        /// <summary>
+        /// Portrait identity comes from the body the player is actually wearing: the equipped skin's
+        /// own approved idle art, exactly like the skin chooser preview. The legacy PortraitN faces
+        /// belong to an older design and must never stand in for the character on screen.
+        /// </summary>
+        public Sprite FabiusPortraitSprite()
         {
+            if (EquippedCosmetic == 1)
+            {
+                var stories = DarklightStoriesBank.Preview;
+                if (stories != null) return stories;
+            }
+            return DarklightWeaponRedesignBank.CurrentIdle(0, 0) ?? hudPortraits[0];
+        }
+        void RestoreMinimalHUDVisibility()        {
             foreach(string name in new[]{"Ajuda","Energia","Objetivo","Capitulo","Katana","Leve","LeveBotao","Parry","Defesa","ParryBotao","Esquiva","EsquivaNome","EsquivaBotao","HabilidadeBotao","Modo"}){var item=uiRoot.Find(name);if(item!=null)item.gameObject.SetActive(false);}
         }
     }

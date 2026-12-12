@@ -69,7 +69,7 @@ namespace Darklight
             {
                 var lights=UnityEngine.Object.Instantiate(lighting,container,false);
                 lights.name="LuzesModulares";
-                visual.Configure(lights.transform,map.Art.lights);
+                visual.Configure(lights.transform,map.Art);
             }
             else
             {
@@ -89,7 +89,7 @@ namespace Darklight
                     light.pointLightInnerRadius=light.pointLightOuterRadius*.13f;
                     light.falloffIntensity=.78f;
                 }
-                visual.Configure(lamps,map.Art.lights);
+                visual.Configure(lamps,map.Art);
             }
             BuildCollision(root,map);
             return true;
@@ -149,15 +149,35 @@ namespace Darklight
     {
 
         readonly System.Collections.Generic.List<(Light2D light,float intensity,float offset,bool crystal)> pulse=new();
-        internal void Configure(Transform lights, DarklightMapLight[] sources)
+        internal void Configure(Transform lights, DarklightMapArt art)
         {
-            foreach(var source in sources??Array.Empty<DarklightMapLight>())
+            foreach(var source in art.lights??Array.Empty<DarklightMapLight>())
             {
                 bool crystal=source.kind=="crystal";
                 if(!crystal&&source.kind is not ("lantern" or "torch" or "candle" or "forge" or "flame"))continue;
                 var emitter=lights.Find(source.name)?.GetComponent<Light2D>();
+                // The authored data is the authority on where a map is lit. A source the room prefab
+                // does not carry yet (a lamp added to light a dark entrance) must still exist, or the
+                // chapter loads with the player standing in the dark.
+                if(emitter==null)emitter=Emitter(lights,art,source);
                 if(emitter!=null)pulse.Add((emitter,emitter.intensity,pulse.Count*.43f,crystal));
             }
+        }
+        static Light2D Emitter(Transform parent,DarklightMapArt art,DarklightMapLight source)
+        {
+            if(parent==null||art==null)return null;
+            var light=new GameObject(source.name).AddComponent<Light2D>();
+            light.transform.SetParent(parent,false);
+            light.transform.localPosition=art.World(source.point);
+            light.lightType=Light2D.LightType.Point;
+            light.targetSortingLayers=new[]{SortingLayer.NameToID("Default")};
+            light.blendStyleIndex=1;
+            light.color=ColorUtility.TryParseHtmlString(source.color,out var tint)?tint:Color.white;
+            light.intensity=Mathf.Clamp(source.intensity,0,.42f);
+            light.pointLightOuterRadius=Mathf.Max(.5f,source.radiusPixels/art.pixelsPerUnit);
+            light.pointLightInnerRadius=light.pointLightOuterRadius*.13f;
+            light.falloffIntensity=.78f;
+            return light;
         }
         void LateUpdate()
         {

@@ -38,7 +38,7 @@ namespace Darklight
             game=owner;fighter=GetComponent<DarklightFighter>();capsule=GetComponent<Collider2D>();
             var weapon=ScriptableObject.CreateInstance<WeaponDefinition>();owned.Add(weapon);weapon.name="CavaleiroDoAbismo_Prototype";weapon.id=DarklightWeaponId.AbyssRider;weapon.displayName="CAVALEIRO DO ABISMO";weapon.unlockAfterChapter=-1;
             var l=new CombatLoadout{weapon=3,attackBuffer=.42f,defenseBuffer=.18f};
-            l.lights=new[]{Make("Serra de Entrada",StrikeKind.Light,.25f,.24f,.37f,8,1.65f,115,2,1.1f),Make("Dentes Cruzados",StrikeKind.Light,.3f,.28f,.4f,8,1.85f,155,3,1.2f),Make("Giro das Engrenagens",StrikeKind.Heavy,.32f,.3f,.48f,11,2,240,2,1.5f)};
+            l.lights=new[]{Make("Serra de Entrada",StrikeKind.Light,.11f,.24f,.37f,8,1.65f,115,2,1.1f),Make("Dentes Cruzados",StrikeKind.Light,.18f,.28f,.4f,8,1.85f,155,3,1.2f),Make("Giro das Engrenagens",StrikeKind.Heavy,.32f,.3f,.48f,11,2,240,2,1.5f)};
             l.heavy=Make("Quebra de Eixo",StrikeKind.Heavy,.42f,.2f,.58f,29,1.95f,120,1,3.5f);
             l.charged=Make("Sobrecarga das Serras",StrikeKind.Charged,.5f,.3f,.72f,13,2.1f,175,3,1.7f);l.charged.chargeSeconds=.65f;
             l.counter=Make("Contra-Eixo",StrikeKind.Counter,.13f,.18f,.4f,32,1.8f,125,1,4);

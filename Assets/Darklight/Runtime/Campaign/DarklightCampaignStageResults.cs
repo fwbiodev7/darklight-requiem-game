@@ -31,7 +31,9 @@ namespace Darklight
             int rank=Style.RankIndex;if(rank>shownStyleRank&&shownStyleRank>=0)stylePulse=.18f;shownStyleRank=rank;
             stylePulse=Mathf.Max(0,stylePulse-Time.unscaledDeltaTime);styleRank.text=Style.Rank;styleRank.color=styleProgress.color=StyleColors[rank];
             styleRank.transform.localScale=Vector3.one*(1+(ReducedFlashes?0:stylePulse*.28f));
-            styleHits.text=Style.ComboHits+(Style.ComboHits==1?" ACERTO":" ACERTOS");styleCaption.text=Style.ComboHits>=3?"COMBO ATIVO":Style.ComboHits>0?"CONTINUE!":"MELHOR "+(StageStats.Result?.bestCombo??0);
+            // "CONTINUE?" read as a button prompt in playtest captures; the caption describes the
+            // combo, so it says so instead of asking the player for input.
+            styleHits.text=Style.ComboHits+(Style.ComboHits==1?" ACERTO":" ACERTOS");styleCaption.text=Style.ComboHits>=3?"COMBO ATIVO":Style.ComboHits>0?"MANTENHA O COMBO":"MELHOR "+(StageStats.Result?.bestCombo??0);
             styleProgress.rectTransform.sizeDelta=new Vector2(104*Style.RankProgress,3);
             if(styleSigil!=null)styleSigil.color=Color.Lerp(new Color(.5f,.46f,.56f),StyleColors[rank],.5f);
         }

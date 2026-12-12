@@ -164,7 +164,10 @@ namespace Darklight
             height=name=="LyraMoreau"?2.5f:name=="IcaroNox"?2.7f:name=="KaelAliado"?2.85f:height*DarklightWorldScale.Environment;
             var obj=new GameObject(name);obj.transform.SetParent(levelRoot,false);obj.transform.position=position;
             var r=obj.AddComponent<SpriteRenderer>();r.sprite=sprite;r.sharedMaterial=pixelMaterial;DarklightSecondaryStyleBank.Attach(r);
-            const float ladyHeightRatio=.96f;
+            // The archer's sheets are normalised to 1.958 m of drawn figure while Loki's idle
+            // measures 2.10 m, so this ratio is compensated to land her at 95% of his visible
+            // height instead of being a raw percentage of the player's render scale.
+            const float ladyHeightRatio=.95f*2.10f/1.958f;
             float officialScale=DarklightCharacterView.WorldVisualScale*(name=="LyraMoreau"?ladyHeightRatio:1f);
             obj.transform.localScale=Vector3.one*(officialActor!=null?officialScale:height/sprite.bounds.size.y);
             bool actor=officialActor!=null||name=="IcaroNox"||name=="LyraMoreau";

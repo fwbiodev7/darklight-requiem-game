@@ -243,6 +243,7 @@ namespace Darklight
             Vector2 position=transform.position;
             if(!CanTick){ladyPresentation.Pause(position);return;}
             art.sortingOrder=DarklightSorting.OrderForY(position.y);
+            ladyPresentation.SetDodge(State == AllyState.Dodge, desiredVelocity);
             ladyPresentation.Present(position,body.linearVelocity,Model,assist,lab.CombatDelta);
         }
 

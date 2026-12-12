@@ -1,0 +1,293 @@
+﻿fileFormatVersion: 2
+guid: 3f1f094ea77c4feaa128761d6ca5d948
+TextureImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 100
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 9
+  spritePivot: {x: 0.5, y: 0.125}
+  spritePixelsToUnits: 177.413176711
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 100
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 100
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Lady_Walk_S_0
+      rect:
+        serializedVersion: 2
+        x: 156
+        y: 1166
+        width: 220
+        height: 349
+      alignment: 9
+      pivot: {x: 0.6500000, y: 0.011461318}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ec73f3df86e441ddbdd02194d765a8d3
+      internalID: 7814857919784305117
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Lady_Walk_S_1
+      rect:
+        serializedVersion: 2
+        x: 669
+        y: 1167
+        width: 216
+        height: 348
+      alignment: 9
+      pivot: {x: 0.3500000, y: 0.011494253}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 24625ee52ac04097ba37a43adef4462f
+      internalID: -6601609765413961577
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Lady_Walk_S_2
+      rect:
+        serializedVersion: 2
+        x: 158
+        y: 784
+        width: 214
+        height: 348
+      alignment: 9
+      pivot: {x: 0.6500000, y: 0.011494253}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4bbe8593b86c4cefa781825283d6c815
+      internalID: -3765425368934363921
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Lady_Walk_S_3
+      rect:
+        serializedVersion: 2
+        x: 669
+        y: 786
+        width: 215
+        height: 348
+      alignment: 9
+      pivot: {x: 0.3500000, y: 0.011494253}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: da501963385948c3b429e326686216e5
+      internalID: 6507729375488198851
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Lady_Walk_S_4
+      rect:
+        serializedVersion: 2
+        x: 157
+        y: 400
+        width: 220
+        height: 346
+      alignment: 9
+      pivot: {x: 0.6500000, y: 0.011560694}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: efd7128dbb9946cf8a32d9d439d59f3d
+      internalID: 8058930458149865167
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Lady_Walk_S_5
+      rect:
+        serializedVersion: 2
+        x: 669
+        y: 400
+        width: 220
+        height: 346
+      alignment: 9
+      pivot: {x: 0.3500000, y: 0.011560694}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b24b1e3d2f37436fa46454a683dac258
+      internalID: 3624023573283685231
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Lady_Walk_S_6
+      rect:
+        serializedVersion: 2
+        x: 158
+        y: 16
+        width: 218
+        height: 348
+      alignment: 9
+      pivot: {x: 0.6500000, y: 0.011494253}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d00d8003a2ac40a38685b29416002596
+      internalID: 5768407450833928355
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Lady_Walk_S_7
+      rect:
+        serializedVersion: 2
+        x: 671
+        y: 18
+        width: 217
+        height: 346
+      alignment: 9
+      pivot: {x: 0.3500000, y: 0.011560694}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 17963d9800d646e0a39f74a692555cdf
+      internalID: -7523758404417468704
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Lady_Walk_S_0: 7814857919784305117
+      Lady_Walk_S_1: -6601609765413961577
+      Lady_Walk_S_2: -3765425368934363921
+      Lady_Walk_S_3: 6507729375488198851
+      Lady_Walk_S_4: 8058930458149865167
+      Lady_Walk_S_5: 3624023573283685231
+      Lady_Walk_S_6: 5768407450833928355
+      Lady_Walk_S_7: -7523758404417468704
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

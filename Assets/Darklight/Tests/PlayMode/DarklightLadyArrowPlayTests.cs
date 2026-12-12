@@ -1,4 +1,5 @@
 using System.Collections;
+using System.IO;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
@@ -269,12 +270,54 @@ namespace Darklight.Tests
 
             float deadline = Time.realtimeSinceStartup + 15f;
             bool launched = false;
+            string captureDirectory = System.Environment.GetEnvironmentVariable("DARKLIGHT_ART_QA_DIR");
+            bool walkCaptured = false;
             while (Time.realtimeSinceStartup < deadline && !launched)
             {
                 yield return null;
                 launched = DarklightProjectile.ActiveCount > 0;
+                if (captureDirectory != null && !walkCaptured)
+                    walkCaptured = CaptureLadyPose(ally, "Walk", captureDirectory);
             }
             Assert.That(launched, Is.True, "Her release frame must spawn a travelling arrow, not instant damage.");
+            if (captureDirectory != null)
+                CaptureLadyPose(ally, "Shot", captureDirectory);
+        }
+
+        bool CaptureLadyPose(DarklightCampaignAlly ally, string action, string directory)
+        {
+            var renderer = ally.GetComponentInChildren<SpriteRenderer>();
+            if (renderer == null || renderer.sprite == null ||
+                !renderer.sprite.name.StartsWith($"Lady_{action}_", System.StringComparison.Ordinal))
+                return false;
+
+            var camera = lab.WorldCamera;
+            var previousPosition = camera.transform.position;
+            var previousSize = camera.orthographicSize;
+            var previousTarget = RenderTexture.active;
+            var image = new Texture2D(640, 360, TextureFormat.RGB24, false);
+            var target = RenderTexture.GetTemporary(image.width, image.height, 24);
+            try
+            {
+                Vector3 center = renderer.bounds.center;
+                camera.transform.position = new Vector3(center.x, center.y, previousPosition.z);
+                camera.orthographicSize = 2.8f;
+                DarklightNativeCapture.Render(camera, target);
+                RenderTexture.active = target;
+                image.ReadPixels(new Rect(0, 0, image.width, image.height), 0, 0);
+                image.Apply();
+                Directory.CreateDirectory(directory);
+                File.WriteAllBytes(Path.Combine(directory, renderer.sprite.name + ".png"), image.EncodeToPNG());
+                return true;
+            }
+            finally
+            {
+                RenderTexture.active = previousTarget;
+                RenderTexture.ReleaseTemporary(target);
+                Object.Destroy(image);
+                camera.transform.position = previousPosition;
+                camera.orthographicSize = previousSize;
+            }
         }
 
         [UnityTest]

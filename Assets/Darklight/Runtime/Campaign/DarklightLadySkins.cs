@@ -41,10 +41,18 @@ namespace Darklight
             int missing = Resources.Load<Sprite>(MasterPath(skin)) == null ? 1 : 0;
             var named = new System.Collections.Generic.Dictionary<string, Sprite>(System.StringComparer.Ordinal);
             foreach (var sprite in Resources.LoadAll<Sprite>(SupportRoot(skin))) named[sprite.name] = sprite;
+            var authored = new System.Collections.Generic.Dictionary<string, Sprite>(System.StringComparer.Ordinal);
+            foreach (var sprite in Resources.LoadAll<Sprite>(SupportRoot(skin) + "Bow8")) authored[sprite.name] = sprite;
             foreach (var clip in new[] { "Walk", "Shot" })
                 foreach (var direction in Directions)
+                {
+                    string prefix = $"{Prefix(skin)}_{clip}_{direction}_";
+                    bool complete = true;
+                    for (int frame = 0; frame < 8; frame++) complete &= authored.ContainsKey(prefix + frame);
+                    if (complete) continue;
                     for (int frame = 0; frame < 5; frame++)
-                        if (!named.ContainsKey($"{Prefix(skin)}_{clip}_{direction}_{frame}")) missing++;
+                        if (!named.ContainsKey(prefix + frame)) missing++;
+                }
             var falls = new System.Collections.Generic.Dictionary<string, Sprite>(System.StringComparer.Ordinal);
             foreach (var sheet in new[] { "S-E-N", "SW-W-NW", "SE-NE" })
                 foreach (var sprite in Resources.LoadAll<Sprite>(CastActions + $"{Prefix(skin)}_Defeat_{sheet}"))

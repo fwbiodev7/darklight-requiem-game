@@ -14,6 +14,54 @@ namespace Darklight.Tests
     public sealed class DarklightLadySkinTests
     {
         [Test]
+        public void ArcherRecoilAndTacticalDodgeReachTheRenderedSprite()
+        {
+            var host = new GameObject("LadyActionFixture", typeof(SpriteRenderer));
+            try
+            {
+                var renderer = host.GetComponent<SpriteRenderer>();
+                var type = typeof(DarklightCampaign).Assembly.GetType("Darklight.DarklightLadyPresentation", true);
+                var presentation = Construct(type, renderer, DarklightLadySkins.Requiem);
+                var present = type.GetMethod("Present");
+                var model = new CombatModel(null);
+                type.GetMethod("SetDodge").Invoke(presentation, new object[] { true, Vector2.down });
+                present.Invoke(presentation, new object[] { Vector2.zero, Vector2.zero, model, null, .04f });
+                Assert.That(renderer.sprite, Is.Not.Null);
+                Assert.That(renderer.sprite.name, Is.EqualTo("Lady_Dodge_S_0"));
+                present.Invoke(presentation, new object[] { Vector2.zero, Vector2.zero, model, null, .04f });
+                Assert.That(renderer.sprite.name, Is.EqualTo("Lady_Dodge_S_1"), "The visual clock must advance during the tactical side step.");
+                model.Hurt(false, .65f);
+                present.Invoke(presentation, new object[] { Vector2.zero, Vector2.zero, model, null, .04f });
+                Assert.That(renderer.sprite.name, Is.EqualTo("Lady_Hurt_S_0"), "Damage reaction takes priority over a latched dodge.");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(host); }
+        }
+
+        [TestCase(0f, false, 0)]
+        [TestCase(.39f, false, 4)]
+        [TestCase(.4f, true, 5)]
+        [TestCase(.49f, false, 5)]
+        [TestCase(.51f, false, 6)]
+        [TestCase(.71f, false, 7)]
+        public void EightFrameBowReleasesOnTheGameplayImpact(float elapsed, bool active, int expected)
+        {
+            var model = new CombatModel(null);
+            typeof(CombatModel).GetProperty(nameof(CombatModel.StateTime)).SetValue(model, elapsed);
+            typeof(CombatModel).GetProperty(nameof(CombatModel.ActiveThisTick)).SetValue(model, active);
+            var attack = ScriptableObject.CreateInstance<AttackDefinition>();
+            try
+            {
+                attack.startup = .4f;
+                attack.active = .1f;
+                attack.recovery = .4f;
+                var type = typeof(DarklightCampaign).Assembly.GetType("Darklight.DarklightLadyPresentation", true);
+                var phase = type.GetMethod("ShotPhase", BindingFlags.Static | BindingFlags.NonPublic);
+                Assert.That(phase.Invoke(null, new object[] { model, attack, 8 }), Is.EqualTo(expected));
+            }
+            finally { UnityEngine.Object.DestroyImmediate(attack); }
+        }
+
+        [Test]
         public void TheApprovedBodyIsAlwaysComplete()
         {
             Assert.That(DarklightLadySkins.Missing(DarklightLadySkins.Requiem), Is.EqualTo(0));

@@ -15,7 +15,10 @@ namespace Darklight
         {
             public string prefix;
             public Sprite[,,] frames;   // [walk=0 / shot=1, direction, frame]
+            public Sprite[][] idles;    // authored breathing idle per direction, null when absent
+            public Sprite[][] hurts, dodges;
             public Vector2[] muzzles;
+            public int[,] counts = new int[2, Directions.Length];
         }
 
         readonly SpriteRenderer art;
@@ -23,8 +26,11 @@ namespace Darklight
         readonly Sheet sheet;
         Vector2 lastPosition;
         Vector2 walkHeading;
-        float stride, defeatTime, motionGrace;
+        float stride, defeatTime, motionGrace, idleClock;
         int direction;
+        float dodgeClock = CombatModel.DodgeDuration;
+        int dodgeDirection;
+        bool dodging;
 
         public DarklightLadyPresentation(SpriteRenderer renderer, Vector2 position)
             : this(renderer, position, DarklightLadySkins.Requiem) { }
@@ -34,7 +40,7 @@ namespace Darklight
             art = renderer;
             idle = renderer.sprite;
             lastPosition = position;
-            sheet = SheetFor(skin);
+            sheet = SheetFor(DarklightLadySkins.Ready(skin) ? skin : DarklightLadySkins.Requiem);
         }
 
         /// <summary>Drops the cached sheets. Unity keeps statics alive across play sessions in the editor.</summary>
@@ -46,7 +52,7 @@ namespace Darklight
             var loaded = new Sheet
             {
                 prefix = DarklightLadySkins.Prefix(skin),
-                frames = new Sprite[2, Directions.Length, 5]
+                frames = new Sprite[2, Directions.Length, 8]
             };
             var named = new Dictionary<string, Sprite>(StringComparer.Ordinal);
             foreach (Sprite sprite in Resources.LoadAll<Sprite>(DarklightLadySkins.SupportRoot(skin))) named[sprite.name] = sprite;
@@ -57,8 +63,38 @@ namespace Darklight
                         string clip = action == 0 ? "Walk" : "Shot";
                         named.TryGetValue($"{loaded.prefix}_{clip}_{Directions[way]}_{frame}", out loaded.frames[action, way, frame]);
                     }
+            for (int action = 0; action < 2; action++)
+                for (int way = 0; way < Directions.Length; way++)
+                    loaded.counts[action, way] = 5;
             TextAsset metadata = Resources.Load<TextAsset>(DarklightLadySkins.SupportRoot(skin) + "/Muzzles");
             if (metadata != null) loaded.muzzles = JsonUtility.FromJson<MuzzleCalibration>(metadata.text)?.frames;
+            // A sibling resource folder keeps incomplete candidates from shadowing approved names.
+            var authored = new Dictionary<string, Sprite>(StringComparer.Ordinal);
+            foreach (var sprite in Resources.LoadAll<Sprite>(DarklightLadySkins.SupportRoot(skin) + "Bow8"))
+                authored[sprite.name] = sprite;
+            for (int action = 0; action < 2; action++)
+                for (int way = 0; way < Directions.Length; way++)
+                {
+                    string clip = action == 0 ? "Walk" : "Shot";
+                    var frames = new Sprite[8];
+                    bool complete = true;
+                    for (int frame = 0; frame < 8; frame++)
+                        complete &= authored.TryGetValue($"{loaded.prefix}_{clip}_{Directions[way]}_{frame}", out frames[frame]);
+                    if (!complete) continue;
+                    for (int frame = 0; frame < 8; frame++)
+                        loaded.frames[action, way, frame] = frames[frame];
+                    loaded.counts[action, way] = 8;
+                }
+            // Breathing idle: eight whole figures per direction, only when the set is complete.
+            loaded.idles = new Sprite[Directions.Length][];
+            loaded.hurts = new Sprite[Directions.Length][];
+            loaded.dodges = new Sprite[Directions.Length][];
+            for (int way = 0; way < Directions.Length; way++)
+            {
+                loaded.idles[way] = CompleteCycle(authored, loaded.prefix, "Idle", way);
+                loaded.hurts[way] = CompleteCycle(authored, loaded.prefix, "Hurt", way);
+                loaded.dodges[way] = CompleteCycle(authored, loaded.prefix, "Dodge", way);
+            }
             if (skin != DarklightLadySkins.Requiem)
             {
                 // A skin is a whole-body replacement. Any frame the new sheet does not carry keeps the
@@ -66,29 +102,81 @@ namespace Darklight
                 var approved = SheetFor(DarklightLadySkins.Requiem);
                 for (int action = 0; action < 2; action++)
                     for (int way = 0; way < Directions.Length; way++)
+                    {
+                        if (loaded.frames[action, way, 0] == null)
+                        {
+                            loaded.counts[action, way] = approved.counts[action, way];
+                            for (int frame = 0; frame < approved.counts[action, way]; frame++)
+                                loaded.frames[action, way, frame] = approved.frames[action, way, frame];
+                        }
                         for (int frame = 0; frame < 5; frame++)
                             loaded.frames[action, way, frame] ??= approved.frames[action, way, frame];
+                    }
                 if (loaded.muzzles == null || loaded.muzzles.Length != Directions.Length) loaded.muzzles = approved.muzzles;
+                for (int way = 0; way < Directions.Length; way++)
+                {
+                    loaded.idles[way] ??= approved.idles[way];
+                    loaded.hurts[way] ??= approved.hurts[way];
+                    loaded.dodges[way] ??= approved.dodges[way];
+                }
             }
             sheets[skin] = loaded;
             return loaded;
         }
 
+        static Sprite[] CompleteCycle(Dictionary<string, Sprite> authored, string prefix, string action, int way)
+        {
+            var cycle = new Sprite[8];
+            for (int frame = 0; frame < cycle.Length; frame++)
+                if (!authored.TryGetValue($"{prefix}_{action}_{Directions[way]}_{frame}", out cycle[frame])) return null;
+            return cycle;
+        }
+
+        public void SetDodge(bool active, Vector2 movement)
+        {
+            if (active && !dodging)
+            {
+                dodgeClock = 0;
+                dodgeDirection = movement.sqrMagnitude > .001f
+                    ? DarklightCharacterView.DirectionIndex(movement) : direction;
+            }
+            dodging = active;
+        }
+
         /// <summary>Frame lookup for validation tooling; resolves the same fallback the renderer uses.</summary>
-        internal Sprite Frame(int action, int direction, int frame) =>
-            sheet.frames[Mathf.Clamp(action, 0, 1), Mathf.Clamp(direction, 0, Directions.Length - 1), Mathf.Clamp(frame, 0, 4)];
+        internal Sprite Frame(int action, int direction, int frame)
+        {
+            action = Mathf.Clamp(action, 0, 1);
+            direction = Mathf.Clamp(direction, 0, Directions.Length - 1);
+            return sheet.frames[action, direction, Mathf.Clamp(frame, 0, sheet.counts[action, direction] - 1)];
+        }
 
         public void Present(Vector2 position, Vector2 velocity, CombatModel model, AttackDefinition attack,float delta)
         {
             Vector2 movement = position - lastPosition;
             lastPosition = position;
-            if (model.State == CombatState.Attack)
+            if (delta > 0) idleClock += delta;
+            if (model.State == CombatState.Hurt)
+            {
+                direction = DarklightCharacterView.DirectionIndex(model.Facing);
+                dodgeClock = CombatModel.DodgeDuration;
+                var cycle = sheet.hurts[direction];
+                if (cycle != null)
+                    art.sprite = cycle[Mathf.Clamp((int)(model.StateTime / Mathf.Max(.001f, model.HurtDuration) * 8), 0, 7)];
+                else PresentIdle();
+            }
+            else if (model.State == CombatState.Attack)
             {
                 stride = 0;
                 motionGrace=0;
                 direction = DarklightCharacterView.DirectionIndex(model.Facing);
-                int phase = DarklightCastActionFrames.AttackPhase(model, attack);
+                int phase = ShotPhase(model, attack, sheet.counts[1, direction]);
                 art.sprite = sheet.frames[1, direction, phase] ?? idle;
+            }
+            else if (dodgeClock < CombatModel.DodgeDuration && sheet.dodges[dodgeDirection] != null)
+            {
+                direction = dodgeDirection;
+                art.sprite = sheet.dodges[direction][Mathf.Clamp((int)(dodgeClock / CombatModel.DodgeDuration * 8), 0, 7)];
             }
             else if (velocity.sqrMagnitude > .01f)
             {
@@ -106,16 +194,41 @@ namespace Darklight
 
                 // Frames rendered between physics steps keep the current foot placement.
                 if(motionGrace>0)
-                    art.sprite=sheet.frames[0,direction,Mathf.Min(4,(int)(stride/1.4f*5))]??idle;
+                    art.sprite=sheet.frames[0,direction,Mathf.Min(sheet.counts[0,direction]-1,(int)(stride/1.4f*sheet.counts[0,direction]))]??idle;
                 else PresentIdle();
             }
             else PresentIdle();
+            dodgeClock += Mathf.Max(0, delta);
+        }
+
+        internal static int ShotPhase(CombatModel model, AttackDefinition attack, int count)
+        {
+            if (count != 8) return DarklightCastActionFrames.AttackPhase(model, attack);
+            // Drawing six releases the string on the existing impact tick.
+            if (model.ActiveThisTick) return 5;
+            float elapsed = model.StateTime;
+            if (elapsed < attack.startup)
+                return Mathf.Clamp((int)(elapsed / Mathf.Max(.001f, attack.startup) * 5), 0, 4);
+            if (elapsed < attack.startup + attack.active) return 5;
+            return elapsed < attack.startup + attack.active + attack.recovery * .5f ? 6 : 7;
         }
 
         void PresentIdle()
         {
             stride=motionGrace=0;
             walkHeading=Vector2.zero;
+            // Authored breathing cycle: eight whole figures, nine frames per second.
+            var breathing = sheet.idles?[direction];
+            if (breathing != null)
+            {
+                art.sprite = breathing[Mathf.Abs((int)(idleClock * 9f)) % breathing.Length];
+                return;
+            }
+            if (sheet.counts[0, direction] == 8)
+            {
+                art.sprite = sheet.frames[0, direction, 0];
+                return;
+            }
             art.sprite=direction==0?idle:sheet.frames[1,direction,0]??idle;
         }
 
@@ -127,7 +240,7 @@ namespace Darklight
         }
 
         public void Pause(Vector2 position) => lastPosition = position;
-        public void ResetDefeat() { defeatTime=0;art.sprite=idle; }
+        public void ResetDefeat() { defeatTime=0;dodgeClock=CombatModel.DodgeDuration;dodging=false;art.sprite=idle; }
 
         public void PresentDefeat(float delta)
         {

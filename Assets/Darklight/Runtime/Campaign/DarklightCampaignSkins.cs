@@ -23,6 +23,30 @@ namespace Darklight
         void LoadEquippedCosmetic()
         {
             cosmeticSkin=DarklightProgress.ReadCosmetic()==1&&DarklightStoriesBank.Ready?1:0;
+            LadySkin=DarklightLadySkins.ReadPreference();
+        }
+
+        /// <summary>Authored body the archer ally wears. Cosmetic: it never changes her combat numbers.</summary>
+        public int LadySkin { get; private set; }
+
+        public bool TryEquipLadySkin(int index)
+        {
+            if (index < 0 || index >= DarklightLadySkins.Count) return false;
+            // An unfinished body is not offered: refuse before touching the stored preference.
+            if (!DarklightLadySkins.Ready(index)) return false;
+            DarklightLadySkins.Persist(index);
+            if (DarklightLadySkins.ReadPreference() != index) return false;
+            if (LadySkin == index) return true;
+            LadySkin = index;
+            DarklightLadyPresentation.ClearCache();
+            // Swap the body on a live companion by rebuilding it: the presentation binds its sheet once.
+            bool wasFollowing = ladyFollowing;
+            if (ladyAlly != null)
+            {
+                StopLadyAlly();
+                if (wasFollowing && Progress.LadyAvailable) StartCampaignAlly(true);
+            }
+            return true;
         }
         public void SelectSkin(int index,bool persist=true)
         {

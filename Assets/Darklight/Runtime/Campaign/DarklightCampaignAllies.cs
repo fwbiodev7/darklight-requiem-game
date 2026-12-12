@@ -29,7 +29,7 @@ namespace Darklight
             campaignAlly.transform.SetParent(levelRoot, false);
             campaignAlly.transform.position = position;
 
-            var actor = AddProp(lady ? "LyraMoreau" : "KaelAliado", lady ? extras[1] : bossFrames[0], position, 1.8f);
+            var actor = AddProp(lady ? "LyraMoreau" : "KaelAliado", lady ? LadyMasterSprite() : bossFrames[0], position, 1.8f);
             actor.transform.SetParent(campaignAlly.transform, true);
             actor.transform.localPosition = Vector3.zero;
             if (lady)
@@ -56,7 +56,19 @@ namespace Darklight
             foreach (var enemy in enemies)
                 if (enemy != null) IgnoreCompanionContact(enemy.GetComponent<Collider2D>());
 
-            campaignAlly.AddComponent<DarklightCampaignAlly>().Initialize(this, lab, lady);
+            campaignAlly.AddComponent<DarklightCampaignAlly>().Initialize(this, lab, lady,
+                lady ? LadySkin : DarklightLadySkins.Requiem);
+        }
+
+        /// <summary>Master silhouette for the equipped body, falling back to the approved Lady art.</summary>
+        Sprite LadyMasterSprite()
+        {
+            if (LadySkin != DarklightLadySkins.Requiem)
+            {
+                var skinArt = Resources.Load<Sprite>(DarklightLadySkins.MasterPath(LadySkin));
+                if (skinArt != null) return skinArt;
+            }
+            return extras[1];
         }
 
         void IgnoreCompanionContact(Collider2D collider)

@@ -7,6 +7,7 @@ namespace Darklight
     {
         const string ResourcesPath = "Darklight/OfficialCast/CastActions/";
         static readonly string[] Directions = { "S", "SW", "W", "NW", "N", "NE", "E", "SE" };
+        static readonly string[] SheetBearings = { "S-E-N", "SW-W-NW", "SE-NE" };
         static readonly Dictionary<string, Dictionary<string, Sprite>> Clips = new();
         public const float FallFrameTime = .112f;
 
@@ -35,7 +36,9 @@ namespace Darklight
             if (!Clips.TryGetValue(prefix, out var frames))
             {
                 frames = new Dictionary<string, Sprite>();
-                foreach (string directions in character == "Lady" ? new[] { "S-E-N", "SW-W-NW", "SE-NE" } : new[] { "S-E-N" })
+                // Which bearings a character was authored at is a property of the sheets, not of the
+                // character name: every candidate sheet is read and the missing ones simply add nothing.
+                foreach (string directions in SheetBearings)
                     foreach (var sprite in Resources.LoadAll<Sprite>(ResourcesPath + prefix + "_" + directions))
                         frames[sprite.name] = sprite;
                 Clips.Add(prefix, frames);

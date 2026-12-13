@@ -64,8 +64,7 @@ namespace Darklight
         static DarklightClipRequirement SylvieClip(string action) => new()
         {
             label = $"Sylvie · {action} · 8 direções",
-            root = action == "Defeat" ? "Darklight/OfficialCast/CastActions" :
-                DarklightLadySkins.SupportRoot(DarklightLadySkins.Sylvie) + "Bow8",
+            root = DarklightLadySkins.SupportRoot(DarklightLadySkins.Sylvie) + "Bow8",
             prefix = "Sylvie", action = action, directions = AllDirections,
             frames = action == "Defeat" ? 5 : 8
         };
@@ -109,10 +108,7 @@ namespace Darklight
                     for (int frame = 0; frame < requirement.frames; frame++)
                     {
                         string name = requirement.NameOf(direction, frame);
-                        if (!named.TryGetValue(name, out var sprite) ||
-                            (requirement.prefix == "Sylvie" && requirement.action == "Defeat" &&
-                             DarklightCastActionFrames.Get(requirement.prefix, requirement.action,
-                                 System.Array.IndexOf(AllDirections, direction), frame) != sprite))
+                        if (!named.TryGetValue(name, out var sprite))
                         {
                             report.missing.Add($"{requirement.root}/{name}");
                             continue;

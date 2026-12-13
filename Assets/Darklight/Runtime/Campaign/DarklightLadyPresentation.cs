@@ -16,7 +16,7 @@ namespace Darklight
             public string prefix;
             public Sprite[,,] frames;   // [walk=0 / shot=1, direction, frame]
             public Sprite[][] idles;    // authored breathing idle per direction, null when absent
-            public Sprite[][] hurts, dodges;
+            public Sprite[][] hurts, dodges, defeats;
             public Vector2[] muzzles;
             public int[,] counts = new int[2, Directions.Length];
         }
@@ -91,11 +91,14 @@ namespace Darklight
             loaded.idles = new Sprite[Directions.Length][];
             loaded.hurts = new Sprite[Directions.Length][];
             loaded.dodges = new Sprite[Directions.Length][];
+            loaded.defeats = new Sprite[Directions.Length][];
             for (int way = 0; way < Directions.Length; way++)
             {
 
                 loaded.hurts[way] = CompleteCycle(authored, loaded.prefix, "Hurt", way);
-                if (skin == DarklightLadySkins.Requiem)
+                if (skin == DarklightLadySkins.Sylvie)
+                    loaded.defeats[way] = CompleteCycle(authored, loaded.prefix, "Defeat", way, 5);
+                else
                 {
                     loaded.idles[way] = CompleteCycle(authored, loaded.prefix, "Idle", way);
                     loaded.dodges[way] = CompleteCycle(authored, loaded.prefix, "Dodge", way);
@@ -110,9 +113,9 @@ namespace Darklight
             return loaded;
         }
 
-        static Sprite[] CompleteCycle(Dictionary<string, Sprite> authored, string prefix, string action, int way)
+        static Sprite[] CompleteCycle(Dictionary<string, Sprite> authored, string prefix, string action, int way, int count = 8)
         {
-            var cycle = new Sprite[8];
+            var cycle = new Sprite[count];
             for (int frame = 0; frame < cycle.Length; frame++)
                 if (!authored.TryGetValue($"{prefix}_{action}_{Directions[way]}_{frame}", out cycle[frame])) return null;
             return cycle;
@@ -235,7 +238,9 @@ namespace Darklight
         public void PresentDefeat(float delta)
         {
             defeatTime += delta;
-            var sprite = DarklightCastActionFrames.Get(sheet.prefix, "Defeat", direction, DarklightCastActionFrames.FallPhase(defeatTime));
+            int phase = DarklightCastActionFrames.FallPhase(defeatTime);
+            var sprite = sheet.defeats[direction]?[phase] ??
+                DarklightCastActionFrames.Get(sheet.prefix, "Defeat", direction, phase);
             if (sprite != null) art.sprite = sprite;
         }
     }

@@ -1,3 +1,7 @@
+## Transferência ao Antigravity — estado mais recente
+
+RC2 atual com código e69d5070. A rodada rc02b-e2e concluiu as 10 fases e 9 portais em 1785 s, saves preservados. Recibo reprovado por um erro de captura 1280×720 sobre alvo 640×360. Corrigido no commit acima usando DarklightNativeCapture. O executável atualizado passou novamente em rc02d-combat e rc02d-integration. Capturas iniciais da fase 1 voltaram a ter imagem.
+A repetição rc02d-e2e foi interrompida a pedido do usuário na fase 4, passo checkpoint-2, com 0 erros registrados no último recibo. O status running é residual. Não equivale a aprovação integral. Prosseguir pelas prioridades 1 e 2 abaixo. Não há push. Usuário assume a transferência.
 # DARKLIGHT REQUIEM · Antigravity · 13/12/2026 · RC2
 
 ## Retomada
@@ -16,7 +20,7 @@ Use a worktree aquecida `C:/Users/Usuario/Documents/Codex/2026-10-10/f/work/cons
 Em ../art-integration-20261212 ficam os recibos. Reutilize-os em vez de repetir auditorias gerais.
 
 - edit08.xml passou 32/32, incluindo Heavy, especial, carga longa, poses e mira móvel dos dois corpos nas oito direções. play05.xml passou 8/8, incluindo projétil, paredes, aliados, troca de cosmético e recarga de mapa. Capturas da Sylvie em capturesplay05. Teste gráfico anterior falhou sem renderizador. Para PlayMode use D3D11, -batchmode, -darklightSilent, --darklight-isolated-session com diretório novo e uma única Unity 6000.6.0f1.
-- RC2 incremental Windows x64 com DLL de stage02c e pacote de stage02b. Base e correção darklight-mystic-alpha preservadas. SHA-256 comparado para executável, DLL e ambos os pacotes. Nenhum tmp ou partial. Tamanho lógico 2.898.725.438 bytes. data.unity3d é um hardlink do arquivo imutável da referência. Nunca sobrescrever em lugar. Distribuir a pasta Windows inteira.
+- RC2 incremental Windows x64 com DLL de stage02d e pacote de stage02b. Base e correção darklight-mystic-alpha preservadas. SHA-256 comparado para executável, DLL e ambos os pacotes. Nenhum tmp ou partial. Tamanho lógico 2.898.725.438 bytes. data.unity3d é um hardlink do arquivo imutável da referência. Nunca sobrescrever em lugar. Distribuir a pasta Windows inteira.
 - rc02b-combat/combat-art.json passou 32 verificações de locomoção e 16 de golpe. As 64 capturas do especial ficam em rc02b-combat/game-frames/TimeSeverance-*. rc02b-integration/runtime.json passou. gothic-lighting.json confirmou efeitos de arco e contato. Rua das Cinzas em 60 amostras, média 6,76 ms, p95 11,11 ms.
 - Campanha da primeira RC encerrou pelo tempo de 390 s após o portal do capítulo 3. A execução da RC2 usa entrada virtual desde o menu, sem teleporte ou dano injetado. Consulte rc02b-e2e/receipt.json e events.jsonl antes de reiniciar. Não confundir os diretórios rc02 e rc02b.
 

@@ -203,10 +203,16 @@ namespace Darklight
                         }
                         else if (decision.move.sqrMagnitude > .0001f)
                         {
-                            // The brain owns direction and the caller owns the side memory, so flanking never oscillates.
-                            if (decision.state == LadyRangedState.Flank) flankSign = -flankSign;
+                            Vector2 step = decision.move * 1.5f;
+                            if (decision.state == LadyRangedState.Flank &&
+                                !DarklightNavigation.Clear(body.position, body.position + step) &&
+                                DarklightNavigation.Clear(body.position, body.position - step))
+                            {
+                                flankSign = -flankSign;
+                                step = -step;
+                            }
                             State = AllyState.Reposition;
-                            MoveToward(body.position + decision.move * 1.5f);
+                            MoveToward(body.position + step);
                         }
                         else State = AllyState.Wait;
                     }

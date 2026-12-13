@@ -42,7 +42,7 @@ namespace Darklight
             var named = new System.Collections.Generic.Dictionary<string, Sprite>(System.StringComparer.Ordinal);
             foreach (var sprite in Resources.LoadAll<Sprite>(SupportRoot(skin))) named[sprite.name] = sprite;
             var authored = new System.Collections.Generic.Dictionary<string, Sprite>(System.StringComparer.Ordinal);
-            foreach (var sprite in Resources.LoadAll<Sprite>(SupportRoot(skin) + "Bow8")) authored[sprite.name] = sprite;
+            foreach (var sprite in DarklightDeliveryAssets.LoadSpriteFolder(SupportRoot(skin) + "Bow8")) authored[sprite.name] = sprite;
             foreach (var clip in new[] { "Walk", "Shot" })
                 foreach (var direction in Directions)
                 {

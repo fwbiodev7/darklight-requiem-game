@@ -10,7 +10,7 @@ namespace Darklight
         static AssetBundle content;
         static bool lookedUp;
 
-        internal static T Load<T>(string key) where T : UnityEngine.Object
+        static AssetBundle Content()
         {
             if (!lookedUp)
             {
@@ -18,6 +18,25 @@ namespace Darklight
                 var file = Path.Combine(Application.streamingAssetsPath, ContentFile);
                 if (File.Exists(file)) content = AssetBundle.LoadFromFile(file);
             }
+            return content;
+        }
+
+        internal static Sprite[] LoadSpriteFolder(string key)
+        {
+            var bundle = Content();
+            if (bundle == null) return Resources.LoadAll<Sprite>(key);
+
+            string prefix = key.ToLowerInvariant().TrimEnd('/') + "/";
+            var sprites = new System.Collections.Generic.List<Sprite>();
+            foreach (string address in bundle.GetAllAssetNames())
+                if (address.StartsWith(prefix, StringComparison.Ordinal))
+                    sprites.AddRange(bundle.LoadAssetWithSubAssets<Sprite>(address));
+            return sprites.Count == 0 ? Resources.LoadAll<Sprite>(key) : sprites.ToArray();
+        }
+
+        internal static T Load<T>(string key) where T : UnityEngine.Object
+        {
+            Content();
             string address = key.ToLowerInvariant();
             if (content != null && content.Contains(address))
             {

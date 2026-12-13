@@ -32,9 +32,11 @@ namespace Darklight.Editor
                 scriptsOut);
             if (compile.assemblies == null || compile.assemblies.Count == 0)
                 throw new InvalidOperationException("Player script compilation failed.");
+            if (Array.IndexOf(args, "-darklightIncrementalScriptsOnly") >= 0) return;
 
             var assetNames = new List<string>();
             var addressableNames = new List<string>();
+            bool artIntegration = Array.IndexOf(args, "-darklightIncrementalArtIntegration") >= 0;
             string[] dirs =
             {
                 "Assets/Darklight/Resources/Darklight/FabiusStories",
@@ -57,11 +59,29 @@ namespace Darklight.Editor
                           name.StartsWith("FabiusStoriesV3_KatanaV3_", StringComparison.Ordinal) ||
                           name.StartsWith("FabiusStoriesV3_Actions_", StringComparison.Ordinal);
                     if (!include) continue;
+                    if (artIntegration && (!name.StartsWith("FabiusStoriesV3_UltimateLoki_", StringComparison.Ordinal) ||
+                        !(name.Contains("_Actions_") || name.Contains("_TimeSeverance_") || name.Contains("_Idle8") ||
+                          name.Contains("_Dead_") || name.Contains("_Hurt_") || name.Contains("_Parry_")))) continue;
                     string assetPath = dir + "/" + name;
                     string subFolder = dir.EndsWith("StoriesMagic", StringComparison.Ordinal) ? "darklight/storiesmagic/" : "darklight/fabiusstories/";
                     assetNames.Add(assetPath);
                     addressableNames.Add((subFolder + Path.GetFileNameWithoutExtension(name)).ToLowerInvariant());
                 }
+            }
+            if (artIntegration)
+            {
+                const string resources = "Assets/Darklight/Resources/";
+                string[] folders = { "LadySupportBow8", "SylvieSupportBow8" };
+                foreach (string folder in folders)
+                    foreach (string path in Directory.GetFiles(resources + "Darklight/OfficialCast/" + folder, "*.png"))
+                    {
+                        string assetPath = path.Replace('\\', '/');
+                        assetNames.Add(assetPath);
+                        addressableNames.Add(Path.ChangeExtension(assetPath.Substring(resources.Length), null).ToLowerInvariant());
+                    }
+                const string muzzle = "Darklight/OfficialCast/LadySupport/Muzzles";
+                assetNames.Add(resources + muzzle + ".json");
+                addressableNames.Add(muzzle.ToLowerInvariant());
             }
 
             var build = new AssetBundleBuild

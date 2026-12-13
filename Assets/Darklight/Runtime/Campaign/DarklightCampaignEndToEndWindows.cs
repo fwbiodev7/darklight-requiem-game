@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace Darklight.Tests.EndToEnd
 {
@@ -43,6 +44,7 @@ namespace Darklight.Tests.EndToEnd
             AudioListener.volume = 0;
             AudioListener.pause = true;
             Application.runInBackground = true;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             try
             {
                 if (flag + 1 >= args.Length || args[flag + 1].StartsWith("-", StringComparison.Ordinal))

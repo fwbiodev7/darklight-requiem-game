@@ -66,11 +66,11 @@ namespace Darklight
             for (int action = 0; action < 2; action++)
                 for (int way = 0; way < Directions.Length; way++)
                     loaded.counts[action, way] = 5;
-            TextAsset metadata = Resources.Load<TextAsset>(DarklightLadySkins.SupportRoot(skin) + "/Muzzles");
+            TextAsset metadata = DarklightDeliveryAssets.Load<TextAsset>(DarklightLadySkins.SupportRoot(skin) + "/Muzzles");
             if (metadata != null) loaded.muzzles = JsonUtility.FromJson<MuzzleCalibration>(metadata.text)?.frames;
             // A sibling resource folder keeps incomplete candidates from shadowing approved names.
             var authored = new Dictionary<string, Sprite>(StringComparer.Ordinal);
-            foreach (var sprite in Resources.LoadAll<Sprite>(DarklightLadySkins.SupportRoot(skin) + "Bow8"))
+            foreach (var sprite in DarklightDeliveryAssets.LoadSpriteFolder(DarklightLadySkins.SupportRoot(skin) + "Bow8"))
                 authored[sprite.name] = sprite;
             for (int action = 0; action < 2; action++)
                 for (int way = 0; way < Directions.Length; way++)

@@ -30,13 +30,23 @@ O jogador relatou que consegue atravessar casas ou telhados na **fase do disco**
 - Diferencie invasão real do volume da construção de erro de ordenação visual. Use a posição dos pés e o collider de movimento. Preserve passagens intencionais atrás de beirais e sob coberturas, portas e caminhos válidos. O jogador não pode atravessar uma casa fechada, andar sobre telhado inacessível nem desaparecer dentro da construção.
 - Corrija a causa compartilhada quando houver padrão, ajuste os casos locais e adicione testes de regressão para os pontos reproduzidos. Revalide rotas obrigatórias, portas, portais e navegação de aliados. Entregue por mapa a área inspecionada, coordenadas dos defeitos, evidência antes/depois e resultado. Marque áreas não verificadas como pendentes. Não declare aprovação global com base apenas no E2E.
 
-## Prioridade 2 do Antigravity — a arqueira dispara uma flecha visível
+## Prioridade 2 do Antigravity — melhorar todos os projéteis do jogo
 
-O jogador relatou que o projétil parece uma bala de arma de fogo. Em DarklightCampaignAlly.cs, o disparo da arqueira ainda solicita DarklightProjectileStyle.Bullet. Verifique também os demais pontos de disparo da Lady. Reutilize o sistema atual de projéteis e dê ao arco uma apresentação própria sem alterar as balas dos outros personagens.
+A solicitação mais recente amplia o escopo para o jogo inteiro. Depois das colisões dos mapas, faça a revisão completa dos projéteis de Fabius em todas as formas, aliados, inimigos e chefes. Comece pela flecha da Lady e da Sylvie, detalhada abaixo. Não encerre ao corrigir apenas a arqueira.
+
+1. Mapeie os emissores em DarklightCampaign.cs, DarklightCampaignAlly.cs e DarklightEnemy.cs, as chamadas a DarklightProjectile.Spawn e a apresentação em Runtime/World/DarklightProjectilePresentation.cs. Há três estilos compartilhados na RC2, Bullet, Veil e Spectral. Procure também rajadas arcanas, magias e ataques à distância com lógica própria. Registre por ação o emissor, o recurso visual usado e os mapas onde testar. Não presuma que os três estilos cobrem todos os casos.
+2. Dê a cada família uma silhueta reconhecível em pixel art, coerente com seu emissor. Diferencie flechas, munição, energia arcana e magia espectral pela forma e movimento. Preserve características das habilidades e referências aprovadas. Mantenha clara a diferença entre projéteis hostis e aliados sem depender só da cor.
+3. Revise aviso, ponto de emissão, instante de saída, rotação ao longo da trajetória, velocidade aparente, rastro, profundidade e impacto. Evite que o rastro pareça outra hitbox ou que brilho, partículas e flashes escondam o alvo. Confira paredes, contato, bloqueio, esquiva, parry, reflexão, perfuração e expiração quando aplicáveis. Efeitos devem acompanhar os eventos reais de combate.
+4. Preserve as regras de dano, cadência, dificuldade e alcance. Corrija divergências comprovadas entre visual e colisão e registre mudanças funcionais separadamente. Reutilize o pool, limpe os estados visuais na reutilização e meça custo em cenas com muitos disparos simultâneos.
+5. Entregue matriz por família e emissor com antes/depois, capturas em jogo, testes em ângulos cardinais e diagonais, fundos claros e escuros, situações de combate intenso e evidências no executável final. Liste pendências sem declarar verificados os casos que não conseguiu reproduzir.
+
+### Primeiro caso — flecha da Lady e de Sylvie
+
+O jogador relatou que o projétil parece uma bala de arma de fogo. Em DarklightCampaignAlly.cs, o disparo da arqueira ainda solicita DarklightProjectileStyle.Bullet. Verifique também os demais pontos de disparo da Lady. Reutilize o sistema atual de projéteis e dê ao arco uma apresentação própria sem aplicar o desenho de flecha aos demais emissores.
 
 - Mostre uma flecha inteira em pixel art, com ponta, haste fina e penas distinguíveis na escala normal de jogo. Use o desenho que aparece no arco antes da soltura. Siga as referências aprovadas da Lady Arqueira e da Ultimate Sylvie. Na Sylvie, um brilho verde discreto pode acompanhar a flecha sem esconder sua forma.
 - Faça a flecha partir da posição da flecha desenhada na soltura, sem duplicação ou salto. Alinhe a ponta ao vetor real do voo nas oito direções e nos ângulos intermediários. Remova o aspecto de esfera, clarão de tiro ou traço de munição. Confira impacto contra cenário, inimigo e expiração, inclusive ao reutilizar o objeto do pool.
-- Preserve temporização, velocidade, dano, alcance, colisões, equipes e defesas existentes. Registre capturas em velocidade normal e quadro a quadro de Lady e Sylvie, da preparação ao impacto. Confirme que a silhueta continua legível em fundos claros e escuros. Rode DarklightLadyArrowPlayTests e verifique que outros projéteis mantêm seus efeitos originais.
+- Preserve temporização, velocidade, dano, alcance, colisões, equipes e defesas existentes. Registre capturas em velocidade normal e quadro a quadro de Lady e Sylvie, da preparação ao impacto. Confirme que a silhueta continua legível em fundos claros e escuros. Rode DarklightLadyArrowPlayTests e verifique que nenhum outro emissor herda o visual de flecha por engano.
 - Essa melhoria está pendente na RC2. Os testes de mira e colisão da flecha não avaliam sua aparência.
 
 ## Demais verificações do Antigravity
@@ -46,5 +56,3 @@ O jogador relatou que o projétil parece uma bala de arma de fogo. Em DarklightC
 3. Troque Deus das Histórias com a aliada já presente, salve, feche e reabra o processo isolado. Verifique retorno à Lady padrão e persistência entre capítulos. O teste automatizado de recarga não cobre um novo processo com o mesmo perfil.
 4. Reproduza a gravação Gravação de Tela 2026-12-13 094221.mp4, em especial 14–24 s. Confira continuidade da espada, soltura curta e longa, especial, dano e recuperação contra alvos móveis nos oito rumos. Se precisar alterar algo, corrija apenas a causa comprovada e repita o teste relacionado.
 5. Só classifique como Pré-Oficial 0.2 quando os critérios estiverem comprovados. Preservar pelo menos 30 GB livres ao final. O usuário pediu desligar o monitor com corte automático e parar aos 5% semanais. Não editar outros projetos nem publicar sem autorização.
-
-

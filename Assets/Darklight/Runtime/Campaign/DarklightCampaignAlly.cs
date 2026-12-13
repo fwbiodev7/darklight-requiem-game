@@ -130,7 +130,7 @@ namespace Darklight
                     if (receiver != null && !receiver.player)
                     {
                         Vector2 foe = (Vector2)target.transform.position + Vector2.up * .62f;
-                        Vector2 origin = ladyPresentation != null ? ladyPresentation.Muzzle(Model.Facing) : (Vector2)body.position;
+                        Vector2 origin = ladyPresentation != null ? ladyPresentation.AimAt(foe, Model.AttackSerial, true) : (Vector2)body.position;
                         Vector2 heading = (foe - origin).normalized;
                         if (ranged)
                         {
@@ -193,6 +193,7 @@ namespace Darklight
                         if (decision.fire)
                         {
                             Model.TriggerAttack(assist, foe - body.position);
+                            ladyPresentation?.AimAt(foe + Vector2.up * .62f, Model.AttackSerial, false);
                             cooldown = 2f;
                             State = AllyState.Attack;
                         }
@@ -262,6 +263,9 @@ namespace Darklight
             if(ladyPresentation==null)return;
             Vector2 position=transform.position;
             if(!CanTick){ladyPresentation.Pause(position);return;}
+            // Match Fabius' camera pixel grid without quantizing the physics root.
+            if (art.transform != transform)
+                art.transform.position = DarklightCharacterView.SnapRenderPosition(transform.position);
             art.sortingOrder=DarklightSorting.OrderForY(position.y);
             ladyPresentation.SetDodge(State == AllyState.Dodge, desiredVelocity);
             ladyPresentation.Present(position,body.linearVelocity,Model,assist,lab.CombatDelta);
@@ -395,13 +399,16 @@ namespace Darklight
         /// <summary>Floor mark that announces the arrow during the release wind-up.</summary>
         void TelegraphWindup()
         {
-            if (telegraph == null || target == null) return;
+            if (target == null) return;
             if (Model.StateTime >= assist.startup) return;
             Vector2 foe = (Vector2)target.transform.position + Vector2.up * .62f;
-            Vector2 heading = foe - (Vector2)body.position;
+            Vector2 origin = ladyPresentation != null
+                ? ladyPresentation.AimAt(foe, Model.AttackSerial, false) : body.position;
+            if (telegraph == null) return;
+            Vector2 heading = foe - origin;
             float distance = heading.magnitude;
             if (distance <= .01f) return;
-            telegraph.Show(body.position, heading / distance, Mathf.Max(1.2f, distance),
+            telegraph.Show(origin, heading / distance, Mathf.Max(1.2f, distance),
                 DarklightThreat.Projectile, Mathf.Clamp01(Model.StateTime / Mathf.Max(.01f, assist.startup)));
         }
 

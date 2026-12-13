@@ -284,11 +284,38 @@ namespace Darklight.Tests
                 CaptureLadyPose(ally, "Shot", captureDirectory);
         }
 
+        [UnityTest]
+        public IEnumerator SylvieFollowsTheCosmeticAcrossReloadAndFiresWithoutReplacingTheAlly()
+        {
+            int old = game.EquippedCosmetic;
+            try
+            {
+                Assert.That(game.TryEquipCosmetic(1), Is.True);
+                Call(game, "LoadEquippedCosmetic");
+                Assert.That(game.LadySkin, Is.EqualTo(DarklightLadySkins.Sylvie));
+                Call(game, "LoadMap", 0);
+                Call(game, "Close");
+                yield return null;
+                Assert.That(game.LadySkin, Is.EqualTo(DarklightLadySkins.Sylvie));
+                yield return TheLadyLaunchesThatArrowFromHerOwnReleaseFrame();
+                var ally = Object.FindFirstObjectByType<DarklightCampaignAlly>();
+                Assert.That(ally, Is.Not.Null);
+                var renderer = ally.GetComponentInChildren<SpriteRenderer>();
+                Assert.That(renderer.sprite.name, Does.StartWith("Sylvie_Shot_"));
+                Assert.That(ally.State, Is.Not.EqualTo(DarklightCampaignAlly.AllyState.Dodge));
+                Assert.That(game.TryEquipCosmetic(0), Is.True);
+                Assert.That(game.LadySkin, Is.EqualTo(DarklightLadySkins.ReadPreference()));
+                Assert.That(Object.FindFirstObjectByType<DarklightCampaignAlly>(), Is.SameAs(ally));
+            }
+            finally { game.TryEquipCosmetic(old); }
+        }
+
         bool CaptureLadyPose(DarklightCampaignAlly ally, string action, string directory)
         {
             var renderer = ally.GetComponentInChildren<SpriteRenderer>();
             if (renderer == null || renderer.sprite == null ||
-                !renderer.sprite.name.StartsWith($"Lady_{action}_", System.StringComparison.Ordinal))
+                (!renderer.sprite.name.StartsWith($"Lady_{action}_", System.StringComparison.Ordinal) &&
+                 !renderer.sprite.name.StartsWith($"Sylvie_{action}_", System.StringComparison.Ordinal)))
                 return false;
 
             var camera = lab.WorldCamera;

@@ -13,6 +13,36 @@ namespace Darklight.Tests
     /// </summary>
     public sealed class DarklightLadySkinTests
     {
+        [TestCase(0)]
+        [TestCase(1)]
+        public void BowTracksMovingTargetAtReleaseInEightDirections(int skin)
+        {
+            var host = new GameObject("MovingBowTarget", typeof(SpriteRenderer));
+            var attack = ScriptableObject.CreateInstance<AttackDefinition>();
+            try
+            {
+                attack.startup = .2f;
+                attack.active = .1f;
+                attack.recovery = .3f;
+                var renderer = host.GetComponent<SpriteRenderer>();
+                var type = typeof(DarklightCampaign).Assembly.GetType("Darklight.DarklightLadyPresentation", true);
+                var view = Construct(type, renderer, skin);
+                var model = new CombatModel(null);
+                model.TriggerAttack(attack, Vector2.down);
+                for (int i = 0; i < 8; i++)
+                {
+                    float a = i * Mathf.PI / 4f;
+                    var axis = new Vector2(-Mathf.Sin(a), -Mathf.Cos(a));
+                    var target = axis * 5f + Vector2.up * .62f;
+                    var from = (Vector2)type.GetMethod("AimAt").Invoke(view, new object[] {target, model.AttackSerial, true});
+                    type.GetMethod("Present").Invoke(view, new object[] {Vector2.zero, Vector2.zero, model, attack, .016f});
+                    Assert.That(renderer.sprite.name, Does.StartWith($"{DarklightLadySkins.Prefix(skin)}_Shot_{DarklightCastArtContract.AllDirections[i]}_"));
+                    Assert.That(Vector2.Angle(target-from, axis), Is.LessThanOrEqualTo(22.5f));
+                }
+            }
+            finally { UnityEngine.Object.DestroyImmediate(host); UnityEngine.Object.DestroyImmediate(attack); }
+        }
+
         [Test]
         public void ArcherRecoilAndTacticalDodgeReachTheRenderedSprite()
         {

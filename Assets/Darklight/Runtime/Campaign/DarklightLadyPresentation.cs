@@ -28,6 +28,13 @@ namespace Darklight
         Vector2 walkHeading;
         float stride, defeatTime, motionGrace, idleClock;
         int direction;
+        int aimDirection = -1;
+        int aimSerial = -1;
+        static readonly Vector2[] AimAxes =
+        {
+            Vector2.down, new Vector2(-1,-1).normalized, Vector2.left, new Vector2(-1,1).normalized,
+            Vector2.up, new Vector2(1,1).normalized, Vector2.right, new Vector2(1,-1).normalized
+        };
         float dodgeClock = CombatModel.DodgeDuration;
         int dodgeDirection;
         bool dodging;
@@ -158,8 +165,8 @@ namespace Darklight
             else if (model.State == CombatState.Attack)
             {
                 stride = motionGrace = 0;
-                motionGrace=0;
-                direction = DarklightCharacterView.DirectionIndex(model.Facing);
+                direction = aimSerial == model.AttackSerial && aimDirection >= 0
+                    ? aimDirection : DarklightCharacterView.DirectionIndex(model.Facing);
                 int phase = ShotPhase(model, attack, sheet.counts[1, direction]);
                 art.sprite = sheet.frames[1, direction, phase] ?? idle;
             }
@@ -231,6 +238,24 @@ namespace Darklight
                 return;
             }
             art.sprite=direction==0?idle:sheet.frames[1,direction,0]??idle;
+        }
+
+        // The bow is offset from the feet. Pick the pose whose actual muzzle-to-target
+        // line best matches its axis. Keep the release pose through recovery.
+        public Vector2 AimAt(Vector2 target, int serial, bool release)
+        {
+            float best = float.NegativeInfinity;
+            int chosen = 0;
+            for (int i = 0; i < AimAxes.Length; i++)
+            {
+                Vector2 line = target - Muzzle(AimAxes[i]);
+                float score = Vector2.Dot(line.normalized, AimAxes[i]);
+                if (!release && aimSerial == serial && i == aimDirection) score += .035f;
+                if (score > best) { best = score; chosen = i; }
+            }
+            aimSerial = serial;
+            aimDirection = chosen;
+            return Muzzle(AimAxes[chosen]);
         }
 
         public Vector2 Muzzle(Vector2 facing)

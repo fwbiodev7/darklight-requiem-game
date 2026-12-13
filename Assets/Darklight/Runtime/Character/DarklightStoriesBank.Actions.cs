@@ -74,6 +74,10 @@ namespace Darklight
             if (!HasFormPilot(form)) return false;
             if (model.State == CombatState.Dodge && model.DodgeDirection.sqrMagnitude > .01f)
                 direction = DarklightCharacterView.DirectionIndex(model.DodgeDirection);
+            // Keep the mystic silhouette during the hold before a heavy release.
+            if (form == 2 && model.State == CombatState.Charging &&
+                !FormActions[form - 1].ContainsKey(("Charging", direction)))
+                return TryFormLocomotion(form, direction, false, 0, out sprite);
             return TryV3Action(direction, model, out sprite, out bladeTip, FormActions[form - 1], deathTime);
         }
 

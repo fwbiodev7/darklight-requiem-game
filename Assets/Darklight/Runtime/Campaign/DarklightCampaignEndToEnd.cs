@@ -279,23 +279,13 @@ namespace Darklight.Tests.EndToEnd
         {
             if (paths.Count == 0) yield break;
             yield return new WaitForEndOfFrame();
-            Texture2D image = ScreenCapture.CaptureScreenshotAsTexture();
-            if (image == null)
-            {
-                // A hidden standalone player may not have a screen backbuffer.
-                DarklightNativeCapture.Screen(paths[0]);
-                for (int i = 1; i < paths.Count; i++) File.Copy(paths[0], paths[i], true);
-                paths.Clear();
-                yield break;
-            }
-            try
-            {
-                byte[] png = image.EncodeToPNG();
-                if (png == null || png.Length == 0) throw new IOException("Rendered screenshot PNG was empty.");
-                foreach (string path in paths) File.WriteAllBytes(path, png);
-                paths.Clear();
-            }
-            finally { UnityEngine.Object.Destroy(image); }
+            // Standalone QA may end a frame with the 640x360 world target still
+            // bound. Render world and HUD explicitly before writing evidence.
+            DarklightNativeCapture.Screen(paths[0]);
+            if (new FileInfo(paths[0]).Length == 0)
+                throw new IOException("Rendered screenshot PNG was empty.");
+            for (int i = 1; i < paths.Count; i++) File.Copy(paths[0], paths[i], true);
+            paths.Clear();
         }
     }
 }

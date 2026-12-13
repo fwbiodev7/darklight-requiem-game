@@ -58,9 +58,16 @@ namespace Darklight
         /// <summary>Secondary body for the archer. Absent art is a pending task, not a defect.</summary>
         public static DarklightClipRequirement[] Skins() => new[]
         {
-            Support("Sylvie", "Darklight/OfficialCast/SylvieSupport", "Walk"),
-            Support("Sylvie", "Darklight/OfficialCast/SylvieSupport", "Shot"),
-            Actions("Sylvie", "Defeat")
+            SylvieClip("Walk"), SylvieClip("Shot"), SylvieClip("Hurt"), SylvieClip("Defeat")
+        };
+
+        static DarklightClipRequirement SylvieClip(string action) => new()
+        {
+            label = $"Sylvie · {action} · 8 direções",
+            root = action == "Defeat" ? "Darklight/OfficialCast/CastActions" :
+                DarklightLadySkins.SupportRoot(DarklightLadySkins.Sylvie) + "Bow8",
+            prefix = "Sylvie", action = action, directions = AllDirections,
+            frames = action == "Defeat" ? 5 : 8
         };
 
         static DarklightClipRequirement Support(string prefix, string root, string action) => new()
@@ -88,7 +95,10 @@ namespace Darklight
                 if (!cache.TryGetValue(requirement.root, out var named))
                 {
                     named = new Dictionary<string, Sprite>();
-                    foreach (var sprite in Resources.LoadAll<Sprite>(requirement.root))
+                    var sprites = requirement.root.EndsWith("Bow8", System.StringComparison.Ordinal)
+                        ? DarklightDeliveryAssets.LoadSpriteFolder(requirement.root)
+                        : Resources.LoadAll<Sprite>(requirement.root);
+                    foreach (var sprite in sprites)
                     {
                         if (named.ContainsKey(sprite.name)) report.defects.Add($"{requirement.root}: nome duplicado {sprite.name}");
                         named[sprite.name] = sprite;
@@ -99,7 +109,10 @@ namespace Darklight
                     for (int frame = 0; frame < requirement.frames; frame++)
                     {
                         string name = requirement.NameOf(direction, frame);
-                        if (!named.TryGetValue(name, out var sprite))
+                        if (!named.TryGetValue(name, out var sprite) ||
+                            (requirement.prefix == "Sylvie" && requirement.action == "Defeat" &&
+                             DarklightCastActionFrames.Get(requirement.prefix, requirement.action,
+                                 System.Array.IndexOf(AllDirections, direction), frame) != sprite))
                         {
                             report.missing.Add($"{requirement.root}/{name}");
                             continue;

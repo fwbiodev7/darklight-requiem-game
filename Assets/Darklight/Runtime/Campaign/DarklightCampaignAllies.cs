@@ -65,7 +65,7 @@ namespace Darklight
         {
             if (LadySkin != DarklightLadySkins.Requiem)
             {
-                var skinArt = Resources.Load<Sprite>(DarklightLadySkins.MasterPath(LadySkin));
+                var skinArt = DarklightLadyPresentation.RestPose(LadySkin);
                 if (skinArt != null) return skinArt;
             }
             return extras[1];

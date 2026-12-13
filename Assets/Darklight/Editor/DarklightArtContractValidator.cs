@@ -21,9 +21,10 @@ namespace Darklight.Editor
         static void VerifySkins()
         {
             var report = DarklightCastArtContract.Verify(DarklightCastArtContract.Skins());
-            int missing = DarklightLadySkins.Missing(DarklightLadySkins.Sylvie);
+            int missing = report.missing.Count;
             Debug.Log(Build($"skin {DarklightLadySkins.DisplayName(DarklightLadySkins.Sylvie)}", report) +
-                      (missing == 0 ? "\nA skin está completa e pode ser selecionada."
+                      (DarklightLadySkins.Ready(DarklightLadySkins.Sylvie) ? "\nA skin está completa e pode ser selecionada."
+                                    : missing == 0 ? "\nVerifique defeitos e aprovação visual antes de liberar."
                                     : $"\nFaltam {missing} sprites; a skin permanece indisponível e usa a Lady aprovada."));
         }
 

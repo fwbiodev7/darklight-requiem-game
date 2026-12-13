@@ -46,6 +46,8 @@ namespace Darklight
         /// <summary>Drops the cached sheets. Unity keeps statics alive across play sessions in the editor.</summary>
         internal static void ClearCache() => sheets.Clear();
 
+        internal static Sprite RestPose(int skin) => SheetFor(skin).frames[0, 0, 0];
+
         static Sheet SheetFor(int skin)
         {
             if (sheets.TryGetValue(skin, out var cached)) return cached;
@@ -91,34 +93,18 @@ namespace Darklight
             loaded.dodges = new Sprite[Directions.Length][];
             for (int way = 0; way < Directions.Length; way++)
             {
-                loaded.idles[way] = CompleteCycle(authored, loaded.prefix, "Idle", way);
+
                 loaded.hurts[way] = CompleteCycle(authored, loaded.prefix, "Hurt", way);
-                loaded.dodges[way] = CompleteCycle(authored, loaded.prefix, "Dodge", way);
+                if (skin == DarklightLadySkins.Requiem)
+                {
+                    loaded.idles[way] = CompleteCycle(authored, loaded.prefix, "Idle", way);
+                    loaded.dodges[way] = CompleteCycle(authored, loaded.prefix, "Dodge", way);
+                }
             }
             if (skin != DarklightLadySkins.Requiem)
             {
-                // A skin is a whole-body replacement. Any frame the new sheet does not carry keeps the
-                // approved Lady art rather than rendering a hole in the silhouette.
-                var approved = SheetFor(DarklightLadySkins.Requiem);
-                for (int action = 0; action < 2; action++)
-                    for (int way = 0; way < Directions.Length; way++)
-                    {
-                        if (loaded.frames[action, way, 0] == null)
-                        {
-                            loaded.counts[action, way] = approved.counts[action, way];
-                            for (int frame = 0; frame < approved.counts[action, way]; frame++)
-                                loaded.frames[action, way, frame] = approved.frames[action, way, frame];
-                        }
-                        for (int frame = 0; frame < 5; frame++)
-                            loaded.frames[action, way, frame] ??= approved.frames[action, way, frame];
-                    }
-                if (loaded.muzzles == null || loaded.muzzles.Length != Directions.Length) loaded.muzzles = approved.muzzles;
-                for (int way = 0; way < Directions.Length; way++)
-                {
-                    loaded.idles[way] ??= approved.idles[way];
-                    loaded.hurts[way] ??= approved.hurts[way];
-                    loaded.dodges[way] ??= approved.dodges[way];
-                }
+                if (loaded.muzzles == null || loaded.muzzles.Length != Directions.Length)
+                    loaded.muzzles = SheetFor(DarklightLadySkins.Requiem).muzzles;
             }
             sheets[skin] = loaded;
             return loaded;
@@ -186,7 +172,11 @@ namespace Darklight
                     if(walkHeading==Vector2.zero||Vector2.Dot(walkHeading,heading)<0)
                         walkHeading=heading;
                     else walkHeading=Vector2.Lerp(walkHeading,heading,1-Mathf.Exp(-20f*delta)).normalized;
-                    direction=DarklightCharacterView.DirectionIndex(walkHeading);
+                    // Keep the current sheet for six degrees past the sector boundary.
+                    float angle = direction * Mathf.PI / 4f;
+                    var axis = new Vector2(-Mathf.Sin(angle), -Mathf.Cos(angle));
+                    if (motionGrace <= 0 || Vector2.Dot(walkHeading, axis) < Mathf.Cos(28.5f * Mathf.Deg2Rad))
+                        direction=DarklightCharacterView.DirectionIndex(walkHeading);
                     stride=Mathf.Repeat(stride+movement.magnitude,1.4f);
                     motionGrace=.12f;
                 }

@@ -17,13 +17,14 @@ namespace Darklight
             catch (System.IO.IOException) { Notice("Não foi possível salvar a skin."); return false; }
             catch (UnauthorizedAccessException) { Notice("Não foi possível salvar a skin."); return false; }
             cosmeticSkin=index;
+            RefreshLadyBody();
             return true;
         }
 
         void LoadEquippedCosmetic()
         {
             cosmeticSkin=DarklightProgress.ReadCosmetic()==1&&DarklightStoriesBank.Ready?1:0;
-            LadySkin=DarklightLadySkins.ReadPreference();
+            RefreshLadyBody();
         }
 
         /// <summary>Authored body the archer ally wears. Cosmetic: it never changes her combat numbers.</summary>
@@ -36,17 +37,17 @@ namespace Darklight
             if (!DarklightLadySkins.Ready(index)) return false;
             DarklightLadySkins.Persist(index);
             if (DarklightLadySkins.ReadPreference() != index) return false;
-            if (LadySkin == index) return true;
-            LadySkin = index;
-            DarklightLadyPresentation.ClearCache();
-            // Swap the body on a live companion by rebuilding it: the presentation binds its sheet once.
-            bool wasFollowing = ladyFollowing;
-            if (ladyAlly != null)
-            {
-                StopLadyAlly();
-                if (wasFollowing && Progress.LadyAvailable) StartCampaignAlly(true);
-            }
+            RefreshLadyBody();
             return true;
+        }
+
+        void RefreshLadyBody()
+        {
+            int next = DarklightLadySkins.ForCosmetic(cosmeticSkin, DarklightLadySkins.ReadPreference());
+            if (LadySkin == next) return;
+            LadySkin = next;
+            if (ladyAlly != null)
+                ladyAlly.GetComponent<DarklightCampaignAlly>()?.ChangeLadyBody(next, LadyMasterSprite());
         }
         public void SelectSkin(int index,bool persist=true)
         {

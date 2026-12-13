@@ -81,10 +81,22 @@ namespace Darklight.Tests
         }
 
         [Test]
-        public void ReadinessAndTheMissingCountAlwaysAgree()
+        public void SylvieUsesOnlyFourDirectionalCycles()
         {
-            Assert.That(DarklightLadySkins.Ready(DarklightLadySkins.Sylvie),
-                Is.EqualTo(DarklightLadySkins.Missing(DarklightLadySkins.Sylvie) == 0));
+            var clips = DarklightCastArtContract.Skins();
+            CollectionAssert.AreEquivalent(new[] { "Walk", "Shot", "Hurt", "Defeat" },
+                Array.ConvertAll(clips, clip => clip.action));
+            foreach (var clip in clips)
+            {
+                CollectionAssert.AreEqual(new[] { "S", "SW", "W", "NW", "N", "NE", "E", "SE" }, clip.directions);
+                Assert.That(clip.frames, Is.EqualTo(clip.action == "Defeat" ? 5 : 8));
+            }
+            var report = DarklightCastArtContract.Verify(clips);
+            Assert.That(report.checkedFrames + report.missing.Count, Is.EqualTo(232));
+            if (!report.complete) Assert.That(DarklightLadySkins.Ready(DarklightLadySkins.Sylvie), Is.False);
+            Assert.That(DarklightLadySkins.ForCosmetic(0, 0), Is.Zero);
+            Assert.That(DarklightLadySkins.ForCosmetic(1, 0),
+                Is.EqualTo(DarklightLadySkins.Ready(DarklightLadySkins.Sylvie) ? 1 : 0));
         }
 
         [Test]

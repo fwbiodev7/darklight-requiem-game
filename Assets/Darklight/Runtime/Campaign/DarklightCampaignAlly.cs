@@ -166,7 +166,7 @@ namespace Darklight
                         // Only the caller can see walls, so the side step is validated here and the
                         // brain only decides that dodging outranks shooting this tick.
                         Vector2 dodgeStep = Vector2.zero;
-                        if (DarklightProjectile.TryGetIncoming(body.position, DodgeWidth, DodgeLookahead,
+                        if (skin != DarklightLadySkins.Sylvie && DarklightProjectile.TryGetIncoming(body.position, DodgeWidth, DodgeLookahead,
                                 out Vector2 threat, out Vector2 threatDirection))
                             DarklightLadyDodge.TryStep(body.position, threat, threatDirection, flankSign, DodgeReach,
                                 (from, to) => DarklightNavigation.Clear(from, to), out dodgeStep);
@@ -241,6 +241,20 @@ namespace Darklight
                 art.color = State == AllyState.Attack
                     ? Color.Lerp(restingTint, new Color(.8f, .75f, 1f), .18f) : restingTint;
             }
+        }
+
+        // Keep health, position, combat state and projectile ownership.
+        internal void ChangeLadyBody(int next, Sprite master)
+        {
+            if (!ranged || art == null || master == null || skin == next) return;
+            if (next == DarklightLadySkins.Sylvie && State == AllyState.Dodge)
+            {
+                State = AllyState.Wait;
+                desiredVelocity = body.linearVelocity = Vector2.zero;
+            }
+            skin = next;
+            idle = art.sprite = master;
+            ladyPresentation = new DarklightLadyPresentation(art, transform.position, skin);
         }
 
         void LateUpdate()

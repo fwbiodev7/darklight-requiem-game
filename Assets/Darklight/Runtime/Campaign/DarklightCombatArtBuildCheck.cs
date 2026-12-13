@@ -60,6 +60,14 @@ namespace Darklight
                 game.SelectSkin(0, false);
                 if (!game.TryEquipCosmetic(1))
                     throw new InvalidOperationException("Deus das Histórias did not load.");
+                if (game.LadySkin != DarklightLadySkins.Sylvie)
+                    failures.Add("Sylvie not selected with Deus das Histórias");
+                var sylvie = DarklightCastArtContract.Verify(DarklightCastArtContract.Skins());
+                if (!sylvie.complete || sylvie.checkedFrames != 232)
+                    failures.Add($"Sylvie: {sylvie.checkedFrames}/232, {sylvie.defects.Count} defects");
+                if (!game.TryEquipCosmetic(0) || game.LadySkin != DarklightLadySkins.ReadPreference() ||
+                    !game.TryEquipCosmetic(1) || game.LadySkin != DarklightLadySkins.Sylvie)
+                    failures.Add("Companion skin did not follow cosmetic changes");
                 foreach (var enemy in game.MapEnemies)
                     if (enemy != null) enemy.enabled = false;
 

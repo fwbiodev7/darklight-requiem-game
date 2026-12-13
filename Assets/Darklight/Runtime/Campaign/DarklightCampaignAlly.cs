@@ -131,7 +131,7 @@ namespace Darklight
                     {
                         Vector2 foe = (Vector2)target.transform.position + Vector2.up * .62f;
                         Vector2 origin = ladyPresentation != null ? ladyPresentation.Muzzle(Model.Facing) : (Vector2)body.position;
-                        Vector2 heading = (foe - (Vector2)body.position).normalized;
+                        Vector2 heading = (foe - origin).normalized;
                         if (ranged)
                         {
                             // The release frame only launches the arrow. Damage lands when the arrow reaches the hostile,
@@ -273,7 +273,12 @@ namespace Darklight
             if(distance<=approachDistance){State=AllyState.Wait;return;}
             State=AllyState.Follow;
             float speed=Mathf.Lerp(4.8f,6.2f,Mathf.InverseLerp(5f,8f,distance));
-            if(ranged)speed*=Mathf.SmoothStep(.30f,1f,Mathf.InverseLerp(1.95f,3.15f,distance));
+            if (ranged)
+            {
+                // Brake at the follow radius rather than overshooting it and restarting the walk.
+                float gap = Mathf.Max(0, distance - 1.95f);
+                speed = Mathf.Min(speed, Mathf.Sqrt(2f * 30f * gap), gap / Time.fixedDeltaTime);
+            }
             MoveToward(player,speed);
         }
 

@@ -93,7 +93,8 @@ namespace Darklight.Tests
             }
             var report = DarklightCastArtContract.Verify(clips);
             Assert.That(report.checkedFrames + report.missing.Count, Is.EqualTo(232));
-            if (!report.complete) Assert.That(DarklightLadySkins.Ready(DarklightLadySkins.Sylvie), Is.False);
+            Assert.That(report.complete, Is.True, report.ToString());
+            Assert.That(DarklightLadySkins.Ready(DarklightLadySkins.Sylvie), Is.True);
             Assert.That(DarklightLadySkins.ForCosmetic(0, 0), Is.Zero);
             Assert.That(DarklightLadySkins.ForCosmetic(1, 0),
                 Is.EqualTo(DarklightLadySkins.Ready(DarklightLadySkins.Sylvie) ? 1 : 0));
@@ -135,16 +136,18 @@ namespace Darklight.Tests
                 int compared = 0;
                 for (int action = 0; action < 2; action++)
                     for (int direction = 0; direction < 8; direction++)
-                        for (int index = 0; index < 5; index++)
+                        for (int index = 0; index < 8; index++)
                         {
                             var expected = (Sprite)frame.Invoke(approved, new object[] { action, direction, index });
                             var actual = (Sprite)frame.Invoke(candidate, new object[] { action, direction, index });
                             if (!ready)
                                 Assert.That(actual, Is.SameAs(expected),
                                     $"Frame {action}/{direction}/{index} must fall back to the approved body.");
+                            if (ready)
+                                Assert.That(actual?.name, Is.EqualTo($"Sylvie_{(action == 0 ? "Walk" : "Shot")}_{DarklightCastArtContract.AllDirections[direction]}_{index}"));
                             compared++;
                         }
-                Assert.That(compared, Is.EqualTo(80), "The whole verified grid must resolve, never a partial sheet.");
+                Assert.That(compared, Is.EqualTo(128), "The whole verified grid must resolve, never a partial sheet.");
             }
             finally
             {

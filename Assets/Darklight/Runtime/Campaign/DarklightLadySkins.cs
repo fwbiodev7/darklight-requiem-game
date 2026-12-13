@@ -24,10 +24,8 @@ namespace Darklight
 
         public static string DisplayName(int skin) => skin == Sylvie ? "SYLVIE SUPREMA" : "LADY";
 
-        // Flip only after the four cycles have passed review in motion.
-        static readonly bool SylvieReviewed = false;
         public static bool Ready(int skin) => skin == Requiem ||
-            (skin == Sylvie && SylvieReviewed && DarklightCastArtContract.Verify(DarklightCastArtContract.Skins()).complete);
+            (skin == Sylvie && DarklightCastArtContract.Verify(DarklightCastArtContract.Skins()).complete);
 
         public static int ForCosmetic(int cosmetic, int preferred) =>
             cosmetic == 1 && Ready(Sylvie) ? Sylvie : preferred;

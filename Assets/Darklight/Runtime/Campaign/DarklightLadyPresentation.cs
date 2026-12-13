@@ -147,6 +147,7 @@ namespace Darklight
             if (delta > 0) idleClock += delta;
             if (model.State == CombatState.Hurt)
             {
+                motionGrace = 0;
                 direction = DarklightCharacterView.DirectionIndex(model.Facing);
                 dodgeClock = CombatModel.DodgeDuration;
                 var cycle = sheet.hurts[direction];
@@ -156,7 +157,7 @@ namespace Darklight
             }
             else if (model.State == CombatState.Attack)
             {
-                stride = 0;
+                stride = motionGrace = 0;
                 motionGrace=0;
                 direction = DarklightCharacterView.DirectionIndex(model.Facing);
                 int phase = ShotPhase(model, attack, sheet.counts[1, direction]);
@@ -164,6 +165,7 @@ namespace Darklight
             }
             else if (dodgeClock < CombatModel.DodgeDuration && sheet.dodges[dodgeDirection] != null)
             {
+                motionGrace = 0;
                 direction = dodgeDirection;
                 art.sprite = sheet.dodges[direction][Mathf.Clamp((int)(dodgeClock / CombatModel.DodgeDuration * 8), 0, 7)];
             }
@@ -190,7 +192,13 @@ namespace Darklight
                     art.sprite=sheet.frames[0,direction,Mathf.Min(sheet.counts[0,direction]-1,(int)(stride/1.4f*sheet.counts[0,direction]))]??idle;
                 else PresentIdle();
             }
-            else PresentIdle();
+            else
+            {
+                // Physics can report a single zero-velocity tick during a slide.
+                // Hold the planted foot briefly instead of resetting the cycle.
+                motionGrace = Mathf.Max(0, motionGrace - delta);
+                if (motionGrace <= 0 || model.State != CombatState.Neutral) PresentIdle();
+            }
             dodgeClock += Mathf.Max(0, delta);
         }
 

@@ -66,6 +66,38 @@ namespace Darklight.Tests
             Assert.That(impact.name, Does.EndWith("_4"));
         }
 
+        [Test]
+        public void ChargedReleaseKeepsTheMysticBodyThroughContactAndRecovery()
+        {
+            var charged = ScriptableObject.CreateInstance<AttackDefinition>();
+            owned.Add(charged);
+            charged.kind = StrikeKind.Charged;
+            charged.chargeSeconds = .12f;
+            charged.startup = .16f;
+            charged.active = .22f;
+            charged.recovery = .30f;
+            for (int direction = 0; direction < 8; direction++)
+            {
+                var model = new CombatModel(new CombatLoadout { heavy = charged, charged = charged }) { FormStyle = 2 };
+                model.Tick(.01f, new CombatInput { heavyPressed = true, heavyHeld = true });
+                for (int t = 0; t < 8; t++) model.Tick(.025f, new CombatInput { heavyHeld = true });
+                Assert.That(DarklightStoriesBank.TryResolveFormAction(2, direction, model, out var hold, out _, 0), Is.True);
+                Assert.That(hold, Is.Not.Null);
+                model.Tick(.01f, new CombatInput { heavyReleased = true });
+                Assert.That(model.Attack, Is.SameAs(charged));
+                bool impact = false;
+                for (int t = 0; t < 40 && model.State == CombatState.Attack; t++)
+                {
+                    Assert.That(DarklightStoriesBank.TryResolveFormAction(2, direction, model, out var pose, out _, 0), Is.True);
+                    Assert.That(pose.texture.name, Does.EndWith("TimeSeverance_" + DarklightCastArtContract.AllDirections[direction]));
+                    if (model.ActiveThisTick) { impact = true; Assert.That(pose.name, Does.EndWith("_4")); }
+                    model.Tick(.025f, default);
+                }
+                Assert.That(impact, Is.True);
+                Assert.That(model.State, Is.EqualTo(CombatState.Neutral));
+            }
+        }
+
         [TestCase(0, "S")]
         [TestCase(1, "SW")]
         [TestCase(2, "W")]

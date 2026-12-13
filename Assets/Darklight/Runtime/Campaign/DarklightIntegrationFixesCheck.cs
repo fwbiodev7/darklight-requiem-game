@@ -53,6 +53,7 @@ namespace Darklight
             DarklightAutomation.Silent = true;
             AudioListener.volume = 0;
             Application.runInBackground = true;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             // AfterSceneLoad precedes Campaign.Start, which prepares health, menus and lights.
             yield return null;
             while (!SplashScreen.isFinished) yield return null;
@@ -203,19 +204,16 @@ namespace Darklight
             lab.SetPaused(false);
             var body = lab.Player.GetComponent<Rigidbody2D>();
             var checkStart = body.position;
-            var keyboard = InputSystem.AddDevice<Keyboard>();
-            try
+            using (var input = new Darklight.Tests.EndToEnd.DarklightEndToEndPlayer(lab))
             {
-                for (int step = 0; step < 6; step++)
+                float moveDeadline = Time.realtimeSinceStartup + 1.5f;
+                while (Time.realtimeSinceStartup < moveDeadline && Vector2.Distance(body.position, checkStart) <= .005f)
                 {
-                    InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.D));
-                    InputSystem.Update();
-                    yield return new WaitForFixedUpdate();
+                    input.Frame(Vector2.right);
+                    yield return null;
                 }
-                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
-                InputSystem.Update();
+                input.Frame(Vector2.zero);
             }
-            finally { InputSystem.RemoveDevice(keyboard); }
             result.movementAccepted = Vector2.Distance(body.position, checkStart) > .005f;
             Require(result.movementAccepted, "The player cannot move inside the arena.");
             lab.Player.ResetModel();

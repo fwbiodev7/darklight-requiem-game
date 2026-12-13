@@ -8,6 +8,7 @@ namespace Darklight
     {
         const string ContentFile = "darklight-requiem-content";
         static AssetBundle content;
+        static AssetBundle mysticAlpha;
         static bool lookedUp;
 
         static AssetBundle Content()
@@ -17,6 +18,8 @@ namespace Darklight
                 lookedUp = true;
                 var file = Path.Combine(Application.streamingAssetsPath, ContentFile);
                 if (File.Exists(file)) content = AssetBundle.LoadFromFile(file);
+                var correction = Path.Combine(Application.streamingAssetsPath, "darklight-mystic-alpha");
+                if (File.Exists(correction)) mysticAlpha = AssetBundle.LoadFromFile(correction);
             }
             return content;
         }
@@ -38,11 +41,12 @@ namespace Darklight
         {
             Content();
             string address = key.ToLowerInvariant();
-            if (content != null && content.Contains(address))
+            var bundle = mysticAlpha != null && mysticAlpha.Contains(address) ? mysticAlpha : content;
+            if (bundle != null && bundle.Contains(address))
             {
-                var asset = content.LoadAsset<T>(address);
+                var asset = bundle.LoadAsset<T>(address);
                 if (asset != null) return asset;
-                var items = content.LoadAssetWithSubAssets<T>(address);
+                var items = bundle.LoadAssetWithSubAssets<T>(address);
                 if (items.Length > 0) return items[0];
             }
             return Resources.Load<T>(key);

@@ -37,6 +37,7 @@ namespace Darklight.Editor
             var assetNames = new List<string>();
             var addressableNames = new List<string>();
             bool artIntegration = Array.IndexOf(args, "-darklightIncrementalArtIntegration") >= 0;
+            bool mysticAlpha = Array.IndexOf(args, "-darklightIncrementalMysticAlpha") >= 0;
             string[] dirs =
             {
                 "Assets/Darklight/Resources/Darklight/FabiusStories",
@@ -59,6 +60,9 @@ namespace Darklight.Editor
                           name.StartsWith("FabiusStoriesV3_KatanaV3_", StringComparison.Ordinal) ||
                           name.StartsWith("FabiusStoriesV3_Actions_", StringComparison.Ordinal);
                     if (!include) continue;
+                    if (mysticAlpha && (!name.StartsWith("FabiusStoriesV3_UltimateLoki_", StringComparison.Ordinal) ||
+                        !(name.Contains("_TimeSeverance_") || name.EndsWith("_Walk_E.png") || name.EndsWith("_Walk_SE.png") ||
+                          name.EndsWith("_Walk_SW.png") || name.EndsWith("_Walk_W.png")))) continue;
                     if (artIntegration && (!name.StartsWith("FabiusStoriesV3_UltimateLoki_", StringComparison.Ordinal) ||
                         !(name.Contains("_Actions_") || name.Contains("_TimeSeverance_") || name.Contains("_Idle8") ||
                           name.Contains("_Dead_") || name.Contains("_Hurt_") || name.Contains("_Parry_")))) continue;
@@ -68,7 +72,7 @@ namespace Darklight.Editor
                     addressableNames.Add((subFolder + Path.GetFileNameWithoutExtension(name)).ToLowerInvariant());
                 }
             }
-            if (artIntegration)
+            if (artIntegration && !mysticAlpha)
             {
                 const string resources = "Assets/Darklight/Resources/";
                 string[] folders = { "LadySupportBow8", "SylvieSupportBow8" };
@@ -86,7 +90,7 @@ namespace Darklight.Editor
 
             var build = new AssetBundleBuild
             {
-                assetBundleName = "darklight-requiem-content",
+                assetBundleName = mysticAlpha ? "darklight-mystic-alpha" : "darklight-requiem-content",
                 assetNames = assetNames.ToArray(),
                 addressableNames = addressableNames.ToArray()
             };

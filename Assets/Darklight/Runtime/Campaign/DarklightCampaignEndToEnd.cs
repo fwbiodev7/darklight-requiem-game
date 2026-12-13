@@ -280,7 +280,14 @@ namespace Darklight.Tests.EndToEnd
             if (paths.Count == 0) yield break;
             yield return new WaitForEndOfFrame();
             Texture2D image = ScreenCapture.CaptureScreenshotAsTexture();
-            if (image == null) throw new InvalidOperationException("Rendered screenshot capture returned no image.");
+            if (image == null)
+            {
+                // A hidden standalone player may not have a screen backbuffer.
+                DarklightNativeCapture.Screen(paths[0]);
+                for (int i = 1; i < paths.Count; i++) File.Copy(paths[0], paths[i], true);
+                paths.Clear();
+                yield break;
+            }
             try
             {
                 byte[] png = image.EncodeToPNG();

@@ -30,6 +30,15 @@ O jogador relatou que consegue atravessar casas ou telhados na **fase do disco**
 - Diferencie invasão real do volume da construção de erro de ordenação visual. Use a posição dos pés e o collider de movimento. Preserve passagens intencionais atrás de beirais e sob coberturas, portas e caminhos válidos. O jogador não pode atravessar uma casa fechada, andar sobre telhado inacessível nem desaparecer dentro da construção.
 - Corrija a causa compartilhada quando houver padrão, ajuste os casos locais e adicione testes de regressão para os pontos reproduzidos. Revalide rotas obrigatórias, portas, portais e navegação de aliados. Entregue por mapa a área inspecionada, coordenadas dos defeitos, evidência antes/depois e resultado. Marque áreas não verificadas como pendentes. Não declare aprovação global com base apenas no E2E.
 
+## Prioridade 2 do Antigravity — a arqueira dispara uma flecha visível
+
+O jogador relatou que o projétil parece uma bala de arma de fogo. Em DarklightCampaignAlly.cs, o disparo da arqueira ainda solicita DarklightProjectileStyle.Bullet. Verifique também os demais pontos de disparo da Lady. Reutilize o sistema atual de projéteis e dê ao arco uma apresentação própria sem alterar as balas dos outros personagens.
+
+- Mostre uma flecha inteira em pixel art, com ponta, haste fina e penas distinguíveis na escala normal de jogo. Use o desenho que aparece no arco antes da soltura. Siga as referências aprovadas da Lady Arqueira e da Ultimate Sylvie. Na Sylvie, um brilho verde discreto pode acompanhar a flecha sem esconder sua forma.
+- Faça a flecha partir da posição da flecha desenhada na soltura, sem duplicação ou salto. Alinhe a ponta ao vetor real do voo nas oito direções e nos ângulos intermediários. Remova o aspecto de esfera, clarão de tiro ou traço de munição. Confira impacto contra cenário, inimigo e expiração, inclusive ao reutilizar o objeto do pool.
+- Preserve temporização, velocidade, dano, alcance, colisões, equipes e defesas existentes. Registre capturas em velocidade normal e quadro a quadro de Lady e Sylvie, da preparação ao impacto. Confirme que a silhueta continua legível em fundos claros e escuros. Rode DarklightLadyArrowPlayTests e verifique que outros projéteis mantêm seus efeitos originais.
+- Essa melhoria está pendente na RC2. Os testes de mira e colisão da flecha não avaliam sua aparência.
+
 ## Demais verificações do Antigravity
 
 1. Após a revisão das colisões, faça um teste visual manual da RC2 com perfil isolado. Observe Lady e Sylvie separadamente contra ladrilhos fixos, em repouso, caminhada, inversão e parada. Teste diagonais e passagens estreitas. Se persistir tremor, registre direção, nome do sprite, posição do Rigidbody2D e do renderer no mesmo quadro. Separe mudança de folha, movimento de câmera e oscilação do desenho. Não recorte nem regenere figuras aprovadas.
@@ -37,4 +46,5 @@ O jogador relatou que consegue atravessar casas ou telhados na **fase do disco**
 3. Troque Deus das Histórias com a aliada já presente, salve, feche e reabra o processo isolado. Verifique retorno à Lady padrão e persistência entre capítulos. O teste automatizado de recarga não cobre um novo processo com o mesmo perfil.
 4. Reproduza a gravação Gravação de Tela 2026-12-13 094221.mp4, em especial 14–24 s. Confira continuidade da espada, soltura curta e longa, especial, dano e recuperação contra alvos móveis nos oito rumos. Se precisar alterar algo, corrija apenas a causa comprovada e repita o teste relacionado.
 5. Só classifique como Pré-Oficial 0.2 quando os critérios estiverem comprovados. Preservar pelo menos 30 GB livres ao final. O usuário pediu desligar o monitor com corte automático e parar aos 5% semanais. Não editar outros projetos nem publicar sem autorização.
+
 

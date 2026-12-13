@@ -20,10 +20,21 @@ Em ../art-integration-20261212 ficam os recibos. Reutilize-os em vez de repetir 
 - rc02b-combat/combat-art.json passou 32 verificações de locomoção e 16 de golpe. As 64 capturas do especial ficam em rc02b-combat/game-frames/TimeSeverance-*. rc02b-integration/runtime.json passou. gothic-lighting.json confirmou efeitos de arco e contato. Rua das Cinzas em 60 amostras, média 6,76 ms, p95 11,11 ms.
 - Campanha da primeira RC encerrou pelo tempo de 390 s após o portal do capítulo 3. A execução da RC2 usa entrada virtual desde o menu, sem teleporte ou dano injetado. Consulte rc02b-e2e/receipt.json e events.jsonl antes de reiniciar. Não confundir os diretórios rc02 e rc02b.
 
-## Próximos passos do Antigravity
+## Prioridade 1 do Antigravity — colisões de todos os mapas
 
-1. Priorize um teste visual manual da RC2 com perfil isolado. Observe Lady e Sylvie separadamente contra ladrilhos fixos, em repouso, caminhada, inversão e parada. Teste diagonais e passagens estreitas. Se persistir tremor, registre direção, nome do sprite, posição do Rigidbody2D e do renderer no mesmo quadro. Separe mudança de folha, movimento de câmera e oscilação do desenho. Não recorte nem regenere figuras aprovadas.
+O jogador relatou que consegue atravessar casas ou telhados na **fase do disco**. Comece por ela. O ponto exato e a presença do defeito em outros capítulos ainda são desconhecidos. Uma campanha concluída pela rota principal não comprova a integridade das colisões.
+
+- Identifique a fase do disco pelo nome da cena, capítulo e bairro. Reproduza na RC2 com save isolado e grave as coordenadas, a direção de entrada, a ação e uma captura com a colisão visível.
+- Revise todos os mapas e áreas acessíveis, inclusive ruas laterais, becos, fundos de casas, áreas opcionais, interiores, bordas e transições. Compare o desenho do chão, fachadas, telhados e quinas com os colliders e a navegação. Identifique lacunas entre polígonos, camadas incorretas, obstáculos ausentes e desalinhamento de escala ou posição.
+- Teste o perímetro de cada construção por todos os lados acessíveis, inclusive em diagonal, andando, correndo, esquivando, usando moto quando permitida e sob empurrão. Verifique Fabius, as aliadas e inimigos. Confira também spawn, retorno de checkpoint e entrada por portal.
+- Diferencie invasão real do volume da construção de erro de ordenação visual. Use a posição dos pés e o collider de movimento. Preserve passagens intencionais atrás de beirais e sob coberturas, portas e caminhos válidos. O jogador não pode atravessar uma casa fechada, andar sobre telhado inacessível nem desaparecer dentro da construção.
+- Corrija a causa compartilhada quando houver padrão, ajuste os casos locais e adicione testes de regressão para os pontos reproduzidos. Revalide rotas obrigatórias, portas, portais e navegação de aliados. Entregue por mapa a área inspecionada, coordenadas dos defeitos, evidência antes/depois e resultado. Marque áreas não verificadas como pendentes. Não declare aprovação global com base apenas no E2E.
+
+## Demais verificações do Antigravity
+
+1. Após a revisão das colisões, faça um teste visual manual da RC2 com perfil isolado. Observe Lady e Sylvie separadamente contra ladrilhos fixos, em repouso, caminhada, inversão e parada. Teste diagonais e passagens estreitas. Se persistir tremor, registre direção, nome do sprite, posição do Rigidbody2D e do renderer no mesmo quadro. Separe mudança de folha, movimento de câmera e oscilação do desenho. Não recorte nem regenere figuras aprovadas.
 2. Faça um inimigo cruzar a linha de mira durante a preparação. Compare orientação, ponto do arco e flecha no instante do disparo. Verifique mãos em SW, tiara em W e detalhe dourado de Hurt NW. Confira dano e queda com a aliada em campo. A prova de mira por código não substitui esta inspeção.
 3. Troque Deus das Histórias com a aliada já presente, salve, feche e reabra o processo isolado. Verifique retorno à Lady padrão e persistência entre capítulos. O teste automatizado de recarga não cobre um novo processo com o mesmo perfil.
 4. Reproduza a gravação Gravação de Tela 2026-12-13 094221.mp4, em especial 14–24 s. Confira continuidade da espada, soltura curta e longa, especial, dano e recuperação contra alvos móveis nos oito rumos. Se precisar alterar algo, corrija apenas a causa comprovada e repita o teste relacionado.
 5. Só classifique como Pré-Oficial 0.2 quando os critérios estiverem comprovados. Preservar pelo menos 30 GB livres ao final. O usuário pediu desligar o monitor com corte automático e parar aos 5% semanais. Não editar outros projetos nem publicar sem autorização.
+

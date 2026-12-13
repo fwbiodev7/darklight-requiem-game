@@ -56,3 +56,20 @@ O jogador relatou que o projétil parece uma bala de arma de fogo. Em DarklightC
 3. Troque Deus das Histórias com a aliada já presente, salve, feche e reabra o processo isolado. Verifique retorno à Lady padrão e persistência entre capítulos. O teste automatizado de recarga não cobre um novo processo com o mesmo perfil.
 4. Reproduza a gravação Gravação de Tela 2026-12-13 094221.mp4, em especial 14–24 s. Confira continuidade da espada, soltura curta e longa, especial, dano e recuperação contra alvos móveis nos oito rumos. Se precisar alterar algo, corrija apenas a causa comprovada e repita o teste relacionado.
 5. Só classifique como Pré-Oficial 0.2 quando os critérios estiverem comprovados. Preservar pelo menos 30 GB livres ao final. O usuário pediu desligar o monitor com corte automático e parar aos 5% semanais. Não editar outros projetos nem publicar sem autorização.
+
+## Melhorias gerais sugeridas após as prioridades 1 e 2
+
+As observações vêm da RC2 e orientam investigação. Preserve a identidade do HUD e do elenco. Trate cada correção como uma mudança separada, com evidência antes/depois.
+
+### Alta prioridade
+
+1. **Leitura do combate em grupo.** Em rc02b-e2e/phase-02-cp-3-checkpoint_earned.png e nas equivalentes 04 e 07, Fabius e inimigos grandes se sobrepõem. Meça o tempo que o jogador fica encoberto e verifique se os pés estão de fato na mesma posição. Se for aglomeração, distribua posições de aproximação ao redor do jogador, respeitando paredes e evitando empurrões. Se for apenas sobreposição de sprites, teste contorno discreto de Fabius e ordenação pela base dos pés. Preserve ataques legíveis em meio aos efeitos.
+2. **Orientação e rota no Observatório Vespera.** Entre entrada e checkpoint 1 a fase 6 levou 183 s. As fases 1–5 e 7 levaram 51, 40, 41, 38, 11 e 30 s. O intervalo entre a relíquia e o primeiro checkpoint foi de 160 s. Dados de uma única execução automatizada, não um veredito sobre a dificuldade humana. Repita com um jogador e registre caminho, distância ao objetivo e tempo parado. Investigue navegação do agente, colisões e pistas ambientais antes de alterar o mapa. Se o problema for orientação, realce acessos e objetivo no minimapa sem revelar segredos.
+3. **Continuidade e recuperação.** Verifique se fechar e reabrir após selo, chefe ou transição preserva progresso, equipamentos, aliada e dificuldade. Inclua morte logo após checkpoint e recarregamento perto de uma parede. Teste perfis descartáveis. O percurso contínuo não cobre esses casos.
+
+### Qualidade de apresentação e manutenção
+
+4. **Capturas confiáveis.** Os cinco PNGs de phase-01 no diretório rc02b-e2e estão pretos. O jogo progrediu e as outras capturas de integração mostram a Rua das Cinzas. Diferencie falha do driver de captura, transição e iluminação. Detecte quadro vazio e repita após renderização válida. Em phase_entered aparecem telas de carregamento. Capture também o primeiro quadro jogável após cada transição.
+5. **Dificuldade e aliados.** Compare no mesmo encontro tempo para vencer, dano recebido, número de ataques simultâneos, tempo sem visão do alvo e disparos úteis da aliada por dificuldade. Faça o teste com e sem Lady. Evite ajustar vida ou dano global por um único resultado do bot.
+6. **HUD e minimapa.** Confira contraste de objetivo e recarga nos fundos claros do Jardim e nas cenas de chuva. Verifique a leitura em 720p e 1080p e a sobreposição entre combo, minimapa, avisos e chefes. Ajuste apenas conflitos observados.
+7. **Desempenho e recursos.** A amostra inicial de 60 frames da primeira área não mede chefes ou troca de mapas. Registre p95, p99, alocações e memória após retornar ao menu. Investigue o aviso de descarte de ComputeBuffer pelo coletor no encerramento do Player. Identifique o proprietário antes de mudar o código. Não há prova de vazamento persistente.

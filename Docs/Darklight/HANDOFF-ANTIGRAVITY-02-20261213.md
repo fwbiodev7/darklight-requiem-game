@@ -1,14 +1,29 @@
-# Pré-Oficial 0.2 · 13/12/2026
+# DARKLIGHT REQUIEM · Antigravity · 13/12/2026 · RC2
 
-Worktree f/work/consolidate-20261212, base 35a26d5e. Build preservada em ../build-art-integration-20261213/Windows. Sem push.
+## Retomada
 
-- dfa12861 altera CampaignAlly, CampaignAllies, CampaignSkins, LadyPresentation, LadySkins, CastArtContract, ArtContractValidator e LadySkinTests. Histerese de direção em caminhada, associação derivada do cosmético salvo sem recriar a aliada, Sylvie sem esquiva, repouso em Walk 0. Desbloqueio condicionado a revisão e contrato. Não ativar SylvieReviewed antes de validar.
-- 48/232 quadros integrados. Walk S N SW, Shot E SE S. Faltam 5 Walk, 5 Shot, 8 Hurt (8 quadros cada) e 8 Defeat (5 cada). Candidatas em ../art-integration-20261212/sylvie02/{Walk,Shot,Reactions}. Conferir mãos, chifre esquerdo quebrado, anatomia e alfa. Sem idle ou esquiva adicionais.
-- Vídeo 0–12 s mostra acompanhamento da Lady, 14–24 s outra forma de Fabius. TimeSeverance nas oito direções usa 4/1/3 e colisão do perfil intencional. Não importar Leve1. Falta observar especial e pesado em execução.
-- Roslyn com rsp da Unity compilou Runtime, Editor e EditModeTests. git diff --check limpo. EditMode interrompido pelo monitor, pico 442187776 bytes, sem veredito. Logs e QA em ../art-integration-20261212. Sem PlayMode ou build 0.2.
-- Disco inicial 17,85 GB. Removidos 2070 PNGs de capturas intermediárias de outubro após conferir exportações e quatro ZIPs duplicados com SHA-256 igual. Cerca de 20,45 GB disponíveis. Voltar a executar Unity apenas com folga. Preservar 20 GB e build anterior.
-- Prioridade atual gerar lotes em três frentes. Após revisão, importar com ferramentas existentes, revalidar no Editor e só então gerar uma única build e jogar cinco minutos isolados.
+Use a worktree aquecida `C:/Users/Usuario/Documents/Codex/2026-10-10/f/work/consolidate-20261212`, branch `codex/evolution-3-20261213`. Caminhos seguintes relativos a ela. A versão jogável correta é **../build-02-rc2-20261213/Windows/DarklightRequiem.exe**. A primeira RC não contém as correções finais de mira e apoio. Preserve a referência ../build-art-integration-20261213 e a 0.1. Não faça push. Confira git status por escopo. Há alterações de outras sessões em Resources, ArtSources e temporários de testes. Não use reset, clean ou git add global.
 
-## Estado final que substitui a contagem inicial
-5f1d8981 integrou 25 folhas, 232 nomes únicos via git grep HEAD (usar -Force para metas ocultas). SylvieSupportBow8 tem Walk, Hurt e Shot 8x8, Defeat 8x5. Caminhadas, dano e morte aprovados pelo usuário. Disparos N v3, SW v3 e W inicial aprovado. Nova W_tiara-edit fora do jogo, avaliar antes de substituir. Verificar artefato dourado Hurt NW quadro 1, tiros, pivôs e enquadramento. Importador ../art-integration-20261212/sylvie02/import02.py. Bloqueio visual permanece até inspeção real, depois definir SylvieReviewed e validar associação após carregar, trocar mapa e reiniciar.
-Correção adicional de Ultimate Loki mantém idle místico direcional durante Charging sem folha própria. Não resolve por si só o especial. Priorizar reprodução e validação das duas falhas, medir jitter Lady e checar 8 direções. Compilação Roslyn anterior à última mudança passou. Unity interrompida por disco. Último saldo 4% janela e 23% semanal. Disco ~20,2 GB, obter folga antes da Unity. Não publicar nem classificar 0.2.
+## Alterações implementadas
+
+- Base 35a26d5e. dfa12861 vinculou o cosmético Deus das Histórias à Sylvie sem recriar o combatente. Retirar a skin restaura a preferência normal. Reposicionamento tático mantido. Só Sylvie dispensa esquiva e idle exclusivo. Repouso usa Walk 0.
+- 5f1d8981 integrou as 25 folhas em Assets/Darklight/Resources/Darklight/OfficialCast/SylvieSupportBow8. Walk, Shot e Hurt usam 8 quadros por direção. Defeat usa 5. Total de 232 sprites. Todas as oito direções conferidas. O disparo W integrado é o aprovado pelo usuário. A edição extra da tiara continua fora dos Assets.
+- 48edcaf2 e a2945df3 preservam a pose mística na carga e direcionam Heavy, Charged e WeaponSpecial ao TimeSeverance da forma 2. Não reintroduzir Leve1. O contato usa o perfil de combate, sem segmento da katana antiga. Ajustados também frenagem, direção de caminhada e ativação pelo contrato completo de Sylvie.
+- f46303dc é o código da RC2. Em DarklightCampaignAlly e DarklightLadyPresentation, Lady e Sylvie usam a mesma grade de pixels de Fabius, sem mover o corpo físico. Calibração dos pivôs por núcleo do tronco e apoio dos pés em 96 quadros da Lady e 64 da Sylvie. A oscilação horizontal máxima do ponto medido caiu de 38,1 e 8,1 px para zero na escala de análise de 70 px por unidade. Isso mede os sprites, não prova ausência de tremor em todas as situações. A mira seleciona a direção pelo vetor da saída do arco ao alvo, suaviza as trocas na preparação e recalcula na soltura. Flecha e aviso usam a mesma origem. Fabius normal e seus pivôs não foram editados.
+
+## Evidências
+
+Em ../art-integration-20261212 ficam os recibos. Reutilize-os em vez de repetir auditorias gerais.
+
+- edit08.xml passou 32/32, incluindo Heavy, especial, carga longa, poses e mira móvel dos dois corpos nas oito direções. play05.xml passou 8/8, incluindo projétil, paredes, aliados, troca de cosmético e recarga de mapa. Capturas da Sylvie em capturesplay05. Teste gráfico anterior falhou sem renderizador. Para PlayMode use D3D11, -batchmode, -darklightSilent, --darklight-isolated-session com diretório novo e uma única Unity 6000.6.0f1.
+- RC2 incremental Windows x64 com DLL de stage02c e pacote de stage02b. Base e correção darklight-mystic-alpha preservadas. SHA-256 comparado para executável, DLL e ambos os pacotes. Nenhum tmp ou partial. Tamanho lógico 2.898.725.438 bytes. data.unity3d é um hardlink do arquivo imutável da referência. Nunca sobrescrever em lugar. Distribuir a pasta Windows inteira.
+- rc02b-combat/combat-art.json passou 32 verificações de locomoção e 16 de golpe. As 64 capturas do especial ficam em rc02b-combat/game-frames/TimeSeverance-*. rc02b-integration/runtime.json passou. gothic-lighting.json confirmou efeitos de arco e contato. Rua das Cinzas em 60 amostras, média 6,76 ms, p95 11,11 ms.
+- Campanha da primeira RC encerrou pelo tempo de 390 s após o portal do capítulo 3. A execução da RC2 usa entrada virtual desde o menu, sem teleporte ou dano injetado. Consulte rc02b-e2e/receipt.json e events.jsonl antes de reiniciar. Não confundir os diretórios rc02 e rc02b.
+
+## Próximos passos do Antigravity
+
+1. Priorize um teste visual manual da RC2 com perfil isolado. Observe Lady e Sylvie separadamente contra ladrilhos fixos, em repouso, caminhada, inversão e parada. Teste diagonais e passagens estreitas. Se persistir tremor, registre direção, nome do sprite, posição do Rigidbody2D e do renderer no mesmo quadro. Separe mudança de folha, movimento de câmera e oscilação do desenho. Não recorte nem regenere figuras aprovadas.
+2. Faça um inimigo cruzar a linha de mira durante a preparação. Compare orientação, ponto do arco e flecha no instante do disparo. Verifique mãos em SW, tiara em W e detalhe dourado de Hurt NW. Confira dano e queda com a aliada em campo. A prova de mira por código não substitui esta inspeção.
+3. Troque Deus das Histórias com a aliada já presente, salve, feche e reabra o processo isolado. Verifique retorno à Lady padrão e persistência entre capítulos. O teste automatizado de recarga não cobre um novo processo com o mesmo perfil.
+4. Reproduza a gravação Gravação de Tela 2026-12-13 094221.mp4, em especial 14–24 s. Confira continuidade da espada, soltura curta e longa, especial, dano e recuperação contra alvos móveis nos oito rumos. Se precisar alterar algo, corrija apenas a causa comprovada e repita o teste relacionado.
+5. Só classifique como Pré-Oficial 0.2 quando os critérios estiverem comprovados. Preservar pelo menos 30 GB livres ao final. O usuário pediu desligar o monitor com corte automático e parar aos 5% semanais. Não editar outros projetos nem publicar sem autorização.

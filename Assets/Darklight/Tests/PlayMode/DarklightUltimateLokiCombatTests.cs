@@ -111,6 +111,8 @@ namespace Darklight.Tests
 
             var fighter = lab.Player.GetComponent<DarklightFighter>();
             var model = fighter.Model;
+            yield return null;
+            Assert.That(model.LightChainSuppressed, Is.False);
 
             var dummy = new GameObject("LokiTargetDummy");
             Vector2 playerPos = game.Map.Spawn + Vector2.up * 1.4f;

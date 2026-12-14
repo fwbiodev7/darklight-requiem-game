@@ -24,12 +24,9 @@ namespace Darklight
             DarklightStoriesBank.HasFormPilot(form);
 
         /// <summary>
-        /// Ultimate Loki answers with Time Severance and the weapon special only; its light chain
-        /// belongs to the normal body and to Ruptura Arcana, which keep theirs untouched.
+        /// All forms, including Ultimate Loki (SwordLight / ArcaneCast), allow the light attack chain.
         /// </summary>
-        internal bool FormHasLightChain(int form, DarklightWeaponId? weapon = null) =>
-            !(form == 2 && EquippedCosmetic == 1 &&
-              ((weapon ?? Weapons?.Equipped?.id) is DarklightWeaponId.Katana or DarklightWeaponId.Chain));
+        internal bool FormHasLightChain(int form, DarklightWeaponId? weapon = null) => true;
 
         string PresentedFormName(int form) => UsesStoriesFormPilot(form)
             ? (form == 1 ? "RUPTURA ARCANA" : "ULTIMATE LOKI")

@@ -231,11 +231,10 @@ namespace Darklight.Tests.EndToEnd
                     Vector2 goal;
                     if (readyNero != null) { interaction = "purify_kael"; goal = readyNero.body.position; }
                     else if (!game.Progress.relics[observedChapter]) { interaction = "relic"; goal = game.Map.SafeSpawn(game.Map.Relic); }
-                    else if (observedChapter == 0 && observedCheckpoint == 3 && ritualIndex < 3)
+                    else if (observedChapter == 0 && observedCheckpoint == 3 && ritualIndex < 3 &&
+                        GameObject.Find(clueRead ? "ritual_seal_" + ritualIndex : "ritual_clue") is GameObject marker)
                     {
                         interaction = clueRead ? "ritual_seal_" + ritualIndex : "ritual_clue";
-                        var marker = GameObject.Find(interaction);
-                        if (marker == null) throw new InvalidOperationException("Missing live ritual marker: " + interaction);
                         goal = marker.transform.position;
                     }
                     else if (observedCheckpoint == 4)

@@ -108,6 +108,19 @@ namespace Darklight
         static readonly int Wetness = Shader.PropertyToID("_Wetness");
         static readonly int Palette = Shader.PropertyToID("_ClimatePalette");
         static readonly int SurfaceClock = Shader.PropertyToID("_SurfaceClock");
+        static readonly int LutTexAId = Shader.PropertyToID("_LutTexA");
+        static readonly int LutTexBId = Shader.PropertyToID("_LutTexB");
+        static readonly int LutContribAId = Shader.PropertyToID("_LutContribA");
+        static readonly int LutContribBId = Shader.PropertyToID("_LutContribB");
+        static readonly int LutTransitionId = Shader.PropertyToID("_LutTransition");
+        static readonly int LutSatId = Shader.PropertyToID("_LutSaturation");
+        static readonly int LutConId = Shader.PropertyToID("_LutContrast");
+        static readonly int LutExpId = Shader.PropertyToID("_LutExposureEV");
+        DarklightGraphicEvolution.RegionProfile activeGe3Profile;
+        DarklightGraphicEvolution.ClipData activeMoteClip, activeRainFarClip, activeRainNearClip, activeSplashClip;
+        Texture2D lutPrev, lutCurr;
+        float lutContribPrev, lutContribCurr, lutTransition = 1f, lutStateMultiplier = 1f, ambientStateMultiplier = 1f;
+        SpriteRenderer portalHalo;
         readonly Sprite[] mistArt = new Sprite[3], rainArt = new Sprite[3], splashArt = new Sprite[3], moonArt = new Sprite[3];
         readonly List<Sprite> atlasSlices = new List<Sprite>();
         readonly Dictionary<SpriteRenderer,SpriteRenderer> filters = new Dictionary<SpriteRenderer,SpriteRenderer>();
@@ -233,8 +246,8 @@ namespace Darklight
                 Fit(reflection,.98f,1.66f);
                 Color color=light.color;
                 float wetFactor=Mathf.Max(Mathf.Clamp01(preset.Rain/28f), preset.Wetness*.85f);
-                float neonPulse=(preset.Style==MoteStyle.NeonHaze&&!reduced)?(.86f+.14f*Mathf.Sin(clock*2.4f+i*1.9f)):1f;
-                color.a=.46f*intensity*lightStrength*wetFactor*neonPulse*Mathf.Clamp01(light.intensity*2.4f);
+                float neonPulse=(preset.Style==MoteStyle.NeonHaze&&!reduced)?(.86f+.14f*Mathf.Sin(clock*2.4f+i*1.9f)):(.93f+.07f*Mathf.Sin(clock*3.4f+i*1.3f));
+                color.a=.54f*intensity*lightStrength*wetFactor*neonPulse*Mathf.Clamp01(light.intensity*2.4f);
                 reflection.color=color;
             }
         }
@@ -263,6 +276,28 @@ namespace Darklight
         {
             PresetIndex=Mathf.Clamp(region,0,Presets.Length-1);
             clock=0;
+            lutPrev = lutCurr ?? DarklightGraphicEvolution.IdentityLut;
+            lutContribPrev = lutContribCurr;
+            activeGe3Profile = DarklightGraphicEvolution.ProfileForRegion(PresetIndex);
+            lutCurr = DarklightGraphicEvolution.GetLut(activeGe3Profile?.lut);
+            lutContribCurr = activeGe3Profile != null ? activeGe3Profile.lutContribution : 0f;
+            lutTransition = (lutPrev == lutCurr || lutPrev == null) ? 1f : 0f;
+            activeRainFarClip = DarklightGraphicEvolution.GetClip("rain_far");
+            activeRainNearClip = DarklightGraphicEvolution.GetClip("rain_near");
+            activeSplashClip = DarklightGraphicEvolution.GetClip("splash");
+            activeMoteClip = DarklightGraphicEvolution.GetClip(PresetIndex switch
+            {
+                0 => "ash",
+                1 => "urban_steam",
+                2 => "dust",
+                3 => "spark",
+                4 => "pollen",
+                5 => "cosmic_mote",
+                6 => "drip",
+                7 => "ember",
+                8 => "spectral_shard",
+                _ => "abyss_pulse"
+            });
             for(int i=0;i<particles.Length;i++)
             {
                 var p=particles[i];
@@ -313,6 +348,7 @@ namespace Darklight
                 lampReflections[i]=reflection;
             }
             for(int i=0;i<particles.Length;i++) particles[i].View=Create("ChuvaOuVento"+i,soft,-190);
+            portalHalo = Create("PortalHaloGE3", DarklightGraphicEvolution.GetTexture("portal_halo") ?? soft, -185);
             built=true;
         }
         void BuildWeatherSprites()
@@ -428,10 +464,20 @@ namespace Darklight
             if(filterMaterial!=null)
             {
                 filterMaterial.SetColor("_FilterColor",preset.Ground);
-                filterMaterial.SetFloat("_Strength",preset.FilterStrength*intensity);
-                filterMaterial.SetFloat(Wetness,quality>0 ? preset.Wetness : 0);
+                filterMaterial.SetFloat("_Strength",preset.FilterStrength*intensity*.85f);
+                filterMaterial.SetFloat(Wetness,quality>0 ? Mathf.Clamp01(preset.Wetness*1.12f) : 0);
                 filterMaterial.SetFloat(Palette,ClimatePalette);
+                var ct = activeGe3Profile?.colorTransform;
+                filterMaterial.SetTexture(LutTexAId, lutPrev != null ? lutPrev : DarklightGraphicEvolution.IdentityLut);
+                filterMaterial.SetTexture(LutTexBId, lutCurr != null ? lutCurr : DarklightGraphicEvolution.IdentityLut);
+                filterMaterial.SetFloat(LutContribAId, visible ? lutContribPrev * intensity * lutStateMultiplier : 0f);
+                filterMaterial.SetFloat(LutContribBId, visible ? lutContribCurr * intensity * lutStateMultiplier : 0f);
+                filterMaterial.SetFloat(LutTransitionId, lutTransition);
+                filterMaterial.SetFloat(LutSatId, visible && ct != null ? ct.saturation : 1f);
+                filterMaterial.SetFloat(LutConId, visible && ct != null ? ct.contrast : 1f);
+                filterMaterial.SetFloat(LutExpId, visible && ct != null ? ct.exposureEV : 0f);
             }
+            if (portalHalo != null) portalHalo.enabled = visible && game != null && game.CampaignPortalVisible;
             for(int i=0;i<lampReflections.Length;i++)
             {
                 var reflection=lampReflections[i];
@@ -449,7 +495,10 @@ namespace Darklight
             }
             int rain=quality==0 ? 0 : quality==1 ? preset.Rain/2 : preset.Rain;
             int motes=quality==0 ? 0 : quality==1 ? Mathf.Max(6,preset.Motes/2) : preset.Motes;
-            ActiveParticleCount=visible ? Mathf.Min(MaxParticles,Mathf.RoundToInt((rain+motes)*intensity)) : 0;
+            int ge3Budget = quality == 1 ? (activeGe3Profile?.quality?.economic?.particleBudget ?? 24)
+                : quality == 2 ? (activeGe3Profile?.quality?.balanced?.particleBudget ?? 64)
+                : (activeGe3Profile?.quality?.ultra?.particleBudget ?? 88);
+            ActiveParticleCount=visible ? Mathf.Min(MaxParticles, Mathf.Min(ge3Budget, Mathf.RoundToInt((rain+motes)*intensity))) : 0;
             ActiveRainPlaneCount=visible && rain>0 ? (quality==1?2:3) : 0;
             for(int i=0;i<particles.Length;i++)
             {
@@ -492,9 +541,10 @@ namespace Darklight
             {
                 // Broad veils stay below actors. Near rain and ice particles supply foreground depth.
                 fog[i].enabled=visible && i<ActiveFogLayerCount;
-                fog[i].sprite=mistArt[i];
+                string ge3FogName = PresetIndex == 1 ? "urban_haze" : PresetIndex == 8 ? "fog_spectral" : (i == 0 ? "fog_ground" : "fog_veil");
+                fog[i].sprite = DarklightGraphicEvolution.GetTexture(ge3FogName) ?? mistArt[i];
                 var color=preset.Fog;
-                color.a=(i==0?.225f:i==1?.143f:.093f)*preset.FogStrength*intensity;
+                color.a=(i==0?.24f:i==1?.155f:.10f)*preset.FogStrength*intensity;
                 fog[i].color=color;
             }
             ActiveBoundaryFogCount=visible&&hasBoundary ? boundaryFog.Length : 0;
@@ -506,7 +556,8 @@ namespace Darklight
             for(int i=0;i<moon.Length;i++) if(moon[i]!=null)
             {
                 moon[i].enabled=visible && preset.LightStrength>0 && i<(quality==1?1:2);
-                moon[i].sprite=preset.Daylight ? sunArt : (moonArt[i]!=null?moonArt[i]:soft);
+                string rayName = preset.Daylight ? "sun_rays" : (PresetIndex is 2 or 7 or 9 ? "stained_rays" : "moon_rays");
+                moon[i].sprite=DarklightGraphicEvolution.GetTexture(rayName) ?? (preset.Daylight ? sunArt : (moonArt[i]!=null?moonArt[i]:soft));
                 var light=preset.Light; light.a=preset.LightStrength*(i==0?1f:.5f)*intensity;
                 moon[i].color=light;
             }
@@ -545,6 +596,36 @@ namespace Darklight
             float targetPortal = game != null && game.CampaignPortalVisible ? 1f : 0f;
             dynamicTension = reduced ? targetTension : Mathf.MoveTowards(dynamicTension, targetTension, dt * .45f);
             portalShimmer = reduced ? targetPortal : Mathf.MoveTowards(portalShimmer, targetPortal, dt * .45f);
+            float transDur = Mathf.Max(.2f, activeGe3Profile?.transitionSeconds ?? 1.25f);
+            lutTransition = reduced ? 1f : Mathf.MoveTowards(lutTransition, 1f, dt / transDur);
+
+            var states = activeGe3Profile?.states;
+            var activeState = bossActive ? states?.boss
+                : game != null && game.Form > 0 ? states?.transformation
+                : hasEnemies ? states?.combat
+                : targetPortal > .5f ? states?.portal
+                : states?.exploration;
+            float targetLutMult = activeState != null ? activeState.lutMultiplier : 1f;
+            float targetAmbMult = activeState != null ? activeState.ambientMultiplier : 1f;
+            lutStateMultiplier = reduced ? targetLutMult : Mathf.MoveTowards(lutStateMultiplier, targetLutMult, dt * 1.2f);
+            ambientStateMultiplier = reduced ? targetAmbMult : Mathf.MoveTowards(ambientStateMultiplier, targetAmbMult, dt * 1.2f);
+            if (filterMaterial != null)
+            {
+                filterMaterial.SetFloat(LutContribAId, visible ? lutContribPrev * intensity * lutStateMultiplier : 0f);
+                filterMaterial.SetFloat(LutContribBId, visible ? lutContribCurr * intensity * lutStateMultiplier : 0f);
+                filterMaterial.SetFloat(LutTransitionId, lutTransition);
+            }
+            if (portalHalo != null)
+            {
+                portalHalo.enabled = visible && targetPortal > .5f && game != null;
+                if (portalHalo.enabled)
+                {
+                    portalHalo.transform.position = game.CampaignPortalPoint + Vector2.up * .4f;
+                    float pulseScale = 1.85f + (reduced ? 0f : Mathf.Sin(clock * 2.2f) * .12f);
+                    Fit(portalHalo, pulseScale, pulseScale);
+                    portalHalo.color = new Color(.52f, 1f, .76f, (.42f + (reduced ? 0f : Mathf.Sin(clock * 2.2f) * .08f)) * intensity);
+                }
+            }
 
             // Weather variation is slow and uses the same frozen clock as the rest of the scene.
             float rainStrength=reduced ? 1 : 1+.11f*Mathf.Sin(clock*.25f);
@@ -654,14 +735,28 @@ namespace Darklight
                     float distance=((Vector2)position-player).sqrMagnitude;
                     float clearance=Mathf.SmoothStep(0,1,Mathf.Clamp01((distance-.96f)/2.28f));
                     var tint=p.View.color;
-                    tint.a=(p.Rain?.34f*rainStrength:.26f)*intensity*clearance;
+                    tint.a=(p.Rain?.34f*rainStrength:.26f)*intensity*clearance*ambientStateMultiplier;
                     p.View.color=tint;
                 }
                 else if(p.Rain && refreshRain)
                 {
                     var tint=p.View.color;
-                    tint.a=(.23f+.48f*p.Depth)*intensity*rainStrength;
+                    tint.a=(.23f+.48f*p.Depth)*intensity*rainStrength*ambientStateMultiplier;
                     p.View.color=tint;
+                }
+                if (!p.Rain && !p.Splash && activeMoteClip != null && activeMoteClip.Frames.Length > 0)
+                {
+                    int fIdx = Mathf.FloorToInt(clock / activeMoteClip.FrameSeconds + i) % activeMoteClip.Frames.Length;
+                    p.View.sprite = activeMoteClip.Frames[Mathf.Abs(fIdx)];
+                }
+                else if (p.Rain)
+                {
+                    var rClip = p.Depth > .65f ? activeRainNearClip : activeRainFarClip;
+                    if (rClip != null && rClip.Frames.Length > 0)
+                    {
+                        int fIdx = Mathf.FloorToInt(clock / rClip.FrameSeconds + i) % rClip.Frames.Length;
+                        p.View.sprite = rClip.Frames[Mathf.Abs(fIdx)];
+                    }
                 }
                 particles[i]=p;
             }

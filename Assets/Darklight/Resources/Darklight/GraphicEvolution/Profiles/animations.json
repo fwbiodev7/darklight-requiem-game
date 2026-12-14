@@ -1,0 +1,458 @@
+{
+  "schemaVersion": 1,
+  "clips": {
+    "rain_far": {
+      "frameCount": 8,
+      "frameSize": [
+        128,
+        128
+      ],
+      "sheetLayout": {
+        "columns": 4,
+        "rows": 2,
+        "origin": "top-left"
+      },
+      "pivotNormalized": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 90,
+      "loop": true,
+      "resourcePrefix": "Animations/rain_far/sprite_",
+      "sheet": "Animations/rain_far/sheet_2x4",
+      "blend": "alpha",
+      "suggestedMaxOpacity": 0.9
+    },
+    "rain_near": {
+      "frameCount": 8,
+      "frameSize": [
+        128,
+        128
+      ],
+      "sheetLayout": {
+        "columns": 4,
+        "rows": 2,
+        "origin": "top-left"
+      },
+      "pivotNormalized": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 90,
+      "loop": true,
+      "resourcePrefix": "Animations/rain_near/sprite_",
+      "sheet": "Animations/rain_near/sheet_2x4",
+      "blend": "alpha",
+      "suggestedMaxOpacity": 0.9
+    },
+    "splash": {
+      "frameCount": 8,
+      "frameSize": [
+        128,
+        128
+      ],
+      "sheetLayout": {
+        "columns": 4,
+        "rows": 2,
+        "origin": "top-left"
+      },
+      "pivotNormalized": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 65,
+      "loop": false,
+      "resourcePrefix": "Animations/splash/sprite_",
+      "sheet": "Animations/splash/sheet_2x4",
+      "blend": "alpha",
+      "suggestedMaxOpacity": 0.9
+    },
+    "ripple": {
+      "frameCount": 8,
+      "frameSize": [
+        128,
+        128
+      ],
+      "sheetLayout": {
+        "columns": 4,
+        "rows": 2,
+        "origin": "top-left"
+      },
+      "pivotNormalized": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "loop": false,
+      "resourcePrefix": "Animations/ripple/sprite_",
+      "sheet": "Animations/ripple/sheet_2x4",
+      "blend": "alpha",
+      "suggestedMaxOpacity": 0.9
+    },
+    "candle_flame": {
+      "frameCount": 8,
+      "frameSize": [
+        128,
+        128
+      ],
+      "sheetLayout": {
+        "columns": 4,
+        "rows": 2,
+        "origin": "top-left"
+      },
+      "pivotNormalized": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "loop": true,
+      "resourcePrefix": "Animations/candle_flame/sprite_",
+      "sheet": "Animations/candle_flame/sheet_2x4",
+      "blend": "alpha",
+      "suggestedMaxOpacity": 0.9
+    },
+    "dust": {
+      "frameCount": 8,
+      "frameSize": [
+        128,
+        128
+      ],
+      "sheetLayout": {
+        "columns": 4,
+        "rows": 2,
+        "origin": "top-left"
+      },
+      "pivotNormalized": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "loop": true,
+      "resourcePrefix": "Animations/dust/sprite_",
+      "sheet": "Animations/dust/sheet_2x4",
+      "blend": "alpha",
+      "suggestedMaxOpacity": 0.9
+    },
+    "pollen": {
+      "frameCount": 8,
+      "frameSize": [
+        128,
+        128
+      ],
+      "sheetLayout": {
+        "columns": 4,
+        "rows": 2,
+        "origin": "top-left"
+      },
+      "pivotNormalized": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "loop": true,
+      "resourcePrefix": "Animations/pollen/sprite_",
+      "sheet": "Animations/pollen/sheet_2x4",
+      "blend": "alpha",
+      "suggestedMaxOpacity": 0.9
+    },
+    "ash": {
+      "frameCount": 8,
+      "frameSize": [
+        128,
+        128
+      ],
+      "sheetLayout": {
+        "columns": 4,
+        "rows": 2,
+        "origin": "top-left"
+      },
+      "pivotNormalized": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "loop": true,
+      "resourcePrefix": "Animations/ash/sprite_",
+      "sheet": "Animations/ash/sheet_2x4",
+      "blend": "alpha",
+      "suggestedMaxOpacity": 0.9
+    },
+    "cosmic_mote": {
+      "frameCount": 8,
+      "frameSize": [
+        128,
+        128
+      ],
+      "sheetLayout": {
+        "columns": 4,
+        "rows": 2,
+        "origin": "top-left"
+      },
+      "pivotNormalized": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "loop": true,
+      "resourcePrefix": "Animations/cosmic_mote/sprite_",
+      "sheet": "Animations/cosmic_mote/sheet_2x4",
+      "blend": "alpha",
+      "suggestedMaxOpacity": 0.9
+    },
+    "ember": {
+      "frameCount": 8,
+      "frameSize": [
+        128,
+        128
+      ],
+      "sheetLayout": {
+        "columns": 4,
+        "rows": 2,
+        "origin": "top-left"
+      },
+      "pivotNormalized": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 90,
+      "loop": true,
+      "resourcePrefix": "Animations/ember/sprite_",
+      "sheet": "Animations/ember/sheet_2x4",
+      "blend": "alpha",
+      "suggestedMaxOpacity": 0.9
+    },
+    "leaf": {
+      "frameCount": 8,
+      "frameSize": [
+        128,
+        128
+      ],
+      "sheetLayout": {
+        "columns": 4,
+        "rows": 2,
+        "origin": "top-left"
+      },
+      "pivotNormalized": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "loop": true,
+      "resourcePrefix": "Animations/leaf/sprite_",
+      "sheet": "Animations/leaf/sheet_2x4",
+      "blend": "alpha",
+      "suggestedMaxOpacity": 0.9
+    },
+    "urban_steam": {
+      "frameCount": 8,
+      "frameSize": [
+        128,
+        128
+      ],
+      "sheetLayout": {
+        "columns": 4,
+        "rows": 2,
+        "origin": "top-left"
+      },
+      "pivotNormalized": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "loop": true,
+      "resourcePrefix": "Animations/urban_steam/sprite_",
+      "sheet": "Animations/urban_steam/sheet_2x4",
+      "blend": "alpha",
+      "suggestedMaxOpacity": 0.7
+    },
+    "drip": {
+      "frameCount": 8,
+      "frameSize": [
+        128,
+        128
+      ],
+      "sheetLayout": {
+        "columns": 4,
+        "rows": 2,
+        "origin": "top-left"
+      },
+      "pivotNormalized": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 90,
+      "loop": false,
+      "resourcePrefix": "Animations/drip/sprite_",
+      "sheet": "Animations/drip/sheet_2x4",
+      "blend": "alpha",
+      "suggestedMaxOpacity": 0.9
+    },
+    "spark": {
+      "frameCount": 8,
+      "frameSize": [
+        128,
+        128
+      ],
+      "sheetLayout": {
+        "columns": 4,
+        "rows": 2,
+        "origin": "top-left"
+      },
+      "pivotNormalized": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 65,
+      "loop": false,
+      "resourcePrefix": "Animations/spark/sprite_",
+      "sheet": "Animations/spark/sheet_2x4",
+      "blend": "alpha",
+      "suggestedMaxOpacity": 0.9
+    },
+    "spectral_shard": {
+      "frameCount": 8,
+      "frameSize": [
+        128,
+        128
+      ],
+      "sheetLayout": {
+        "columns": 4,
+        "rows": 2,
+        "origin": "top-left"
+      },
+      "pivotNormalized": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "loop": true,
+      "resourcePrefix": "Animations/spectral_shard/sprite_",
+      "sheet": "Animations/spectral_shard/sheet_2x4",
+      "blend": "alpha",
+      "suggestedMaxOpacity": 0.9
+    },
+    "abyss_pulse": {
+      "frameCount": 8,
+      "frameSize": [
+        128,
+        128
+      ],
+      "sheetLayout": {
+        "columns": 4,
+        "rows": 2,
+        "origin": "top-left"
+      },
+      "pivotNormalized": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 90,
+      "loop": false,
+      "resourcePrefix": "Animations/abyss_pulse/sprite_",
+      "sheet": "Animations/abyss_pulse/sheet_2x4",
+      "blend": "alpha",
+      "suggestedMaxOpacity": 0.7
+    },
+    "distant_lightning": {
+      "frameCount": 8,
+      "frameSize": [
+        128,
+        128
+      ],
+      "sheetLayout": {
+        "columns": 4,
+        "rows": 2,
+        "origin": "top-left"
+      },
+      "pivotNormalized": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "loop": false,
+      "resourcePrefix": "Animations/distant_lightning/sprite_",
+      "sheet": "Animations/distant_lightning/sheet_2x4",
+      "blend": "alpha",
+      "suggestedMaxOpacity": 0.9
+    }
+  },
+  "staticTextures": [
+    {
+      "id": "fog_ground",
+      "resourcePath": "Textures/fog_ground",
+      "width": 384,
+      "height": 160,
+      "blend": "alpha"
+    },
+    {
+      "id": "fog_veil",
+      "resourcePath": "Textures/fog_veil",
+      "width": 384,
+      "height": 160,
+      "blend": "alpha"
+    },
+    {
+      "id": "fog_spectral",
+      "resourcePath": "Textures/fog_spectral",
+      "width": 384,
+      "height": 160,
+      "blend": "alpha"
+    },
+    {
+      "id": "urban_haze",
+      "resourcePath": "Textures/urban_haze",
+      "width": 384,
+      "height": 160,
+      "blend": "alpha"
+    },
+    {
+      "id": "moon_rays",
+      "resourcePath": "Textures/moon_rays",
+      "width": 256,
+      "height": 256,
+      "blend": "alpha"
+    },
+    {
+      "id": "sun_rays",
+      "resourcePath": "Textures/sun_rays",
+      "width": 256,
+      "height": 256,
+      "blend": "alpha"
+    },
+    {
+      "id": "stained_rays",
+      "resourcePath": "Textures/stained_rays",
+      "width": 256,
+      "height": 256,
+      "blend": "alpha"
+    },
+    {
+      "id": "lantern_glow",
+      "resourcePath": "Textures/lantern_glow",
+      "width": 192,
+      "height": 192,
+      "blend": "alpha"
+    },
+    {
+      "id": "neon_glow",
+      "resourcePath": "Textures/neon_glow",
+      "width": 192,
+      "height": 192,
+      "blend": "alpha"
+    },
+    {
+      "id": "spectral_glow",
+      "resourcePath": "Textures/spectral_glow",
+      "width": 192,
+      "height": 192,
+      "blend": "alpha"
+    },
+    {
+      "id": "portal_halo",
+      "resourcePath": "Textures/portal_halo",
+      "width": 192,
+      "height": 192,
+      "blend": "alpha"
+    }
+  ]
+}

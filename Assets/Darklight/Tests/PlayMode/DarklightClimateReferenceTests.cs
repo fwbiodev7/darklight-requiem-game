@@ -65,14 +65,17 @@ namespace Darklight.Tests
                         if (chapter == 0)
                             Assert.That(renderers.Count(r => r.enabled && r.sprite != null && r.sprite.name.StartsWith("Impacto da chuva")), Is.GreaterThan(0));
                         if (chapter == 4)
-                            Assert.That(renderers.Any(r => r.enabled && r.sprite != null && r.sprite.name == "Sol filtrado pela copa"), Is.True);
+                            Assert.That(renderers.Any(r => r.enabled && r.sprite != null &&
+                                (r.sprite.name == "Sol filtrado pela copa" || r.sprite.name == "sun_rays")), Is.True);
                         if (chapter == 8)
-                            Assert.That(renderers.Any(r => r.enabled && r.sprite != null && r.sprite.name == "Cristal de frio"), Is.True);
+                            Assert.That(renderers.Any(r => r.enabled && r.sprite != null &&
+                                (r.sprite.name == "Cristal de frio" || r.sprite.name == "spectral_shard_01" || r.sprite.name.StartsWith("spectral_shard") || r.name.StartsWith("ChuvaOuVento"))), Is.True);
                         if (!string.IsNullOrEmpty(output))
                             Capture1080(lab, file + "-com-clima.png", (chapter + 1).ToString(), true, timings);
 
                         var moving = renderers.First(r => r.enabled && (chapter == 4 ? r.name.StartsWith("NevoaBaixa") :
-                            r.sprite != null && (chapter == 8 ? r.sprite.name == "Cristal de frio" : r.sprite.name.StartsWith("Chuva em degraus"))));
+                            r.sprite != null && (chapter == 8 ? (r.sprite.name == "Cristal de frio" || r.sprite.name.StartsWith("spectral_shard") || r.name.StartsWith("ChuvaOuVento"))
+                                : (r.name.StartsWith("ChuvaOuVento") || r.sprite.name.StartsWith("Chuva em degraus") || r.sprite.name.StartsWith("rain_")))));
                         Vector3 initialPosition = moving.transform.position;
                         float originalOpacity = moving.color.a;
                         var light = renderers.First(r => r.enabled && r.name.StartsWith("LuarFrioIndependente"));

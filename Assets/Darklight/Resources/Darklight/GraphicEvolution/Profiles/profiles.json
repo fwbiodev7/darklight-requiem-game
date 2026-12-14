@@ -1,0 +1,765 @@
+{
+  "schemaVersion": 1,
+  "name": "Gothic Eclipse 3.0",
+  "indexConvention": "zero-based matches published PresetIndex",
+  "profiles": [
+    {
+      "regionIndex": 0,
+      "phaseNumber": 1,
+      "name": "Rua das Cinzas",
+      "id": "01_rua_das_cinzas",
+      "lut": "LUT/01_rua_das_cinzas",
+      "lutContribution": 0.48,
+      "palette": {
+        "shadow": "#26394E",
+        "mid": "#567895",
+        "highlight": "#D79A53"
+      },
+      "colorTransform": {
+        "saturation": 0.88,
+        "contrast": 1.08,
+        "exposureEV": -0.13
+      },
+      "weather": {
+        "rainBudgetReference": 82
+      },
+      "effects": [
+        "rain_far",
+        "rain_near",
+        "splash",
+        "ripple",
+        "fog_ground",
+        "moon_rays",
+        "lantern_glow",
+        "distant_lightning"
+      ],
+      "transitionSeconds": 1.25,
+      "states": {
+        "exploration": {
+          "lutMultiplier": 1,
+          "ambientMultiplier": 1
+        },
+        "combat": {
+          "lutMultiplier": 0.85,
+          "ambientMultiplier": 0.78
+        },
+        "transformation": {
+          "lutMultiplier": 0.65,
+          "ambientMultiplier": 0.7
+        },
+        "boss": {
+          "lutMultiplier": 0.9,
+          "ambientMultiplier": 0.85
+        },
+        "victory": {
+          "lutMultiplier": 0.85,
+          "ambientMultiplier": 0.9
+        },
+        "portal": {
+          "lutMultiplier": 0.8,
+          "ambientMultiplier": 0.8
+        }
+      },
+      "quality": {
+        "economic": {
+          "particleBudget": 24,
+          "fogLayers": 1,
+          "reflections": false,
+          "normals": false
+        },
+        "balanced": {
+          "particleBudget": 64,
+          "fogLayers": 2,
+          "reflections": true,
+          "normals": false
+        },
+        "ultra": {
+          "particleBudget": 96,
+          "fogLayers": 3,
+          "reflections": true,
+          "normals": true
+        }
+      }
+    },
+    {
+      "regionIndex": 1,
+      "phaseNumber": 2,
+      "name": "Distrito do Vinil",
+      "id": "02_distrito_do_vinil",
+      "lut": "LUT/02_distrito_do_vinil",
+      "lutContribution": 0.43,
+      "palette": {
+        "shadow": "#24243C",
+        "mid": "#713D87",
+        "highlight": "#30BAC8"
+      },
+      "colorTransform": {
+        "saturation": 1.12,
+        "contrast": 1.09,
+        "exposureEV": -0.07
+      },
+      "weather": {
+        "rainBudgetReference": 28
+      },
+      "effects": [
+        "rain_far",
+        "splash",
+        "ripple",
+        "urban_steam",
+        "neon_glow",
+        "spark",
+        "urban_haze"
+      ],
+      "transitionSeconds": 1.25,
+      "states": {
+        "exploration": {
+          "lutMultiplier": 1,
+          "ambientMultiplier": 1
+        },
+        "combat": {
+          "lutMultiplier": 0.85,
+          "ambientMultiplier": 0.78
+        },
+        "transformation": {
+          "lutMultiplier": 0.65,
+          "ambientMultiplier": 0.7
+        },
+        "boss": {
+          "lutMultiplier": 0.9,
+          "ambientMultiplier": 0.85
+        },
+        "victory": {
+          "lutMultiplier": 0.85,
+          "ambientMultiplier": 0.9
+        },
+        "portal": {
+          "lutMultiplier": 0.8,
+          "ambientMultiplier": 0.8
+        }
+      },
+      "quality": {
+        "economic": {
+          "particleBudget": 24,
+          "fogLayers": 1,
+          "reflections": false,
+          "normals": false
+        },
+        "balanced": {
+          "particleBudget": 64,
+          "fogLayers": 2,
+          "reflections": true,
+          "normals": false
+        },
+        "ultra": {
+          "particleBudget": 96,
+          "fogLayers": 3,
+          "reflections": true,
+          "normals": true
+        }
+      }
+    },
+    {
+      "regionIndex": 2,
+      "phaseNumber": 3,
+      "name": "Catedral do Sangue",
+      "id": "03_catedral_do_sangue",
+      "lut": "LUT/03_catedral_do_sangue",
+      "lutContribution": 0.39,
+      "palette": {
+        "shadow": "#43202A",
+        "mid": "#823039",
+        "highlight": "#E6BD86"
+      },
+      "colorTransform": {
+        "saturation": 0.94,
+        "contrast": 1.07,
+        "exposureEV": -0.08
+      },
+      "weather": {
+        "rainBudgetReference": 0
+      },
+      "effects": [
+        "candle_flame",
+        "stained_rays",
+        "ember",
+        "dust"
+      ],
+      "transitionSeconds": 1.25,
+      "states": {
+        "exploration": {
+          "lutMultiplier": 1,
+          "ambientMultiplier": 1
+        },
+        "combat": {
+          "lutMultiplier": 0.85,
+          "ambientMultiplier": 0.78
+        },
+        "transformation": {
+          "lutMultiplier": 0.65,
+          "ambientMultiplier": 0.7
+        },
+        "boss": {
+          "lutMultiplier": 0.9,
+          "ambientMultiplier": 0.85
+        },
+        "victory": {
+          "lutMultiplier": 0.85,
+          "ambientMultiplier": 0.9
+        },
+        "portal": {
+          "lutMultiplier": 0.8,
+          "ambientMultiplier": 0.8
+        }
+      },
+      "quality": {
+        "economic": {
+          "particleBudget": 24,
+          "fogLayers": 1,
+          "reflections": false,
+          "normals": false
+        },
+        "balanced": {
+          "particleBudget": 64,
+          "fogLayers": 2,
+          "reflections": false,
+          "normals": false
+        },
+        "ultra": {
+          "particleBudget": 96,
+          "fogLayers": 3,
+          "reflections": false,
+          "normals": true
+        }
+      }
+    },
+    {
+      "regionIndex": 3,
+      "phaseNumber": 4,
+      "name": "Laboratório Eclipse",
+      "id": "04_laboratorio_eclipse",
+      "lut": "LUT/04_laboratorio_eclipse",
+      "lutContribution": 0.36,
+      "palette": {
+        "shadow": "#23434A",
+        "mid": "#48747B",
+        "highlight": "#D2EAE5"
+      },
+      "colorTransform": {
+        "saturation": 0.83,
+        "contrast": 1.06,
+        "exposureEV": 0.02
+      },
+      "weather": {
+        "rainBudgetReference": 0
+      },
+      "effects": [
+        "urban_steam",
+        "spark",
+        "neon_glow",
+        "dust"
+      ],
+      "transitionSeconds": 1.25,
+      "states": {
+        "exploration": {
+          "lutMultiplier": 1,
+          "ambientMultiplier": 1
+        },
+        "combat": {
+          "lutMultiplier": 0.85,
+          "ambientMultiplier": 0.78
+        },
+        "transformation": {
+          "lutMultiplier": 0.65,
+          "ambientMultiplier": 0.7
+        },
+        "boss": {
+          "lutMultiplier": 0.9,
+          "ambientMultiplier": 0.85
+        },
+        "victory": {
+          "lutMultiplier": 0.85,
+          "ambientMultiplier": 0.9
+        },
+        "portal": {
+          "lutMultiplier": 0.8,
+          "ambientMultiplier": 0.8
+        }
+      },
+      "quality": {
+        "economic": {
+          "particleBudget": 24,
+          "fogLayers": 1,
+          "reflections": false,
+          "normals": false
+        },
+        "balanced": {
+          "particleBudget": 64,
+          "fogLayers": 2,
+          "reflections": false,
+          "normals": false
+        },
+        "ultra": {
+          "particleBudget": 96,
+          "fogLayers": 3,
+          "reflections": false,
+          "normals": true
+        }
+      }
+    },
+    {
+      "regionIndex": 4,
+      "phaseNumber": 5,
+      "name": "Jardim dos Ecos",
+      "id": "05_jardim_dos_ecos",
+      "lut": "LUT/05_jardim_dos_ecos",
+      "lutContribution": 0.35,
+      "palette": {
+        "shadow": "#374C40",
+        "mid": "#70846C",
+        "highlight": "#D2D9C7"
+      },
+      "colorTransform": {
+        "saturation": 0.87,
+        "contrast": 0.97,
+        "exposureEV": 0.07
+      },
+      "weather": {
+        "rainBudgetReference": 0
+      },
+      "effects": [
+        "leaf",
+        "pollen",
+        "fog_ground",
+        "sun_rays"
+      ],
+      "transitionSeconds": 1.25,
+      "states": {
+        "exploration": {
+          "lutMultiplier": 1,
+          "ambientMultiplier": 1
+        },
+        "combat": {
+          "lutMultiplier": 0.85,
+          "ambientMultiplier": 0.78
+        },
+        "transformation": {
+          "lutMultiplier": 0.65,
+          "ambientMultiplier": 0.7
+        },
+        "boss": {
+          "lutMultiplier": 0.9,
+          "ambientMultiplier": 0.85
+        },
+        "victory": {
+          "lutMultiplier": 0.85,
+          "ambientMultiplier": 0.9
+        },
+        "portal": {
+          "lutMultiplier": 0.8,
+          "ambientMultiplier": 0.8
+        }
+      },
+      "quality": {
+        "economic": {
+          "particleBudget": 24,
+          "fogLayers": 1,
+          "reflections": false,
+          "normals": false
+        },
+        "balanced": {
+          "particleBudget": 64,
+          "fogLayers": 2,
+          "reflections": false,
+          "normals": false
+        },
+        "ultra": {
+          "particleBudget": 96,
+          "fogLayers": 3,
+          "reflections": false,
+          "normals": true
+        }
+      }
+    },
+    {
+      "regionIndex": 5,
+      "phaseNumber": 6,
+      "name": "Observatório Véspera",
+      "id": "06_observatorio_vespera",
+      "lut": "LUT/06_observatorio_vespera",
+      "lutContribution": 0.4,
+      "palette": {
+        "shadow": "#454365",
+        "mid": "#776487",
+        "highlight": "#E7B48E"
+      },
+      "colorTransform": {
+        "saturation": 0.95,
+        "contrast": 1.06,
+        "exposureEV": -0.08
+      },
+      "weather": {
+        "rainBudgetReference": 12
+      },
+      "effects": [
+        "fog_veil",
+        "cosmic_mote",
+        "moon_rays",
+        "rain_far"
+      ],
+      "transitionSeconds": 1.25,
+      "states": {
+        "exploration": {
+          "lutMultiplier": 1,
+          "ambientMultiplier": 1
+        },
+        "combat": {
+          "lutMultiplier": 0.85,
+          "ambientMultiplier": 0.78
+        },
+        "transformation": {
+          "lutMultiplier": 0.65,
+          "ambientMultiplier": 0.7
+        },
+        "boss": {
+          "lutMultiplier": 0.9,
+          "ambientMultiplier": 0.85
+        },
+        "victory": {
+          "lutMultiplier": 0.85,
+          "ambientMultiplier": 0.9
+        },
+        "portal": {
+          "lutMultiplier": 0.8,
+          "ambientMultiplier": 0.8
+        }
+      },
+      "quality": {
+        "economic": {
+          "particleBudget": 24,
+          "fogLayers": 1,
+          "reflections": false,
+          "normals": false
+        },
+        "balanced": {
+          "particleBudget": 64,
+          "fogLayers": 2,
+          "reflections": true,
+          "normals": false
+        },
+        "ultra": {
+          "particleBudget": 96,
+          "fogLayers": 3,
+          "reflections": true,
+          "normals": true
+        }
+      }
+    },
+    {
+      "regionIndex": 6,
+      "phaseNumber": 7,
+      "name": "Cripta dos Primeiros",
+      "id": "07_cripta_dos_primeiros",
+      "lut": "LUT/07_cripta_dos_primeiros",
+      "lutContribution": 0.42,
+      "palette": {
+        "shadow": "#2E4036",
+        "mid": "#57634C",
+        "highlight": "#BDB99C"
+      },
+      "colorTransform": {
+        "saturation": 0.77,
+        "contrast": 1.07,
+        "exposureEV": -0.13
+      },
+      "weather": {
+        "rainBudgetReference": 0
+      },
+      "effects": [
+        "drip",
+        "ripple",
+        "dust",
+        "fog_ground"
+      ],
+      "transitionSeconds": 1.25,
+      "states": {
+        "exploration": {
+          "lutMultiplier": 1,
+          "ambientMultiplier": 1
+        },
+        "combat": {
+          "lutMultiplier": 0.85,
+          "ambientMultiplier": 0.78
+        },
+        "transformation": {
+          "lutMultiplier": 0.65,
+          "ambientMultiplier": 0.7
+        },
+        "boss": {
+          "lutMultiplier": 0.9,
+          "ambientMultiplier": 0.85
+        },
+        "victory": {
+          "lutMultiplier": 0.85,
+          "ambientMultiplier": 0.9
+        },
+        "portal": {
+          "lutMultiplier": 0.8,
+          "ambientMultiplier": 0.8
+        }
+      },
+      "quality": {
+        "economic": {
+          "particleBudget": 24,
+          "fogLayers": 1,
+          "reflections": false,
+          "normals": false
+        },
+        "balanced": {
+          "particleBudget": 64,
+          "fogLayers": 2,
+          "reflections": false,
+          "normals": false
+        },
+        "ultra": {
+          "particleBudget": 96,
+          "fogLayers": 3,
+          "reflections": false,
+          "normals": true
+        }
+      }
+    },
+    {
+      "regionIndex": 7,
+      "phaseNumber": 8,
+      "name": "Catedral do Crepúsculo",
+      "id": "08_catedral_do_crepusculo",
+      "lut": "LUT/08_catedral_do_crepusculo",
+      "lutContribution": 0.41,
+      "palette": {
+        "shadow": "#54342B",
+        "mid": "#896044",
+        "highlight": "#E7CBA2"
+      },
+      "colorTransform": {
+        "saturation": 0.91,
+        "contrast": 1.07,
+        "exposureEV": -0.04
+      },
+      "weather": {
+        "rainBudgetReference": 0
+      },
+      "effects": [
+        "sun_rays",
+        "candle_flame",
+        "ash",
+        "lantern_glow"
+      ],
+      "transitionSeconds": 1.25,
+      "states": {
+        "exploration": {
+          "lutMultiplier": 1,
+          "ambientMultiplier": 1
+        },
+        "combat": {
+          "lutMultiplier": 0.85,
+          "ambientMultiplier": 0.78
+        },
+        "transformation": {
+          "lutMultiplier": 0.65,
+          "ambientMultiplier": 0.7
+        },
+        "boss": {
+          "lutMultiplier": 0.9,
+          "ambientMultiplier": 0.85
+        },
+        "victory": {
+          "lutMultiplier": 0.85,
+          "ambientMultiplier": 0.9
+        },
+        "portal": {
+          "lutMultiplier": 0.8,
+          "ambientMultiplier": 0.8
+        }
+      },
+      "quality": {
+        "economic": {
+          "particleBudget": 24,
+          "fogLayers": 1,
+          "reflections": false,
+          "normals": false
+        },
+        "balanced": {
+          "particleBudget": 64,
+          "fogLayers": 2,
+          "reflections": false,
+          "normals": false
+        },
+        "ultra": {
+          "particleBudget": 96,
+          "fogLayers": 3,
+          "reflections": false,
+          "normals": true
+        }
+      }
+    },
+    {
+      "regionIndex": 8,
+      "phaseNumber": 9,
+      "name": "Véu Profundo",
+      "id": "09_veu_profundo",
+      "lut": "LUT/09_veu_profundo",
+      "lutContribution": 0.48,
+      "palette": {
+        "shadow": "#232B52",
+        "mid": "#484F93",
+        "highlight": "#B9D9FF"
+      },
+      "colorTransform": {
+        "saturation": 1.02,
+        "contrast": 1.1,
+        "exposureEV": -0.12
+      },
+      "weather": {
+        "rainBudgetReference": 0
+      },
+      "effects": [
+        "fog_spectral",
+        "spectral_shard",
+        "cosmic_mote",
+        "spectral_glow"
+      ],
+      "transitionSeconds": 1.25,
+      "states": {
+        "exploration": {
+          "lutMultiplier": 1,
+          "ambientMultiplier": 1
+        },
+        "combat": {
+          "lutMultiplier": 0.85,
+          "ambientMultiplier": 0.78
+        },
+        "transformation": {
+          "lutMultiplier": 0.65,
+          "ambientMultiplier": 0.7
+        },
+        "boss": {
+          "lutMultiplier": 0.9,
+          "ambientMultiplier": 0.85
+        },
+        "victory": {
+          "lutMultiplier": 0.85,
+          "ambientMultiplier": 0.9
+        },
+        "portal": {
+          "lutMultiplier": 0.8,
+          "ambientMultiplier": 0.8
+        }
+      },
+      "quality": {
+        "economic": {
+          "particleBudget": 24,
+          "fogLayers": 1,
+          "reflections": false,
+          "normals": false
+        },
+        "balanced": {
+          "particleBudget": 64,
+          "fogLayers": 2,
+          "reflections": false,
+          "normals": false
+        },
+        "ultra": {
+          "particleBudget": 96,
+          "fogLayers": 3,
+          "reflections": false,
+          "normals": true
+        }
+      }
+    },
+    {
+      "regionIndex": 9,
+      "phaseNumber": 10,
+      "name": "Coração do Eclipse",
+      "id": "10_coracao_do_eclipse",
+      "lut": "LUT/10_coracao_do_eclipse",
+      "lutContribution": 0.46,
+      "palette": {
+        "shadow": "#361D36",
+        "mid": "#69253D",
+        "highlight": "#E49DAD"
+      },
+      "colorTransform": {
+        "saturation": 1.02,
+        "contrast": 1.12,
+        "exposureEV": -0.12
+      },
+      "weather": {
+        "rainBudgetReference": 0
+      },
+      "effects": [
+        "ash",
+        "ember",
+        "abyss_pulse",
+        "fog_veil",
+        "spectral_shard"
+      ],
+      "transitionSeconds": 1.25,
+      "states": {
+        "exploration": {
+          "lutMultiplier": 1,
+          "ambientMultiplier": 1
+        },
+        "combat": {
+          "lutMultiplier": 0.85,
+          "ambientMultiplier": 0.78
+        },
+        "transformation": {
+          "lutMultiplier": 0.65,
+          "ambientMultiplier": 0.7
+        },
+        "boss": {
+          "lutMultiplier": 0.9,
+          "ambientMultiplier": 0.85
+        },
+        "victory": {
+          "lutMultiplier": 0.85,
+          "ambientMultiplier": 0.9
+        },
+        "portal": {
+          "lutMultiplier": 0.8,
+          "ambientMultiplier": 0.8
+        }
+      },
+      "quality": {
+        "economic": {
+          "particleBudget": 24,
+          "fogLayers": 1,
+          "reflections": false,
+          "normals": false
+        },
+        "balanced": {
+          "particleBudget": 64,
+          "fogLayers": 2,
+          "reflections": false,
+          "normals": false
+        },
+        "ultra": {
+          "particleBudget": 96,
+          "fogLayers": 3,
+          "reflections": false,
+          "normals": true
+        }
+      }
+    }
+  ],
+  "textureContract": {
+    "lutSize": 32,
+    "stripSize": [
+      1024,
+      32
+    ],
+    "greenAxis": "bottom to top",
+    "inputEncoding": "display RGB; see integration guide",
+    "alpha": "straight"
+  }
+}

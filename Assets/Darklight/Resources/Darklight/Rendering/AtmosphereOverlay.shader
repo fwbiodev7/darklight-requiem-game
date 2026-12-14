@@ -9,6 +9,14 @@ Shader "Darklight/AtmosphereOverlay"
         _LampReflection ("Amber reflection", Float) = 0
         _SurfaceClock ("Campaign time", Float) = 0
         _ClimatePalette ("Regional palette", Float) = 0
+        _LutTexA ("LUT A", 2D) = "black" {}
+        _LutTexB ("LUT B", 2D) = "black" {}
+        _LutContribA ("LUT Contribution A", Range(0,1)) = 0
+        _LutContribB ("LUT Contribution B", Range(0,1)) = 0
+        _LutTransition ("LUT Transition", Range(0,1)) = 0
+        _LutSaturation ("LUT Saturation", Range(0,2)) = 1
+        _LutContrast ("LUT Contrast", Range(0.5,2)) = 1
+        _LutExposureEV ("LUT Exposure EV", Range(-2,2)) = 0
     }
     SubShader
     {
@@ -18,8 +26,19 @@ Shader "Darklight/AtmosphereOverlay"
         #include "UnityCG.cginc"
         struct A { float4 vertex:POSITION; float2 uv:TEXCOORD0; fixed4 color:COLOR; };
         struct V { float4 vertex:SV_POSITION; float2 uv:TEXCOORD0; float2 world:TEXCOORD1; fixed4 color:COLOR; };
-        sampler2D _MainTex; float4 _MainTex_TexelSize;
+        sampler2D _MainTex,_LutTexA,_LutTexB; float4 _MainTex_TexelSize;
         float _GroundFilter,_Strength,_Wetness,_LampReflection,_SurfaceClock,_ClimatePalette; fixed4 _FilterColor;
+        float _LutContribA,_LutContribB,_LutTransition,_LutSaturation,_LutContrast,_LutExposureEV;
+        float3 SampleLutStrip(sampler2D lut, float3 c) {
+            c = saturate(c);
+            const float n = 32.0;
+            float3 q = c * (n - 1.0);
+            float lo = floor(q.b);
+            float hi = min(lo + 1.0, n - 1.0);
+            float2 uv0 = float2((lo * n + q.r + 0.5) / (n * n), (q.g + 0.5) / n);
+            float2 uv1 = float2((hi * n + q.r + 0.5) / (n * n), uv0.y);
+            return lerp(tex2D(lut, uv0).rgb, tex2D(lut, uv1).rgb, frac(q.b));
+        }
         V vert(A a) { V v; v.vertex=UnityObjectToClipPos(a.vertex); v.world=mul(unity_ObjectToWorld,a.vertex).xy; v.uv=a.uv; v.color=a.color; return v; }
         fixed4 frag(V v):SV_Target {
             fixed4 c=tex2D(_MainTex,v.uv)*v.color;
@@ -51,7 +70,20 @@ Shader "Darklight/AtmosphereOverlay"
                     float3 wetStone=desaturated*float3(.64,.78,1.00)+float3(.003,.013,.034);
                     cold=lerp(wetStone,c.rgb,.16);
                 }
-                c.rgb=lerp(saturate(cold),c.rgb,warm);
+                if (_LutContribA > .001 || _LutContribB > .001) {
+                    // Balanced selective LUT: avoid double-darkening stone textures; lift shadows slightly and keep edges crisp.
+                    float3 exposed = saturate(c.rgb * exp2(_LutExposureEV + 0.08));
+                    float gLuma = dot(exposed, float3(.2126,.7152,.0722));
+                    float3 sat = lerp(gLuma.xxx, exposed, lerp(1.0, _LutSaturation, 0.85));
+                    float3 con = saturate((sat - 0.5) * lerp(1.0, _LutContrast, 0.72) + 0.5);
+                    float3 ca = lerp(con, SampleLutStrip(_LutTexA, con), saturate(_LutContribA * 0.85));
+                    float3 cb = lerp(con, SampleLutStrip(_LutTexB, con), saturate(_LutContribB * 0.85));
+                    float3 graded = lerp(ca, cb, saturate(_LutTransition));
+                    float highlightPreserve = smoothstep(.22, .78, luma) * .28;
+                    c.rgb = lerp(c.rgb, graded, (1 - warm) * (1 - highlightPreserve));
+                } else {
+                    c.rgb=lerp(saturate(cold),c.rgb,warm);
+                }
                 if (_Wetness>0) {
                     // Elongated glints in the stone, stable while the camera pans.
                     float2 pixel=floor(v.world*48);

@@ -74,9 +74,20 @@ namespace Darklight
             DarklightRemaster.ContactLight(position,tint,.33f,1.05f,.085f);
         }
 
+        static Sprite LoadProjectileArt(string resourceName, Vector2 pivot)
+        {
+            var tex = Resources.Load<Texture2D>("Darklight/Projectiles/" + resourceName);
+            if (tex == null) return null;
+            tex.filterMode = FilterMode.Point;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), pivot, 100, 0, SpriteMeshType.FullRect);
+        }
+
         public static Sprite LadyBulletSprite()
         {
-            if(ladyBullet!=null)return ladyBullet;
+            if (ladyBullet != null) return ladyBullet;
+            ladyBullet = LoadProjectileArt("ShooterBullet", new Vector2(.82f, .5f));
+            if (ladyBullet != null) return ladyBullet;
             var texture=new Texture2D(9,3,TextureFormat.RGBA32,false){filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
             var pixels=new Color32[27];
             var hot=new Color32(255,219,126,255);
@@ -121,8 +132,8 @@ namespace Darklight
             return Sprite.Create(texture, new Rect(0, 0, w, h), new Vector2(.80f, .5f), 100, 0, SpriteMeshType.FullRect);
         }
 
-        public static Sprite LadyArrowSprite() => ladyArrow ??= BuildArrowSprite(false);
-        public static Sprite SylvieArrowSprite() => sylvieArrow ??= BuildArrowSprite(true);
+        public static Sprite LadyArrowSprite() => ladyArrow ??= LoadProjectileArt("LadyArrow", new Vector2(.84f, .5f)) ?? BuildArrowSprite(false);
+        public static Sprite SylvieArrowSprite() => sylvieArrow ??= LoadProjectileArt("SylvieArrow", new Vector2(.84f, .5f)) ?? BuildArrowSprite(true);
 
         internal static Sprite ArrowStreakSprite()
         {
@@ -138,6 +149,8 @@ namespace Darklight
 
         public static Sprite VeilBoltSprite()
         {
+            if (veilBolt != null) return veilBolt;
+            veilBolt = LoadProjectileArt("VeilDart", new Vector2(.78f, .5f));
             if (veilBolt != null) return veilBolt;
             const int w = 11, h = 7;
             var texture = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
@@ -164,6 +177,8 @@ namespace Darklight
 
         public static Sprite SpectralShardSprite()
         {
+            if (spectralShard != null) return spectralShard;
+            spectralShard = LoadProjectileArt("SpectralShard", new Vector2(.78f, .5f));
             if (spectralShard != null) return spectralShard;
             const int w = 11, h = 7;
             var texture = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };

@@ -10,7 +10,7 @@ namespace Darklight
         const string RitualClue = "ritual_clue";
         int ritualStep;
 
-        bool FinalRitualReady => Progress.chapter == 0 && encounter == 3 && !chapterCleared && !encounterStarted;
+        bool FinalRitualReady => false;
 
         Vector2 RitualSealPoint(int index) => Map.Arenas[3] + RitualOffsets[index];
         Vector2 RitualCluePoint => Map.Arenas[3] + Vector2.down * 1.6f;

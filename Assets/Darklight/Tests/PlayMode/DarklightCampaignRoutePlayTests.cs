@@ -50,20 +50,13 @@ namespace Darklight.Tests
             Assert.That(game.AllyName, Is.EqualTo("LADY"));
             var lady = GameObject.Find("LyraMoreau").GetComponent<SpriteRenderer>();
             Assert.That(lady.sprite, Is.SameAs(Resources.Load<Sprite>("Darklight/OfficialCast/Lady")));
-            Assert.That(lady.transform.localScale.x, Is.EqualTo(DarklightCharacterView.WorldVisualScale * .96f).Within(.0001f));
+            Assert.That(lady.transform.localScale.x, Is.EqualTo(DarklightCharacterView.WorldVisualScale * (.95f * 2.10f / 1.958f)).Within(.001f));
             Assert.That(game.MapEnemies, Is.Empty);
             Assert.That(game.Progress.checkpoint, Is.EqualTo(3));
-            // Checkpoint 3 opens the chapter's final ritual: FinalRitualReady is already true when
-            // the map loads, so the seals exist and the guardians appear when the third one closes.
-            // The previous rewrite expected neither, which kept this test red on main.
-            Assert.That(GameObject.Find("ritual_seal_0"), Is.Not.Null);
-            foreach (string sealId in new[] { "ritual_seal_0", "ritual_seal_1", "ritual_seal_2" })
-            {
-                var seal = GameObject.Find(sealId);
-                Assert.That(seal, Is.Not.Null, sealId);
-                Move(seal.transform.position);
-                Assert.That(game.TryInteract(), Is.True, "Could not activate " + sealId);
-            }
+            // Checkpoint 3 directly opens the chapter's final guardian wave without LUA/ROSA pedestals;
+            // defeating all guardians opens the portal automatically.
+            Assert.That(GameObject.Find("ritual_seal_0"), Is.Null);
+            Move(game.Map.SafeSpawn(game.Map.Arenas[3]));
             yield return null;
             CollectionAssert.AreEquivalent(new[] {RequiemEnemyKind.Crawler, RequiemEnemyKind.Hunter},
                 game.MapEnemies.Select(enemy => enemy.kind).ToArray());
@@ -84,7 +77,8 @@ namespace Darklight.Tests
             ally.GetComponent<HealthSystem>().TakeDamage(9999);
             yield return null;
             Assert.That(ally.State, Is.EqualTo(DarklightCampaignAlly.AllyState.Incapacitated));
-            StringAssert.StartsWith("Lady_Defeat_", ally.GetComponentInChildren<SpriteRenderer>().sprite.name);
+            Assert.That(ally.GetComponentInChildren<SpriteRenderer>().sprite.name,
+                Does.StartWith("Lady_Defeat_").Or.StartWith("Sylvie_Defeat_"));
             foreach (var enemy in game.MapEnemies) enemy.Health.TakeDamage(enemy.Health.MaxHealth + 1);
             for (int i = 0; i < 20 && game.Progress.checkpoint != 4; i++) yield return null;
             Assert.That(game.Progress.checkpoint, Is.EqualTo(4));

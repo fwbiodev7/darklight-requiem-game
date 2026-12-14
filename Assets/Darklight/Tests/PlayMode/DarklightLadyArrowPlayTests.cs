@@ -254,14 +254,8 @@ namespace Darklight.Tests
         [UnityTest]
         public IEnumerator TheLadyLaunchesThatArrowFromHerOwnReleaseFrame()
         {
-            foreach (string sealId in new[] { "ritual_seal_0", "ritual_seal_1", "ritual_seal_2" })
-            {
-                var seal = GameObject.Find(sealId);
-                Assert.That(seal, Is.Not.Null, sealId);
-                lab.Player.ResetModel();
-                Place(lab.Player.gameObject, seal.transform.position);
-                Assert.That(game.TryInteract(), Is.True, "Could not activate " + sealId);
-            }
+            lab.Player.ResetModel();
+            Place(lab.Player.gameObject, game.Map.SafeSpawn(game.Map.Arenas[3]));
             yield return null;
             Assert.That(game.MapEnemies, Is.Not.Empty, "The guardians must exist before the archer has anything to shoot.");
             Call(game, "CallLady");

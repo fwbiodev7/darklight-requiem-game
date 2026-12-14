@@ -374,9 +374,9 @@ namespace Darklight
             shot.art.SetPropertyBlock(null);
             float visualHeight = style switch
             {
-                DarklightProjectileStyle.Arrow or DarklightProjectileStyle.SylvieArrow => .16f,
-                DarklightProjectileStyle.Bullet => .10f,
-                _ => .26f
+                DarklightProjectileStyle.Arrow or DarklightProjectileStyle.SylvieArrow => .22f,
+                DarklightProjectileStyle.Bullet => .14f,
+                _ => .30f
             };
             shot.transform.localScale = Vector3.one * visualHeight / shot.art.sprite.bounds.size.y;
             shot.direction = heading; shot.damage = amount; shot.speed = velocity;

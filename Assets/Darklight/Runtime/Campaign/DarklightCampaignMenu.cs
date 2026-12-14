@@ -174,7 +174,8 @@ namespace Darklight
                     y=isTab?90+i*31:isOptBack?292:90+(i-6)*28;h=isTab?26:isOptBack?22:24;textX=isTab||isOptBack?16:16;textSize=isTab?9:isOptBack?10:9;break;
                 case "Skins":
                     bool isSkinBack=i==buttons.Count-1;
-                    x=34;width=250;y=isSkinBack?288:104+i*38;h=isSkinBack?26:30;textX=20;textSize=10;break;
+                    x=34;width=194;y=isSkinBack?284:88+i*44;h=isSkinBack?26:35;
+                    textX=16;textSize=9;break;
             }
             bool decorated=panel=="Main"||panel=="Pause"||panel=="Credits"||panel=="LoadGames"||panel=="Weapons"||
                 panel=="Options"||panel=="Transformations"||panel=="Training"||panel=="Skins"||panel=="TrainingForms"||panel=="TrainingEnemies";

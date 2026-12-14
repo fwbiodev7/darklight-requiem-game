@@ -8,7 +8,7 @@ namespace Darklight
     {
         public float AmbientVolume=.45f,InterfaceVolume=.35f;
         int optionsCategory;DarklightPauseBlur pauseBlur;
-        RectTransform pauseSceneRoot;UnityEngine.UI.Text skinDescription,skinEquipped;
+        RectTransform pauseSceneRoot;UnityEngine.UI.Text skinTitle,skinDescription,skinEquipped;
         UnityEngine.UI.Image skinPreview;
         Sprite[] requiemPreviewIdle;
         readonly Dictionary<string,Sprite[]> skinPreviewCache=new();
@@ -23,15 +23,22 @@ namespace Darklight
             pauseBlur=pauseSceneRoot.gameObject.AddComponent<DarklightPauseBlur>();pauseBlur.Initialize(lab.WorldCamera);
             var dim=ImageAt(pauseSceneRoot,"EscurecerCena",0,0,640,360,null);dim.color=new Color(.01f,.008f,.015f,.58f);
             skinPreview=ImageAt(menuRoot,"PreviaVisualAnimada",330,105,112,201,null);skinPreview.preserveAspect=true;skinPreview.material=null;
-            skinDescription=TextAt(menuRoot,"DescricaoVisual",457,128,160,105,6);skinDescription.horizontalOverflow=HorizontalWrapMode.Wrap;skinDescription.lineSpacing=1.6f;
-            skinEquipped=TextAt(menuRoot,"VisualEquipado",457,222,153,22,6);skinEquipped.alignment=TextAnchor.MiddleCenter;
+            skinTitle=TextAt(menuRoot,"NomeVisual",462,105,146,26,12);
+            skinTitle.alignment=TextAnchor.MiddleCenter;
+            skinTitle.color=new Color(1f,.82f,.58f);
+            skinDescription=TextAt(menuRoot,"DescricaoVisual",465,137,140,117,10);
+            skinDescription.horizontalOverflow=HorizontalWrapMode.Wrap;
+            skinDescription.alignment=TextAnchor.MiddleCenter;
+            skinDescription.lineSpacing=1.15f;
+            skinEquipped=TextAt(menuRoot,"VisualEquipado",462,264,146,24,10);
+            skinEquipped.alignment=TextAnchor.MiddleCenter;
             AmbientVolume=PlayerPrefs.GetFloat("Darklight.Ambient",.45f);InterfaceVolume=PlayerPrefs.GetFloat("Darklight.UI",.35f);InitializeAudioPreferences();
         }
         void TickMenuPolish()
         {
             bool paused=CinematicPause;
             pauseBlur.Show(paused&&panel!="Pause");pauseSceneRoot.gameObject.SetActive(paused&&panel!="Pause");
-            bool skin=panel=="Skins";skinPreview.gameObject.SetActive(skin);skinDescription.gameObject.SetActive(skin);skinEquipped.gameObject.SetActive(skin);
+            bool skin=panel=="Skins";skinPreview.gameObject.SetActive(skin);skinTitle.gameObject.SetActive(skin);skinDescription.gameObject.SetActive(skin);skinEquipped.gameObject.SetActive(skin);
             if(panel=="Pause")bodyText.gameObject.SetActive(false);
             if(skin)
             {
@@ -39,27 +46,32 @@ namespace Darklight
                 bool available=preview==0||preview==1&&DarklightStoriesBank.Ready;
                 skinPreview.sprite=preview==0?DarklightWeaponRedesignBank.CurrentIdle(0,0):preview==1?DarklightStoriesBank.Preview:null;
                 skinPreview.enabled=skinPreview.sprite!=null;
+                // The V3 atlas includes extra transparent space around the idle pose.
+                if(preview==1)PlaceGothic(skinPreview.rectTransform,198,25,304,304);
+                else PlaceGothic(skinPreview.rectTransform,250,97,200,200);
+                LayoutSkinDetails(preview>=2);
+                skinTitle.text=SkinNames[preview];
                 skinDescription.text=preview switch
                 {
-                    0=>"FABIUS ORIGINAL\n\nVestimenta clássica do Cavaleiro das Jornadas.\n\n• Formas: Ruptura Arcana e Serafim Carmesim\n• Aliada: Lady Arqueira",
-                    1=>"DEUS DAS HISTÓRIAS\n\nManto verde e magia temporal. Atributos de combate preservados.\n\n• Forma única: Ultimate Loki\n• Aliada: Ultimate Sylvie",
-                    2=>"SOBERANO DA RUÍNA\n\nVisual em desenvolvimento.\nDisponível em uma atualização futura.",
-                    _=>"FABIUS TROVÃO\n\nVisual em desenvolvimento.\nDisponível em uma atualização futura."
+                    0=>"Cavaleiro das Jornadas\n\n<color=#E99B89>FORMAS</color>\nRuptura Arcana\nSerafim Carmesim\n\n<color=#E99B89>ALIADA</color>\nLady Arqueira",
+                    1=>"Manto verde e magia temporal\n\n<color=#E99B89>FORMA</color>\nUltimate Loki\n\n<color=#E99B89>ALIADA</color>\nUltimate Sylvie",
+                    _=>"Visual em desenvolvimento."
                 };
                 bool equipped=available&&cosmeticSkin==preview;
-                skinEquipped.text=equipped?"EQUIPADA":available?"DISPONÍVEL":"BLOQUEADA";
-                skinEquipped.color=equipped?new Color(.88f,.15f,.20f):new Color(.84f,.82f,.78f);
+                skinEquipped.text=equipped?"EQUIPADA":available?"DISPONÍVEL":"EM BREVE";
+                skinEquipped.color=equipped?new Color(.54f,.91f,.73f):new Color(.94f,.82f,.68f);
             }
             foreach(var row in settingsSliders.Values)if(row.slider!=null){int percent=VolumePercent(row.read());row.slider.SetValueWithoutNotify(percent);row.percent.text=percent+"%";}
             if(audioPreferencesDirty&&Time.unscaledTime>=audioSaveAt&&(Mouse.current==null||!Mouse.current.leftButton.isPressed))FlushAudioPreferences();
         }
+        static readonly string[] SkinNames={"FABIUS ORIGINAL","DEUS DAS HISTÓRIAS","SOBERANO DA RUÍNA","FABIUS TROVÃO"};
         void BuildVisualPicker()
         {
             heading.text="SKINS ESPECIAIS";bodyText.text="";
-            Button("FABIUS ORIGINAL"+(cosmeticSkin==0?" [EQUIPADA]":""),()=>{TryEquipCosmetic(0);RefreshPanel();});
-            Button("DEUS DAS HISTÓRIAS"+(cosmeticSkin==1?" [EQUIPADA]":""),()=>{TryEquipCosmetic(1);RefreshPanel();},DarklightStoriesBank.Ready);
-            Button("SOBERANO DA RUÍNA · EM BREVE",()=>{},false);
-            Button("FABIUS TROVÃO · EM BREVE",()=>{},false);
+            Button(SkinNames[0]+(cosmeticSkin==0?" [EQUIPADA]":""),()=>{TryEquipCosmetic(0);RefreshPanel();});
+            Button(SkinNames[1]+(cosmeticSkin==1?" [EQUIPADA]":""),()=>{TryEquipCosmetic(1);RefreshPanel();},DarklightStoriesBank.Ready);
+            Button(SkinNames[2]+" · EM BREVE",()=>{},false);
+            Button(SkinNames[3]+" · EM BREVE",()=>{},false);
             Button("VOLTAR",()=>Open(returnPanel));
         }
         void SliderRow(string name,Func<float> read,Action<float> write)

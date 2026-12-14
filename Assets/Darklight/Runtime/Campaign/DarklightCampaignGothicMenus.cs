@@ -192,14 +192,28 @@ namespace Darklight
             }
             if(panel=="Skins")
             {
-                PlaceGothic(gothicList,24,90,270,236);
-                PlaceGothic(gothicDetails,306,90,310,236);
-                PlaceGothic(skinPreview.rectTransform,314,102,120,196);
-                PlaceGothic(skinDescription.rectTransform,442,106,164,158);
-                skinDescription.font=menuReadingFont;skinDescription.fontSize=9;skinDescription.lineSpacing=1.15f;skinDescription.verticalOverflow=VerticalWrapMode.Truncate;
-                PlaceGothic(skinEquipped.rectTransform,442,274,164,28);skinEquipped.font=menuHeadingFont;skinEquipped.fontSize=11;
+                PlaceGothic(gothicHeader,22,20,596,43);
+                PlaceGothic(heading.rectTransform,40,21,560,28);
+                PlaceGothic(gothicDivider.rectTransform,244,46,152,10);
+                PlaceGothic(gothicList,22,72,218,250);
+                PlaceGothic(gothicDetails,249,72,369,250);
+                skinTitle.font=menuReadingFont;
+                skinDescription.font=menuReadingFont;
+                skinEquipped.font=menuReadingFont;
             }
             if(font.material.mainTexture!=null)font.material.mainTexture.filterMode=FilterMode.Point;
+        }
+
+        void LayoutSkinDetails(bool lockedSkin)
+        {
+            gothicLowerRule.gameObject.SetActive(lockedSkin);
+            gothicColumnRule.gameObject.SetActive(!lockedSkin);
+            PlaceGothic(gothicColumnRule.rectTransform,451,97,1,200);
+            if(lockedSkin)PlaceGothic(gothicLowerRule.rectTransform,353,165,160,12);
+            float center=lockedSkin?433:535;
+            PlaceGothic(skinTitle.rectTransform,center-73,lockedSkin?130:105,146,26);
+            PlaceGothic(skinDescription.rectTransform,center-70,lockedSkin?143:137,140,117);
+            PlaceGothic(skinEquipped.rectTransform,center-73,lockedSkin?228:264,146,24);
         }
 
         void UpdateGothicArsenal()

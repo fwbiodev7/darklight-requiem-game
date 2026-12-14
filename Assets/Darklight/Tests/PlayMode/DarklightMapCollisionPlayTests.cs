@@ -147,5 +147,44 @@ namespace Darklight.Tests
             Assert.That(failures, Is.Empty,
                 "Um gatilho no ponto de spawn dispararia sozinho:\n" + string.Join("\n", failures));
         }
+
+        [UnityTest]
+        public IEnumerator DistritoDoVinilHousesAndRoofsAreSolidAndImpassable()
+        {
+            yield return LoadRegion(1);
+            var root = GameObject.Find(game.LevelRootName)?.transform;
+            Assert.That(root, Is.Not.Null);
+            var art = game.Map.Art;
+            var solids = new (string label, Vector2 px)[]
+            {
+                ("Casa/telhado noroeste", new Vector2(300, 310)),
+                ("Prédio gótico nordeste", new Vector2(1340, 355)),
+                ("Casa/telhado leste", new Vector2(1340, 535)),
+                ("Loja oeste", new Vector2(212, 560)),
+                ("Fileira de discos sudoeste", new Vector2(472, 735)),
+                ("Fileira de discos sudeste", new Vector2(1002, 745))
+            };
+            foreach (var (label, px) in solids)
+            {
+                Vector2 world = art.World(px);
+                Assert.That(OverlapsSolid(root, world, .15f), Is.True, $"{label} ({px}) deve ser sólida.");
+                Assert.That(Reachable(game.Map.Spawn, world), Is.False, $"{label} ({px}) não pode ser alcançável.");
+            }
+            // Verify diagonal/cardinal approach into top-left house cannot penetrate.
+            var playerBody = lab.Player.GetComponent<Rigidbody2D>();
+            Vector2 outside = art.World(new Vector2(560, 310));
+            playerBody.position = outside;
+            Physics2D.SyncTransforms();
+            DarklightNavigation.SafeStep(playerBody, art.World(new Vector2(300, 310)) - outside);
+            Assert.That(OverlapsSolid(root, playerBody.position, .12f), Is.False);
+            Assert.That(art.Pixel(playerBody.position).x, Is.GreaterThan(505f),
+                "Jogador não deve atravessar a parede leste da casa noroeste.");
+
+            // Map 01 top-right roof edge regression check
+            yield return LoadRegion(0);
+            root = GameObject.Find(game.LevelRootName)?.transform;
+            Vector2 roofEdge = game.Map.Art.World(new Vector2(1336, 160));
+            Assert.That(OverlapsSolid(root, roofEdge, .12f), Is.True, "Borda do telhado nordeste da Rua das Cinzas deve ser sólida.");
+        }
     }
 }

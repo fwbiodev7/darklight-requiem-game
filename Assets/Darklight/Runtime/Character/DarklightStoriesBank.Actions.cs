@@ -149,8 +149,12 @@ namespace Darklight
             if (attack != null && attack.kind == StrikeKind.Light && IsUltimateLokiLibrary(library) &&
                 library.ContainsKey(("SwordLight", direction)))
                 return "SwordLight";
-            return IsUltimateLokiMysticAttack(attack, library) && library.ContainsKey(("TimeSeverance", direction))
-                ? "TimeSeverance" : DarklightCombatProfiles.AttackAnimationKey(attack);
+            if (IsUltimateLokiMysticAttack(attack, library) && library.ContainsKey(("TimeSeverance", direction)))
+                return "TimeSeverance";
+            if (attack != null && attack.kind == StrikeKind.Charged && ReferenceEquals(library, V3Actions) &&
+                library.ContainsKey(("Pesado", direction)))
+                return "Pesado";
+            return DarklightCombatProfiles.AttackAnimationKey(attack);
         }
 
         internal static bool TryGetActiveBladeSegment(int form, int direction, CombatModel model, out Vector2 baseLocal, out Vector2 tipLocal)

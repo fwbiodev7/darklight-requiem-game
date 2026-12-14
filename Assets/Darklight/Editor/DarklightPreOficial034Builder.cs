@@ -9,10 +9,10 @@ namespace Darklight.Editor
     {
         public static void Build()
         {
-            string outputDir = @"C:\Users\Usuario\Documents\Codex\2026-10-10\f\work\build-0.3.5-pre-oficial-20261214\Windows";
+            string outputDir = @"C:\Users\Usuario\Documents\Codex\2026-10-10\f\work\build-0.3.6-pre-oficial-20261214\Windows";
             Directory.CreateDirectory(outputDir);
             string exe = Path.Combine(outputDir, "DarklightRequiem.exe");
-            PlayerSettings.bundleVersion = "0.3.5-pre";
+            PlayerSettings.bundleVersion = "0.3.6-pre";
             AssetDatabase.SaveAssets();
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {

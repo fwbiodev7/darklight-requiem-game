@@ -31,30 +31,59 @@ namespace Darklight
             Refresh();
         }
 
+        enum MoteStyle
+        {
+            AshEmber, NeonHaze, IncenseDust, LabSparks, Fireflies,
+            AstralDust, CryptWisps, EclipseCinders, VoidCrystals, RitualSparks
+        }
+
         readonly struct Preset
         {
             public readonly string Name;
-            public readonly Color Fog, Ground, Light;
-            public readonly int Rain;
+            public readonly Color Fog, Ground, Light, MoteA, MoteB, Boundary;
+            public readonly int Rain, Motes;
             public readonly float Wind, FogStrength, LightStrength, Wetness, FilterStrength;
             public readonly bool Daylight;
+            public readonly MoteStyle Style;
             public Preset(string name, Color fog, Color ground, int rain, float wind,
-                float fogStrength, Color light, float lightStrength, float wetness, float filterStrength, bool daylight=false)
+                float fogStrength, Color light, float lightStrength, float wetness, float filterStrength,
+                MoteStyle style, int motes, Color moteA, Color moteB, Color boundary, bool daylight=false)
             { Name=name; Fog=fog; Ground=ground; Rain=rain; Wind=wind; FogStrength=fogStrength; Light=light;
-              LightStrength=lightStrength; Wetness=wetness; FilterStrength=filterStrength; Daylight=daylight; }
+              LightStrength=lightStrength; Wetness=wetness; FilterStrength=filterStrength;
+              Style=style; Motes=motes; MoteA=moteA; MoteB=moteB; Boundary=boundary; Daylight=daylight; }
         }
         // Visual treatments of the existing Places, not new events or a day/night gameplay clock.
         static readonly Preset[] Presets = {
-            new Preset("Rua das Cinzas / noite chuvosa", new Color(.38f,.52f,.73f), new Color(.66f,.79f,.99f),82,.56f,.99f,new Color(.65f,.81f,1f),.115f,1f,.62f),
-            new Preset("Distrito do Vinil / noite urbana",new Color(.47f,.52f,.57f),new Color(.83f,.87f,.92f),28,.28f,.7f,new Color(.74f,.82f,.94f),.07f,.7f,.35f),
-            new Preset("Catedral do Sangue / interior",new Color(.52f,.56f,.53f),new Color(.89f,.92f,.89f),0,.08f,.38f,new Color(.88f,.85f,.73f),0,.18f,.24f),
-            new Preset("Laboratorio Eclipse / luz artificial",new Color(.50f,.60f,.61f),new Color(.90f,.96f,.97f),0,.05f,.15f,new Color(.71f,.90f,.95f),0,0,.16f),
-            new Preset("Jardim dos Ecos / dia encoberto",new Color(.62f,.71f,.77f),new Color(.87f,.93f,.99f),0,.19f,.62f,new Color(.87f,.93f,1f),.17f,.12f,.64f,true),
-            new Preset("Observatorio Vespera / crepusculo",new Color(.56f,.56f,.65f),new Color(.88f,.87f,.97f),12,.42f,.6f,new Color(.89f,.81f,.95f),.065f,.4f,.26f),
-            new Preset("Cripta dos Primeiros / subterraneo",new Color(.44f,.54f,.51f),new Color(.84f,.90f,.88f),0,.05f,.55f,new Color(.58f,.72f,.71f),0,.22f,.30f),
-            new Preset("Catedral do Crepusculo / interior",new Color(.59f,.54f,.51f),new Color(.95f,.89f,.85f),0,.06f,.32f,new Color(.97f,.83f,.66f),0,.08f,.20f),
-            new Preset("Veu Profundo / frio sobrenatural",new Color(.31f,.46f,.82f),new Color(.74f,.86f,1f),0,.26f,1.28f,new Color(.60f,.77f,1f),.13f,0,.68f),
-            new Preset("Coracao do Eclipse / interior ritual",new Color(.57f,.48f,.55f),new Color(.91f,.85f,.92f),0,.05f,.30f,new Color(.84f,.71f,.84f),0,0,.24f)
+            new Preset("Rua das Cinzas / noite chuvosa",
+                new Color(.38f,.52f,.73f), new Color(.66f,.79f,.99f), 72, .56f, .99f, new Color(.65f,.81f,1f), .115f, 1f, .62f,
+                MoteStyle.AshEmber, 16, new Color(1f,.54f,.24f), new Color(.78f,.82f,.90f), new Color(.06f,.08f,.14f)),
+            new Preset("Distrito do Vinil / noite urbana",
+                new Color(.48f,.44f,.64f), new Color(.83f,.85f,.94f), 18, .28f, .76f, new Color(.94f,.46f,.82f), .085f, .75f, .38f,
+                MoteStyle.NeonHaze, 22, new Color(1f,.34f,.72f), new Color(.30f,.92f,1f), new Color(.11f,.04f,.13f)),
+            new Preset("Catedral do Sangue / interior",
+                new Color(.56f,.42f,.44f), new Color(.89f,.86f,.86f), 0, .08f, .44f, new Color(.95f,.52f,.44f), .085f, .18f, .28f,
+                MoteStyle.IncenseDust, 18, new Color(1f,.74f,.44f), new Color(.90f,.32f,.38f), new Color(.12f,.04f,.06f)),
+            new Preset("Laboratorio Eclipse / luz artificial",
+                new Color(.44f,.62f,.66f), new Color(.88f,.96f,.97f), 0, .05f, .22f, new Color(.48f,.92f,.98f), .075f, 0f, .20f,
+                MoteStyle.LabSparks, 18, new Color(.36f,.95f,1f), new Color(.74f,.44f,1f), new Color(.04f,.09f,.11f)),
+            new Preset("Jardim dos Ecos / dia encoberto",
+                new Color(.62f,.71f,.77f), new Color(.87f,.93f,.99f), 0, .19f, .62f, new Color(.87f,.93f,1f), .17f, .12f, .64f,
+                MoteStyle.Fireflies, 22, new Color(.80f,1f,.48f), new Color(.46f,.96f,.68f), new Color(.06f,.10f,.09f), true),
+            new Preset("Observatorio Vespera / crepusculo",
+                new Color(.52f,.52f,.72f), new Color(.86f,.87f,.98f), 10, .38f, .64f, new Color(.84f,.86f,1f), .105f, .40f, .28f,
+                MoteStyle.AstralDust, 24, new Color(1f,.88f,.54f), new Color(.56f,.72f,1f), new Color(.07f,.06f,.14f)),
+            new Preset("Cripta dos Primeiros / subterraneo",
+                new Color(.42f,.54f,.52f), new Color(.82f,.89f,.87f), 0, .05f, .60f, new Color(.54f,.76f,.72f), .06f, .24f, .34f,
+                MoteStyle.CryptWisps, 18, new Color(.48f,.84f,.78f), new Color(.72f,.86f,.92f), new Color(.05f,.08f,.08f)),
+            new Preset("Catedral do Crepusculo / interior",
+                new Color(.64f,.48f,.44f), new Color(.95f,.86f,.82f), 0, .09f, .42f, new Color(1f,.62f,.42f), .095f, .08f, .26f,
+                MoteStyle.EclipseCinders, 20, new Color(1f,.42f,.28f), new Color(1f,.72f,.36f), new Color(.13f,.05f,.06f)),
+            new Preset("Veu Profundo / frio sobrenatural",
+                new Color(.31f,.46f,.82f), new Color(.74f,.86f,1f), 0, .26f, 1.28f, new Color(.60f,.77f,1f), .13f, 0f, .68f,
+                MoteStyle.VoidCrystals, 22, new Color(.68f,.83f,1f), new Color(.76f,.58f,1f), new Color(.06f,.06f,.15f)),
+            new Preset("Coracao do Eclipse / interior ritual",
+                new Color(.62f,.38f,.54f), new Color(.92f,.83f,.90f), 0, .06f, .40f, new Color(.96f,.42f,.68f), .105f, 0f, .28f,
+                MoteStyle.RitualSparks, 24, new Color(.96f,.34f,.64f), new Color(1f,.32f,.42f), new Color(.14f,.04f,.09f))
         };
         struct Mote
         {
@@ -92,7 +121,7 @@ namespace Darklight
         bool built, visible;
         int quality=-1, weatherOpacityStep=-1;
         bool reduced;
-        float intensity=.85f, clock;
+        float intensity=.85f, clock, dynamicTension, portalShimmer;
         Rect boundaryBounds;
         bool hasBoundary;
         [System.Serializable] sealed class Atlas { public string origin; public Frame[] frames; }
@@ -197,12 +226,15 @@ namespace Darklight
             {
                 var reflection=lampReflections[i];
                 var light=reflectionLights[i];
-                reflection.enabled=visible&&quality>0&&preset.Rain>0&&light!=null;
+                bool wetSurface = preset.Rain>0 || preset.Wetness>=.20f;
+                reflection.enabled=visible&&quality>0&&wetSurface&&light!=null;
                 if(!reflection.enabled)continue;
                 reflection.transform.position=reflectionPoints[i]+Vector2.down*.40f;
                 Fit(reflection,.98f,1.66f);
                 Color color=light.color;
-                color.a=.46f*intensity*lightStrength*Mathf.Clamp01(preset.Rain/28f)*Mathf.Clamp01(light.intensity*2.4f);
+                float wetFactor=Mathf.Max(Mathf.Clamp01(preset.Rain/28f), preset.Wetness*.85f);
+                float neonPulse=(preset.Style==MoteStyle.NeonHaze&&!reduced)?(.86f+.14f*Mathf.Sin(clock*2.4f+i*1.9f)):1f;
+                color.a=.46f*intensity*lightStrength*wetFactor*neonPulse*Mathf.Clamp01(light.intensity*2.4f);
                 reflection.color=color;
             }
         }
@@ -416,7 +448,7 @@ namespace Darklight
                 if(item.Key!=null) item.Value.color=originals[item.Key];
             }
             int rain=quality==0 ? 0 : quality==1 ? preset.Rain/2 : preset.Rain;
-            int motes=quality==1 ? 8 : PresetIndex==8 ? 20 : 14;
+            int motes=quality==0 ? 0 : quality==1 ? Mathf.Max(6,preset.Motes/2) : preset.Motes;
             ActiveParticleCount=visible ? Mathf.Min(MaxParticles,Mathf.RoundToInt((rain+motes)*intensity)) : 0;
             ActiveRainPlaneCount=visible && rain>0 ? (quality==1?2:3) : 0;
             for(int i=0;i<particles.Length;i++)
@@ -425,21 +457,32 @@ namespace Darklight
                 int plane=quality==1 ? (i%2)*2 : i%3;
                 p.Depth=.36f+plane*.32f;
                 p.Rain=i<Mathf.RoundToInt(rain*intensity);
-                p.Splash=HasSurfaceRain && !p.Rain;
+                p.Splash=HasSurfaceRain && !p.Rain && i<Mathf.RoundToInt((rain+6)*intensity);
                 // A sparse near field gives depth with a low opacity budget across actors.
                 p.Front=quality>=2 && plane==2 && i%9==2 && !p.Splash && (PresetIndex==8 || PresetIndex==0 && p.Rain);
                 p.Speed=(.72f+Fraction(i*11+5)*.38f)*(.7f+p.Depth*.65f);
                 if(p.View!=null)
                 {
                     p.View.enabled=i<ActiveParticleCount && !p.Splash;
-                    p.View.sprite=p.Rain?rainArt[plane]:p.Splash?splashArt[0]:PresetIndex==8?coldMote:soft;
+                    bool useColdCrystal = preset.Style is MoteStyle.VoidCrystals or MoteStyle.AstralDust or MoteStyle.LabSparks;
+                    p.View.sprite=p.Rain?rainArt[plane]:p.Splash?splashArt[0]:useColdCrystal?coldMote:soft;
+                    Color moteTint = (i % 2 == 0) ? preset.MoteA : preset.MoteB;
+                    float moteAlpha = preset.Style switch
+                    {
+                        MoteStyle.NeonHaze => .22f,
+                        MoteStyle.Fireflies => .44f,
+                        MoteStyle.AstralDust or MoteStyle.RitualSparks => .36f,
+                        MoteStyle.VoidCrystals => .34f,
+                        _ => .28f
+                    };
                     p.View.color=p.Rain
                         ? new Color(.74f,.87f,1f,(.23f+.48f*p.Depth)*intensity)
-                        : PresetIndex==8 ? new Color(.68f,.83f,1f,.32f*intensity) : new Color(.60f,.74f,.83f,.09f*intensity);
+                        : new Color(moteTint.r,moteTint.g,moteTint.b,moteAlpha*intensity);
                     if(p.Rain) Fit(p.View,.12f+.07f*p.Depth,.28f+.42f*p.Depth);
                     else if(p.Splash) Fit(p.View,.33f+.16f*p.Depth,.14f+.06f*p.Depth);
-                    else if(PresetIndex==8) Fit(p.View,.034f+.025f*p.Depth,.034f+.025f*p.Depth);
-                    else p.View.transform.localScale=Vector3.one*.035f;
+                    else if(preset.Style==MoteStyle.NeonHaze) Fit(p.View,.18f+.10f*p.Depth,.08f+.05f*p.Depth);
+                    else if(useColdCrystal) Fit(p.View,.034f+.025f*p.Depth,.034f+.025f*p.Depth);
+                    else Fit(p.View,.042f+.022f*p.Depth,.042f+.022f*p.Depth);
                     p.View.sortingOrder=-190+plane;
                 }
                 particles[i]=p;
@@ -458,7 +501,7 @@ namespace Darklight
             foreach(var edge in boundaryFog) if(edge!=null)
             {
                 edge.enabled=visible&&hasBoundary;
-                edge.color=new Color(.085f,.055f,.13f,.78f*intensity);
+                edge.color=new Color(preset.Boundary.r,preset.Boundary.g,preset.Boundary.b,.78f*intensity);
             }
             for(int i=0;i<moon.Length;i++) if(moon[i]!=null)
             {
@@ -492,9 +535,22 @@ namespace Darklight
             Vector3 center=view.transform.position; center.z=0;
             var preset=Presets[PresetIndex];
             bool deepCold=PresetIndex==8;
+            // Dynamic atmosphere: smooth transition between exploration, combat, boss and open portal.
+            bool hasEnemies = game?.MapEnemies != null && game.MapEnemies.Count > 0;
+            bool bossActive = false;
+            if (hasEnemies)
+                foreach (var enemy in game.MapEnemies)
+                    if (enemy != null && enemy.Boss) { bossActive = true; break; }
+            float targetTension = bossActive ? 1f : hasEnemies ? .55f : 0f;
+            float targetPortal = game != null && game.CampaignPortalVisible ? 1f : 0f;
+            dynamicTension = reduced ? targetTension : Mathf.MoveTowards(dynamicTension, targetTension, dt * .45f);
+            portalShimmer = reduced ? targetPortal : Mathf.MoveTowards(portalShimmer, targetPortal, dt * .45f);
+
             // Weather variation is slow and uses the same frozen clock as the rest of the scene.
             float rainStrength=reduced ? 1 : 1+.11f*Mathf.Sin(clock*.25f);
-            float lightStrength=reduced ? 1 : 1+.07f*Mathf.Sin(clock*.19f+.65f);
+            float neonFlicker = preset.Style == MoteStyle.NeonHaze && !reduced
+                ? (.92f + .08f * Mathf.Sin(clock * 3.1f) * Mathf.Cos(clock * 1.3f)) : 1f;
+            float lightStrength=(reduced ? 1 : 1+.07f*Mathf.Sin(clock*.19f+.65f)) * neonFlicker * (1f + dynamicTension * .12f + portalShimmer * .18f);
             int opacityStep=Mathf.RoundToInt(rainStrength*96);
             bool refreshRain=opacityStep!=weatherOpacityStep;
             weatherOpacityStep=opacityStep;
@@ -546,13 +602,46 @@ namespace Darklight
                 }
                 if(deepCold)
                 {
-                    p.Position.x-=dt*p.Speed*(.037f+gust*.21f);
+                    p.Position.x-=dt*p.Speed*(.037f+gust*.21f)*(1f+dynamicTension*.22f);
                     p.Position.y+=dt*(.035f+Mathf.Sin(clock*1.09f+i*.71f)*.027f);
+                }
+                else if(p.Rain)
+                {
+                    p.Position.x-=dt*preset.Wind*p.Speed*.29f;
+                    p.Position.y-=dt*1.1f*p.Speed;
                 }
                 else
                 {
-                    p.Position.x-=dt*preset.Wind*p.Speed*(p.Rain?.29f:.045f);
-                    p.Position.y+=dt*(p.Rain ? -1.1f*p.Speed : .012f);
+                    float pace = 1f + dynamicTension * .25f;
+                    switch(preset.Style)
+                    {
+                        case MoteStyle.Fireflies:
+                            p.Position.x += dt * Mathf.Sin(clock * .8f + i * 1.3f) * .028f * pace;
+                            p.Position.y += dt * Mathf.Cos(clock * 1.1f + i * .9f) * .022f * pace;
+                            break;
+                        case MoteStyle.IncenseDust:
+                        case MoteStyle.EclipseCinders:
+                        case MoteStyle.RitualSparks:
+                        case MoteStyle.NeonHaze:
+                            p.Position.x += dt * (-preset.Wind * .035f + Mathf.Sin(clock * .9f + i * 1.1f) * .016f) * pace;
+                            p.Position.y += dt * (.032f * p.Speed) * pace;
+                            break;
+                        case MoteStyle.CryptWisps:
+                            p.Position.x += dt * Mathf.Sin(clock * .6f + i * 1.5f) * .018f * pace;
+                            p.Position.y -= dt * (.024f * p.Speed) * pace;
+                            break;
+                        default:
+                            p.Position.x-=dt*preset.Wind*p.Speed*.045f*pace;
+                            p.Position.y+=dt*.018f*pace;
+                            break;
+                    }
+                    if (!reduced && preset.Style is MoteStyle.Fireflies or MoteStyle.AstralDust or MoteStyle.RitualSparks)
+                    {
+                        var tint = p.View.color;
+                        float baseA = preset.Style == MoteStyle.Fireflies ? .44f : .36f;
+                        tint.a = baseA * (.45f + .55f * Mathf.Sin(clock * 1.8f + i * 1.7f)) * intensity;
+                        p.View.color = tint;
+                    }
                 }
                 if(p.Position.y < -1.1f) p.Position.y+=2.2f;
                 if(p.Position.y > 1.1f) p.Position.y-=2.2f;

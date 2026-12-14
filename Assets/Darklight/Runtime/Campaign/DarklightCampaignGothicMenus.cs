@@ -89,7 +89,7 @@ namespace Darklight
             if(!arsenal)gothicWeaponSelection=-1;
             if(!visible)return;
             menuRoot.Find("Moldura").gameObject.SetActive(false);
-            PlaceGothic(gothicOuter,pause?189:8,pause?33:8,pause?262:624,pause?285:344);
+            PlaceGothic(gothicOuter,pause?189:8,pause?26:8,pause?262:624,pause?304:344);
             PlaceGothic(gothicList,20,90,286,240);
             PlaceGothic(gothicDetails,318,90,302,240);
             PlaceGothic(gothicHeader,22,20,596,56);
@@ -129,10 +129,10 @@ namespace Darklight
             }
             if(pause)
             {
-                PlaceGothic(gameLogo.rectTransform,219,34,202,45);
-                PlaceGothic(heading.rectTransform,190,82,260,23);
-                PlaceGothic(gothicDivider.rectTransform,224,108,192,13);
-                PlaceGothic(gothicLowerRule.rectTransform,224,282,192,13);
+                PlaceGothic(gameLogo.rectTransform,219,28,202,42);
+                PlaceGothic(heading.rectTransform,190,74,260,22);
+                PlaceGothic(gothicDivider.rectTransform,224,99,192,13);
+                PlaceGothic(gothicLowerRule.rectTransform,224,298,192,13);
             }
             if(load)
             {
@@ -174,28 +174,30 @@ namespace Darklight
             }
             if(arena)
             {
-                PlaceGothic(gothicHeader,202,25,236,37);
-                PlaceGothic(heading.rectTransform,205,24,230,38);
+                PlaceGothic(gothicHeader,192,18,256,36);
+                PlaceGothic(heading.rectTransform,196,17,248,38);
                 heading.fontSize=15;
-                PlaceGothic(gothicList,171,65,298,233);
+                PlaceGothic(gothicList,64,62,512,260);
                 gothicDetails.gameObject.SetActive(false);
-                PlaceGothic(gothicColumnRule.rectTransform,357,88,2,185);
-                PlaceGothic(bodyText.rectTransform,366,99,94,181);bodyText.fontSize=8;bodyText.lineSpacing=1.03f;
+                PlaceGothic(gothicColumnRule.rectTransform,344,74,2,236);
+                PlaceGothic(bodyText.rectTransform,358,76,206,234);bodyText.fontSize=8;bodyText.lineSpacing=1.1f;
             }
             if(options)
             {
-                PlaceGothic(gothicHeader,243,25,154,40);
-                PlaceGothic(heading.rectTransform,244,25,152,38);
-                PlaceGothic(gothicList,160,81,119,216);
-                PlaceGothic(gothicDetails,285,81,193,216);
+                PlaceGothic(gothicHeader,202,20,236,42);
+                PlaceGothic(heading.rectTransform,206,20,228,40);
+                PlaceGothic(gothicList,24,78,156,244);
+                PlaceGothic(gothicDetails,192,78,424,244);
                 bodyText.gameObject.SetActive(false);
             }
             if(panel=="Skins")
             {
-                PlaceGothic(skinPreview.rectTransform,332,108,112,182);
-                PlaceGothic(skinDescription.rectTransform,456,116,148,154);
-                skinDescription.fontSize=5;skinDescription.lineSpacing=1.3f;skinDescription.verticalOverflow=VerticalWrapMode.Truncate;
-                PlaceGothic(skinEquipped.rectTransform,332,296,272,16);skinEquipped.fontSize=5;
+                PlaceGothic(gothicList,24,90,270,236);
+                PlaceGothic(gothicDetails,306,90,310,236);
+                PlaceGothic(skinPreview.rectTransform,314,102,120,196);
+                PlaceGothic(skinDescription.rectTransform,442,106,164,158);
+                skinDescription.font=menuReadingFont;skinDescription.fontSize=9;skinDescription.lineSpacing=1.15f;skinDescription.verticalOverflow=VerticalWrapMode.Truncate;
+                PlaceGothic(skinEquipped.rectTransform,442,274,164,28);skinEquipped.font=menuHeadingFont;skinEquipped.fontSize=11;
             }
             if(font.material.mainTexture!=null)font.material.mainTexture.filterMode=FilterMode.Point;
         }
@@ -224,17 +226,19 @@ namespace Darklight
         {
             if(panel!="Transformations"||selection==gothicFormSelection)return;
             gothicFormSelection=selection;
-            int form=selection;
+            int form=OnlyUltimateLokiForm?(selection==1?DarklightPlayableScope.FinalForm:selection==0?0:-1):selection;
             bool selectable=form>0&&form<=DarklightPlayableScope.FinalForm;
             Sprite art=null;
-            if(form==0)art=TodayCharacterBank.StablePose(0,0,0,0);
+            if(form==0)art=OnlyUltimateLokiForm?DarklightStoriesBank.Preview:TodayCharacterBank.StablePose(0,0,0,0);
             else if(form==1)art=gothicRuptura;
-            else if(selectable)DarklightOfficialTransitionBank.TryPose(form,1f,out art);
+            else if(selectable)art=OnlyUltimateLokiForm?DarklightStoriesBank.Preview:null;
+            if(art==null&&selectable)DarklightOfficialTransitionBank.TryPose(form,1f,out art);
             gothicFormArt.sprite=art;gothicFormArt.enabled=art!=null;
-            gothicFormTitle.text=selectable?DarklightPlayableScope.FormName(form):form==0?"NORMAL":"VOLTAR";
+            gothicFormTitle.text=OnlyUltimateLokiForm&&selectable?"ULTIMATE LOKI":selectable?DarklightPlayableScope.FormName(form):form==0?"NORMAL":"VOLTAR";
             gothicFormCosts.text=selectable?
                 "◈  Duração mínima   "+(TransformationDuration(Progress.mastery)/60f).ToString("0.#")+" min\n◈  Custo   60 de sangue":"";
-            bodyText.text=form==1?"Libera o instinto de Fabius e aumenta o poder de combate.":
+            bodyText.text=OnlyUltimateLokiForm&&selectable?"Desperta a forma definitiva do Deus das Histórias: Espada Mística e magia temporal.":
+                form==1?"Libera o instinto de Fabius e aumenta o poder de combate.":
                 form>1&&selectable?"Desperta o estágio final da transformação de Fabius.":
                 form==0?"Retorne à forma base de Fabius.":"Voltar ao registro de Fabius.";
         }

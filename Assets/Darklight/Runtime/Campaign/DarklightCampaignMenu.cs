@@ -136,7 +136,8 @@ namespace Darklight
         void StyleCinematicButton(int i,int first)
         {
             if(panel=="Death"&&!Training){StyleGameOverButton(i);return;}
-            if(panel=="Pause"||panel=="Options"||panel=="Main")first=0;var b=buttons[i];b.rect.gameObject.SetActive(panel=="Options"||panel=="Pause"?true:i>=first&&i<first+8);
+            bool showAll = panel is "Options" or "Pause" or "Main" or "Training" or "Skins" or "Transformations" or "TrainingForms" or "TrainingEnemies";
+            if(panel=="Pause"||panel=="Options"||panel=="Main")first=0;var b=buttons[i];b.rect.gameObject.SetActive(showAll||i>=first&&i<first+8);
             if(!CinematicFront&&!CinematicPause&&panel!="Options")
             {
                 b.rect.anchoredPosition=new Vector2(22,-(62+(i-first)*28));b.image.sprite=UIArt(!b.enabled?3:i==selection?2:1,extras[7]);b.image.color=Color.white;b.text.color=b.enabled?new Color(.96f,.9f,.86f):Color.gray;return;
@@ -155,7 +156,7 @@ namespace Darklight
                     x=focused?233:246;width=focused?174:148;h=focused?23:17;
                     y=(i==0?133:159+(i-1)*20)-(focused&&i>0?3:0);textX=4;textSize=focused?15:12;break;
                 case "Pause":
-                    x=210;width=220;h=25;y=131+i*29;textX=33;rowFont=font;textSize=10;break;
+                    x=205;width=230;h=23;y=116+i*25;textX=32;rowFont=font;textSize=9;break;
                 case "LoadGames":
                     x=88;width=206;h=saveSummary?37:30;y=119+i*48;textX=30;textSize=14;break;
                 case "Credits":
@@ -163,20 +164,23 @@ namespace Darklight
                 case "Weapons":
                     x=64;width=200;h=28;y=107+i*36;textX=42;rowFont=menuHeadingFont;textSize=14;break;
                 case "Transformations":
-                    x=i<3?37:439;width=i<3?181:84;h=i<3?29:18;y=i<3?132+i*38:324;textX=39;textSize=i<3?13:10;break;
+                    bool isFormBack=i==buttons.Count-1;
+                    x=!isFormBack?37:439;width=!isFormBack?181:84;h=!isFormBack?29:18;y=!isFormBack?132+i*38:324;textX=!isFormBack?39:16;textSize=!isFormBack?13:10;break;
                 case "Training":
-                    x=189;width=158;h=22;y=83+(i-first)*25;textX=3;textSize=9;break;
+                    x=78;width=252;h=19;y=74+i*20;textX=18;textSize=9;break;
                 case "Options":
-                    width=i<6?99:171;x=i<6?172:294;
-                    y=i<6?95+i*31:105+(i-6)*22;h=i<6?27:21;textX=i<6?16:8;textSize=i==4?8:10;break;
+                    bool isTab=i<6,isOptBack=i==buttons.Count-1;
+                    width=isTab||isOptBack?136:388;x=isTab||isOptBack?34:210;
+                    y=isTab?90+i*31:isOptBack?292:90+(i-6)*28;h=isTab?26:isOptBack?22:24;textX=isTab||isOptBack?16:16;textSize=isTab?9:isOptBack?10:9;break;
                 case "Skins":
-                    width=258;y=108+(i-first)*32;h=26;break;
+                    bool isSkinBack=i==buttons.Count-1;
+                    x=34;width=250;y=isSkinBack?288:104+i*38;h=isSkinBack?26:30;textX=20;textSize=10;break;
             }
             bool decorated=panel=="Main"||panel=="Pause"||panel=="Credits"||panel=="LoadGames"||panel=="Weapons"||
-                panel=="Options"||panel=="Transformations"||panel=="Training";
+                panel=="Options"||panel=="Transformations"||panel=="Training"||panel=="Skins"||panel=="TrainingForms"||panel=="TrainingEnemies";
             if(!decorated){rowFont=font;textSize=7;}
             b.rect.anchoredPosition=new Vector2(x,-y);b.rect.sizeDelta=new Vector2(width,h);
-            b.text.alignment=centered?TextAnchor.MiddleCenter:TextAnchor.MiddleLeft;
+            b.text.alignment=centered&&panel!="Training"?TextAnchor.MiddleCenter:TextAnchor.MiddleLeft;
             b.text.font=rowFont;b.text.fontSize=textSize;
             b.text.rectTransform.anchoredPosition=new Vector2(textX,saveSummary?-2:0);
             b.text.rectTransform.sizeDelta=new Vector2(width-textX-4,saveSummary?19:h);
@@ -197,9 +201,9 @@ namespace Darklight
             if(menuBorders.TryGetValue(b.image,out var cursor))
             {
                 cursor.gameObject.SetActive(b.rect.Find("IconeArma")==null&&
-                    (panel=="Main"||panel=="Training"?focused:!(panel=="Options"&&i>=6)));
+                    (panel=="Main"?focused:!(panel=="Options"&&i>=6&&i<buttons.Count-1)));
                 cursor.color=focused?new Color(1f,.82f,.68f):new Color(.68f,.55f,.55f);
-                cursor.rectTransform.sizeDelta=new Vector2(10,h);cursor.rectTransform.anchoredPosition=new Vector2(panel=="Main"?17:7,0);
+                cursor.rectTransform.sizeDelta=new Vector2(10,h);cursor.rectTransform.anchoredPosition=new Vector2(panel=="Main"?17:6,0);
             }
         }
         void TickCinematicMenu(){if(CinematicFront||CinematicPause)menuFade.alpha=Mathf.MoveTowards(menuFade.alpha,1,Time.unscaledDeltaTime*3);UpdateGothicArsenal();UpdateGothicForm();if(font.material.mainTexture!=null)font.material.mainTexture.filterMode=FilterMode.Point;}

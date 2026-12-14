@@ -105,7 +105,7 @@ namespace Darklight
                 if(Mathf.Abs(nav.y)>.4f && buttons.Count>0)
                 {MoveSelection(nav.y>0?-1:1);MenuSound();}
                 else if(Mathf.Abs(nav.x)>.4f&&panel=="Options")
-                {if(selection<6){selection=6;}else{settingsDirection=nav.x<0?-1:1;Activate(selection);settingsDirection=1;}}
+                {if(selection<6||selection==buttons.Count-1){if(buttons.Count>7)selection=6;}else{settingsDirection=nav.x<0?-1:1;Activate(selection);settingsDirection=1;}}
                 nextNav=Time.unscaledTime+.2f;
             }
             if(input.Menu("Cancel").WasPressedThisFrame())
@@ -149,7 +149,7 @@ namespace Darklight
             if(value=="Main")StartMenuMusic();
             if(value=="Weapons")arsenalReturnPanel=panel=="Training"?"Training":"Pause";
             if(value=="Regions"&&panel!="RegionDetails")regionMenuReturn=panel=="Extras"?"Extras":"Pause";
-            if(value=="Skins"&&panel!="Skins")returnPanel=panel=="Main"||panel=="Training"?panel:"Pause";
+            if(value=="Skins"&&panel!="Skins")returnPanel=panel is "Main" or "Training" or "Character"?panel:"Pause";
             if(value=="LoadGames")returnPanel=panel=="Death"?"Death":"Main";
             if(value=="Credits"){creditsReturnPanel=panel;showLicenses=false;}
             if(value=="Options"&&(panel=="Main"||panel=="Pause"||panel=="Victory"))returnPanel=panel;
@@ -204,7 +204,7 @@ namespace Darklight
                 case "Pause":
                     if(ExploringNewRegion){heading.text="EXPLORAÇÃO";bodyText.text=Map.Art.title;Button("RETOMAR",Close);Button("ESCOLHER REGIÃO",()=>Open("Regions"));Button("MAPA DA FASE",()=>atlas.TryOpen());Button("OPÇÕES",()=>Open("Options"));Button("MENU PRINCIPAL",()=>Open("Main"));break;}
                     heading.text="PAUSA";bodyText.text=DarklightStory.Chapters[Progress.chapter]+"\n"+DarklightStory.Places[Progress.chapter];
-                    Button("CONTINUAR",Close);Button("SKINS ESPECIAIS",()=>Open("Skins"));Button("ARSENAL",()=>Open("Weapons"));Button("MAPA",()=>atlas.TryOpen());Button("CONFIGURAÇÕES",()=>Open("Options"));Button("MENU PRINCIPAL",()=>{if(Training){trainingFromMain=true;ExitTraining();}else{StopPower();SaveCheckpoint();Open("Main");}});if(PlaytestSession)Button("FERRAMENTAS DE TESTE",()=>Open("Playtest"));break;
+                    Button("CONTINUAR",Close);Button("PERSONAGEM",()=>Open("Character"));Button("SKINS ESPECIAIS",()=>Open("Skins"));Button("ARSENAL",()=>Open("Weapons"));Button("MAPA",()=>atlas.TryOpen());Button("CONFIGURAÇÕES",()=>Open("Options"));Button("MENU PRINCIPAL",()=>{if(Training){trainingFromMain=true;ExitTraining();}else{StopPower();SaveCheckpoint();Open("Main");}});if(PlaytestSession)Button("FERRAMENTAS DE TESTE",()=>Open("Playtest"));break;
                 case "StageResults":BuildStageResults();break;
                 case "WeaponCombos":BuildWeaponComboGuide();break;
                 case "Playtest":BuildPlaytestTools();break;

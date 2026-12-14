@@ -106,7 +106,14 @@ namespace Darklight
         {
             gothicFormSelection=-1;heading.text="TRANSFORMAÇÕES";bodyText.text="";
             Button("NORMAL",()=>{StopPower();Close();});
-            for(int i=1;i<=DarklightPlayableScope.FinalForm;i++){int form=i;Button(DarklightPlayableScope.FormName(i)+(Progress.preferredForm==i?" [EQUIPADA]":""),()=>{Progress.preferredForm=form;SaveCheckpoint();RefreshPanel();});}
+            if(OnlyUltimateLokiForm)
+            {
+                Button("ULTIMATE LOKI [EQUIPADA]",()=>{Progress.preferredForm=DarklightPlayableScope.FinalForm;SaveCheckpoint();RefreshPanel();});
+            }
+            else
+            {
+                for(int i=1;i<=DarklightPlayableScope.FinalForm;i++){int form=i;Button(DarklightPlayableScope.FormName(i)+(Progress.preferredForm==i?" [EQUIPADA]":""),()=>{Progress.preferredForm=form;SaveCheckpoint();RefreshPanel();});}
+            }
             Button("VOLTAR",()=>Open("Character"));
         }
     }

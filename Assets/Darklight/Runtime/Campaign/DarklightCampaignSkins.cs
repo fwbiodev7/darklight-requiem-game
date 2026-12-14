@@ -17,6 +17,11 @@ namespace Darklight
             catch (System.IO.IOException) { Notice("Não foi possível salvar a skin."); return false; }
             catch (UnauthorizedAccessException) { Notice("Não foi possível salvar a skin."); return false; }
             cosmeticSkin=index;
+            if(cosmeticSkin==1)
+            {
+                if(Progress!=null&&Progress.preferredForm==1)Progress.preferredForm=DarklightPlayableScope.FinalForm;
+                if(Form==1){Form=DarklightPlayableScope.FinalForm;if(Transforming)BeginFormPresentation(Form,true);}
+            }
             RefreshLadyBody();
             return true;
         }

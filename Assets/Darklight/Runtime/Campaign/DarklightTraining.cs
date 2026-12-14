@@ -106,7 +106,9 @@ namespace Darklight
         void SetTrainingForm(int form)
         {
             EndForm(false);lab.Player.ResetModel();
-            form=DarklightPlayableScope.Form(form);if(form>0){Progress.preferredForm=form;Form=form;FormTime=180;BeginFormPresentation(form,true);}
+            form=DarklightPlayableScope.Form(form);
+            if(OnlyUltimateLokiForm&&form==1)form=DarklightPlayableScope.FinalForm;
+            if(form>0){Progress.preferredForm=form;Form=form;FormTime=180;BeginFormPresentation(form,true);}
             Close();
         }
         void BuildTraining()
@@ -143,7 +145,16 @@ namespace Darklight
         }
         void BuildTrainingForms()
         {
-            heading.text="FORMAS NO TREINO";bodyText.text="Teste Réquiem e suas armas com cada forma. A troca conserva as preferencias reais fora desta sessao.";
+            heading.text="FORMAS NO TREINO";
+            if(OnlyUltimateLokiForm)
+            {
+                bodyText.text="Com a skin Deus das Histórias equipada, Ultimate Loki é a única transformação disponível.\n\nA preferência da skin original permanece preservada.";
+                Button("NORMAL",()=>SetTrainingForm(0));
+                Button("ULTIMATE LOKI",()=>SetTrainingForm(DarklightPlayableScope.FinalForm));
+                Button("VOLTAR",()=>Open("Training"));
+                return;
+            }
+            bodyText.text="Teste Réquiem e suas armas com cada forma. A troca conserva as preferencias reais fora desta sessao.";
             string[] labels={"NORMAL","RUPTURA","SERAFIM CARMESIM"};
             for(int i=0;i<labels.Length;i++){int chosen=i;Button(labels[i],()=>SetTrainingForm(chosen));}
             Button("VOLTAR",()=>Open("Training"));

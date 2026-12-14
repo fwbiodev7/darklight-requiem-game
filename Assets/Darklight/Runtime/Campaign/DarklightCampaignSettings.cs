@@ -41,10 +41,10 @@ namespace Darklight
                 skinPreview.enabled=skinPreview.sprite!=null;
                 skinDescription.text=preview switch
                 {
-                    0=>"FABIUS ORIGINAL\n\nVestimenta clássica do Cavaleiro das Jornadas.",
-                    1=>"DEUS DAS HISTÓRIAS\n\nManto verde e magia temporal. A lâmina e os atributos permanecem os mesmos.",
-                    2=>"SOBERANO DA RUÍNA",
-                    _=>"FABIUS TROVÃO"
+                    0=>"FABIUS ORIGINAL\n\nVestimenta clássica do Cavaleiro das Jornadas.\n\n• Formas: Ruptura Arcana e Serafim Carmesim\n• Aliada: Lady Arqueira",
+                    1=>"DEUS DAS HISTÓRIAS\n\nManto verde e magia temporal. Atributos de combate preservados.\n\n• Forma única: Ultimate Loki\n• Aliada: Ultimate Sylvie",
+                    2=>"SOBERANO DA RUÍNA\n\nVisual em desenvolvimento.\nDisponível em uma atualização futura.",
+                    _=>"FABIUS TROVÃO\n\nVisual em desenvolvimento.\nDisponível em uma atualização futura."
                 };
                 bool equipped=available&&cosmeticSkin==preview;
                 skinEquipped.text=equipped?"EQUIPADA":available?"DISPONÍVEL":"BLOQUEADA";
@@ -56,10 +56,10 @@ namespace Darklight
         void BuildVisualPicker()
         {
             heading.text="SKINS ESPECIAIS";bodyText.text="";
-            Button("FABIUS ORIGINAL",()=>{TryEquipCosmetic(0);RefreshPanel();});
-            Button("DEUS DAS HISTÓRIAS",()=>{TryEquipCosmetic(1);RefreshPanel();},DarklightStoriesBank.Ready);
-            Button("SOBERANO DA RUÍNA · BLOQUEADA",()=>{},false);
-            Button("FABIUS TROVÃO · BLOQUEADA",()=>{},false);
+            Button("FABIUS ORIGINAL"+(cosmeticSkin==0?" [EQUIPADA]":""),()=>{TryEquipCosmetic(0);RefreshPanel();});
+            Button("DEUS DAS HISTÓRIAS"+(cosmeticSkin==1?" [EQUIPADA]":""),()=>{TryEquipCosmetic(1);RefreshPanel();},DarklightStoriesBank.Ready);
+            Button("SOBERANO DA RUÍNA · EM BREVE",()=>{},false);
+            Button("FABIUS TROVÃO · EM BREVE",()=>{},false);
             Button("VOLTAR",()=>Open(returnPanel));
         }
         void SliderRow(string name,Func<float> read,Action<float> write)
@@ -106,8 +106,8 @@ namespace Darklight
         void LayoutAudioSlider(int index,float width)
         {
             if(!settingsSliders.TryGetValue(index,out var row))return;
-            var label=buttons[index].text;label.fontSize=6;label.rectTransform.anchoredPosition=new Vector2(22,0);label.rectTransform.sizeDelta=new Vector2(width-78,12);
-            row.percent.rectTransform.anchoredPosition=new Vector2(width-48,0);
+            var label=buttons[index].text;label.fontSize=7;label.rectTransform.anchoredPosition=new Vector2(18,0);label.rectTransform.sizeDelta=new Vector2(width-76,12);
+            row.percent.fontSize=7;row.percent.rectTransform.anchoredPosition=new Vector2(width-48,0);
             row.track.sizeDelta=new Vector2(width-44,12);
             var back=row.track.Find("Trilho") as RectTransform;back.sizeDelta=new Vector2(width-44,4);
             (row.track.Find("AreaPreenchimento") as RectTransform).sizeDelta=new Vector2(width-44,4);

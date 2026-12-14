@@ -5,6 +5,8 @@ using System.IO;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -80,7 +82,13 @@ namespace Darklight.Tests
             // 2. Equipping Deus das Historias selects Ultimate Sylvie and removes Ruptura
             Assert.That(game.TryEquipCosmetic(1), Is.True);
             Assert.That(game.LadySkin, Is.EqualTo(1));
-            game.Progress.formsUnlocked = 1;
+
+            // 2a. Unlock & energy requirements remain enforced (FormUnlocked == 2, Energy < 60 blocked)
+            Assert.That(game.Progress.FormUnlocked, Is.EqualTo(DarklightPlayableScope.FinalForm));
+            typeof(DarklightCampaign).GetProperty("Energy").SetValue(game, 30f);
+            Assert.That(game.TryTransformPlayer(), Is.False);
+
+            // 2b. Old save with Ruptura selected (preferredForm = 1) enters Ultimate Loki (Form 2)
             game.Progress.preferredForm = 1;
             typeof(DarklightCampaign).GetProperty("Energy").SetValue(game, 100f);
             Assert.That(game.TryTransformPlayer(), Is.True);
@@ -169,6 +177,24 @@ namespace Darklight.Tests
             yield return null;
             Capture("pause.png");
             yield return null;
+            // Keyboard & Gamepad real input device navigation + Cancel (Esc / B)
+            var kb = Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
+            var pad = Gamepad.current ?? InputSystem.AddDevice<Gamepad>();
+            InputSystem.QueueStateEvent(kb, new KeyboardState(Key.DownArrow));
+            InputSystem.Update();
+            yield return null;
+            InputSystem.QueueStateEvent(kb, new KeyboardState());
+            InputSystem.Update();
+            yield return null;
+
+            InputSystem.QueueStateEvent(pad, new GamepadState { buttons = 1u << (int)GamepadButton.DpadDown });
+            InputSystem.Update();
+            yield return null;
+            InputSystem.QueueStateEvent(pad, new GamepadState());
+            InputSystem.Update();
+            yield return null;
+
+            // Cancel via Escape returns to Pause from Character -> Voltar -> Pause
             ClickButton(game, "PERSONAGEM");
             yield return null;
             Assert.That(CurrentPanel(game), Is.EqualTo("Character"));

@@ -1,296 +1,313 @@
-{
-  "atlases": [
-    "FabiusStoriesV3_UltimateLoki_ActionPilots_S",
-    "FabiusStoriesV3_UltimateLoki_Reactions_S",
-    "FabiusStoriesV3_UltimateLoki_TimeSeverance_S",
-    "FabiusStoriesV3_UltimateLoki_Dead_S",
-    "FabiusStoriesV3_UltimateLoki_Hurt_S",
-    "FabiusStoriesV3_UltimateLoki_Parry_S",
-    "FabiusStoriesV3_UltimateLoki_SwordLight_S"
-  ],
-  "clips": [
-    {
-      "action": "Dodge",
-      "frames": [
-        {
-          "atlas": 0,
-          "cell": 4,
-          "hasBladeTip": false,
-          "bladeTip": {
-            "x": -1.01764,
-            "y": 0.28444
-          }
-        },
-        {
-          "atlas": 0,
-          "cell": 5,
-          "hasBladeTip": false,
-          "bladeTip": {
-            "x": -1.10573,
-            "y": 0.43713
-          }
-        },
-        {
-          "atlas": 0,
-          "cell": 6,
-          "hasBladeTip": false,
-          "bladeTip": {
-            "x": -1.14349,
-            "y": 0.13278
-          }
-        },
-        {
-          "atlas": 0,
-          "cell": 7,
-          "hasBladeTip": false,
-          "bladeTip": {
-            "x": -0.71429,
-            "y": 0.09084
-          }
-        }
-      ]
-    },
-    {
-      "action": "Parry",
-      "seconds": 0.26,
-      "frames": [
-        {
-          "atlas": 5,
-          "cell": 0,
-          "hasBladeTip": false
-        },
-        {
-          "atlas": 5,
-          "cell": 1,
-          "hasBladeTip": false
-        },
-        {
-          "atlas": 5,
-          "cell": 2,
-          "hasBladeTip": false
-        },
-        {
-          "atlas": 5,
-          "cell": 3,
-          "hasBladeTip": false
-        },
-        {
-          "atlas": 5,
-          "cell": 4,
-          "hasBladeTip": false
-        },
-        {
-          "atlas": 5,
-          "cell": 5,
-          "hasBladeTip": false
-        },
-        {
-          "atlas": 5,
-          "cell": 6,
-          "hasBladeTip": false
-        },
-        {
-          "atlas": 5,
-          "cell": 7,
-          "hasBladeTip": false
-        }
-      ]
-    },
-    {
-      "action": "Hurt",
-      "seconds": 0.18,
-      "frames": [
-        {
-          "atlas": 4,
-          "cell": 0,
-          "hasBladeTip": false
-        },
-        {
-          "atlas": 4,
-          "cell": 1,
-          "hasBladeTip": false
-        },
-        {
-          "atlas": 4,
-          "cell": 2,
-          "hasBladeTip": false
-        },
-        {
-          "atlas": 4,
-          "cell": 3,
-          "hasBladeTip": false
-        },
-        {
-          "atlas": 4,
-          "cell": 4,
-          "hasBladeTip": false
-        },
-        {
-          "atlas": 4,
-          "cell": 5,
-          "hasBladeTip": false
-        },
-        {
-          "atlas": 4,
-          "cell": 6,
-          "hasBladeTip": false
-        },
-        {
-          "atlas": 4,
-          "cell": 7,
-          "hasBladeTip": false
-        }
-      ]
-    },
-    {
-      "action": "Dead",
-      "seconds": 0.52,
-      "frames": [
-        {
-          "atlas": 3,
-          "cell": 0,
-          "hasBladeTip": false
-        },
-        {
-          "atlas": 3,
-          "cell": 1,
-          "hasBladeTip": false
-        },
-        {
-          "atlas": 3,
-          "cell": 2,
-          "hasBladeTip": false
-        },
-        {
-          "atlas": 3,
-          "cell": 3,
-          "hasBladeTip": false
-        },
-        {
-          "atlas": 3,
-          "cell": 4,
-          "hasBladeTip": false
-        },
-        {
-          "atlas": 3,
-          "cell": 5,
-          "hasBladeTip": false
-        },
-        {
-          "atlas": 3,
-          "cell": 6,
-          "hasBladeTip": false
-        },
-        {
-          "atlas": 3,
-          "cell": 7,
-          "hasBladeTip": false
-        }
-      ]
-    },
-    {
-      "action": "Charging",
-      "seconds": 0.45,
-      "frames": [
-        {
-          "atlas": 1,
-          "cell": 6,
-          "hasBladeTip": false
-        },
-        {
-          "atlas": 1,
-          "cell": 7,
-          "hasBladeTip": false
-        }
-      ]
-    },
-    {
-      "action": "TimeSeverance",
-      "startupFrames": 4,
-      "activeFrames": 1,
-      "seconds": 0.68,
-      "embeddedTrail": true,
-      "frames": [
-        {
-          "atlas": 2,
-          "cell": 0
-        },
-        {
-          "atlas": 2,
-          "cell": 1
-        },
-        {
-          "atlas": 2,
-          "cell": 2
-        },
-        {
-          "atlas": 2,
-          "cell": 3
-        },
-        {
-          "atlas": 2,
-          "cell": 4
-        },
-        {
-          "atlas": 2,
-          "cell": 5
-        },
-        {
-          "atlas": 2,
-          "cell": 6
-        },
-        {
-          "atlas": 2,
-          "cell": 7
-        }
-      ]
-    },
-    {
-      "action": "SwordLight",
-      "startupFrames": 3,
-      "activeFrames": 2,
-      "frames": [
-        {
-          "atlas": 6,
-          "cell": 0,
-          "hasBladeTip": false
-        },
-        {
-          "atlas": 6,
-          "cell": 1,
-          "hasBladeTip": false
-        },
-        {
-          "atlas": 6,
-          "cell": 2,
-          "hasBladeTip": false
-        },
-        {
-          "atlas": 6,
-          "cell": 3,
-          "hasBladeTip": false
-        },
-        {
-          "atlas": 6,
-          "cell": 4,
-          "hasBladeTip": false
-        },
-        {
-          "atlas": 6,
-          "cell": 5,
-          "hasBladeTip": false
-        },
-        {
-          "atlas": 6,
-          "cell": 6,
-          "hasBladeTip": false
-        },
-        {
-          "atlas": 6,
-          "cell": 7,
-          "hasBladeTip": false
-        }
-      ]
-    }
-  ]
+﻿{
+    "atlases":  [
+                    "FabiusStoriesV3_UltimateLoki_ActionPilots_S",
+                    "FabiusStoriesV3_UltimateLoki_Reactions_S",
+                    "FabiusStoriesV3_UltimateLoki_TimeSeverance_S",
+                    "FabiusStoriesV3_UltimateLoki_Dead_S",
+                    "FabiusStoriesV3_UltimateLoki_Hurt_S",
+                    "FabiusStoriesV3_UltimateLoki_Parry_S",
+                    "FabiusStoriesV3_UltimateLoki_SwordLight_S",
+                    "FabiusStoriesV3_UltimateLoki_DodgeV4_S"
+                ],
+    "clips":  [
+                  {
+                      "action":  "Parry",
+                      "seconds":  0.26,
+                      "frames":  [
+                                     {
+                                         "atlas":  5,
+                                         "cell":  0,
+                                         "hasBladeTip":  false
+                                     },
+                                     {
+                                         "atlas":  5,
+                                         "cell":  1,
+                                         "hasBladeTip":  false
+                                     },
+                                     {
+                                         "atlas":  5,
+                                         "cell":  2,
+                                         "hasBladeTip":  false
+                                     },
+                                     {
+                                         "atlas":  5,
+                                         "cell":  3,
+                                         "hasBladeTip":  false
+                                     },
+                                     {
+                                         "atlas":  5,
+                                         "cell":  4,
+                                         "hasBladeTip":  false
+                                     },
+                                     {
+                                         "atlas":  5,
+                                         "cell":  5,
+                                         "hasBladeTip":  false
+                                     },
+                                     {
+                                         "atlas":  5,
+                                         "cell":  6,
+                                         "hasBladeTip":  false
+                                     },
+                                     {
+                                         "atlas":  5,
+                                         "cell":  7,
+                                         "hasBladeTip":  false
+                                     }
+                                 ]
+                  },
+                  {
+                      "action":  "Hurt",
+                      "seconds":  0.18,
+                      "frames":  [
+                                     {
+                                         "atlas":  4,
+                                         "cell":  0,
+                                         "hasBladeTip":  false
+                                     },
+                                     {
+                                         "atlas":  4,
+                                         "cell":  1,
+                                         "hasBladeTip":  false
+                                     },
+                                     {
+                                         "atlas":  4,
+                                         "cell":  2,
+                                         "hasBladeTip":  false
+                                     },
+                                     {
+                                         "atlas":  4,
+                                         "cell":  3,
+                                         "hasBladeTip":  false
+                                     },
+                                     {
+                                         "atlas":  4,
+                                         "cell":  4,
+                                         "hasBladeTip":  false
+                                     },
+                                     {
+                                         "atlas":  4,
+                                         "cell":  5,
+                                         "hasBladeTip":  false
+                                     },
+                                     {
+                                         "atlas":  4,
+                                         "cell":  6,
+                                         "hasBladeTip":  false
+                                     },
+                                     {
+                                         "atlas":  4,
+                                         "cell":  7,
+                                         "hasBladeTip":  false
+                                     }
+                                 ]
+                  },
+                  {
+                      "action":  "Dead",
+                      "seconds":  0.52,
+                      "frames":  [
+                                     {
+                                         "atlas":  3,
+                                         "cell":  0,
+                                         "hasBladeTip":  false
+                                     },
+                                     {
+                                         "atlas":  3,
+                                         "cell":  1,
+                                         "hasBladeTip":  false
+                                     },
+                                     {
+                                         "atlas":  3,
+                                         "cell":  2,
+                                         "hasBladeTip":  false
+                                     },
+                                     {
+                                         "atlas":  3,
+                                         "cell":  3,
+                                         "hasBladeTip":  false
+                                     },
+                                     {
+                                         "atlas":  3,
+                                         "cell":  4,
+                                         "hasBladeTip":  false
+                                     },
+                                     {
+                                         "atlas":  3,
+                                         "cell":  5,
+                                         "hasBladeTip":  false
+                                     },
+                                     {
+                                         "atlas":  3,
+                                         "cell":  6,
+                                         "hasBladeTip":  false
+                                     },
+                                     {
+                                         "atlas":  3,
+                                         "cell":  7,
+                                         "hasBladeTip":  false
+                                     }
+                                 ]
+                  },
+                  {
+                      "action":  "Charging",
+                      "seconds":  0.45,
+                      "frames":  [
+                                     {
+                                         "atlas":  1,
+                                         "cell":  6,
+                                         "hasBladeTip":  false
+                                     },
+                                     {
+                                         "atlas":  1,
+                                         "cell":  7,
+                                         "hasBladeTip":  false
+                                     }
+                                 ]
+                  },
+                  {
+                      "action":  "TimeSeverance",
+                      "startupFrames":  4,
+                      "activeFrames":  1,
+                      "seconds":  0.68,
+                      "embeddedTrail":  true,
+                      "frames":  [
+                                     {
+                                         "atlas":  2,
+                                         "cell":  0
+                                     },
+                                     {
+                                         "atlas":  2,
+                                         "cell":  1
+                                     },
+                                     {
+                                         "atlas":  2,
+                                         "cell":  2
+                                     },
+                                     {
+                                         "atlas":  2,
+                                         "cell":  3
+                                     },
+                                     {
+                                         "atlas":  2,
+                                         "cell":  4
+                                     },
+                                     {
+                                         "atlas":  2,
+                                         "cell":  5
+                                     },
+                                     {
+                                         "atlas":  2,
+                                         "cell":  6
+                                     },
+                                     {
+                                         "atlas":  2,
+                                         "cell":  7
+                                     }
+                                 ]
+                  },
+                  {
+                      "action":  "SwordLight",
+                      "startupFrames":  3,
+                      "activeFrames":  2,
+                      "frames":  [
+                                     {
+                                         "atlas":  6,
+                                         "cell":  0,
+                                         "hasBladeTip":  false
+                                     },
+                                     {
+                                         "atlas":  6,
+                                         "cell":  1,
+                                         "hasBladeTip":  false
+                                     },
+                                     {
+                                         "atlas":  6,
+                                         "cell":  2,
+                                         "hasBladeTip":  false
+                                     },
+                                     {
+                                         "atlas":  6,
+                                         "cell":  3,
+                                         "hasBladeTip":  false
+                                     },
+                                     {
+                                         "atlas":  6,
+                                         "cell":  4,
+                                         "hasBladeTip":  false
+                                     },
+                                     {
+                                         "atlas":  6,
+                                         "cell":  5,
+                                         "hasBladeTip":  false
+                                     },
+                                     {
+                                         "atlas":  6,
+                                         "cell":  6,
+                                         "hasBladeTip":  false
+                                     },
+                                     {
+                                         "atlas":  6,
+                                         "cell":  7,
+                                         "hasBladeTip":  false
+                                     }
+                                 ]
+                  },
+                  {
+                      "action":  "Dodge",
+                      "startupFrames":  0,
+                      "activeFrames":  0,
+                      "seconds":  0.36,
+                      "embeddedTrail":  false,
+                      "frames":  [
+                                     {
+                                         "atlas":  7,
+                                         "cell":  0,
+                                         "hasBladeTip":  false,
+                                         "hasBladeBase":  false
+                                     },
+                                     {
+                                         "atlas":  7,
+                                         "cell":  1,
+                                         "hasBladeTip":  false,
+                                         "hasBladeBase":  false
+                                     },
+                                     {
+                                         "atlas":  7,
+                                         "cell":  2,
+                                         "hasBladeTip":  false,
+                                         "hasBladeBase":  false
+                                     },
+                                     {
+                                         "atlas":  7,
+                                         "cell":  3,
+                                         "hasBladeTip":  false,
+                                         "hasBladeBase":  false
+                                     },
+                                     {
+                                         "atlas":  7,
+                                         "cell":  4,
+                                         "hasBladeTip":  false,
+                                         "hasBladeBase":  false
+                                     },
+                                     {
+                                         "atlas":  7,
+                                         "cell":  5,
+                                         "hasBladeTip":  false,
+                                         "hasBladeBase":  false
+                                     },
+                                     {
+                                         "atlas":  7,
+                                         "cell":  6,
+                                         "hasBladeTip":  false,
+                                         "hasBladeBase":  false
+                                     },
+                                     {
+                                         "atlas":  7,
+                                         "cell":  7,
+                                         "hasBladeTip":  false,
+                                         "hasBladeBase":  false
+                                     }
+                                 ]
+                  }
+              ]
 }

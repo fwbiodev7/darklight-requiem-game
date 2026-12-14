@@ -230,78 +230,183 @@
                   },
                   {
                       "action":  "Parry",
+                      "startupFrames":  0,
                       "activeFrames":  0,
+                      "seconds":  0.26,
+                      "embeddedTrail":  false,
                       "frames":  [
                                      {
+                                         "atlas":  4,
                                          "cell":  0,
                                          "hasBladeTip":  false,
-                                         "hasBladeBase":  false,
-                                         "atlas":  3
+                                         "hasBladeBase":  false
                                      },
                                      {
+                                         "atlas":  4,
                                          "cell":  1,
                                          "hasBladeTip":  false,
-                                         "hasBladeBase":  false,
-                                         "atlas":  3
+                                         "hasBladeBase":  false
+                                     },
+                                     {
+                                         "atlas":  4,
+                                         "cell":  2,
+                                         "hasBladeTip":  false,
+                                         "hasBladeBase":  false
+                                     },
+                                     {
+                                         "atlas":  4,
+                                         "cell":  3,
+                                         "hasBladeTip":  false,
+                                         "hasBladeBase":  false
+                                     },
+                                     {
+                                         "atlas":  4,
+                                         "cell":  4,
+                                         "hasBladeTip":  false,
+                                         "hasBladeBase":  false
+                                     },
+                                     {
+                                         "atlas":  4,
+                                         "cell":  5,
+                                         "hasBladeTip":  false,
+                                         "hasBladeBase":  false
+                                     },
+                                     {
+                                         "atlas":  4,
+                                         "cell":  6,
+                                         "hasBladeTip":  false,
+                                         "hasBladeBase":  false
+                                     },
+                                     {
+                                         "atlas":  4,
+                                         "cell":  7,
+                                         "hasBladeTip":  false,
+                                         "hasBladeBase":  false
                                      }
-                                 ],
-                      "embeddedTrail":  false,
-                      "startupFrames":  0,
-                      "seconds":  0.26
+                                 ]
                   },
                   {
                       "action":  "Hurt",
+                      "startupFrames":  0,
                       "activeFrames":  0,
+                      "seconds":  0.18,
+                      "embeddedTrail":  false,
                       "frames":  [
                                      {
-                                         "cell":  2,
+                                         "atlas":  5,
+                                         "cell":  0,
                                          "hasBladeTip":  false,
-                                         "hasBladeBase":  false,
-                                         "atlas":  3
+                                         "hasBladeBase":  false
                                      },
                                      {
+                                         "atlas":  5,
+                                         "cell":  1,
+                                         "hasBladeTip":  false,
+                                         "hasBladeBase":  false
+                                     },
+                                     {
+                                         "atlas":  5,
+                                         "cell":  2,
+                                         "hasBladeTip":  false,
+                                         "hasBladeBase":  false
+                                     },
+                                     {
+                                         "atlas":  5,
                                          "cell":  3,
                                          "hasBladeTip":  false,
-                                         "hasBladeBase":  false,
-                                         "atlas":  3
+                                         "hasBladeBase":  false
+                                     },
+                                     {
+                                         "atlas":  5,
+                                         "cell":  4,
+                                         "hasBladeTip":  false,
+                                         "hasBladeBase":  false
+                                     },
+                                     {
+                                         "atlas":  5,
+                                         "cell":  5,
+                                         "hasBladeTip":  false,
+                                         "hasBladeBase":  false
+                                     },
+                                     {
+                                         "atlas":  5,
+                                         "cell":  6,
+                                         "hasBladeTip":  false,
+                                         "hasBladeBase":  false
+                                     },
+                                     {
+                                         "atlas":  5,
+                                         "cell":  7,
+                                         "hasBladeTip":  false,
+                                         "hasBladeBase":  false
                                      }
-                                 ],
-                      "embeddedTrail":  false,
-                      "startupFrames":  0,
-                      "seconds":  0.65
+                                 ]
                   },
                   {
                       "action":  "Dead",
+                      "startupFrames":  0,
                       "activeFrames":  0,
+                      "seconds":  0.52,
+                      "embeddedTrail":  false,
                       "frames":  [
                                      {
+                                         "atlas":  6,
+                                         "cell":  0,
+                                         "hasBladeTip":  false,
+                                         "hasBladeBase":  false
+                                     },
+                                     {
+                                         "atlas":  6,
+                                         "cell":  1,
+                                         "hasBladeTip":  false,
+                                         "hasBladeBase":  false
+                                     },
+                                     {
+                                         "atlas":  6,
+                                         "cell":  2,
+                                         "hasBladeTip":  false,
+                                         "hasBladeBase":  false
+                                     },
+                                     {
+                                         "atlas":  6,
+                                         "cell":  3,
+                                         "hasBladeTip":  false,
+                                         "hasBladeBase":  false
+                                     },
+                                     {
+                                         "atlas":  6,
                                          "cell":  4,
                                          "hasBladeTip":  false,
-                                         "hasBladeBase":  false,
-                                         "atlas":  3
+                                         "hasBladeBase":  false
                                      },
                                      {
+                                         "atlas":  6,
                                          "cell":  5,
                                          "hasBladeTip":  false,
-                                         "hasBladeBase":  false,
-                                         "atlas":  3
+                                         "hasBladeBase":  false
                                      },
                                      {
+                                         "atlas":  6,
                                          "cell":  6,
                                          "hasBladeTip":  false,
-                                         "hasBladeBase":  false,
-                                         "atlas":  3
+                                         "hasBladeBase":  false
+                                     },
+                                     {
+                                         "atlas":  6,
+                                         "cell":  7,
+                                         "hasBladeTip":  false,
+                                         "hasBladeBase":  false
                                      }
-                                 ],
-                      "embeddedTrail":  false,
-                      "startupFrames":  0,
-                      "seconds":  0.65
+                                 ]
                   }
               ],
     "atlases":  [
                     "FabiusStoriesV3_NormalLight_S",
                     "FabiusStoriesV3_NormalHeavy_S",
                     "FabiusStoriesV3_NormalDodge_S",
-                    "FabiusStoriesV3_Reactions_S"
+                    "FabiusStoriesV3_Reactions_S",
+                    "FabiusStoriesV3_NormalParry_S",
+                    "FabiusStoriesV3_NormalHurt_S",
+                    "FabiusStoriesV3_NormalDead_S"
                 ]
 }

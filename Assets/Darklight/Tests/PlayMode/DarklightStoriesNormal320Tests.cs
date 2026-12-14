@@ -41,11 +41,40 @@ namespace Darklight.Tests
                 Assert.That(heavySprite.texture.filterMode, Is.EqualTo(FilterMode.Point));
 
                 // Dodge
+                Vector2 dirVec = new Vector2[] { Vector2.down, new(-1, -1), Vector2.left, new(-1, 1), Vector2.up, new(1, 1), Vector2.right, new(1, -1) }[d].normalized;
                 var dodgeModel = new CombatModel(loadout);
-                dodgeModel.Tick(0.01f, new CombatInput { dodgePressed = true }, 1f);
+                dodgeModel.Tick(0.01f, new CombatInput { move = dirVec, dodgePressed = true }, 1f);
                 Assert.That(DarklightStoriesBank.TryResolve(d, dodgeModel, false, 0f, out var dodgeSprite, out _), Is.True, $"Dodge {suffix}");
                 Assert.That(dodgeSprite.name, Does.StartWith($"FabiusStoriesV3_Dodge_{suffix}_"), $"Dodge sprite name for {suffix}");
                 Assert.That(dodgeSprite.texture.filterMode, Is.EqualTo(FilterMode.Point));
+
+                // Parry (Normal 8-dir 8-frame)
+                var parryModel = new CombatModel(loadout);
+                parryModel.Tick(0.01f, new CombatInput { parryPressed = true }, 1f);
+                Assert.That(DarklightStoriesBank.TryResolve(d, parryModel, false, 0f, out var parrySprite, out _), Is.True, $"Parry {suffix}");
+                Assert.That(parrySprite.name, Does.StartWith($"FabiusStoriesV3_Parry_{suffix}_"), $"Parry sprite name for {suffix}");
+
+                // Hurt (Normal 8-dir 8-frame)
+                var hurtModel = new CombatModel(loadout);
+                hurtModel.Hurt(false, 0.18f);
+                Assert.That(DarklightStoriesBank.TryResolve(d, hurtModel, false, 0f, out var hurtSprite, out _), Is.True, $"Hurt {suffix}");
+                Assert.That(hurtSprite.name, Does.StartWith($"FabiusStoriesV3_Hurt_{suffix}_"), $"Hurt sprite name for {suffix}");
+
+                // Dead (Normal 8-dir 8-frame)
+                var deadModel = new CombatModel(loadout);
+                deadModel.Hurt(true);
+                Assert.That(DarklightStoriesBank.TryResolve(d, deadModel, false, 0f, out var deadSprite, out _), Is.True, $"Dead {suffix}");
+                Assert.That(deadSprite.name, Does.StartWith($"FabiusStoriesV3_Dead_{suffix}_"), $"Dead sprite name for {suffix}");
+
+                // Ultimate Loki reactions (8/8 directions: Dodge, Parry, Hurt, Dead)
+                Assert.That(DarklightStoriesBank.TryResolveFormAction(2, d, dodgeModel, out var lokiDodge, out _, 0f), Is.True, $"Loki Dodge {suffix}");
+                Assert.That(lokiDodge.name, Does.StartWith($"FabiusStoriesV3_UltimateLoki_Actions_Dodge_{suffix}_"), $"Loki Dodge name for {suffix}");
+                Assert.That(DarklightStoriesBank.TryResolveFormAction(2, d, parryModel, out var lokiParry, out _, 0f), Is.True, $"Loki Parry {suffix}");
+                Assert.That(lokiParry.name, Does.StartWith($"FabiusStoriesV3_UltimateLoki_Actions_Parry_{suffix}_"), $"Loki Parry name for {suffix}");
+                Assert.That(DarklightStoriesBank.TryResolveFormAction(2, d, hurtModel, out var lokiHurt, out _, 0f), Is.True, $"Loki Hurt {suffix}");
+                Assert.That(lokiHurt.name, Does.StartWith($"FabiusStoriesV3_UltimateLoki_Actions_Hurt_{suffix}_"), $"Loki Hurt name for {suffix}");
+                Assert.That(DarklightStoriesBank.TryResolveFormAction(2, d, deadModel, out var lokiDead, out _, 0f), Is.True, $"Loki Dead {suffix}");
+                Assert.That(lokiDead.name, Does.StartWith($"FabiusStoriesV3_UltimateLoki_Actions_Dead_{suffix}_"), $"Loki Dead name for {suffix}");
             }
 
             DarklightTestCleanup.ResetCampaignAndStorage();

@@ -45,7 +45,7 @@ namespace Darklight
                     hitstop=Mathf.Max(hitstop,ApplyConfirmedHit(fighter,body,model,attack,game,target,enemy,point,delta,pulse,false));
                 }
             }
-            if(hitstop>0)DarklightCombatLab.Instance.Hitstop(Mathf.Min(.065f,hitstop));
+            if(hitstop>0)DarklightCombatLab.Instance.Hitstop(Mathf.Min(.085f,hitstop));
         }
 
         public static void ResolveArcaneBurst(DarklightFighter fighter,Rigidbody2D body,Collider2D[] contacts,
@@ -78,7 +78,7 @@ namespace Darklight
                     hitstop=Mathf.Max(hitstop,ApplyConfirmedHit(fighter,body,model,attack,game,target,enemy,point,delta,pulse,true));
                 }
             }
-            if(hitstop>0)DarklightCombatLab.Instance.Hitstop(Mathf.Min(.065f,hitstop));
+            if(hitstop>0)DarklightCombatLab.Instance.Hitstop(Mathf.Min(.085f,hitstop));
         }
 
         static bool AcceptTarget(DarklightFighter fighter,DarklightCampaign game,DarklightCombatant target,out DarklightEnemy enemy)
@@ -103,7 +103,11 @@ namespace Darklight
             DarklightCampaign game,DarklightCombatant target,DarklightEnemy enemy,Vector2 point,Vector2 delta,int pulse,bool storiesArcane)
         {
             bool finalPulse=pulse==Mathf.Clamp(attack.hitPulses,1,6)-1;
-            float force=finalPulse&&attack.finalKnockback>0?attack.finalKnockback:attack.knockback;
+            bool ultimateLokiStrike = game?.Form == 2 &&
+                (model.Loadout.weapon == 0 || model.Loadout.weapon == DarklightRuinFistsProfile.WeaponIndex);
+            bool ultimateLokiHeavy = ultimateLokiStrike && attack.kind is StrikeKind.Heavy or StrikeKind.Charged;
+            float force = (finalPulse && attack.finalKnockback > 0 ? attack.finalKnockback : attack.knockback) *
+                (ultimateLokiHeavy ? 1.25f : 1f);
             float baseDamage=model.Attack==attack?model.AttackDamage:attack.damage;
             float damage=baseDamage*(game?.AbyssRider?.Damage??1)*(game?.DamageMultiplier??1)*(game?.VampireDamage(attack.kind)??1);
             Vector2 dir=delta.sqrMagnitude>1e-6f?delta.normalized:model.Facing;
@@ -112,7 +116,9 @@ namespace Darklight
             fighter.GetComponent<DarklightCharacterView>()?.ConfirmContactPose(model.Facing);
             DarklightCombatLab.Instance?.WorldCamera.GetComponent<DarklightLabCamera>()?.ConfirmContact(point);
             DarklightCombatLab.Instance?.Coach?.Record(DarklightLesson.Strike);
-            float hitstop=attack.hitPulses>1?.012f:attack.hitstop+(game?.Form==1?.008f:0);
+            float hitstop = ultimateLokiStrike
+                ? (attack.kind == StrikeKind.Light ? .035f : ultimateLokiHeavy ? .085f : attack.hitstop)
+                : (attack.hitPulses > 1 ? .012f : attack.hitstop + (game?.Form == 1 ? .008f : 0));
             game?.WeaponHit(target,attack,model.AttackSerial);
             enemy?.Struck(force*(game?.Resonance.Impact??1),attack.kind!=StrikeKind.Light);
             enemy?.TechnicalImpact(attack,game?.Form??0);
@@ -124,15 +130,22 @@ namespace Darklight
             if(attack.pullTarget)enemy?.PullToward(body.position,game?.Form==2?2.1f:1.6f);
             Color? contactTint=model.Loadout.weapon switch
             {
+                0 when ultimateLokiStrike => new Color(.38f,.98f,.52f),
                 0 => new Color(.66f,.84f,1f),
-                DarklightRuinFistsProfile.WeaponIndex when storiesArcane => new Color(.47f,1f,.31f),
+                DarklightRuinFistsProfile.WeaponIndex when ultimateLokiStrike || storiesArcane => new Color(.47f,1f,.31f),
                 DarklightRuinFistsProfile.WeaponIndex => new Color(1f,.34f,.16f),
                 _ => null
             };
-            DarklightCombatFX.Impact((Vector3)point+Vector3.up*(enemy?.AirHeight??0),
+            Vector3 impactPos = (Vector3)point + Vector3.up * (enemy?.AirHeight ?? 0);
+            DarklightCombatFX.Impact(impactPos,
                 attack.kind!=StrikeKind.Light, contactTint, storiesArcane
                     ? DarklightCombatFX.ImpactStyle.Normal
                     : DarklightCombatFX.StyleForForm(game?.PresentedForm ?? 0));
+            if (ultimateLokiHeavy)
+            {
+                DarklightRemaster.ContactLight(impactPos + Vector3.up * .45f,
+                    new Color(.38f, .98f, .52f), 1.15f, 3.2f, .22f);
+            }
             return hitstop;
         }
     }

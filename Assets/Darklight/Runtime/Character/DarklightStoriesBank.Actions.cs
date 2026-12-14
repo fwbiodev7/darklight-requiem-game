@@ -141,12 +141,17 @@ namespace Darklight
             library != null && FormActions[1] != null && ReferenceEquals(library, FormActions[1]);
 
         static bool IsUltimateLokiMysticAttack(AttackDefinition attack, Dictionary<(string, int), ActionClip> library) =>
-            attack != null && (attack.kind is StrikeKind.Light or StrikeKind.Heavy or StrikeKind.Charged or StrikeKind.WeaponSpecial) &&
+            attack != null && (attack.kind is StrikeKind.Heavy or StrikeKind.Charged or StrikeKind.WeaponSpecial) &&
             library != null && ReferenceEquals(library, FormActions[1]);
 
-        static string ResolveAttackKey(AttackDefinition attack, int direction, Dictionary<(string, int), ActionClip> library) =>
-            IsUltimateLokiMysticAttack(attack, library) && library.ContainsKey(("TimeSeverance", direction))
+        static string ResolveAttackKey(AttackDefinition attack, int direction, Dictionary<(string, int), ActionClip> library)
+        {
+            if (attack != null && attack.kind == StrikeKind.Light && IsUltimateLokiLibrary(library) &&
+                library.ContainsKey(("SwordLight", direction)))
+                return "SwordLight";
+            return IsUltimateLokiMysticAttack(attack, library) && library.ContainsKey(("TimeSeverance", direction))
                 ? "TimeSeverance" : DarklightCombatProfiles.AttackAnimationKey(attack);
+        }
 
         internal static bool TryGetActiveBladeSegment(int form, int direction, CombatModel model, out Vector2 baseLocal, out Vector2 tipLocal)
         {

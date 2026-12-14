@@ -1,6 +1,7 @@
 {
   "atlases": [
-    "FabiusStoriesV3_UltimateLoki_TimeSeverance_N"
+    "FabiusStoriesV3_UltimateLoki_TimeSeverance_N",
+    "FabiusStoriesV3_UltimateLoki_SwordLight_N"
   ],
   "clips": [
     {
@@ -41,6 +42,53 @@
         {
           "atlas": 0,
           "cell": 7
+        }
+      ]
+    },
+    {
+      "action": "SwordLight",
+      "startupFrames": 3,
+      "activeFrames": 2,
+      "frames": [
+        {
+          "atlas": 1,
+          "cell": 0,
+          "hasBladeTip": false
+        },
+        {
+          "atlas": 1,
+          "cell": 1,
+          "hasBladeTip": false
+        },
+        {
+          "atlas": 1,
+          "cell": 2,
+          "hasBladeTip": false
+        },
+        {
+          "atlas": 1,
+          "cell": 3,
+          "hasBladeTip": false
+        },
+        {
+          "atlas": 1,
+          "cell": 4,
+          "hasBladeTip": false
+        },
+        {
+          "atlas": 1,
+          "cell": 5,
+          "hasBladeTip": false
+        },
+        {
+          "atlas": 1,
+          "cell": 6,
+          "hasBladeTip": false
+        },
+        {
+          "atlas": 1,
+          "cell": 7,
+          "hasBladeTip": false
         }
       ]
     }

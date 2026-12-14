@@ -1,7 +1,8 @@
 {
   "atlases": [
     "FabiusStoriesV3_UltimateLoki_TimeSeverance_NE",
-    "FabiusStoriesV3_UltimateLoki_Dead_NE"
+    "FabiusStoriesV3_UltimateLoki_Dead_NE",
+    "FabiusStoriesV3_UltimateLoki_SwordLight_NE"
   ],
   "clips": [
     {
@@ -88,6 +89,53 @@
         },
         {
           "atlas": 1,
+          "cell": 7,
+          "hasBladeTip": false
+        }
+      ]
+    },
+    {
+      "action": "SwordLight",
+      "startupFrames": 3,
+      "activeFrames": 2,
+      "frames": [
+        {
+          "atlas": 2,
+          "cell": 0,
+          "hasBladeTip": false
+        },
+        {
+          "atlas": 2,
+          "cell": 1,
+          "hasBladeTip": false
+        },
+        {
+          "atlas": 2,
+          "cell": 2,
+          "hasBladeTip": false
+        },
+        {
+          "atlas": 2,
+          "cell": 3,
+          "hasBladeTip": false
+        },
+        {
+          "atlas": 2,
+          "cell": 4,
+          "hasBladeTip": false
+        },
+        {
+          "atlas": 2,
+          "cell": 5,
+          "hasBladeTip": false
+        },
+        {
+          "atlas": 2,
+          "cell": 6,
+          "hasBladeTip": false
+        },
+        {
+          "atlas": 2,
           "cell": 7,
           "hasBladeTip": false
         }

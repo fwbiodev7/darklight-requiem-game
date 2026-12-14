@@ -25,6 +25,21 @@ namespace Darklight
         int bladeSerial = -1;
         bool hasPrevBlade;
         Vector2 prevBladeBase, prevBladeTip;
+        public static float UltimateLokiSpeedMultiplier(CombatModel model)
+        {
+            if (model == null || model.FormStyle != 2 || model.State != CombatState.Attack || model.Attack == null)
+                return 1f;
+            int weapon = model.Loadout.weapon;
+            if (weapon != 0 && weapon != DarklightRuinFistsProfile.WeaponIndex)
+                return 1f;
+            return model.Attack.kind switch
+            {
+                StrikeKind.Light => 1.35f,
+                StrikeKind.Heavy or StrikeKind.Charged => .80f,
+                _ => 1f
+            };
+        }
+
         void Awake() { _model = new CombatModel(loadout); _body = GetComponent<Rigidbody2D>(); _view = GetComponent<DarklightCharacterView>();weapons=GetComponent<DarklightWeaponController>();gameObject.AddComponent<DarklightCombatDebug>(); var col=GetComponent<Collider2D>(); if(col!=null&&col.sharedMaterial==null) col.sharedMaterial=DarklightNavigation.Frictionless; }
         void Update()
         {
@@ -51,7 +66,8 @@ namespace Darklight
             AirCombo??=GetComponent<DarklightAirCombo>()??gameObject.AddComponent<DarklightAirCombo>();
             AirCombo.BeforeCombat(delta,ref input);
             game?.AbyssRider?.BeforeCombat(delta,ref input);
-            Model.Tick(delta,input,game?.AbyssRider?.AttackClockSpeed(game.AttackSpeed)??game?.AttackSpeed??1);
+            float baseSpeed = game?.AbyssRider?.AttackClockSpeed(game.AttackSpeed) ?? game?.AttackSpeed ?? 1f;
+            Model.Tick(delta, input, baseSpeed * UltimateLokiSpeedMultiplier(Model));
             if(delta>0)game?.AbyssRider?.AfterCombat();
             if(delta>0)weapons?.AfterTick();
             if (delta > 0 && Model.ActiveThisTick){game?.WeaponSwing(Model.Attack,Model.AttackSerial);ResolveStrike(game);}

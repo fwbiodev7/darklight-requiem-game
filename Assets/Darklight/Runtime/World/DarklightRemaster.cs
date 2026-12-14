@@ -450,8 +450,7 @@ namespace Darklight
                 if(source==null)continue;
                 light.transform.position=source.bounds.center;
                 var presentation=source.GetComponent<DarklightProjectilePresentation>();
-                light.color=presentation!=null&&presentation.IsLadyBullet?
-                    DarklightProjectilePresentation.Tint(DarklightProjectileStyle.Bullet):source.color;
+                light.color=presentation!=null?presentation.LightColor:source.color;
                 light.pointLightOuterRadius=presentation!=null&&presentation.IsLadyBullet?.65f:1.12f;
                 light.intensity=.22f*Mathf.Clamp01(source.color.a);
             }

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Darklight
 {
-    public enum DarklightProjectileStyle { Veil, Spectral, Bullet }
+    public enum DarklightProjectileStyle { Veil, Spectral, Bullet, Arrow, SylvieArrow }
 
     // Presentation only: no colliders, damage, timing, trajectory or target selection.
     // Three sprite echoes are retained with each pooled projectile instead of emitted objects.
@@ -15,16 +15,23 @@ namespace Darklight
         Vector2 heading;
         Vector3 previous;
         bool lady;
-        internal bool IsLadyBullet=>lady;
+        DarklightProjectileStyle style;
+        public bool IsLadyBullet=>lady;
+        public Color LightColor => TrailTint(style);
 
-        internal static Color Tint(DarklightProjectileStyle style) => style switch
+        public static Color Tint(DarklightProjectileStyle style) => Color.white;
+
+        public static Color TrailTint(DarklightProjectileStyle style) => style switch
         {
-            DarklightProjectileStyle.Bullet => new Color(1f,.76f,.42f),
-            DarklightProjectileStyle.Spectral => new Color(.40f,.94f,.84f),
-            _ => new Color(.79f,.55f,1f)
+            DarklightProjectileStyle.Arrow => new Color(1f, .86f, .62f),
+            DarklightProjectileStyle.SylvieArrow => new Color(.35f, .95f, .58f),
+            DarklightProjectileStyle.Bullet => new Color(1f, .58f, .24f),
+            DarklightProjectileStyle.Spectral => new Color(.40f, .94f, .84f),
+            _ => new Color(.79f, .55f, 1f)
         };
 
-        public static void Configure(SpriteRenderer renderer, Vector2 direction, bool ladyBullet)
+        public static void Configure(SpriteRenderer renderer, Vector2 direction, bool ladyBullet,
+            DarklightProjectileStyle style = DarklightProjectileStyle.Veil)
         {
             if (!renderer.TryGetComponent<DarklightProjectilePresentation>(out var view))
                 view = renderer.gameObject.AddComponent<DarklightProjectilePresentation>();
@@ -32,7 +39,10 @@ namespace Darklight
             view.source = renderer;
             view.heading = direction.sqrMagnitude > 0 ? direction.normalized : Vector2.right;
             view.lady = ladyBullet;
+            view.style = style;
             view.previous = renderer.transform.position;
+            bool isArrow = style is DarklightProjectileStyle.Arrow or DarklightProjectileStyle.SylvieArrow;
+            Sprite echoSprite = isArrow ? DarklightCombatFX.ArrowStreakSprite() : renderer.sprite;
             for (int i = 0; i < view.echoes.Length; i++)
             {
                 if (view.echoes[i] == null)
@@ -42,7 +52,7 @@ namespace Darklight
                     view.echoes[i] = obj.AddComponent<SpriteRenderer>();
                 }
                 var echo = view.echoes[i];
-                echo.sprite = renderer.sprite;
+                echo.sprite = echoSprite;
                 echo.sharedMaterial = renderer.sharedMaterial;
                 echo.sortingLayerID = renderer.sortingLayerID;
                 echo.sortingOrder = renderer.sortingOrder - 1 - i;
@@ -66,6 +76,8 @@ namespace Darklight
                 view.source = null;
                 view.heading = Vector2.zero;
                 view.previous = Vector3.zero;
+                view.lady = false;
+                view.style = DarklightProjectileStyle.Veil;
                 view.selectors?.Clear();
             }
         }
@@ -95,16 +107,25 @@ namespace Darklight
             bool reduced = DarklightCampaign.Instance?.ReducedFlashes == true;
             transform.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(heading.y, heading.x) * Mathf.Rad2Deg);
             if(!lady)source.sortingOrder=DarklightSorting.OrderForY(source.transform.position.y)+1;
+            bool isArrow = style is DarklightProjectileStyle.Arrow or DarklightProjectileStyle.SylvieArrow;
+            Color baseTrail = TrailTint(style);
             for (int i = 0; i < echoes.Length; i++)
             {
                 var echo = echoes[i];
+                if (echo == null) continue;
                 echo.sortingOrder=source.sortingOrder-1-i;
                 echo.enabled = source.enabled && (!reduced || i == 0);
-                echo.transform.position = source.transform.position - (Vector3)(heading * ((lady ? .07f : .09f) * (i + 1)));
+                float step = isArrow ? (.22f + .10f * i) : ((lady ? .07f : .09f) * (i + 1));
+                echo.transform.position = source.transform.position - (Vector3)(heading * step);
                 echo.transform.localRotation = Quaternion.identity;
-                echo.transform.localScale = Vector3.one * (.68f - i * .16f);
-                Color color = lady ? new Color(1f, .67f, .27f) : source.color;
-                color.a = source.color.a * (reduced ? .13f : .28f - i * .07f);
+                echo.transform.localScale = isArrow
+                    ? new Vector3(1.1f - i * .22f, .85f, 1f)
+                    : Vector3.one * (.56f - i * .15f);
+                Color color = baseTrail;
+                float alpha = isArrow
+                    ? (style == DarklightProjectileStyle.SylvieArrow ? .26f : .18f) - i * .06f
+                    : .22f - i * .06f;
+                color.a = source.color.a * (reduced ? .10f : Mathf.Max(.04f, alpha));
                 echo.color = color;
             }
         }

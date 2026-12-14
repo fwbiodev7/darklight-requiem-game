@@ -294,6 +294,7 @@ namespace Darklight
         float age;
         bool pooled;
         bool fromAlly;
+        DarklightProjectileStyle style;
         DarklightMapDefinition flightMap;
         SpriteRenderer art;
 
@@ -358,20 +359,32 @@ namespace Darklight
             shot.transform.SetParent(game.transform, false);
             shot.transform.position = position;
             shot.transform.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(heading.y, heading.x) * Mathf.Rad2Deg);
-            shot.art.sprite = style == DarklightProjectileStyle.Bullet ? DarklightCombatFX.LadyBulletSprite() : game.extras[5];
+            shot.art.sprite = style switch
+            {
+                DarklightProjectileStyle.Arrow => DarklightCombatFX.LadyArrowSprite(),
+                DarklightProjectileStyle.SylvieArrow => DarklightCombatFX.SylvieArrowSprite(),
+                DarklightProjectileStyle.Bullet => DarklightCombatFX.LadyBulletSprite(),
+                DarklightProjectileStyle.Spectral => DarklightCombatFX.SpectralShardSprite(),
+                _ => DarklightCombatFX.VeilBoltSprite()
+            };
             shot.art.sharedMaterial = game.pixelMaterial;
             shot.art.sortingOrder = 140;
             shot.art.color = DarklightProjectilePresentation.Tint(style);
             shot.art.flipX = shot.art.flipY = false;
             shot.art.SetPropertyBlock(null);
-            float visualHeight = style == DarklightProjectileStyle.Bullet ? .10f : .38f;
+            float visualHeight = style switch
+            {
+                DarklightProjectileStyle.Arrow or DarklightProjectileStyle.SylvieArrow => .16f,
+                DarklightProjectileStyle.Bullet => .10f,
+                _ => .26f
+            };
             shot.transform.localScale = Vector3.one * visualHeight / shot.art.sprite.bounds.size.y;
             shot.direction = heading; shot.damage = amount; shot.speed = velocity;
-            shot.age = 0; shot.flightMap = game.Map;
+            shot.age = 0; shot.flightMap = game.Map; shot.style = style;
             // Faction travels with the shot: a pooled projectile must never keep the previous owner's side.
             shot.fromAlly = fromAlly;
             shot.gameObject.SetActive(true);
-            DarklightProjectilePresentation.Configure(shot.art, heading, fromAlly);
+            DarklightProjectilePresentation.Configure(shot.art, heading, fromAlly, style);
         }
 
         public static void ClearPool()
@@ -382,7 +395,7 @@ namespace Darklight
 
         void PresentContact(Vector2 point)
         {
-            if (art != null) DarklightCombatFX.ProjectileContact(point, art.color);
+            if (art != null) DarklightCombatFX.ProjectileContact(point, DarklightProjectilePresentation.TrailTint(style));
         }
 
         void Retire()

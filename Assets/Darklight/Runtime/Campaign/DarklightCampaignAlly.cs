@@ -137,7 +137,8 @@ namespace Darklight
                             // The release frame only launches the arrow. Damage lands when the arrow reaches the hostile,
                             // so the trajectory, the speed and the obstacle collision are real and the target can step out of it.
                             DarklightProjectile.Spawn(game, origin, heading, assist.damage, ArrowSpeed,
-                                DarklightProjectileStyle.Bullet, fromAlly: true);
+                                skin == DarklightLadySkins.Sylvie ? DarklightProjectileStyle.SylvieArrow : DarklightProjectileStyle.Arrow,
+                                fromAlly: true);
                         }
                         else
                         {

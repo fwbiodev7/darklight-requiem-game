@@ -4,7 +4,7 @@ namespace Darklight
     public sealed class DarklightCombatFX : MonoBehaviour
     {
         static readonly System.Collections.Generic.List<DarklightCombatFX> pool=new();
-        static Sprite ladyBullet;
+        static Sprite ladyBullet, ladyArrow, sylvieArrow, veilBolt, spectralShard, arrowStreak;
         static readonly int MainTexture=Shader.PropertyToID("_MainTex");
         SpriteRenderer art;Vector2 drift;float age,life;Color tint;MaterialPropertyBlock block;
         Vector3 flightStart,flightEnd;
@@ -55,7 +55,7 @@ namespace Darklight
             if(hit)DarklightRemaster.ContactLight(target,new Color(1f,.76f,.39f),.62f,1.65f,.13f);
             if(!reduced&&game.extras?.Length>5&&game.extras[5]!=null)
                 Create(game.extras[5],game.pixelMaterial,muzzle,.20f,.065f,new Color(1f,.65f,.32f)).art.sortingOrder=31000;
-            var bullet=Create(LadyBulletSprite(),game.pixelMaterial,muzzle,.12f,
+            var bullet=Create(LadyArrowSprite(),game.pixelMaterial,muzzle,.16f,
                 Mathf.Clamp(travel.magnitude/23f,.14f,.26f),new Color(1f,1f,1f,reduced?.74f:1f));
             bullet.art.sortingOrder=31000;
             bullet.transform.rotation=Quaternion.Euler(0f,0f,Mathf.Atan2(travel.y,travel.x)*Mathf.Rad2Deg);
@@ -63,7 +63,7 @@ namespace Darklight
             bullet.art.SetPropertyBlock(bullet.block);
             bullet.flightStart=muzzle;bullet.flightEnd=target;bullet.flightMap=game.Map;
             bullet.bulletFlight=true;bullet.bulletImpact=hit&&!reduced;
-            DarklightProjectilePresentation.Configure(bullet.art,travel,true);
+            DarklightProjectilePresentation.Configure(bullet.art,travel,true,DarklightProjectileStyle.Arrow);
         }
         internal static void ProjectileContact(Vector2 position,Color tint)
         {
@@ -74,18 +74,117 @@ namespace Darklight
             DarklightRemaster.ContactLight(position,tint,.33f,1.05f,.085f);
         }
 
-        internal static Sprite LadyBulletSprite()
+        public static Sprite LadyBulletSprite()
         {
             if(ladyBullet!=null)return ladyBullet;
             var texture=new Texture2D(9,3,TextureFormat.RGBA32,false){filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
             var pixels=new Color32[27];
             var hot=new Color32(255,219,126,255);
-            for(int x=0;x<9;x++)pixels[9+x]=x<3?new Color32(231,92,32,208):hot;
-            for(int x=4;x<8;x++){pixels[x]=hot;pixels[18+x]=hot;}
+            for(int x=0;x<9;x++)pixels[9+x]=x<3?new Color32(215,58,34,225):hot;
+            for(int x=4;x<8;x++){pixels[x]=new Color32(255,148,54,230);pixels[18+x]=new Color32(255,148,54,230);}
             pixels[16]=new Color32(255,255,241,255);
             texture.SetPixels32(pixels);texture.Apply(false,true);
             ladyBullet=Sprite.Create(texture,new Rect(0,0,9,3),new Vector2(.76f,.5f),100,0,SpriteMeshType.FullRect);
             return ladyBullet;
+        }
+
+        static Sprite BuildArrowSprite(bool sylvie)
+        {
+            const int w = 15, h = 5;
+            var texture = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color32[w * h];
+            void Set(int x, int y, Color32 c) { if (x >= 0 && x < w && y >= 0 && y < h) pixels[y * w + x] = c; }
+
+            var tipCore = sylvie ? new Color32(236, 255, 245, 255) : new Color32(246, 250, 255, 255);
+            var tipEdge = sylvie ? new Color32(102, 242, 164, 255) : new Color32(182, 202, 224, 255);
+            var tipDark = sylvie ? new Color32(26, 118, 68, 255) : new Color32(92, 110, 134, 255);
+            var shaft   = sylvie ? new Color32(184, 236, 204, 255) : new Color32(204, 148, 82, 255);
+            var nock    = sylvie ? new Color32(72, 190, 126, 255) : new Color32(130, 82, 40, 255);
+            var fletchA = sylvie ? new Color32(78, 232, 142, 255) : new Color32(226, 88, 76, 255);
+            var fletchB = sylvie ? new Color32(232, 255, 240, 255) : new Color32(246, 236, 214, 255);
+
+            // Feathers (fletching) at x=0..3
+            Set(0, 1, fletchA); Set(1, 1, fletchB); Set(2, 1, fletchA);
+            Set(0, 3, fletchA); Set(1, 3, fletchB); Set(2, 3, fletchA);
+            Set(0, 2, nock); Set(1, 2, nock);
+            // Thin shaft at y=2, x=2..10
+            for (int x = 2; x <= 10; x++) Set(x, 2, shaft);
+            // Arrowhead at x=10..14
+            Set(10, 1, tipDark); Set(10, 3, tipDark);
+            Set(11, 0, tipDark); Set(11, 1, tipEdge); Set(11, 2, tipCore); Set(11, 3, tipEdge); Set(11, 4, tipDark);
+            Set(12, 1, tipEdge); Set(12, 2, tipCore); Set(12, 3, tipEdge);
+            Set(13, 1, tipDark); Set(13, 2, tipCore); Set(13, 3, tipDark);
+            Set(14, 2, tipCore);
+
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            return Sprite.Create(texture, new Rect(0, 0, w, h), new Vector2(.80f, .5f), 100, 0, SpriteMeshType.FullRect);
+        }
+
+        public static Sprite LadyArrowSprite() => ladyArrow ??= BuildArrowSprite(false);
+        public static Sprite SylvieArrowSprite() => sylvieArrow ??= BuildArrowSprite(true);
+
+        internal static Sprite ArrowStreakSprite()
+        {
+            if (arrowStreak != null) return arrowStreak;
+            var texture = new Texture2D(6, 1, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color32[6];
+            for (int x = 0; x < 6; x++) pixels[x] = new Color32(255, 255, 255, (byte)(70 + x * 35));
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            arrowStreak = Sprite.Create(texture, new Rect(0, 0, 6, 1), new Vector2(.5f, .5f), 100, 0, SpriteMeshType.FullRect);
+            return arrowStreak;
+        }
+
+        public static Sprite VeilBoltSprite()
+        {
+            if (veilBolt != null) return veilBolt;
+            const int w = 11, h = 7;
+            var texture = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color32[w * h];
+            void Set(int x, int y, Color32 c) { if (x >= 0 && x < w && y >= 0 && y < h) pixels[y * w + x] = c; }
+            var rim  = new Color32(78, 22, 128, 240);
+            var mid  = new Color32(188, 108, 255, 255);
+            var core = new Color32(246, 224, 255, 255);
+            // Arcane diamond/sigil bolt pointing +X
+            Set(0, 2, rim); Set(0, 4, rim);
+            Set(1, 2, mid); Set(1, 3, rim); Set(1, 4, mid);
+            Set(2, 1, rim); Set(2, 3, mid); Set(2, 5, rim);
+            for (int x = 3; x <= 7; x++) { Set(x, 2, mid); Set(x, 3, core); Set(x, 4, mid); }
+            Set(4, 1, rim); Set(5, 1, mid); Set(6, 1, rim);
+            Set(4, 5, rim); Set(5, 5, mid); Set(6, 5, rim);
+            Set(5, 0, rim); Set(5, 6, rim);
+            Set(8, 2, rim); Set(8, 3, core); Set(8, 4, rim);
+            Set(9, 3, mid); Set(10, 3, core);
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            veilBolt = Sprite.Create(texture, new Rect(0, 0, w, h), new Vector2(.68f, .5f), 100, 0, SpriteMeshType.FullRect);
+            return veilBolt;
+        }
+
+        public static Sprite SpectralShardSprite()
+        {
+            if (spectralShard != null) return spectralShard;
+            const int w = 11, h = 7;
+            var texture = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color32[w * h];
+            void Set(int x, int y, Color32 c) { if (x >= 0 && x < w && y >= 0 && y < h) pixels[y * w + x] = c; }
+            var rim  = new Color32(18, 108, 98, 240);
+            var mid  = new Color32(72, 240, 216, 255);
+            var core = new Color32(232, 255, 252, 255);
+            // Spectral crescent/shard pointing +X
+            Set(0, 1, rim); Set(0, 5, rim);
+            Set(1, 1, mid); Set(1, 5, mid);
+            Set(2, 0, rim); Set(2, 2, mid); Set(2, 4, mid); Set(2, 6, rim);
+            Set(3, 1, mid); Set(3, 3, rim); Set(3, 5, mid);
+            for (int x = 4; x <= 7; x++) { Set(x, 2, mid); Set(x, 3, core); Set(x, 4, mid); }
+            Set(5, 1, rim); Set(6, 1, mid); Set(5, 5, rim); Set(6, 5, mid);
+            Set(8, 2, rim); Set(8, 3, core); Set(8, 4, rim);
+            Set(9, 3, core); Set(10, 3, mid);
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            spectralShard = Sprite.Create(texture, new Rect(0, 0, w, h), new Vector2(.68f, .5f), 100, 0, SpriteMeshType.FullRect);
+            return spectralShard;
         }
         public static void MotorcycleImpact(Vector3 position,Vector2 direction,DarklightMotorcycleImpact kind)
         {

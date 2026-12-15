@@ -4,6 +4,7 @@ namespace Darklight
     public sealed class DarklightCombatFX : MonoBehaviour
     {
         static readonly System.Collections.Generic.List<DarklightCombatFX> pool=new();
+        static readonly MaterialPropertyBlock echoBlock=new();
         static Sprite ladyBullet, ladyArrow, sylvieArrow, veilBolt, spectralShard, arrowStreak;
         static readonly int MainTexture=Shader.PropertyToID("_MainTex");
         SpriteRenderer art;Vector2 drift;float age,life;Color tint;MaterialPropertyBlock block;
@@ -224,7 +225,7 @@ namespace Darklight
             var game=DarklightCampaign.Instance;Color tint=game!=null&&game.Resonance.Active>=0?DarklightResonance.Colors[game.Resonance.Active]:new Color(.8f,.2f,.35f);tint.a=.28f;
             var fx=Create(source.sprite,source.sharedMaterial,source.transform.position,0,duration,tint);
             fx.transform.localScale=source.transform.lossyScale;fx.art.flipX=source.flipX;fx.art.sortingOrder=source.sortingOrder-1;
-            var selectors=new MaterialPropertyBlock();source.GetPropertyBlock(selectors);selectors.SetFloat("_ResonanceTint",1);fx.art.SetPropertyBlock(selectors);
+            source.GetPropertyBlock(echoBlock);echoBlock.SetFloat("_ResonanceTint",1);fx.art.SetPropertyBlock(echoBlock);
         }
         static DarklightCombatFX Create(Sprite sprite,Material material,Vector3 position,float height,float duration,Color color)
         {

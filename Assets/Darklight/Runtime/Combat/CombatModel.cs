@@ -55,7 +55,7 @@ namespace Darklight
         public CombatLoadout Loadout=>loadout;
         int hitPulse=-1;float aerialReady,weaponSpecialReady;bool contactFinished;
         bool pendingAerial,pendingWeaponSpecial;
-        public bool CanEquip=>State==CombatState.Neutral||(State==CombatState.Attack&&!ActiveThisTick&&StateTime>=Attack.startup+Attack.active+Attack.recovery*(AttackConnected?(FormStyle>=2?0:.08f):Attack.recoveryChainFraction));
+        public bool CanEquip=>State==CombatState.Neutral||(State==CombatState.Attack&&!ActiveThisTick&&StateTime>=Attack.startup+Attack.active+(AttackConnected?0:Attack.recovery*Attack.recoveryChainFraction));
         public float WeaponSpecialRemaining=>Mathf.Max(0,weaponSpecialReady-Clock);
         public float AerialRemaining=>Mathf.Max(0,aerialReady-Clock);
         public bool Equip(CombatLoadout next){if(!CanEquip||next?.lights==null||next.lights.Length==0)return false;loadout=next;return true;}
@@ -113,9 +113,9 @@ namespace Darklight
                 // Recovery cancellation only: wind-up and contact remain committed.
                 float cancelAt=Attack.startup+Attack.active+Attack.recovery*Mathf.Max(0,(AttackConnected?Attack.hitCancelFraction:Attack.whiffCancelFraction)-1);
                 if(FormStyle==1&&Attack.kind!=StrikeKind.Light)cancelAt+=Attack.recovery*.2f;
-                if (!ActiveThisTick&&previous >= cancelAt && pendingDodge && Clock >= dodgeReady)
+                if (!ActiveThisTick && previous >= cancelAt && pendingDodge && Clock >= dodgeReady)
                 { BeginDodge(input); return; }
-                if(!ActiveThisTick && StateTime>=Attack.startup+Attack.active && pendingParry){Face(input);BeginParry();return;}
+                if (!ActiveThisTick && StateTime >= Attack.startup + Attack.active && pendingParry) { Face(input); BeginParry(); return; }
                 if(AttackConnected&&!ActiveThisTick&&StateTime>=Attack.startup+Attack.active+Attack.recovery*.12f)
                 {
                     if(FormStyle>=2&&pendingSkill&&loadout.skill!=null&&Clock>=skillReady){BeginAttack(loadout.skill);skillReady=Clock+(loadout.weapon==3?Mathf.Max(3,loadout.skill.cooldown):3);return;}
@@ -146,7 +146,11 @@ namespace Darklight
             if (pendingSkill && loadout.skill!=null && Clock >= skillReady) { BeginAttack(loadout.skill); skillReady = Clock + (loadout.weapon==3?Mathf.Max(3,loadout.skill.cooldown):3); ClearPending();ClearQueue(); return; }
             if(pendingWeaponSpecial&&loadout.weaponSpecial!=null&&Clock>=weaponSpecialReady){BeginAttack(loadout.weaponSpecial);weaponSpecialReady=Clock+Mathf.Max(1,loadout.weaponSpecial.cooldown);ClearPending();ClearQueue();return;}
             if(pendingAerial&&loadout.aerial!=null&&Clock>=aerialReady){BeginAttack(loadout.aerial);aerialReady=Clock+Mathf.Max(.5f,loadout.aerial.cooldown);ClearPending();ClearQueue();return;}
-            if (input.heavyPressed) { State = CombatState.Charging; StateTime = 0; ClearQueue(); return; }
+            if (input.heavyPressed)
+            {
+                if (input.heavyReleased || !input.heavyHeld) { BeginAttack(loadout.heavy); ClearQueue(); return; }
+                State = CombatState.Charging; StateTime = 0; ClearQueue(); return;
+            }
             if (hasQueue && Clock <= queueUntil)
             {
                 ConsumeQueue();
@@ -201,6 +205,14 @@ namespace Darklight
             if (aim.sqrMagnitude > .04f) Facing = aim.normalized;
             BeginAttack(attack);
         }
+        public bool TriggerSwitchStrike(AttackDefinition strike, Vector2 aim = default)
+        {
+            if (strike == null || (LightChainSuppressed && strike.kind == StrikeKind.Light)) return false;
+            if (aim.sqrMagnitude > .04f) Facing = aim.normalized;
+            BeginAttack(strike);
+            Motion = Facing * 1.4f;
+            return true;
+        }
         // Contextual air moves obey the same committed contact and recovery windows.
         public bool TryAirFollowup(AttackDefinition next, CombatInput input)
         {
@@ -211,7 +223,7 @@ namespace Darklight
         public void FinishAttackContact(){if(State!=CombatState.Attack||Attack==null)return;contactFinished=true;StateTime=Mathf.Max(StateTime,Attack.startup+Attack.active);ActiveThisTick=false;ContactPulses=0;Motion=Vector2.zero;}
         public bool Defend()
         {
-            if (Invulnerable) return true;
+            if (Invulnerable) { if (StateTime <= .14f) counterUntil = Mathf.Max(counterUntil, Clock + .65f); return true; }
             if (!PerfectParry) return false;
             counterUntil = Clock + .8f; return true;
         }

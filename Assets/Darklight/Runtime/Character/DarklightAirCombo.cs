@@ -72,7 +72,18 @@ namespace Darklight
                 Target=null;Chasing=false;AboveTarget=false;diving=false;
                 Height=Mathf.MoveTowards(Height,0,dt*6);return;
             }
-            if(input.dodgePressed||input.parryPressed){CancelFlight(dt);return;}
+            if(input.parryPressed){CancelFlight(dt);return;}
+            if(input.dodgePressed&&Active&&!Chasing)
+            {
+                Vector2 dashDir=input.move.sqrMagnitude>.01f?input.move.normalized:m.Facing;
+                DarklightNavigation.SafeStep(body,dashDir*1.35f,.28f);
+                Target?.AirBody.HoldForChase();
+                DarklightCombatFX.Echo(art,.14f);
+                idle=0;
+                input.dodgePressed=false;
+                return;
+            }
+            if(input.dodgePressed){CancelFlight(dt);return;}
             idle+=dt;
             if(Active&&idle>1.1f){CancelFlight(dt);return;}
             float distance=Vector2.Distance(body.position,TargetPosition);

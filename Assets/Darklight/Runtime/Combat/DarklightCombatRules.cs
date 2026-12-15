@@ -31,6 +31,7 @@ namespace Darklight
         public int CompletedCombos{get;private set;}
         public int PeakRankIndex{get;private set;}
         public int UniqueRecent {get;private set;}
+        public float SpeedBonus=>RankIndex>=5?.14f:RankIndex>=4?.10f:RankIndex>=3?.06f:0f;
         public float Hit(int move,int weapon,bool aerial=false,bool finisher=false)
         {
             ComboHits++;TotalHits++;comboIdle=0;BestCombo=Mathf.Max(BestCombo,ComboHits);
@@ -49,7 +50,11 @@ namespace Darklight
             float cap=unique<3?185:unique<5?320:450;
             Points=Mathf.Min(cap,Points+gain);lastWeapon=weapon;idle=0;PeakRankIndex=Mathf.Max(PeakRankIndex,RankIndex);return gain;
         }
-        public void Defense(bool perfect){Award(perfect?-100:-101,lastWeapon);idle=0;comboIdle=0;}
+        public void Defense(bool perfect){float gain=Award(perfect?-100:-101,lastWeapon);if(perfect&&gain>0)Points=Mathf.Min(uniqueCap(),Points+7f);idle=0;comboIdle=0;}
+        public void SwitchStrike(){float gain=Award(-102,lastWeapon);if(gain>0)Points=Mathf.Min(uniqueCap(),Points+4f);idle=0;comboIdle=0;}
+        public void MultiHit(int extraTargets){if(extraTargets<=0)return;Points=Mathf.Min(uniqueCap(),Points+Mathf.Min(3,extraTargets)*4f);idle=0;}
+        public void PostureBreak(){float gain=Award(-103,lastWeapon);if(gain>0)Points=Mathf.Min(uniqueCap(),Points+6f);idle=0;comboIdle=0;}
+        float uniqueCap()=>UniqueRecent<3?185f:UniqueRecent<5?320f:450f;
         public void Damage(){Points=Mathf.Max(0,Points-65);ComboHits=0;comboIdle=0;}
         public void Tick(float dt){dt=Mathf.Max(0,dt);idle+=dt;comboIdle+=dt;if(idle>2)Points=Mathf.Max(0,Points-dt*9);if(comboIdle>ComboWindow)ComboHits=0;}
         public void Reset(){Points=0;cursor=count=0;lastWeapon=-1;UniqueRecent=0;idle=comboIdle=0;ComboHits=BestCombo=TotalHits=CompletedCombos=PeakRankIndex=0;}

@@ -5,6 +5,16 @@ namespace Darklight
     public static class DarklightStrikeResolver
     {
         static readonly RaycastHit2D[] blockers=new RaycastHit2D[32];
+        static readonly Dictionary<Collider2D,DarklightCombatant> combatantCache=new();
+        static DarklightCombatant ResolveCombatant(Collider2D col)
+        {
+            if(col==null)return null;
+            if(combatantCache.TryGetValue(col,out var cached)&&cached!=null)return cached;
+            var found=col.GetComponentInParent<DarklightCombatant>();
+            if(combatantCache.Count>512)combatantCache.Clear();
+            if(found!=null)combatantCache[col]=found;
+            return found;
+        }
         public static void Resolve(DarklightFighter fighter,Rigidbody2D body,Collider2D[] contacts,
             bool hasBladeSegment=false,Vector2 prevBase=default,Vector2 prevTip=default,Vector2 currBase=default,Vector2 currTip=default)
         {
@@ -25,9 +35,10 @@ namespace Darklight
             }
             int count=Physics2D.OverlapCircle(queryCenter,queryRadius,new ContactFilter2D{useTriggers=true,useLayerMask=false},contacts);
             float hitstop=0;
+            int hitTargets=0;
             for(int i=0;i<count;i++)
             {
-                var target=contacts[i].GetComponentInParent<DarklightCombatant>();
+                var target=ResolveCombatant(contacts[i]);
                 if(!AcceptTarget(fighter,game,target,out var enemy))continue;
                 Vector2 point=contacts[i].ClosestPoint(body.position);
                 Vector2 targetPos=(Vector2)target.transform.position;
@@ -42,10 +53,12 @@ namespace Darklight
                 for(int pulse=0;pulse<Mathf.Clamp(attack.hitPulses,1,6);pulse++)
                 {
                     if(!model.RegisterPulseHit(target,pulse))continue;
-                    hitstop=Mathf.Max(hitstop,ApplyConfirmedHit(fighter,body,model,attack,game,target,enemy,point,delta,pulse,false));
+                    float h=ApplyConfirmedHit(fighter,body,model,attack,game,target,enemy,point,delta,pulse,false);
+                    if(h>0){hitTargets++;hitstop=Mathf.Max(hitstop,h);}
                 }
             }
-            if(hitstop>0)DarklightCombatLab.Instance.Hitstop(Mathf.Min(.085f,hitstop));
+            if(hitTargets>1)game?.Style?.MultiHit(hitTargets-1);
+            if(hitstop>0)DarklightCombatLab.Instance.Hitstop(Mathf.Min(.11f,hitstop));
         }
 
         public static void ResolveArcaneBurst(DarklightFighter fighter,Rigidbody2D body,Collider2D[] contacts,
@@ -117,8 +130,8 @@ namespace Darklight
             DarklightCombatLab.Instance?.WorldCamera.GetComponent<DarklightLabCamera>()?.ConfirmContact(point);
             DarklightCombatLab.Instance?.Coach?.Record(DarklightLesson.Strike);
             float hitstop = ultimateLokiStrike
-                ? (attack.kind == StrikeKind.Light ? .035f : ultimateLokiHeavy ? .085f : attack.hitstop)
-                : (attack.hitPulses > 1 ? .012f : attack.hitstop + (game?.Form == 1 ? .008f : 0));
+                ? (attack.kind == StrikeKind.Light ? .035f : ultimateLokiHeavy ? .095f : attack.hitstop)
+                : (attack.hitPulses > 1 ? .014f : (attack.finisher || attack.kind == StrikeKind.Charged ? Mathf.Max(.075f, attack.hitstop) : attack.hitstop) + (game?.Form == 1 ? .010f : 0));
             game?.WeaponHit(target,attack,model.AttackSerial);
             enemy?.Struck(force*(game?.Resonance.Impact??1),attack.kind!=StrikeKind.Light);
             enemy?.TechnicalImpact(attack,game?.Form??0);

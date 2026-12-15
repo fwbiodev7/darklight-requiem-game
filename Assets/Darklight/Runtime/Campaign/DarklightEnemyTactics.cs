@@ -106,9 +106,9 @@ namespace Darklight
             Vector2 toward=DarklightCombatLab.Instance.Player.transform.position-transform.position;
             if(Vector2.Angle(facing,toward)>75)return false;
             bool breaker=model.Attack.kind==StrikeKind.Charged||model.Attack.postureDamage*(game.AbyssRider?.Posture??1)>=3;
-            if(breaker){guardUntil=0;posture=0;stagger=Mathf.Max(stagger,.65f);state=0;timer=.8f;OpenLuciusLaunchWindow(.55f);return false;}
+            if(breaker){guardUntil=0;posture=0;stagger=Mathf.Max(stagger,.65f);state=0;timer=.8f;OpenLuciusLaunchWindow(.55f);game.Style?.PostureBreak();return false;}
             postureIdle=0;posture+=model.Attack.postureDamage*(game.AbyssRider?.Posture??1);
-            if(posture>=3){guardUntil=0;stagger=.5f;state=0;posture=0;timer=.65f;OpenLuciusLaunchWindow(.5f);}
+            if(posture>=3){guardUntil=0;stagger=.5f;state=0;posture=0;timer=.65f;OpenLuciusLaunchWindow(.5f);game.Style?.PostureBreak();}
             DarklightCombatFX.Impact(transform.position,false);return true;
         }
         public void TechnicalImpact(AttackDefinition attack,int form)
@@ -124,6 +124,7 @@ namespace Darklight
                 tacticalRecovery=clock+(heavyBoss?2.2f:1);
                 state=0;timer=.65f;guardUntil=0;
                 OpenLuciusLaunchWindow(.55f);
+                DarklightCampaign.Instance?.Style?.PostureBreak();
             }
             // Air reactions are applied once per accepted contact by the strike resolver.
             if(attack.finisher&&attack.airReaction!=DarklightAirReaction.Slam&&!Airborne&&!Boss&&Vulnerable&&Health.HealthPercent<=.12f)

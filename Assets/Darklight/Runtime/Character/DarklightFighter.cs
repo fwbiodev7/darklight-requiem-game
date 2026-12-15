@@ -67,7 +67,8 @@ namespace Darklight
             AirCombo.BeforeCombat(delta,ref input);
             game?.AbyssRider?.BeforeCombat(delta,ref input);
             float baseSpeed = game?.AbyssRider?.AttackClockSpeed(game.AttackSpeed) ?? game?.AttackSpeed ?? 1f;
-            Model.Tick(delta, input, baseSpeed * UltimateLokiSpeedMultiplier(Model));
+            float styleSpeed = 1f + (game?.Style?.SpeedBonus ?? 0f);
+            Model.Tick(delta, input, baseSpeed * styleSpeed * UltimateLokiSpeedMultiplier(Model));
             if(delta>0)game?.AbyssRider?.AfterCombat();
             if(delta>0)weapons?.AfterTick();
             if (delta > 0 && Model.ActiveThisTick){game?.WeaponSwing(Model.Attack,Model.AttackSerial);ResolveStrike(game);}

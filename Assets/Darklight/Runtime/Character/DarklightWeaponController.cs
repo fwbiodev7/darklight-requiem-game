@@ -36,9 +36,18 @@ namespace Darklight
             if(!Unlocked(pending)){pending=-1;return;}
             if(game.AbyssRider?.BlocksSwap==true)return;
             if(fighter.Model.Clock>pendingUntil){pending=-1;return;}
+            bool wasAttacking = fighter.Model.State == CombatState.Attack;
             if(!fighter.Model.Equip(game.weaponDefinitions[pending].loadout))return;
             if(pending<3)lastCompatible=pending;
             Equipped=game.weaponDefinitions[pending];fighter.loadout=Equipped.loadout;game.Progress.equippedWeapon=pending;pending=-1;swapClock=.12f;
+            if (wasAttacking && Equipped.loadout != null)
+            {
+                var strike = !fighter.Model.LightChainSuppressed && Equipped.loadout.lights?.Length > 0
+                    ? Equipped.loadout.lights[0]
+                    : Equipped.loadout.heavy;
+                if (fighter.Model.TriggerSwitchStrike(strike, fighter.Model.Facing))
+                    game.Style?.SwitchStrike();
+            }
             var art=GetComponentInChildren<SpriteRenderer>();DarklightCombatFX.Echo(art,.08f);bool help=game.MarkAbyssEquipped();game.RecordWeaponSelection();if(help)game.ShowAbyssHelp();
         }
         public void RequestNext()

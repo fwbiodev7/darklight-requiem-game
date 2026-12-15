@@ -16,6 +16,7 @@ namespace Darklight.Tests
     {
         const int NormalForm = 0;
         const int UltimateLokiForm = 2;
+        const int CardinalStride = 2;
         const string AtlasPrefix = "FabiusStoriesV3_";
         const string NormalLightAtlas = AtlasPrefix + "NormalLight_";
         const string NormalHeavyAtlas = AtlasPrefix + "NormalHeavy_";
@@ -55,6 +56,12 @@ namespace Darklight.Tests
             return model;
         }
 
+        /// <summary>Cardinal light attacks reuse the Normal heavy art; diagonals keep their own light atlases.</summary>
+        static string ExpectedNormalLightAtlas(int direction)
+        {
+            bool isCardinal = direction % CardinalStride == 0;
+            return (isCardinal ? NormalHeavyAtlas : NormalLightAtlas) + DirectionSuffixes[direction];
+        }
         static string TextureNameOf(Sprite sprite) => sprite != null && sprite.texture != null ? sprite.texture.name : "<null>";
 
         Sprite ResolveNormal(int direction, AttackDefinition attack, float stateTime)
@@ -88,7 +95,7 @@ namespace Darklight.Tests
             for (int direction = 0; direction < DirectionSuffixes.Length; direction++)
                 foreach (float time in PhaseTimes)
                     Assert.That(TextureNameOf(ResolveNormal(direction, attack, time)),
-                        Is.EqualTo(NormalLightAtlas + DirectionSuffixes[direction]),
+                        Is.EqualTo(ExpectedNormalLightAtlas(direction)),
                         $"dir {DirectionSuffixes[direction]} t={time}");
         }
 
@@ -115,7 +122,7 @@ namespace Darklight.Tests
                 Assert.That(normal, Is.Not.SameAs(loki), "sprite instance shared across forms in dir " + DirectionSuffixes[direction]);
                 Assert.That(normal.texture, Is.Not.SameAs(loki.texture));
                 Assert.That(TextureNameOf(normal), Does.Not.Contain("UltimateLoki"));
-                Assert.That(TextureNameOf(loki), Does.Not.Contain("NormalLight"));
+                Assert.That(TextureNameOf(loki), Does.Not.Contain("Normal"));
             }
         }
 
@@ -126,7 +133,7 @@ namespace Darklight.Tests
             for (int round = 0; round < 3; round++)
                 for (int direction = 0; direction < DirectionSuffixes.Length; direction++)
                 {
-                    Assert.That(TextureNameOf(ResolveNormal(direction, attack, ActiveTime)), Is.EqualTo(NormalLightAtlas + DirectionSuffixes[direction]));
+                    Assert.That(TextureNameOf(ResolveNormal(direction, attack, ActiveTime)), Is.EqualTo(ExpectedNormalLightAtlas(direction)));
                     Assert.That(TextureNameOf(ResolveLoki(direction, attack, ActiveTime)), Is.EqualTo(LokiLightAtlas + DirectionSuffixes[direction]));
                 }
         }
@@ -140,7 +147,7 @@ namespace Darklight.Tests
             {
                 string normalPath = AssetDatabase.GetAssetPath(ResolveNormal(direction, attack, ActiveTime).texture);
                 string lokiPath = AssetDatabase.GetAssetPath(ResolveLoki(direction, attack, ActiveTime).texture);
-                Assert.That(Path.GetFileNameWithoutExtension(normalPath), Is.EqualTo(NormalLightAtlas + DirectionSuffixes[direction]));
+                Assert.That(Path.GetFileNameWithoutExtension(normalPath), Is.EqualTo(ExpectedNormalLightAtlas(direction)));
                 Assert.That(Path.GetFileNameWithoutExtension(lokiPath), Is.EqualTo(LokiLightAtlas + DirectionSuffixes[direction]));
                 Assert.That(normalPath, Is.Not.EqualTo(lokiPath));
                 string normalHash = System.BitConverter.ToString(sha.ComputeHash(File.ReadAllBytes(normalPath)));
@@ -180,10 +187,10 @@ namespace Darklight.Tests
         [TestCase("N")] [TestCase("NE")] [TestCase("E")] [TestCase("SE")]
         public void NormalLightArtIsNotTheUltimateLokiSwordSilhouette(string suffix)
         {
-            float average = AverageSilhouetteCorrelation(NormalLightAtlas + suffix, LokiLightAtlas + suffix);
-            TestContext.Out.WriteLine($"dir {suffix}: NormalLight vs SwordLight silhouette correlation = {average:F3}");
+            float average = AverageSilhouetteCorrelation(ExpectedNormalLightAtlas(Array.IndexOf(DirectionSuffixes, suffix)), LokiLightAtlas + suffix);
+            TestContext.Out.WriteLine($"dir {suffix}: Normal light source vs SwordLight silhouette correlation = {average:F3}");
             Assert.That(average, Is.LessThan(MaxAllowedSilhouetteCorrelation),
-                $"{NormalLightAtlas}{suffix} reproduces the {LokiLightAtlas}{suffix} poses (correlation {average:F3}).");
+                $"The Normal light source for {suffix} reproduces the {LokiLightAtlas}{suffix} poses (correlation {average:F3}).");
         }
 
         static float AverageSilhouetteCorrelation(string firstAtlas, string secondAtlas)

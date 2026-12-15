@@ -3,6 +3,12 @@ using System.Collections.Generic;
 using UnityEngine;
 namespace Darklight
 {
+    public static class DarklightMovementConfig
+    {
+        /// <summary>Canonical walk speed (m/s) of Deus das Histórias Normal.</summary>
+        public const float CanonicalWalkSpeed = 4.5f;
+    }
+
     public enum DarklightDifficulty { Normal,Hard,Extreme }
     public readonly struct DarklightDifficultyProfile
     {

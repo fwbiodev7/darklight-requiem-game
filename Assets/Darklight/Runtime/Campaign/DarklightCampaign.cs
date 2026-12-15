@@ -26,6 +26,7 @@ namespace Darklight
         public float DamageMultiplier => Progress.Damage*(Form==0?1:Form==1?1.5f:2)*Resonance.Damage*(Blood.FrenzyRemaining>0?1.1f:1);
         public float AttackSpeed => Mathf.Min(1.85f,(Form==1?1.04f:Form==2?1.32f:1)*Resonance.Speed*(Blood.FrenzyRemaining>0?1.2f:1));
         public float MovementSpeed => (Form==2?1.22f:Form==1?1.08f:1)*Resonance.Agility;
+        public float WalkMovementSpeed => (Form==1?1.08f:1f)*Resonance.Agility;
         public float IncomingMultiplier => (Form==2?.75f:Form==1?1.12f:1)*(Resonance.Active==1?.9f:1);
         public bool WearingHeadphones => phonesTime>0;
         public bool Active => panel==""&&!deathMenuPending&&!screenTransitionBusy;

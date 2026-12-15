@@ -91,7 +91,10 @@ namespace Darklight
         void FixedUpdate()
         {
             DarklightNavigation.ResolvePenetration(body);
-            var requested=DarklightCombatLab.Instance?.CombatDelta > 0 && DarklightCampaign.Instance?.Transforming!=true ? Model.Motion * 4.5f * (DarklightCampaign.Instance?.MovementSpeed ?? 1) : Vector2.zero;
+            float moveScale = Model.State == CombatState.Neutral
+                ? (DarklightCampaign.Instance?.WalkMovementSpeed ?? 1f)
+                : (DarklightCampaign.Instance?.MovementSpeed ?? 1f);
+            var requested=DarklightCombatLab.Instance?.CombatDelta > 0 && DarklightCampaign.Instance?.Transforming!=true ? Model.Motion * DarklightMovementConfig.CanonicalWalkSpeed * moveScale : Vector2.zero;
             var rider=DarklightCampaign.Instance?.AbyssRider;
             body.linearVelocity=rider?.Dashing==true&&Model.ActiveThisTick?rider.DashVelocity(body,requested,Time.fixedDeltaTime):DarklightNavigation.SlidingVelocity(body,requested,Time.fixedDeltaTime);
         }

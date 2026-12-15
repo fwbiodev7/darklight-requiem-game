@@ -34,7 +34,7 @@ namespace Darklight
         DarklightEnemy target;
         readonly List<Vector2> route = new();
         Vector2 desiredVelocity;
-        float cooldown, recovery, repath;
+        float cooldown, recovery, repath, recentPlayerHurtUntil;
         // Which side she flanks on. Persisted across ticks on purpose: flipping every frame reads as a tremor.
         float flankSign = 1f;
         bool ranged, initialized;
@@ -84,8 +84,8 @@ namespace Darklight
             health.OnDamageReceived += Hurt;
             target = null;
             route.Clear();
-            cooldown = .8f;
-            recovery = repath = 0;
+            cooldown = .25f;
+            recovery = repath = recentPlayerHurtUntil = 0;
             State = AllyState.Wait;
             enabled = true;
         }
@@ -120,7 +120,7 @@ namespace Darklight
             {
                 State = Model.StateTime >= assist.startup + assist.active ? AllyState.Recovery : AllyState.Attack;
                 TelegraphWindup();
-                if (!CanAssistTarget(target) || ReservedForPlayer(target)) Model.FinishAttackContact();
+                if (!CanAssistTarget(target) || (ranged && ReservedForPlayer(target))) Model.FinishAttackContact();
                 else if (Model.ActiveThisTick &&
                     Vector2.Distance(body.position, target.transform.position) <= assist.range &&
                     DarklightNavigation.Clear(body.position, target.transform.position) && Model.RegisterHit(target))
@@ -150,6 +150,8 @@ namespace Darklight
             }
             else
             {
+                if (lab.Player.Model.State == CombatState.Hurt) recentPlayerHurtUntil = Time.time + 2.5f;
+                if (target != null && !CanAssistTarget(target)) target = null;
                 target = SelectTarget();
                 Vector2 player = lab.Player.transform.position;
                 float playerDistance = Vector2.Distance(body.position, player);
@@ -195,7 +197,7 @@ namespace Darklight
                         {
                             Model.TriggerAttack(assist, foe - body.position);
                             ladyPresentation?.AimAt(foe + Vector2.up * .62f, Model.AttackSerial, false);
-                            cooldown = 2f;
+                            cooldown = 1.15f;
                             State = AllyState.Attack;
                         }
                         else if (decision.state == LadyRangedState.Dodge && decision.move.sqrMagnitude > .0001f)
@@ -277,7 +279,7 @@ namespace Darklight
             float approachDistance=ranged&&State==AllyState.Follow?1.95f:2.6f;
             if(distance<=approachDistance){State=AllyState.Wait;return;}
             State=AllyState.Follow;
-            float speed=Mathf.Lerp(4.8f,6.2f,Mathf.InverseLerp(5f,8f,distance));
+            float speed=ranged?DarklightMovementConfig.CanonicalWalkSpeed:Mathf.Lerp(4.8f,6.2f,Mathf.InverseLerp(5f,8f,distance));
             if (ranged)
             {
                 // Brake at the follow radius rather than overshooting it and restarting the walk.
@@ -303,13 +305,8 @@ namespace Darklight
         bool ReservedForPlayer(DarklightEnemy enemy)
         {
             if (enemy == null || lab == null || lab.Player == null) return true;
-            // Preserve launch, stagger/finisher openings and the player's current combo reach.
-            if (enemy.Airborne || enemy.Vulnerable || lab.Player.AirCombo?.Target == enemy) return true;
-            var player = lab.Player.Model;
-            float distance = Vector2.Distance(enemy.transform.position, lab.Player.transform.position);
-            if ((player.State == CombatState.Attack || player.State == CombatState.Charging) &&
-                distance <= Mathf.Max(3.5f, (player.Attack != null ? player.Attack.range : 0) + 1f)) return true;
-            return player.ComboCount > 0 && distance < 3.5f;
+            // Preserve launch, stagger/finisher openings and the player's active air juggle.
+            return enemy.Airborne || enemy.Vulnerable || lab.Player.AirCombo?.Target == enemy;
         }
 
         DarklightEnemy SelectTarget()
@@ -317,14 +314,25 @@ namespace Darklight
             DarklightEnemy best = null;
             float bestScore = float.MinValue;
             Vector2 player = lab.Player.transform.position;
+            var playerModel = lab.Player.Model;
+            bool playerFighting = playerModel.State == CombatState.Attack || playerModel.State == CombatState.Charging || playerModel.ComboCount > 0;
+            bool playerHurt = Time.time <= recentPlayerHurtUntil || playerModel.State == CombatState.Hurt;
             foreach (var enemy in game.MapEnemies)
             {
                 if (!CanAssistTarget(enemy) || ReservedForPlayer(enemy)) continue;
                 float toPlayer = Vector2.Distance(enemy.transform.position, player);
                 float toAlly = Vector2.Distance(enemy.transform.position, body.position);
-                if (toPlayer > 7f || toAlly > 9f) continue;
+                if (toPlayer > 8.5f || toAlly > 10.5f) continue;
                 bool attacking = enemy.StateName == "Preparando" || enemy.StateName == "Ataque";
-                float score = (attacking ? 12f : 0f) + (toPlayer < 3f ? 5f : 0f) - toPlayer - toAlly * .4f;
+                bool facingEnemy = playerFighting && toPlayer <= 4.2f &&
+                    Vector2.Angle(playerModel.Facing, (Vector2)enemy.transform.position - player) <= 75f;
+                bool clearSight = DarklightNavigation.Clear(body.position, enemy.transform.position);
+                float score = (attacking ? 20f : 0f)
+                    + (playerHurt && toPlayer < 3.5f ? 14f : 0f)
+                    + (facingEnemy ? 10f : 0f)
+                    + (clearSight ? 6f : 0f)
+                    + (enemy == target ? 2.5f : 0f)
+                    - toPlayer - toAlly * .35f;
                 if (score <= bestScore) continue;
                 best = enemy;
                 bestScore = score;
@@ -348,7 +356,7 @@ namespace Darklight
             Model.FinishAttackContact();
         }
 
-        void MoveToward(Vector2 destination,float speed=3.4f)
+        void MoveToward(Vector2 destination,float speed=DarklightMovementConfig.CanonicalWalkSpeed)
         {
             Rect bounds = map.Bounds;
             const float margin = .4f;

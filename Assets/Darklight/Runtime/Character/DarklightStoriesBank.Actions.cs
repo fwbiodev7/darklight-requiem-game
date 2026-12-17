@@ -59,12 +59,26 @@ namespace Darklight
             return pose != null;
         }
 
-        public static bool TryResolveArcaneAttack(int direction, CombatModel model, out Sprite sprite, out Vector2? hand, int form = 0)
+        public static bool TryResolveArcaneAttack(int direction, CombatModel model, out Sprite sprite, out Vector2? hand,
+            int form = 0, float deathTime = 0)
         {
             sprite = null;
             hand = null;
             var clips = ArcaneActionsForForm(form);
-            return clips != null && TryV3Action(direction, model, out sprite, out hand, clips, arcaneFallback: true);
+            if (clips == null || model == null) return false;
+
+            if (model.State == CombatState.Dodge && model.DodgeDirection.sqrMagnitude > .01f)
+                direction = DarklightCharacterView.DirectionIndex(model.DodgeDirection);
+            if (TryV3Action(direction, model, out sprite, out hand, clips, deathTime, arcaneFallback: true))
+                return true;
+
+            // Only shared reactions may borrow the sword art in the same form and direction.
+            // Offensive moves and charging remain exclusive to the equipped weapon.
+            if (model.State != CombatState.Dodge && model.State != CombatState.Parry &&
+                model.State != CombatState.Hurt && model.State != CombatState.Dead)
+                return false;
+            var reactions = form == 0 ? V3Actions : FormActions[form - 1];
+            return reactions != null && TryV3Action(direction, model, out sprite, out _, reactions, deathTime);
         }
 
         public static bool TryResolveFormAction(int form, int direction, CombatModel model, out Sprite sprite, out Vector2? bladeTip, float deathTime)

@@ -205,7 +205,8 @@ namespace Darklight
                 DarklightStoriesBank.TryArcaneLocomotion(activeForm, direction, storiesMotionGrace > 0,
                     storiesStride / StoriesStrideLength, out stories, out pendingBladeTip);
             bool arcaneAction = arcanePresentation && model.State != CombatState.Neutral &&
-                DarklightStoriesBank.TryResolveArcaneAttack(direction, model, out stories, out pendingBladeTip, storiesForm);
+                DarklightStoriesBank.TryResolveArcaneAttack(direction, model, out stories, out pendingBladeTip, storiesForm,
+                    storiesDeath.Progress * DarklightDeathReversion.Duration);
             bool arcaneSafeHold = arcanePresentation && !arcaneMotion && !arcaneAction &&
                 DarklightStoriesBank.TryArcaneIdle(direction, out stories, storiesForm);
             bool special = formMotion || formAction || arcaneMotion || arcaneAction || arcaneSafeHold ||

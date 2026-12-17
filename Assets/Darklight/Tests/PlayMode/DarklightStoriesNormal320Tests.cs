@@ -10,6 +10,75 @@ namespace Darklight.Tests
     {
         static readonly string[] Dirs = { "S", "SW", "W", "NW", "N", "NE", "E", "SE" };
 
+        static readonly Vector2[] DirectionVectors =
+        {
+            Vector2.down, new(-1, -1), Vector2.left, new(-1, 1),
+            Vector2.up, new(1, 1), Vector2.right, new(1, -1)
+        };
+
+        [UnityTest]
+        public IEnumerator ArcaneFistsPlayDirectionalReactionsAndKeepTheirOwnParry()
+        {
+            DarklightAutomation.Silent = true;
+            yield return SceneManager.LoadSceneAsync("Assets/Darklight/Scenes/DarklightCampaign.unity");
+            yield return null;
+
+            Assert.That(DarklightStoriesBank.Ready, Is.True);
+            var loadout = DarklightCampaign.Instance.weaponDefinitions[DarklightRuinFistsProfile.WeaponIndex].loadout;
+            foreach (int form in new[] { 0, 2 })
+            {
+                string prefix = form == 0 ? "FabiusStoriesV3_" : "FabiusStoriesV3_UltimateLoki_Actions_";
+                for (int direction = 0; direction < Dirs.Length; direction++)
+                {
+                    AssertArcaneReactions(loadout, form, direction, prefix);
+
+                    var parry = new CombatModel(loadout);
+                    parry.Tick(.01f, new CombatInput { parryPressed = true });
+                    Assert.That(DarklightStoriesBank.TryResolveArcaneAttack(direction, parry, out var sprite, out _, form), Is.True);
+                    if (direction is 0 or 6)
+                        Assert.That(sprite.texture.name, Does.Contain("ArcaneParry_" + Dirs[direction]));
+                    else
+                        Assert.That(sprite.name, Does.StartWith(prefix + "Parry_" + Dirs[direction] + "_"));
+                }
+            }
+
+            // The authored legacy form only has the complete reaction set toward east.
+            AssertArcaneReactions(loadout, 1, 6, "FabiusStoriesV3_RupturaArcana_Actions_");
+            var absent = new CombatModel(loadout);
+            absent.Hurt(true);
+            Assert.That(DarklightStoriesBank.TryResolveArcaneAttack(4, absent, out _, out _, 1), Is.False);
+            DarklightTestCleanup.ResetCampaignAndStorage();
+        }
+
+        static void AssertArcaneReactions(CombatLoadout loadout, int form, int direction, string prefix)
+        {
+            var dodge = new CombatModel(loadout);
+            // Supply an opposite facing direction. The clip must follow actual dodge motion.
+            dodge.Tick(.01f, new CombatInput { move = DirectionVectors[direction], dodgePressed = true });
+            AssertArcaneReaction(dodge, form, (direction + 4) % Dirs.Length, prefix + "Dodge_" + Dirs[direction], .12f);
+
+            var hurt = new CombatModel(loadout);
+            hurt.Hurt(false, .18f);
+            AssertArcaneReaction(hurt, form, direction, prefix + "Hurt_" + Dirs[direction], .12f);
+
+            var dead = new CombatModel(loadout);
+            dead.Hurt(true);
+            AssertArcaneReaction(dead, form, direction, prefix + "Dead_" + Dirs[direction], .45f);
+        }
+
+        static void AssertArcaneReaction(CombatModel model, int form, int direction, string prefix, float elapsed)
+        {
+            Assert.That(DarklightStoriesBank.TryResolveArcaneAttack(direction, model, out var first, out var hand, form), Is.True, prefix);
+            Assert.That(first.name, Does.StartWith(prefix + "_"));
+            Assert.That(hand, Is.Null, "A shared reaction must not inject a sword trail origin.");
+            bool dead = model.State == CombatState.Dead;
+            if (!dead) model.Tick(elapsed, default);
+            Assert.That(DarklightStoriesBank.TryResolveArcaneAttack(direction, model, out var later, out _, form,
+                dead ? elapsed : 0), Is.True, prefix);
+            Assert.That(later.name, Does.StartWith(prefix + "_"));
+            Assert.That(later, Is.Not.SameAs(first), prefix);
+        }
+
         [UnityTest]
         public IEnumerator NormalStoriesLoadsLightHeavyAndDodgeInAllEightDirections()
         {

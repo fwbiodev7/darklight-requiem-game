@@ -107,6 +107,8 @@ namespace Darklight.Editor
                 addressableNames.Add("darklight/storiesmagic/timedust");
                 assetNames.Add("Assets/Darklight/Resources/Darklight/StoriesMagic/TimeScatter.shader");
                 addressableNames.Add("darklight/storiesmagic/timescatter");
+                assetNames.Add("Assets/Darklight/Resources/Darklight/Menu/Crimson/LegacyScene.png");
+                addressableNames.Add("darklight/menu/crimson/legacyscene");
                 foreach (string name in new[] { "SpriteLit", "WholeShadow" })
                 {
                     assetNames.Add("Assets/Darklight/Resources/Darklight/Rendering/" + name + ".mat");

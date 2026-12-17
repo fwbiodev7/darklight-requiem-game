@@ -47,6 +47,7 @@ namespace Darklight
             if(renderer!=null&&DarklightOfficialTransitionBank.IsAuthored(renderer.sprite))
                 LuciusView.PresentPose("Idle",0,0,null,false);
             luciusLift?.ResetPresentation();luciusBurst?.Hide();luciusAura?.Hide();
+            if(LuciusView!=null)LuciusView.SyncRenderPosition();
         }
         void OnDisable()
         {

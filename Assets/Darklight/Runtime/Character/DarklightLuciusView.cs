@@ -4,6 +4,8 @@ namespace Darklight
 {
     // Explicit presentation calls only: adding this component does not create a
     // boss, tick AI, access a campaign, play audio or subscribe to gameplay events.
+    // The duel camera can change the pixel grid during LateUpdate (order 100).
+    [DefaultExecutionOrder(101)]
     public sealed class DarklightLuciusView:MonoBehaviour
     {
         [SerializeField] SpriteRenderer art;
@@ -20,7 +22,9 @@ namespace Darklight
         public float AirHeight {get;set;}
         public bool UsesIdleFallback {get;private set;}
         public bool UsesDirectionalFallback {get;private set;}
-        void LateUpdate()
+        void LateUpdate() => SyncRenderPosition();
+
+        internal void SyncRenderPosition()
         {
             if(art!=null&&art.transform!=transform)
                 art.transform.position=DarklightCharacterView.SnapRenderPosition(transform.position+Vector3.up*Mathf.Max(0,AirHeight));

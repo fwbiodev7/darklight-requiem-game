@@ -33,7 +33,11 @@ namespace Darklight.Tests
             var actor=new GameObject("PlayMode Arconte lifecycle actor");
             try
             {
-                actor.AddComponent<Rigidbody2D>().gravityScale=0;
+                var origin = new Vector3(3.137f, -2.311f, 0f);
+                actor.transform.position = origin;
+                var body = actor.AddComponent<Rigidbody2D>();
+                body.gravityScale = 0;
+                body.constraints = RigidbodyConstraints2D.FreezeAll;
                 actor.AddComponent<CircleCollider2D>();
                 var health=actor.AddComponent<HealthSystem>();health.SetMaxHealth(260,false);
                 var view=actor.AddComponent<DarklightLuciusView>();
@@ -44,7 +48,11 @@ namespace Darklight.Tests
                 Assert.That(DarklightOfficialTransitionBank.IsAuthored(view.Renderer.sprite),Is.True);
                 if(transition!=null)Assert.That(transition.VisualHeight,Is.Zero);
                 Assert.That(enemy.LuciusTransforming,Is.True);Assert.That(enemy.AcceptDamage,Is.False);
-                enemy.enabled=false;yield return null;
+                enemy.enabled=false;
+                Assert.That(view.Renderer.transform.position,Is.EqualTo(DarklightCharacterView.SnapRenderPosition(origin)),
+                    "Cancellation restores the grounded visual before the next LateUpdate.");
+                yield return null;
+                Assert.That(actor.transform.position,Is.EqualTo(origin));
                 Assert.That(enemy.LuciusTransforming,Is.False);Assert.That(enemy.AcceptDamage,Is.True);
                 if(transition!=null)Assert.That(transition.VisualHeight,Is.Zero);
                 Assert.That(DarklightOfficialTransitionBank.IsAuthored(view.Renderer.sprite),Is.False);

@@ -252,6 +252,20 @@ namespace Darklight.Tests
             Assert.That(deadSp.pivot.x / deadSp.rect.width, Is.EqualTo(0.5f).Within(0.001f));
         }
 
+        [TestCase(1, "SW")]
+        [TestCase(3, "NW")]
+        [TestCase(5, "NE")]
+        [TestCase(7, "SE")]
+        public void LokiFistsIdleUsesTheGroundedDiagonalPose(int direction, string suffix)
+        {
+            Assert.That(DarklightStoriesBank.TryArcaneIdle(direction, out var pose, 2), Is.True);
+            Assert.That(pose.texture.name, Is.EqualTo("FabiusStoriesV3_UltimateLoki_ArcaneCast_Charge_" + suffix));
+            Assert.That(pose.name, Does.EndWith("_0"));
+            Assert.That(pose.vertices.Length, Is.EqualTo(625));
+            Assert.That(DarklightStoriesBank.TryFormLocomotion(2, direction, false, 0f, out var swordIdle), Is.True);
+            Assert.That(pose.pivot, Is.EqualTo(swordIdle.pivot));
+        }
+
         [TestCase(false, "SwordLight")]
         [TestCase(true, "ArcaneCast")]
         public void FinalContactFrameSurvivesAttackEndingOnTheSameTick(bool fists, string atlas)

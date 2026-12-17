@@ -55,9 +55,12 @@ namespace Darklight
             pose = null;
             hand = null;
             var clips = ArcaneActionsForForm(form);
-            if (clips == null || !clips.TryGetValue(("Direto da Ruína", direction), out var clip))
-                return false;
-            if (!EnsurePoses(clip)) return false;
+            if (clips == null) return false;
+            // The diagonal light strikes start in a lunge. The first charge pose
+            // is a grounded guard with the same stance height as the cardinal idles.
+            bool diagonalLoki = form == 2 && (direction & 1) != 0;
+            if (!clips.TryGetValue((diagonalLoki ? "Charging" : "Direto da Ruína", direction), out var clip) ||
+                !EnsurePoses(clip)) return false;
             var frame = clip.poses[0];
             pose = frame.Sprite;
             hand = frame.Tip;

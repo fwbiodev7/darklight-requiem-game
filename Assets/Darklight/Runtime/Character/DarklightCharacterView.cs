@@ -113,9 +113,9 @@ namespace Darklight
             {
                 float elapsed = Mathf.Max(model.StateTime, deathTime);
                 float drop = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.08f, .40f, elapsed));
-                float tip = Mathf.InverseLerp(.28f, .64f, elapsed);
-                float settle = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.64f, .78f, elapsed));
-                return new Vector4(-side * .11f * drop, .47f * drop, 1.36f * tip * tip - .09f * settle, side);
+                float tip = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.28f, .64f, elapsed));
+                float settle = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.58f, .78f, elapsed));
+                return new Vector4(-side * .11f * drop, .47f * drop + .05f * settle, 1.36f * tip, side);
             }
             return Vector4.zero;
         }

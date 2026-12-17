@@ -164,6 +164,7 @@ namespace Darklight.Tests
             var states=local.ToDictionary(l=>l,l=>(l.transform.position,l.enabled));
             var key=local.OrderByDescending(l=>l.intensity).ThenByDescending(l=>l.pointLightOuterRadius).First();var block=new MaterialPropertyBlock();var sourceSprite=actor.sprite;Color color=actor.color;
             var evidence=new StringBuilder();const string folder="outputs/gothic-eclipse-20261114/gameplay";
+            Directory.CreateDirectory(folder);
             try
             {
                 foreach(var light in local)light.enabled=false;key.enabled=true;

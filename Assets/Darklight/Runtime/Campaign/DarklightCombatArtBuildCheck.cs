@@ -110,6 +110,13 @@ namespace Darklight
                     }
                     if (shadow == null || (side != 0 && side*projection.x >= 0)) failures.Add(side.ToString());
                 }
+                foreach (int preset in new[]{0,1,2,3})
+                {
+                    lighting.SetQuality(preset,false);
+                    for(int i=0;i<3;i++) yield return new WaitForEndOfFrame();
+                    capture.Write("Preset",preset.ToString(),player.transform.position);
+                    if(lighting.ProjectionMode!=preset) failures.Add("Preset "+preset);
+                }
                 File.WriteAllLines(Path.Combine(directory,"shadow.txt"),report);
                 Application.Quit(failures.Count==0?0:2);
                 yield break;

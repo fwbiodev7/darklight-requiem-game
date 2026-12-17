@@ -7,7 +7,9 @@ namespace Darklight
     public sealed partial class DarklightCampaign
     {
         public float AmbientVolume=.45f,InterfaceVolume=.35f;
-        int optionsCategory;DarklightPauseBlur pauseBlur;
+        int optionsCategory;
+        bool videoDisplayPage;
+        DarklightPauseBlur pauseBlur;
         RectTransform pauseSceneRoot;UnityEngine.UI.Text skinTitle,skinDescription,skinEquipped;
         UnityEngine.UI.Image skinPreview;
         Sprite[] requiemPreviewIdle;
@@ -128,7 +130,17 @@ namespace Darklight
         void BuildSettings()
         {
             heading.text="OPÇÕES";bodyText.text="";FlushAudioPreferences();draggedAudioSlider=-1;settingsSliders.Clear();
-            for(int i=0;i<6;i++){int tab=i;Button(SettingsCategories[i],()=>{optionsCategory=tab;RefreshPanel();selection=tab;});}
+            for (int i = 0; i < SettingsCategories.Length; i++)
+            {
+                int tab = i;
+                Button(SettingsCategories[tab], () =>
+                {
+                    if (optionsCategory != tab) videoDisplayPage = false;
+                    optionsCategory = tab;
+                    selection = tab;
+                    RefreshPanel();
+                });
+            }
             switch(optionsCategory)
             {
                 case 0:
@@ -148,15 +160,8 @@ namespace Darklight
                     SliderRow("INIMIGOS",()=>EnemyVolume,v=>SetVolume("Darklight.Enemies",v,x=>EnemyVolume=x));
                     SliderRow("PERSONAGEM",()=>PlayerVolume,v=>SetVolume("Darklight.Player",v,x=>PlayerVolume=x));break;
                 case 2:
-                    Button("QUALIDADE: "+DarklightRemaster.QualityNames[DarklightRemaster.QualityLevel],()=>{GetComponent<DarklightRemaster>()?.SetQuality((DarklightRemaster.QualityLevel+settingsDirection+4)%4);RefreshPanel();});
-                    Button("ATMOSFERA: "+(PlayerPrefs.GetInt("Darklight.Atmosphere",1)==1?"ATIVA":"DESATIVADA"),()=>{
-                        bool value=PlayerPrefs.GetInt("Darklight.Atmosphere",1)!=1;
-                        PlayerPrefs.SetInt("Darklight.Atmosphere",value?1:0);
-                        DarklightAtmosphereController.Current?.SetEffectsEnabled(value);RefreshPanel();});
-                    Button("TELA: "+(Screen.fullScreen?"CHEIA":"JANELA"),()=>{Screen.fullScreen=!Screen.fullScreen;PlayerPrefs.SetInt("Darklight.Fullscreen",Screen.fullScreen?1:0);RefreshPanel();});
-                    Button("RESOLUCAO: "+Screen.width+" x "+Screen.height,()=>CycleResolution());
-                    Button("SINCRONIZACAO: "+(QualitySettings.vSyncCount>0?"SIM":"NAO"),()=>{QualitySettings.vSyncCount=QualitySettings.vSyncCount>0?0:1;PlayerPrefs.SetInt("Darklight.VSync",QualitySettings.vSyncCount);RefreshPanel();});
-                    Button("LIMITE: "+(Application.targetFrameRate<=0?"LIVRE":Application.targetFrameRate+" FPS"),()=>{Application.targetFrameRate=Application.targetFrameRate==60?120:60;PlayerPrefs.SetInt("Darklight.FrameRate",Application.targetFrameRate);RefreshPanel();});break;
+                    BuildVideoSettings();
+                    break;
                 case 3:
                     Button("REMAPEAR COMANDOS",()=>Open("Controls"));
                     Button("RESTAURAR COMANDOS",()=>{lab.Input.RestoreBindings();RefreshPanel();});break;
@@ -174,6 +179,102 @@ namespace Darklight
             }
             Button("Voltar",()=>Open(returnPanel));
         }
+        static readonly string[] ShadowQualityLabels = { "DESLIGADAS", "CONTATO", "DINÂMICAS", "DETALHADAS" };
+
+        void BuildVideoSettings()
+        {
+            heading.text = videoDisplayPage ? "VÍDEO / TELA" : "VÍDEO / GRÁFICOS";
+            if (videoDisplayPage)
+            {
+                BuildDisplaySettings();
+                Button("AJUSTES GRÁFICOS", () => OpenVideoSettingsPage(false));
+                return;
+            }
+
+            var remaster = GetComponent<DarklightRemaster>();
+            string profile = DarklightRemaster.CustomGraphics
+                ? "PERSONALIZADO"
+                : DarklightRemaster.QualityNames[DarklightRemaster.QualityLevel];
+            Button("PERFIL GRÁFICO: " + profile, () =>
+            {
+                int next = (DarklightRemaster.QualityLevel + settingsDirection + DarklightRemaster.QualityNames.Length) %
+                    DarklightRemaster.QualityNames.Length;
+                remaster.ApplyGraphicsPreset(next);
+                RefreshPanel();
+            }, remaster != null);
+            Button("SOMBRAS: " + ShadowQualityLabels[DarklightRemaster.ShadowQuality], () =>
+            {
+                int next = (DarklightRemaster.ShadowQuality + settingsDirection + ShadowQualityLabels.Length) %
+                    ShadowQualityLabels.Length;
+                remaster.SetShadowQuality(next);
+                RefreshPanel();
+            }, remaster != null);
+            Button("INTENSIDADE DAS SOMBRAS: " + DarklightRemaster.ShadowStrength + "%", () =>
+            {
+                remaster.SetShadowStrength(NextVideoPercent(DarklightRemaster.ShadowStrength, 100));
+                RefreshPanel();
+            }, remaster != null);
+            Button("ILUMINAÇÃO DOS PERSONAGENS: " + DarklightRemaster.ActorLighting + "%", () =>
+            {
+                remaster.SetActorLighting(NextVideoPercent(DarklightRemaster.ActorLighting, 120));
+                RefreshPanel();
+            }, remaster != null);
+            bool atmosphere = PlayerPrefs.GetInt("Darklight.Atmosphere", 1) == 1;
+            Button("ATMOSFERA: " + (atmosphere ? "ATIVA" : "DESATIVADA"), () =>
+            {
+                PlayerPrefs.SetInt("Darklight.Atmosphere", atmosphere ? 0 : 1);
+                PlayerPrefs.Save();
+                DarklightAtmosphereController.Current?.SetEffectsEnabled(!atmosphere);
+                RefreshPanel();
+            });
+            Button("RESTAURAR PADRÕES GRÁFICOS", () =>
+            {
+                remaster.ApplyGraphicsPreset(2);
+                RefreshPanel();
+            }, remaster != null);
+            Button("AJUSTES DE TELA", () => OpenVideoSettingsPage(true));
+        }
+
+        int NextVideoPercent(int percent, int maximum)
+        {
+            // Submit advances, left/right moves in either direction, and wrap gives mouse-only access.
+            int valueCount = maximum + 10;
+            return (percent + settingsDirection * 10 + valueCount) % valueCount;
+        }
+
+        void OpenVideoSettingsPage(bool display)
+        {
+            videoDisplayPage = display;
+            selection = SettingsCategories.Length;
+            RefreshPanel();
+        }
+
+        void BuildDisplaySettings()
+        {
+            Button("TELA: " + (Screen.fullScreen ? "CHEIA" : "JANELA"), () =>
+            {
+                Screen.fullScreen = !Screen.fullScreen;
+                PlayerPrefs.SetInt("Darklight.Fullscreen", Screen.fullScreen ? 1 : 0);
+                PlayerPrefs.Save();
+                RefreshPanel();
+            });
+            Button("RESOLUCAO: " + Screen.width + " x " + Screen.height, CycleResolution);
+            Button("SINCRONIZACAO: " + (QualitySettings.vSyncCount > 0 ? "SIM" : "NAO"), () =>
+            {
+                QualitySettings.vSyncCount = QualitySettings.vSyncCount > 0 ? 0 : 1;
+                PlayerPrefs.SetInt("Darklight.VSync", QualitySettings.vSyncCount);
+                PlayerPrefs.Save();
+                RefreshPanel();
+            });
+            Button("LIMITE: " + (Application.targetFrameRate <= 0 ? "LIVRE" : Application.targetFrameRate + " FPS"), () =>
+            {
+                Application.targetFrameRate = Application.targetFrameRate == 60 ? 120 : 60;
+                PlayerPrefs.SetInt("Darklight.FrameRate", Application.targetFrameRate);
+                PlayerPrefs.Save();
+                RefreshPanel();
+            });
+        }
+
         void ApplySavedVideoPreferences()
         {
             if(Application.isEditor||DarklightAutomation.Silent)return;
@@ -187,7 +288,7 @@ namespace Darklight
         {
             int closest=0;for(int i=0;i<WindowSizes.Length;i++)if(Mathf.Abs(WindowSizes[i].x-Screen.width)<Mathf.Abs(WindowSizes[closest].x-Screen.width))closest=i;
             int next=(closest+settingsDirection+WindowSizes.Length)%WindowSizes.Length;Screen.SetResolution(WindowSizes[next].x,WindowSizes[next].y,Screen.fullScreen);
-            PlayerPrefs.SetInt("Darklight.Width",WindowSizes[next].x);PlayerPrefs.SetInt("Darklight.Height",WindowSizes[next].y);RefreshPanel();
+            PlayerPrefs.SetInt("Darklight.Width",WindowSizes[next].x);PlayerPrefs.SetInt("Darklight.Height",WindowSizes[next].y);PlayerPrefs.Save();RefreshPanel();
         }
         bool TickSettingsPointer(int index,Vector2 mouse,bool click)
         {

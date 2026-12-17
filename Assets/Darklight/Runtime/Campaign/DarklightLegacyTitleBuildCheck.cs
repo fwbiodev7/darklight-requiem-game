@@ -19,6 +19,8 @@ namespace Darklight
             public string stage, error, gpu;
             public bool success, startupLocked, startupUnlocked, victoryReached, returnedToTitle;
             public bool newCampaignSaved, unlockPreserved, navigationPassed, buttonsPassed;
+            public bool graphicsChanged, graphicsReset, displayPagePassed, preferencesRestored;
+            public int customShadowQuality, customShadowStrength, customActorLighting;
             public int width, height, samples, runtimeErrors;
             public float meanFps, p95FrameMs, originalMeanFps;
             public long unityAllocatedBytes;
@@ -40,7 +42,7 @@ namespace Darklight
                 legacyTitleProbeOutput = Path.GetFullPath(args[index + 2]);
                 Directory.CreateDirectory(legacyTitleProbeOutput);
                 legacyTitleProbeStage = args[index + 1];
-                if (legacyTitleProbeStage is not ("complete" or "reopen" or "reopen-new" or "legacy" or "legacy-backup"))
+                if (legacyTitleProbeStage is not ("complete" or "reopen" or "reopen-new" or "legacy" or "legacy-backup" or "graphics"))
                     throw new ArgumentException("Unknown title probe stage.");
 
                 if (Application.isEditor || Array.IndexOf(args, "--darklight-isolated-session") >= 0 ||
@@ -102,7 +104,8 @@ namespace Darklight
                 if (type is LogType.Error or LogType.Assert or LogType.Exception) receipt.runtimeErrors++;
             }
             Application.logMessageReceived += TrackError;
-            using (var sequence = RunLegacyTitleProbe(receipt))
+            bool graphics = receipt.stage == "graphics";
+            using (var sequence = graphics ? RunGraphicsProbe(receipt) : RunLegacyTitleProbe(receipt))
             {
                 while (true)
                 {
@@ -121,7 +124,8 @@ namespace Darklight
                 }
             }
             Application.logMessageReceived -= TrackError;
-            receipt.success = string.IsNullOrEmpty(receipt.error) && receipt.runtimeErrors == 0;
+            receipt.success = string.IsNullOrEmpty(receipt.error) && receipt.runtimeErrors == 0 &&
+                (!graphics || receipt.preferencesRestored);
             if (receipt.success && (receipt.stage is "complete" or "reopen"))
                 File.WriteAllText(Path.Combine(Path.GetDirectoryName(DarklightProgress.Path), ".legacy-title-qa"), receipt.stage);
             File.WriteAllText(TitleProbeFile("receipt.json"), JsonUtility.ToJson(receipt, true));
@@ -236,6 +240,132 @@ namespace Darklight
                     "The current unfinished campaign did not retain its historical title unlock.");
                 receipt.unlockPreserved = true;
             }
+        }
+
+        static readonly string[] ProbedGraphicsKeys =
+        {
+            "Darklight.ShadowQuality", "Darklight.ShadowStrength", "Darklight.ActorLighting",
+            "Darklight.VisualQuality", "Darklight.Atmosphere"
+        };
+
+        System.Collections.Generic.IEnumerator<object> RunGraphicsProbe(LegacyTitleReceipt receipt)
+        {
+            float deadline = Time.realtimeSinceStartup + 60;
+            while (!SplashReady() && Time.realtimeSinceStartup < deadline) yield return null;
+            TitleProbeRequire(SplashReady(), "Timed out waiting for the options entry point.");
+            yield return new WaitForSecondsRealtime(.75f);
+
+            var original = Array.ConvertAll(ProbedGraphicsKeys,
+                key => (present: PlayerPrefs.HasKey(key), value: PlayerPrefs.GetInt(key)));
+            bool restored = false;
+            void RestoreGraphics()
+            {
+                if (restored) return;
+                for (int i = 0; i < original.Length; i++)
+                {
+                    string key = ProbedGraphicsKeys[i];
+                    if (original[i].present) PlayerPrefs.SetInt(key, original[i].value);
+                    else PlayerPrefs.DeleteKey(key);
+                }
+                PlayerPrefs.Save();
+                bool matches = true;
+                for (int i = 0; i < original.Length; i++)
+                {
+                    string key = ProbedGraphicsKeys[i];
+                    matches &= PlayerPrefs.HasKey(key) == original[i].present &&
+                        (!original[i].present || PlayerPrefs.GetInt(key) == original[i].value);
+                }
+                receipt.preferencesRestored = matches;
+                restored = matches;
+            }
+
+            Application.quitting += RestoreGraphics;
+            try
+            {
+                Activate(FindTitleProbeButton("CONFIGURAÇÕES"));
+                TitleProbeRequire(panel == "Options", "Could not open Settings.");
+                Activate(FindTitleProbeButton("VÍDEO"));
+                yield return null;
+                int profile = FindTitleProbeButtonByPrefix("PERFIL GRÁFICO:");
+                DarklightNativeCapture.Screen(TitleProbeFile("graphics-before.png"));
+
+                int originalPreset = DarklightRemaster.QualityLevel;
+                Activate(profile);
+                TitleProbeRequire(DarklightRemaster.QualityLevel != originalPreset && !DarklightRemaster.CustomGraphics,
+                    "The graphical profile did not switch to another preset.");
+                int shadows = DarklightRemaster.ShadowQuality;
+                int strength = DarklightRemaster.ShadowStrength;
+                int lighting = DarklightRemaster.ActorLighting;
+                int atmosphere = PlayerPrefs.GetInt("Darklight.Atmosphere", 1);
+
+                Activate(FindTitleProbeButtonByPrefix("SOMBRAS:"));
+                TitleProbeRequire(DarklightRemaster.ShadowQuality != shadows, "Shadow quality did not change.");
+                AdjustGraphicsWithDirection("INTENSIDADE DAS SOMBRAS:", -1);
+                TitleProbeRequire(DarklightRemaster.ShadowStrength != strength, "Shadow strength did not change.");
+                AdjustGraphicsWithDirection("ILUMINAÇÃO DOS PERSONAGENS:", -1);
+                TitleProbeRequire(DarklightRemaster.ActorLighting != lighting, "Character lighting did not change.");
+                Activate(FindTitleProbeButtonByPrefix("ATMOSFERA:"));
+                TitleProbeRequire(PlayerPrefs.GetInt("Darklight.Atmosphere", 1) != atmosphere, "Atmosphere toggle did not change.");
+                receipt.customShadowQuality = DarklightRemaster.ShadowQuality;
+                receipt.customShadowStrength = DarklightRemaster.ShadowStrength;
+                receipt.customActorLighting = DarklightRemaster.ActorLighting;
+                TitleProbeRequire(DarklightRemaster.CustomGraphics &&
+                    buttons[FindTitleProbeButtonByPrefix("PERFIL GRÁFICO:")].text.text.Contains("PERSONALIZADO"),
+                    "The graphics menu did not show the custom profile.");
+                receipt.graphicsChanged = true;
+                yield return null;
+                DarklightNativeCapture.Screen(TitleProbeFile("graphics-custom.png"));
+
+                Activate(FindTitleProbeButton("AJUSTES DE TELA"));
+                FindTitleProbeButtonByPrefix("TELA:");
+                FindTitleProbeButtonByPrefix("RESOLUCAO:");
+                yield return null;
+                DarklightNativeCapture.Screen(TitleProbeFile("graphics-display.png"));
+                Activate(FindTitleProbeButton("AJUSTES GRÁFICOS"));
+                receipt.displayPagePassed = DarklightRemaster.CustomGraphics &&
+                    DarklightRemaster.ShadowQuality == receipt.customShadowQuality &&
+                    DarklightRemaster.ShadowStrength == receipt.customShadowStrength &&
+                    DarklightRemaster.ActorLighting == receipt.customActorLighting;
+                TitleProbeRequire(receipt.displayPagePassed, "Navigating to display settings lost custom graphics settings.");
+
+                Activate(FindTitleProbeButton("RESTAURAR PADRÕES GRÁFICOS"));
+                TitleProbeRequire(!DarklightRemaster.CustomGraphics &&
+                    DarklightRemaster.QualityLevel == 2 && DarklightRemaster.ShadowQuality == DarklightRemaster.QualityLevel &&
+                    DarklightRemaster.ShadowStrength == 100 && DarklightRemaster.ActorLighting == 100 &&
+                    PlayerPrefs.GetInt("Darklight.Atmosphere", 1) == 1 &&
+                    !buttons[FindTitleProbeButtonByPrefix("PERFIL GRÁFICO:")].text.text.Contains("PERSONALIZADO"),
+                    "Reset did not restore preset graphics settings.");
+                receipt.graphicsReset = true;
+                yield return null;
+                DarklightNativeCapture.Screen(TitleProbeFile("graphics-restored.png"));
+                Activate(FindTitleProbeButton("VOLTAR"));
+                receipt.navigationPassed = panel == "Main";
+                TitleProbeRequire(receipt.navigationPassed, "Leaving Settings did not return to the main menu.");
+            }
+            finally
+            {
+                Application.quitting -= RestoreGraphics;
+                RestoreGraphics();
+            }
+        }
+
+        void AdjustGraphicsWithDirection(string label, int direction)
+        {
+            int previousDirection = settingsDirection;
+            try
+            {
+                settingsDirection = direction;
+                Activate(FindTitleProbeButtonByPrefix(label));
+            }
+            finally { settingsDirection = previousDirection; }
+        }
+
+        int FindTitleProbeButtonByPrefix(string label)
+        {
+            int index = buttons.FindIndex(button => button.enabled &&
+                button.text.text.StartsWith(label, StringComparison.OrdinalIgnoreCase));
+            if (index < 0) throw new InvalidOperationException("Missing enabled graphics control " + label);
+            return index;
         }
 
         bool SplashReady() => UnityEngine.Rendering.SplashScreen.isFinished && panel == "Main" &&

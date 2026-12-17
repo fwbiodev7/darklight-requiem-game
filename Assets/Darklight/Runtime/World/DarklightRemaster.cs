@@ -177,6 +177,38 @@ namespace Darklight
             var emission=embers.emission;emission.rateOverTime=12;var shape=embers.shape;shape.shapeType=ParticleSystemShapeType.Box;shape.scale=new Vector3(16,9,1);
             var renderer=go.GetComponent<ParticleSystemRenderer>();renderer.sharedMaterial=Resources.Load<Material>("Darklight/SmallTransformationAura");renderer.sortingOrder=500;embers.Play();
         }
+        const string ShadowModeKey="Darklight.ShadowQuality", ShadowPowerKey="Darklight.ShadowStrength",
+            ActorLightKey="Darklight.ActorLighting";
+        static int ReadGraphics(string key,int fallback,int max) =>
+            previewQuality>=0 ? fallback : Mathf.Clamp(PlayerPrefs.GetInt(key,fallback),0,max);
+        public static int ShadowQuality => ReadGraphics(ShadowModeKey,QualityLevel,3);
+        public static int ShadowStrength => ReadGraphics(ShadowPowerKey,100,100);
+        public static int ActorLighting => ReadGraphics(ActorLightKey,100,120);
+        public static bool CustomGraphics => ShadowQuality!=QualityLevel || ShadowStrength!=100 ||
+            ActorLighting!=100 || PlayerPrefs.GetInt("Darklight.Atmosphere",1)!=1;
+
+        public void ApplyGraphicsPreset(int level)
+        {
+            PlayerPrefs.DeleteKey(ShadowModeKey);
+            PlayerPrefs.DeleteKey(ShadowPowerKey);
+            PlayerPrefs.DeleteKey(ActorLightKey);
+            PlayerPrefs.SetInt("Darklight.Atmosphere",1);
+            DarklightAtmosphereController.Current?.SetEffectsEnabled(true);
+            SetQuality(level);
+        }
+        void SetGraphicsValue(string key,int value,int maximum)
+        {
+            previewQuality=-1;
+            PlayerPrefs.SetInt(key,Mathf.Clamp(value,0,maximum));
+            PlayerPrefs.Save();
+            nextLightSelection=0;
+        }
+        public void SetShadowQuality(int mode)=>SetGraphicsValue(ShadowModeKey,mode,3);
+        public void SetShadowStrength(int value)=>SetGraphicsValue(ShadowPowerKey,value,100);
+        public void SetActorLighting(int value)=>SetGraphicsValue(ActorLightKey,value,120);
+        internal int ProjectionMode { get; private set; }
+        internal float ProjectionPower { get; private set; }
+
         public void SetQuality(int quality,bool persist=true)
         {
             quality=Mathf.Clamp(quality,0,3);previewQuality=persist?-1:quality;
@@ -244,6 +276,7 @@ namespace Darklight
         {
             var atmosphere=DarklightAtmosphereController.Current;
             float strength=QualityLevel>0&&atmosphere!=null&&atmosphere.isActiveAndEnabled&&atmosphere.EffectsEnabled?atmosphere.Intensity:0;
+            float lightingScale=ActorLighting*.01f;
             foreach(var actor in litActors)
             {
                 if(actor==null||actor.sprite==null)continue;
@@ -253,7 +286,7 @@ namespace Darklight
                 best*=strength;
                 actor.GetPropertyBlock(textureBinding);
                 textureBinding.SetVector("_ActorTexel",new Vector4(1f/actor.sprite.texture.width,1f/actor.sprite.texture.height,0,0));
-                textureBinding.SetFloat("_ActorLightStrength",Mathf.Min(.48f,best));
+                textureBinding.SetFloat("_ActorLightStrength",Mathf.Min(.48f,best)*lightingScale);
                 if(light.sum > .0001f)
                 {
                     Vector2 direction = light.toward / light.sum;
@@ -294,6 +327,8 @@ namespace Darklight
         void LateUpdate()
         {
             if(spriteTemplate==null||player==null)return;
+            ProjectionMode=ShadowQuality;
+            ProjectionPower=ShadowStrength*.01f;
             foreach(var renderer in boundSprites)BindSpriteTexture(renderer);
             float time=DarklightCombatLab.Instance?.Player.Model.Clock??Time.time;
             var game=DarklightCampaign.Instance;
@@ -387,12 +422,14 @@ namespace Darklight
                 selectedSources[slot]=light;
                 selectedScores[slot]=score;
             }
+            int mode=ShadowQuality, strength=ShadowStrength;
             for(int i=0;i<count;i++)
             {
                 var light=selectedSources[i];
                 if(light==null)continue;
                 light.enabled=true;
-                light.shadowsEnabled=QualityLevel>=2&&i<(QualityLevel==3?5:3);
+                light.shadowsEnabled=mode>=2&&strength>0&&i<(mode==3?5:3);
+                light.shadowIntensity=.006f*strength;
             }
         }
 
@@ -507,7 +544,7 @@ namespace Darklight
         void LateUpdate()
         {
             if(source==null||display==null)return;
-            display.enabled=source.enabled&&source.sprite!=null&&DarklightRemaster.QualityLevel>0&&source.gameObject.activeInHierarchy;
+            display.enabled=source.enabled&&source.sprite!=null&&lights.ProjectionMode>0&&lights.ProjectionPower>0&&source.gameObject.activeInHierarchy;
             if(!display.enabled)return;
             source.GetPropertyBlock(block);
             Vector4 stance = block.GetVector("_UnarmedResponse");
@@ -569,7 +606,10 @@ namespace Darklight
                 vertices[points.Length+k]=display.transform.InverseTransformPoint(corner);
             }
             mesh.vertices=vertices;mesh.RecalculateBounds();display.sortingLayerID=source.sortingLayerID;display.sortingOrder=source.sortingOrder-2;
-            block.SetTexture("_MainTex",previous.texture);block.SetColor("_ShadowColor",new Color(.012f,.016f,.032f,.5f));display.SetPropertyBlock(block);
+            block.SetTexture("_MainTex",previous.texture);
+            block.SetFloat("_ProjectionMode",lights.ProjectionMode);
+            block.SetColor("_ShadowColor",new Color(.012f,.016f,.032f,.5f*lights.ProjectionPower));
+            display.SetPropertyBlock(block);
         }
         void OnDestroy(){if(mesh!=null)Destroy(mesh);if(display!=null)Destroy(display.gameObject);}
     }

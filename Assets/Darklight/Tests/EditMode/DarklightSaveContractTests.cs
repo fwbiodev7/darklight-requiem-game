@@ -48,6 +48,44 @@ namespace Darklight.Tests
         }
 
         [Test]
+        public void LegacyTitleStaysLockedUntilCampaignCompletion()
+        {
+            Assert.That(DarklightProgress.LegacyTitleUnlocked, Is.False);
+            var progress = new DarklightProgress { chapter = 9, checkpoint = 4, ending = 2 };
+            progress.Save();
+            Assert.That(DarklightProgress.LegacyTitleUnlocked, Is.False);
+
+            progress.completed = true;
+            progress.Save();
+            Assert.That(DarklightProgress.LegacyTitleUnlocked, Is.True);
+
+            var next = new DarklightProgress();
+            next.Save();
+            next.Save(); // Rotate the last finished campaign out of the backup as well.
+
+            Assert.That(DarklightProgress.Load().completed, Is.False);
+            Assert.That(DarklightProgress.Load().chapter, Is.Zero);
+            Assert.That(DarklightProgress.LegacyTitleUnlocked, Is.True);
+        }
+
+        [TestCase(1, 5, "\"completed\":true")]
+        [TestCase(2, 9, "\"completed\":true")]
+        [TestCase(2, 0, "\"legacyFinaleCompleted\":true")]
+        [TestCase(2, 0, "\"extremeUnlocked\":true")]
+        public void LegacyTitleRecognizesCompletionFromAnOlderBackup(int version, int chapter, string completion)
+        {
+            new DarklightProgress().Save();
+            File.WriteAllText(isolatedSavePath + ".bak",
+                $"{{\"version\":{version},\"chapter\":{chapter},\"level\":1,{completion}}}");
+
+            Assert.That(DarklightProgress.Load().completed, Is.False);
+            Assert.That(DarklightProgress.LegacyTitleUnlocked, Is.True);
+
+            new DarklightProgress().Save();
+            Assert.That(DarklightProgress.LegacyTitleUnlocked, Is.True);
+        }
+
+        [Test]
         public void SaveAndLoadRoundtripPreservesAllCoreProgressFields()
         {
             var original = new DarklightProgress

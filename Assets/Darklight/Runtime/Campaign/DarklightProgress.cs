@@ -9,6 +9,7 @@ namespace Darklight
         // Zero is an undecided relationship in pre-duel saves.
         public int luciusStance, luciusFate;
         public int difficulty; public bool extremeUnlocked;
+        [SerializeField] bool legacyTitleUnlocked;
         public int version=2, chapter, checkpoint, level=1, xp, points, attack, vitality, mastery, potions=3, shards;
         public int mp3Quest, ending, formsUnlocked; public int preferredForm=1; public bool mp3Unlocked, completed;
         public float resonanceCooldown;
@@ -47,8 +48,24 @@ namespace Darklight
             if(File.Exists(path))ReplaceWithTransientRetry(temp,path,null);
             else File.Move(temp,path);
         }
+        static bool HasCompletedCampaign(DarklightProgress save) =>
+            // Prior releases award Extreme at completion and carry it into a new game.
+            save != null && (save.legacyTitleUnlocked || save.completed || save.legacyFinaleCompleted || save.extremeUnlocked);
+
+        public static bool LegacyTitleUnlocked
+        {
+            get
+            {
+                string path = Path;
+                return HasCompletedCampaign(ReadSaveFile(path)) ||
+                    HasCompletedCampaign(ReadSaveFile(path + ".bak"));
+            }
+        }
+
         public void Save()
         {
+            // Preserve the achievement before rotating either existing campaign file.
+            legacyTitleUnlocked = HasCompletedCampaign(this) || LegacyTitleUnlocked;
             Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path));
             string temp=Path+".tmp"; File.WriteAllText(temp,JsonUtility.ToJson(this,true));
             if(File.Exists(Path))ReplaceWithTransientRetry(temp,Path,Path+".bak");else File.Move(temp,Path);
@@ -72,10 +89,22 @@ namespace Darklight
         public static DarklightProgress LoadFromPath(string savePath)
         {
             if(string.IsNullOrWhiteSpace(savePath))return null;
-            foreach(string path in new[]{savePath,savePath+".bak"})
-                try {if(!File.Exists(path))continue;var state=Decode(File.ReadAllText(path));if(state!=null)return state;}catch(Exception e){Debug.LogWarning("Save: "+e.Message);}
-            return null;
+            return ReadSaveFile(savePath) ?? ReadSaveFile(savePath + ".bak");
         }
+
+        static DarklightProgress ReadSaveFile(string path)
+        {
+            try
+            {
+                return File.Exists(path) ? Decode(File.ReadAllText(path)) : null;
+            }
+            catch (Exception error)
+            {
+                Debug.LogWarning("Save: " + error.Message);
+                return null;
+            }
+        }
+
         public static DarklightProgress Decode(string json)=>DecodeExpansion(json);
     }
 

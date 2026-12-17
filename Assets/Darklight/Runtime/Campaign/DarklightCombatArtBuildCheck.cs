@@ -133,7 +133,7 @@ namespace Darklight
                         if (i == 0 || i == 24 || i == 48)
                         {
                             var art = player.transform.Find("FabioVisual").GetComponent<SpriteRenderer>();
-                            samples.Add($"{d} {i} {art.sprite.name} {art.sharedMaterial.shader.name} {art.sprite.rect} {art.sprite.pivot} {art.sprite.pixelsPerUnit} {art.transform.position}");
+                            samples.Add($"{d} {i} {art.sprite.name} {art.sharedMaterial.shader.name} {art.sprite.rect} {art.sprite.pivot} {art.sprite.pixelsPerUnit} {art.transform.position} vertices={art.sprite.vertices.Length}");
                         }
                     }
                 }

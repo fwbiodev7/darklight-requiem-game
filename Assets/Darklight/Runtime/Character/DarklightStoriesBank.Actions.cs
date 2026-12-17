@@ -202,10 +202,13 @@ namespace Darklight
                 var texture = textures[frame.atlas];
                 var rect = new Rect(frame.cell % V3Columns * cell,
                     texture.height - (frame.cell / V3Columns + 1) * cell, cell, cell);
-                var sprite = Sprite.Create(texture, rect, pivot, idle.pixelsPerUnit * 2, 0, SpriteMeshType.FullRect);
+                bool articulated = (clip.action == "Charging" && variant.EndsWith("Arcane", StringComparison.Ordinal)) ||
+                    (i == 0 && variant == "UltimateLoki_Arcane" && clip.action == "Direto da Ruína");
+                var sprite = Sprite.Create(texture, rect, pivot, idle.pixelsPerUnit * 2, 0,
+                    SpriteMeshType.FullRect);
                 string variantPrefix = variant == "Actions" ? "" : variant + "_";
                 sprite.name = $"FabiusStoriesV3_{variantPrefix}{clip.action}_{suffix}_{i}";
-                if (clip.action == "Charging" || (i == 0 && variant == "UltimateLoki_Arcane" && clip.action == "Direto da Ruína"))
+                if (articulated)
                     RigMantle(sprite);
                 clip.poses[i] = new Pose { Sprite = sprite, Tip = frame.hasBladeTip ? frame.bladeTip : (Vector2?)null };
             }

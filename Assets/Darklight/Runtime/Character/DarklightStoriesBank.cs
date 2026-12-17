@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.U2D;
+using Unity.Collections;
+using UnityEngine.Rendering;
 
 namespace Darklight
 {
@@ -133,20 +136,33 @@ namespace Darklight
         internal static void RigMantle(Sprite sprite)
         {
             const int n = 24;
-            var points = new Vector2[(n+1)*(n+1)];
-            var faces = new ushort[n*n*6];
+            int count = (n+1)*(n+1);
+            using var pointsStorage = new NativeArray<Vector3>(count, Allocator.Temp);
+            using var uvStorage = new NativeArray<Vector2>(count, Allocator.Temp);
+            Vector2 pivot = sprite.pivot, origin = sprite.rect.position;
+            float unit = 1f / sprite.pixelsPerUnit;
+            Vector2 texel = new Vector2(1f / sprite.texture.width, 1f / sprite.texture.height);
+            using var facesStorage = new NativeArray<ushort>(n*n*6, Allocator.Temp);
+            var points = pointsStorage;
+            var faces = facesStorage;
+            var uv = uvStorage;
             int t = 0;
             Vector2 size = sprite.rect.size;
             for (int y=0; y<=n; y++)
             for (int x=0; x<=n; x++)
             {
                 int a = y*(n+1)+x;
-                points[a] = new Vector2(size.x * x / n, size.y * y / n);
+                var pixel = new Vector2(size.x * x / n, size.y * y / n);
+                points[a] = (pixel-pivot)*unit;
+                uv[a] = Vector2.Scale(origin+pixel, texel);
                 if (x == 0 || y == 0) continue;
                 faces[t++] = (ushort)(a-n-2); faces[t++] = (ushort)(a-1); faces[t++] = (ushort)a;
                 faces[t++] = (ushort)(a-n-2); faces[t++] = (ushort)a; faces[t++] = (ushort)(a-n-1);
             }
-            sprite.OverrideGeometry(points, faces);
+            sprite.SetVertexCount(count);
+            sprite.SetVertexAttribute(VertexAttribute.Position, points);
+            sprite.SetVertexAttribute(VertexAttribute.TexCoord0, uv);
+            sprite.SetIndices(faces);
         }
 
         static Sprite[] LoadFormIdle(string form)

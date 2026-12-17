@@ -16,7 +16,6 @@ namespace Darklight.Tests
     {
         const int NormalForm = 0;
         const int UltimateLokiForm = 2;
-        const int CardinalStride = 2;
         const string AtlasPrefix = "FabiusStoriesV3_";
         const string NormalLightAtlas = AtlasPrefix + "NormalLight_";
         const string NormalHeavyAtlas = AtlasPrefix + "NormalHeavy_";
@@ -56,12 +55,7 @@ namespace Darklight.Tests
             return model;
         }
 
-        /// <summary>Cardinal light attacks reuse the Normal heavy art; diagonals keep their own light atlases.</summary>
-        static string ExpectedNormalLightAtlas(int direction)
-        {
-            bool isCardinal = direction % CardinalStride == 0;
-            return (isCardinal ? NormalHeavyAtlas : NormalLightAtlas) + DirectionSuffixes[direction];
-        }
+        static string ExpectedNormalLightAtlas(int direction) => NormalLightAtlas + DirectionSuffixes[direction];
         static string TextureNameOf(Sprite sprite) => sprite != null && sprite.texture != null ? sprite.texture.name : "<null>";
 
         Sprite ResolveNormal(int direction, AttackDefinition attack, float stateTime)

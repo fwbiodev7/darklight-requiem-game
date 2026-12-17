@@ -79,6 +79,41 @@ namespace Darklight
             var rows = new List<string>{"direction,action,pass,setupMs,firstTickMs,firstFrameMs,peakTickMs,distinctSprites,activeTexture,passed"};
             var failures = new List<string>();
             using var capture = new GameFrames(lab.WorldCamera, directory);
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "--requiem-shadow-review") >= 0)
+            {
+                var lighting = game.GetComponent<DarklightRemaster>();
+                lighting.SetQuality(2,false);
+                var lamp = new GameObject("QA local light").AddComponent<UnityEngine.Rendering.Universal.Light2D>();
+                lamp.lightType = UnityEngine.Rendering.Universal.Light2D.LightType.Point;
+                lamp.color = new Color(1,.72f,.38f);
+                lamp.intensity = 1.25f;
+                lamp.pointLightOuterRadius = 5;
+                lamp.transform.SetParent(lighting.transform,false);
+                lighting.SyncScene();
+                lighting.RegisterReviewLight(lamp);
+                var art = player.transform.Find("FabioVisual").GetComponent<SpriteRenderer>();
+                var report = new List<string>();
+                foreach (int side in new[]{-1,0,1})
+                {
+                    lamp.transform.position = player.transform.position + new Vector3(side*1.65f,1.65f,0);
+                    for(int i=0;i<5;i++)yield return new WaitForEndOfFrame();
+                    var projection = lighting.ShadowDirection(player.transform.position,out float length);
+                    var shadow = art.transform.parent.Find("SombraDaFiguraInteira")?.GetComponent<MeshRenderer>();
+                    report.Add($"{side} {projection} {length} {art.sortingOrder} {shadow?.enabled} {shadow?.sharedMaterial?.shader.name} {shadow?.bounds}");
+                    DarklightNativeCapture.Screen(Path.Combine(directory,$"arena{side}.png"));
+                    capture.Write("Shadow",side.ToString(),player.transform.position);
+                    if (shadow != null)
+                    {
+                        shadow.enabled = false;
+                        capture.Write("Reference",side.ToString(),player.transform.position);
+                        shadow.enabled = true;
+                    }
+                    if (shadow == null || (side != 0 && side*projection.x >= 0)) failures.Add(side.ToString());
+                }
+                File.WriteAllLines(Path.Combine(directory,"shadow.txt"),report);
+                Application.Quit(failures.Count==0?0:2);
+                yield break;
+            }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "--requiem-reaction-review") >= 0)
             {
                 var samples = new List<string>();

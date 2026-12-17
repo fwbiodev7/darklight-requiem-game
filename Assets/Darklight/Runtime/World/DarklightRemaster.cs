@@ -416,6 +416,8 @@ namespace Darklight
                 color += source.color.linear * energy;
             }
         }
+        internal void RegisterReviewLight(Light2D lamp) => localSources.Add(lamp);
+
         LocalLight SampleLight(Vector2 point)
         {
             LocalLight sample = default;
@@ -567,7 +569,7 @@ namespace Darklight
                 vertices[points.Length+k]=display.transform.InverseTransformPoint(corner);
             }
             mesh.vertices=vertices;mesh.RecalculateBounds();display.sortingLayerID=source.sortingLayerID;display.sortingOrder=source.sortingOrder-2;
-            block.SetTexture("_MainTex",previous.texture);block.SetColor("_ShadowColor",new Color(.015f,.025f,.045f,.29f));display.SetPropertyBlock(block);
+            block.SetTexture("_MainTex",previous.texture);block.SetColor("_ShadowColor",new Color(.012f,.016f,.032f,.5f));display.SetPropertyBlock(block);
         }
         void OnDestroy(){if(mesh!=null)Destroy(mesh);if(display!=null)Destroy(display.gameObject);}
     }

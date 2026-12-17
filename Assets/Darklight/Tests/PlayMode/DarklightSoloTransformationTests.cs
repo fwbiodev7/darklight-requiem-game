@@ -60,8 +60,14 @@ namespace Darklight.Tests
                         Call("ApplyTransformation",form);Call("SetWeaponLight",form);float transformed=(float)Call("SoloBodyHeight");
                         Assert.That(transformed,Is.EqualTo(height).Within(.002f),"Transformation must keep the normal body's height");result.heights.Add(new HeightProof{skin=skin,form=form,normal=height,transformed=transformed});
                         for(int frame=0;frame<72;frame++){Call("AuraStep",form,frame/12f);Call("SoloLayers");yield return null;yield return null;Capture(target,image,$"skin-{skin}-aura-{form}-{frame:00}.png");result.frames++;}
-                        for(int frame=0;frame<36;frame++){Call("TransitionStep",form,frame/35f);Call("SoloLayers");yield return null;yield return null;Capture(target,image,$"skin-{skin}-transition-{form}-{frame:00}.png");result.frames++;}
-                        Assert.That((float)Call("SoloBodyHeight"),Is.EqualTo(height).Within(.002f));
+                        for(int frame=0;frame<36;frame++)
+                        {
+                            Call("TransitionStep",form,frame/35f);Call("SoloLayers");yield return null;yield return null;
+                            if (frame is 0 or 35)
+                                Assert.That((float)Call("SoloBodyHeight"), Is.EqualTo(height).Within(.002f),
+                                    $"Skin {skin}, form {form}, transition endpoint {frame}");
+                            Capture(target,image,$"skin-{skin}-transition-{form}-{frame:00}.png");result.frames++;
+                        }
                     }
                 }
                 result.status="SUCCESS";Assert.That(result.frames,Is.EqualTo(650));

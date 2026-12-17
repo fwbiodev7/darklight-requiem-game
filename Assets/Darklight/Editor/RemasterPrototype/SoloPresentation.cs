@@ -46,7 +46,8 @@ namespace Darklight.Editor
                 if(form>0)
                 {
                     if(!DarklightTransformedBank.TryResolve(normal,form,out sprite,out mask,out owner)||!DarklightTransformedBank.TryResolve(first,form,out var firstForm,out _,out _))throw new InvalidOperationException("Missing animated full-body transformation");
-                    scale=a.sprite.bounds.size.y*a.scale.y/firstForm.bounds.size.y;
+                    // The solo normal portrait displays YoungIdle, which may differ from the captured preview sprite.
+                    scale *= first.bounds.size.y / firstForm.bounds.size.y;
                 }
                 a.actor.sprite=sprite;a.actor.transform.localScale=Vector3.one*scale;
                 var block=new MaterialPropertyBlock();a.actor.GetPropertyBlock(block);block.SetFloat("_VampireForm",0);block.SetFloat("_WholeSprite",1);block.SetFloat("_WholeFrameId",owner);block.SetTexture("_VampireMask",mask);a.actor.SetPropertyBlock(block);

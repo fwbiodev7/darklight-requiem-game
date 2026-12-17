@@ -88,7 +88,12 @@ namespace Darklight.Editor
         {
             var previous=root.transform.Find("TransitionBurst");if(previous!=null)UnityEngine.Object.DestroyImmediate(previous.gameObject);
             var oldLight=root.transform.Find("AwakeningLight");if(oldLight!=null)UnityEngine.Object.DestroyImmediate(oldLight.gameObject);
-            ApplyTransformation(progress<.52f?0:form);AuraStep(progress<.52f?0:form,progress*2.2f);SetWeaponLight(progress<.52f?0:form);
+            int presentedForm = progress < .52f ? 0 : form;
+            // Anchor solo transition endpoints to the same idle frames used for the height comparison.
+            float clock = soloMode && (progress <= 0 || progress >= 1) ? 0 : progress * 2.2f;
+            ApplyTransformation(presentedForm);
+            AuraStep(presentedForm, clock);
+            SetWeaponLight(presentedForm);
             if(progress<=0||progress>=1)return;
             var parent=new GameObject("TransitionBurst");parent.transform.SetParent(root.transform,false);
             float rise=Mathf.Clamp01(progress*2.8f),fade=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.72f,1,progress)),energy=Mathf.Sin(progress*Mathf.PI)*fade;

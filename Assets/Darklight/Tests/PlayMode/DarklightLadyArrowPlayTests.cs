@@ -168,6 +168,60 @@ namespace Darklight.Tests
         }
 
         [UnityTest]
+        public IEnumerator LadyArrowPassesThroughLuciusAndARecentlyReservedTarget()
+        {
+            Assert.That(OpenLane(out Vector2 origin, out Vector2 target), Is.True);
+            Vector2 heading = (target - origin).normalized;
+            Call(game, "Spawn", (RequiemEnemyKind)0, target, false);
+            var eligible = game.MapEnemies[game.MapEnemies.Count - 1];
+            Call(game, "Spawn", (RequiemEnemyKind)0, origin + heading * 2.5f, false);
+            var reserved = game.MapEnemies[game.MapEnemies.Count - 1];
+            var lucius = game.SpawnLucius(origin + heading * 1.25f);
+            var fixtures = new[] { eligible, reserved, lucius };
+            var otherColliders = new System.Collections.Generic.List<Collider2D>();
+            try
+            {
+                foreach (var enemy in game.MapEnemies)
+                {
+                    if (enemy == eligible || enemy == reserved || enemy == lucius) continue;
+                    foreach (var collider in enemy.GetComponentsInChildren<Collider2D>())
+                    {
+                        if (!collider.enabled) continue;
+                        otherColliders.Add(collider);
+                        collider.enabled = false;
+                    }
+                }
+                for (int i = 0; i < fixtures.Length; i++)
+                {
+                    var fixture = fixtures[i];
+                    fixture.body.constraints = RigidbodyConstraints2D.FreezeAll;
+                    fixture.GetComponent<CircleCollider2D>().offset = Vector2.zero;
+                    Place(fixture.gameObject, i == 0 ? target : origin + heading * (i == 1 ? 2.5f : 1.25f));
+                }
+                float eligibleHp = eligible.Health.CurrentHealth;
+                float reservedHp = reserved.Health.CurrentHealth;
+                float luciusHp = lucius.Health.CurrentHealth;
+                Assert.That(reserved.Vulnerable, Is.False);
+                DarklightProjectile.Spawn(game, origin, heading, Damage, Speed, DarklightProjectileStyle.Arrow, fromAlly: true);
+                Assert.That(reserved.Control(.65f), Is.True, "An opening begins after the arrow leaves the bow.");
+
+                float deadline = Time.realtimeSinceStartup + 4f;
+                while (Time.realtimeSinceStartup < deadline && eligible.Health.CurrentHealth >= eligibleHp - .01f)
+                    yield return null;
+
+                Assert.That(lucius.Health.CurrentHealth, Is.EqualTo(luciusHp));
+                Assert.That(reserved.Health.CurrentHealth, Is.EqualTo(reservedHp));
+                Assert.That(eligible.Health.CurrentHealth, Is.EqualTo(eligibleHp - Damage).Within(.001f));
+            }
+            finally
+            {
+                foreach (var collider in otherColliders)
+                    if (collider != null) collider.enabled = true;
+                foreach (var fixture in fixtures) Object.Destroy(fixture.gameObject);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator AllyArrowStopsAtTheFirstWall()
         {
             Assert.That(OpenLane(out Vector2 origin, out Vector2 target), Is.True,

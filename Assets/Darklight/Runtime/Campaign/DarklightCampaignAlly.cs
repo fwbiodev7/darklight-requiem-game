@@ -290,9 +290,15 @@ namespace Darklight
         }
 
         /// <summary>Faction is determined by the campaign registry, never by collider proximity.</summary>
-        public bool CanAssistTarget(DarklightEnemy enemy)
+        public bool CanAssistTarget(DarklightEnemy enemy) =>
+            initialized && game != null && game.Map == map && CanAssistTarget(game, enemy);
+
+        internal static bool CanArrowHit(DarklightCampaign game, DarklightCombatLab lab, DarklightEnemy enemy) =>
+            CanAssistTarget(game, enemy) && !ReservedForPlayer(lab, enemy);
+
+        static bool CanAssistTarget(DarklightCampaign game, DarklightEnemy enemy)
         {
-            if (!initialized || game == null || game.Map != map || enemy == null || !enemy.isActiveAndEnabled ||
+            if (game == null || enemy == null || !enemy.isActiveAndEnabled ||
                 enemy.Boss || enemy.IsLucius || enemy.Visitor != DarklightVisitor.None || enemy.Resolved ||
                 enemy.Health == null || enemy.Health.IsDead || !enemy.AcceptDamage ||
                 enemy.GetComponent<DarklightCampaignAlly>() != null) return false;
@@ -302,7 +308,9 @@ namespace Darklight
             return false;
         }
 
-        bool ReservedForPlayer(DarklightEnemy enemy)
+        bool ReservedForPlayer(DarklightEnemy enemy) => ReservedForPlayer(lab, enemy);
+
+        static bool ReservedForPlayer(DarklightCombatLab lab, DarklightEnemy enemy)
         {
             if (enemy == null || lab == null || lab.Player == null) return true;
             // Preserve launch, stagger/finisher openings and the player's active air juggle.

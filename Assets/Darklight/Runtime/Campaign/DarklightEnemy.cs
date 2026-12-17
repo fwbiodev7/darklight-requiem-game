@@ -416,8 +416,9 @@ namespace Darklight
 
         void Update()
         {
-            if (pooled && DarklightCampaign.Instance?.Map != flightMap) { Retire(); return; }
-            var lab=DarklightCombatLab.Instance;if(lab==null)return;float dt=lab.CombatDelta*(DarklightCampaign.Instance?.EnemyTimeScale??1);if(dt<=0)return;
+            var game = DarklightCampaign.Instance;
+            if (pooled && game?.Map != flightMap) { Retire(); return; }
+            var lab=DarklightCombatLab.Instance;if(lab==null)return;float dt=lab.CombatDelta*(game?.EnemyTimeScale??1);if(dt<=0)return;
             Vector2 origin=transform.position;Vector2 step=direction*speed*dt;
             int count=Physics2D.Raycast(origin,direction,new ContactFilter2D{useTriggers=true,useLayerMask=false},rayHits,step.magnitude+.12f);
             if(count>=rayHits.Length){Retire();return;}
@@ -432,6 +433,8 @@ namespace Darklight
                         ? !actor.player && actor.GetComponentInParent<DarklightCampaignAlly>() == null
                         : actor.player;
                     if (!canHit) continue;
+                    if (fromAlly && (style == DarklightProjectileStyle.Arrow || style == DarklightProjectileStyle.SylvieArrow) &&
+                        !DarklightCampaignAlly.CanArrowHit(game, lab, actor.GetComponent<DarklightEnemy>())) continue;
                     if (actor.Receive(damage, direction, contact: hit.point)) PresentContact(hit.point);
                     Retire();
                     return;

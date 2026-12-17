@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -342,6 +343,41 @@ namespace Darklight.Tests
 
             var rb = luciusObj.GetComponent<Rigidbody2D>();
             Assert.That(rb.linearVelocity.x, Is.GreaterThan(0f), "Lucius must move towards player when beyond engage range");
+        }
+
+        [TestCase(0f, 1f)]
+        [TestCase(1f, .55f)]
+        public void PursuitAndBothSidestepTicksRespectEnemyTimeScale(float slowTime, float timeScale)
+        {
+            const BindingFlags fields = BindingFlags.NonPublic | BindingFlags.Instance;
+            var (_, enemy, _, _, _) = CreateLuciusActor();
+            var (playerObj, fighter, _, _) = CreatePlayerActor(Vector2.right * 5f);
+            var labObject = new GameObject("Lucius_Slow_Lab");
+            owned.Add(labObject);
+            var lab = labObject.AddComponent<DarklightCombatLab>();
+            lab.Player = fighter;
+            var campaignObject = new GameObject("Lucius_Slow_Campaign");
+            campaignObject.SetActive(false);
+            owned.Add(campaignObject);
+            var game = campaignObject.AddComponent<DarklightCampaign>();
+            typeof(DarklightCampaign).GetField("slowTime", fields).SetValue(game, slowTime);
+
+            const float step = .02f;
+            enemy.TickLucius(game, lab, step * timeScale);
+            Assert.That(enemy.body.linearVelocity.magnitude,
+                Is.EqualTo(2.3f * game.DifficultyProfile.speed * timeScale).Within(.001f));
+
+            playerObj.transform.position = Vector2.right * 1.5f;
+            var threat = fighter.Model.Loadout.lights[0];
+            fighter.Model.TriggerAttack(threat, Vector2.left);
+            enemy.TickLucius(game, lab, step * timeScale); // Observe the threat before reacting.
+            typeof(DarklightEnemy).GetField("clock", fields).SetValue(enemy, 1f);
+            enemy.TickLucius(game, lab, step * timeScale);
+            Assert.That(enemy.CombatModel.State, Is.EqualTo(CombatState.Dodge));
+            Assert.That(enemy.body.linearVelocity.magnitude, Is.EqualTo(2.8f * timeScale).Within(.001f));
+            enemy.TickLucius(game, lab, step * timeScale);
+            Assert.That(enemy.CombatModel.State, Is.EqualTo(CombatState.Dodge));
+            Assert.That(enemy.body.linearVelocity.magnitude, Is.EqualTo(2.8f * timeScale).Within(.001f));
         }
 
         [Test]

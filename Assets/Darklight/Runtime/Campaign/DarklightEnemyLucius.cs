@@ -14,6 +14,7 @@ namespace Darklight
         int luciusAttackStep;
         const float LuciusCloseRange = .83f;
         const float LuciusGuardDuration = .35f;
+        const float LuciusDodgeSpeed = 2.8f;
         float luciusDodgeCooldown;
         float luciusGuardCooldown;
         int luciusResolvedAttackSerial = -1;
@@ -154,7 +155,9 @@ namespace Darklight
             luciusGuardCooldown = Mathf.Max(0, luciusGuardCooldown - dt);
             repath = Mathf.Max(0, repath - dt);
 
-            float speed = (phaseTwo ? 2.85f : 2.3f) * (game?.DifficultyProfile.speed ?? 1f);
+            float timeScale = game?.EnemyTimeScale ?? 1f;
+            float speed = (phaseTwo ? 2.85f : 2.3f) * (game?.DifficultyProfile.speed ?? 1f) * timeScale;
+            float dodgeSpeed = LuciusDodgeSpeed * timeScale;
 
             var playerModel = player.Model;
             bool sight = DarklightNavigation.Clear(body.position, playerPos);
@@ -163,7 +166,7 @@ namespace Darklight
             if (CombatModel.State == CombatState.Neutral && !Guarding && playerThreat)
             {
                 Vector2 flank = new Vector2(-aim.y, aim.x) * (serial % 2 == 0 ? 1f : -1f);
-                if (luciusDodgeCooldown <= 0 && distance < 2.2f && TryLuciusSidestep(flank, aim, dt))
+                if (luciusDodgeCooldown <= 0 && distance < 2.2f && TryLuciusSidestep(flank, aim, dt, dodgeSpeed))
                 {
                     luciusAnsweredThreat = true;
                     LuciusView?.Present(CombatModel, body.linearVelocity);
@@ -223,7 +226,7 @@ namespace Darklight
             {
                 CombatModel.Tick(dt, default);
                 body.linearVelocity = CombatModel.State==CombatState.Dodge
-                    ?DarklightNavigation.SlidingVelocity(body,luciusDodgeDirection*2.8f,Time.fixedDeltaTime)
+                    ?DarklightNavigation.SlidingVelocity(body,luciusDodgeDirection*dodgeSpeed,Time.fixedDeltaTime)
                     :Vector2.zero;
             }
 
@@ -257,9 +260,9 @@ namespace Darklight
             return route.Count > 0 ? (route[0] - body.position).normalized : aim;
         }
 
-        bool TryLuciusSidestep(Vector2 flank, Vector2 aim, float dt)
+        bool TryLuciusSidestep(Vector2 flank, Vector2 aim, float dt, float dodgeSpeed)
         {
-            const float evadeDistance = 2.8f * global::Darklight.CombatModel.DodgeDuration;
+            const float evadeDistance = LuciusDodgeSpeed * global::Darklight.CombatModel.DodgeDuration;
             if (!DarklightNavigation.Clear(body.position, body.position + flank * evadeDistance))
             {
                 flank = -flank;
@@ -271,7 +274,7 @@ namespace Darklight
             luciusDodgeCooldown = 2f;
             timer = Mathf.Max(timer, .22f);
             serial++;
-            body.linearVelocity = DarklightNavigation.SlidingVelocity(body, flank * 2.8f, Time.fixedDeltaTime);
+            body.linearVelocity = DarklightNavigation.SlidingVelocity(body, flank * dodgeSpeed, Time.fixedDeltaTime);
             return true;
         }
 

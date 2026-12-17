@@ -77,13 +77,32 @@ namespace Darklight
             if (TryV3Action(direction, model, out sprite, out hand, clips, deathTime, arcaneFallback: true))
                 return true;
 
-            // Only shared reactions may borrow the sword art in the same form and direction.
-            // Offensive moves and charging remain exclusive to the equipped weapon.
-            if (model.State != CombatState.Dodge && model.State != CombatState.Parry &&
-                model.State != CombatState.Hurt && model.State != CombatState.Dead)
-                return false;
-            var reactions = form == 0 ? V3Actions : FormActions[form - 1];
-            return reactions != null && TryV3Action(direction, model, out sprite, out _, reactions, deathTime);
+            // Reactions never consult the sword library. Keep the complete unarmed
+            // figure and its own heading, including diagonals and the reverse dodge.
+            if (direction < 0 || direction >= 8 || form is not (0 or 2)) return false;
+            if (model.State == CombatState.Dodge)
+                return TryArcaneLocomotion(form, direction, true,
+                    Mathf.Clamp01(model.StateTime / CombatModel.DodgeDuration), out sprite, out _);
+            if (!clips.TryGetValue(("Charging", direction), out var guard)) return false;
+            int pose;
+            switch (model.State)
+            {
+                case CombatState.Parry:
+                    pose = model.StateTime < .04f ? 1 : model.StateTime < .19f ? 2 : 0;
+                    break;
+                case CombatState.Hurt:
+                    float hit = model.StateTime / Mathf.Max(model.HurtDuration, .001f);
+                    pose = hit < .24f ? 2 : hit < .78f ? 1 : 0;
+                    break;
+                case CombatState.Dead:
+                    float fall = Mathf.Max(deathTime, model.StateTime);
+                    pose = fall < .10f ? 2 : fall < .32f ? 1 : 0;
+                    break;
+                default: return false;
+            }
+            if (!EnsurePoses(guard) || pose >= guard.poses.Length) return false;
+            sprite = guard.poses[pose].Sprite;
+            return sprite != null;
         }
 
         public static bool TryResolveFormAction(int form, int direction, CombatModel model, out Sprite sprite, out Vector2? bladeTip, float deathTime)
@@ -186,6 +205,8 @@ namespace Darklight
                 var sprite = Sprite.Create(texture, rect, pivot, idle.pixelsPerUnit * 2, 0, SpriteMeshType.FullRect);
                 string variantPrefix = variant == "Actions" ? "" : variant + "_";
                 sprite.name = $"FabiusStoriesV3_{variantPrefix}{clip.action}_{suffix}_{i}";
+                if (clip.action == "Charging" || (i == 0 && variant == "UltimateLoki_Arcane" && clip.action == "Direto da Ruína"))
+                    RigMantle(sprite);
                 clip.poses[i] = new Pose { Sprite = sprite, Tip = frame.hasBladeTip ? frame.bladeTip : (Vector2?)null };
             }
             return true;
@@ -250,7 +271,7 @@ namespace Darklight
         {
             sprite = null;
             bladeTip = null;
-            var attack = model.State == CombatState.Attack ? model.Attack : null;
+            var attack = model.State == CombatState.Attack || model.ActiveThisTick ? model.Attack : null;
             var library = actions ?? V3Actions;
             string key = attack != null ? ResolveAttackKey(attack, direction, library) : model.State switch
             {
@@ -278,14 +299,8 @@ namespace Darklight
             if (attack != null)
             {
                 if (clip.startupFrames == 0 || clip.activeFrames == 0) return false;
-                float activeEnd = attack.startup + attack.active;
-                int recoveryStart = clip.startupFrames + clip.activeFrames;
-                if (model.StateTime < attack.startup)
-                    index = FrameInPhase(model.StateTime, attack.startup, clip.startupFrames);
-                else if (model.ActiveThisTick || model.StateTime < activeEnd)
-                    index = clip.startupFrames + FrameInPhase(model.StateTime - attack.startup, attack.active, clip.activeFrames);
-                else
-                    index = recoveryStart + FrameInPhase(model.StateTime - activeEnd, attack.recovery, clip.poses.Length - recoveryStart);
+                index = DarklightAttackFrameTiming.Frame(clip.poses.Length, clip.startupFrames,
+                    clip.startupFrames + clip.activeFrames, model);
             }
             else
             {

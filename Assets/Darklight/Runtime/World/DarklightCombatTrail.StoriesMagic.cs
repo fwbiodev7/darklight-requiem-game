@@ -49,8 +49,8 @@ namespace Darklight
         void PresentArcaneBurst(SpriteRenderer body, CombatModel model, int weapon, int form, float intensity, Vector3? hand)
         {
             bool arcane = weapon == DarklightRuinFistsProfile.WeaponIndex;
-            var attack = arcane && model.State == CombatState.Attack ? model.Attack : null;
-            float sinceContact = attack != null ? model.StateTime - attack.startup : -1;
+            var attack = arcane && (model.State == CombatState.Attack || model.ActiveThisTick) ? model.Attack : null;
+            float sinceContact = attack != null ? DarklightAttackFrameTiming.PresentationTime(model) - attack.startup : -1;
             float charge = 0;
             if (arcane && model.State == CombatState.Charging)
                 charge = Mathf.Clamp01(model.StateTime / Mathf.Max(.03f, model.Loadout?.charged?.chargeSeconds ?? .4f));
@@ -63,7 +63,7 @@ namespace Darklight
                 (Vector3)DarklightArcaneBurstGeometry.PalmFloorOffset(axis);
             bool authoredCharge = storiesMagic.HasLayer(DarklightStoriesMagicView.ArcaneGather);
             int gatherFrame = sinceContact >= 0 ? 3 : charge >= .55f ? 2 : 1;
-            bool readySpark = arcane && model.State == CombatState.Neutral && hand.HasValue && Reveal?.Active != true;
+            bool readySpark = arcane && attack == null && model.State == CombatState.Neutral && hand.HasValue && Reveal?.Active != true;
             bool preparing = arcane && (model.State == CombatState.Charging || (attack != null && sinceContact < 0));
             float spark = .63f + .09f * Mathf.Sin(model.Clock * 4.2f);
             float readySize = form == 2 ? .54f : form == 1 ? .49f : .44f;

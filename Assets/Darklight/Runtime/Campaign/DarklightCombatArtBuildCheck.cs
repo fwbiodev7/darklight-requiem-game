@@ -79,6 +79,68 @@ namespace Darklight
             var rows = new List<string>{"direction,action,pass,setupMs,firstTickMs,firstFrameMs,peakTickMs,distinctSprites,activeTexture,passed"};
             var failures = new List<string>();
             using var capture = new GameFrames(lab.WorldCamera, directory);
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "--requiem-reaction-review") >= 0)
+            {
+                var samples = new List<string>();
+                foreach (var state in new[]{CombatState.Dodge,CombatState.Parry,CombatState.Hurt,CombatState.Dead})
+                for (int d = 0; d < 8; d++)
+                {
+                    player.ResetModel();
+                    var actor = player.Model;
+                    actor.StoriesSkin = cosmetic == 1;
+                    actor.FormStyle = form;
+                    var aim = Heading(d);
+                    actor.Tick(.01f,new CombatInput{aim=aim});
+                    view.Present(actor,Vector2.zero);
+                    if(state==CombatState.Hurt || state==CombatState.Dead) actor.Hurt(state==CombatState.Dead,.24f);
+                    else actor.Tick(.01f,new CombatInput{aim=aim,move=aim,dodgePressed=state==CombatState.Dodge,parryPressed=state==CombatState.Parry});
+                    for(int i=0;i<6;i++)
+                    {
+                        if(i>0) actor.Tick(state==CombatState.Dead?.16f:.043f,default);
+                        view.Present(actor,Vector2.zero);
+                        yield return new WaitForEndOfFrame();
+                        var art=player.transform.Find("FabioVisual").GetComponent<SpriteRenderer>();
+                        string atlas=art.sprite.texture.name;
+                        bool correct=actor.State==state && atlas.Contains("Arcane") && atlas.EndsWith("_"+Directions[d]) &&
+                            atlas.Contains("UltimateLoki")== (form==2);
+                        samples.Add($"{d},{state},{i},{atlas},{correct}");
+                        if(!correct) failures.Add(samples[samples.Count-1]);
+                        capture.Write(state.ToString(), Directions[d]+"-"+i,player.transform.position);
+                    }
+                }
+                File.WriteAllLines(Path.Combine(directory,"reactions.csv"),samples);
+                File.WriteAllLines(Path.Combine(directory,"failures.txt"),failures);
+                Application.Quit(failures.Count==0?0:2);
+                yield break;
+            }
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "--requiem-idle-review") >= 0)
+            {
+                var samples = new List<string>();
+                for (int d = 0; d < 8; d++)
+                {
+                    player.ResetModel();
+                    var idle = player.Model;
+                    idle.StoriesSkin = cosmetic == 1;
+                    idle.FormStyle = form;
+                    var aim = new CombatInput { aim = Heading(d) };
+                    for (int i = 0; i <= 48; i++)
+                    {
+                        idle.Tick(i == 0 ? .001f : 1f/16, aim);
+                        view.Present(idle, Vector2.zero);
+                        yield return new WaitForEndOfFrame();
+                        if (d == 0 || d == 4 || i % 8 == 0)
+                            capture.Write("Idle-" + Directions[d], i.ToString("D2"), player.transform.position);
+                        if (i == 0 || i == 24 || i == 48)
+                        {
+                            var art = player.transform.Find("FabioVisual").GetComponent<SpriteRenderer>();
+                            samples.Add($"{d} {i} {art.sprite.name} {art.sharedMaterial.shader.name} {art.sprite.rect} {art.sprite.pivot} {art.sprite.pixelsPerUnit} {art.transform.position}");
+                        }
+                    }
+                }
+                File.WriteAllLines(Path.Combine(directory,"idle.txt"), samples);
+                Application.Quit(0);
+                yield break;
+            }
             for (int direction=0; direction<8; direction++)
             {
                 Vector2 aim = Heading(direction);

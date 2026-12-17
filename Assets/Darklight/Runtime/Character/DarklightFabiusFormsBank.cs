@@ -222,14 +222,15 @@ namespace Darklight
 
             string formName = form == 1 ? "Ruptura" : form == 2 ? "Serafim" : null;
             if (formName == null) return false;
+            bool isAttack = model.State == CombatState.Attack || model.ActiveThisTick;
+            bool isNeutral = model.State == CombatState.Neutral && !isAttack;
             // Approved final pose is a frontal, stationary katana idle only.
             // Movement and every other authored direction/action retain their clips.
-            if(weapon==0&&direction==0&&model.State==CombatState.Neutral&&movement.sqrMagnitude<=.01f&&
+            if(weapon==0&&direction==0&&isNeutral&&movement.sqrMagnitude<=.01f&&
                 DarklightOfficialTransitionBank.TryPose(form,1,out sprite))return true;
 
             bool isDead = model.State == CombatState.Dead;
             bool isHurt = model.State == CombatState.Hurt;
-            bool isAttack = model.State == CombatState.Attack;
             bool isDodge = model.State == CombatState.Dodge;
             if (model.State == CombatState.Charging) return false;
 
@@ -247,7 +248,7 @@ namespace Darklight
                 else if (weapon == 3) targetAction = "MotoToSaws";
                 else return false;
             }
-            else if (model.State == CombatState.Neutral)
+            else if (isNeutral)
             {
                 string weaponName = weapon switch { 0 => "Katana", 2 => "Fists", 3 => "Saws", _ => null };
                 bool walking = movement.sqrMagnitude > 0.01f;
@@ -271,23 +272,23 @@ namespace Darklight
 
             // Missing diagonal walk views retain this form using the nearest
             // authored cardinal view. Idle holds its first whole walk figure.
-            if (model.State == CombatState.Neutral && form == 2 && targetAction == null)
+            if (isNeutral && form == 2 && targetAction == null)
             {
                 direction = direction == 1 || direction == 7 ? 0 : 4;
                 targetAction = "WalkNS";
             }
             if (string.IsNullOrEmpty(targetAction)) return false;
 
-            bool locomotion = model.State == CombatState.Neutral && movement.sqrMagnitude > 0.01f;
-            float time = model.State == CombatState.Neutral ? (locomotion ? model.Clock : 0) : model.StateTime;
+            bool locomotion = isNeutral && movement.sqrMagnitude > 0.01f;
+            float time = isNeutral ? (locomotion ? model.Clock : 0) : isAttack ? DarklightAttackFrameTiming.PresentationTime(model) : model.StateTime;
             foreach (var page in catalog.pages)
             {
                 if (page == null || page.form != formName || page.action != targetAction ||
-                    (model.State == CombatState.Neutral && !string.IsNullOrEmpty(page.weapon)) ||
+                    (isNeutral && !string.IsNullOrEmpty(page.weapon)) ||
                     !TryGetSheetFrames(page, direction, out var frames))
                     continue;
                 int frameIndex = page.phaseSynchronized && isAttack && model.Attack != null && frames.sprites.Length == 3
-                    ? (model.StateTime < model.Attack.startup ? 0 : model.StateTime < model.Attack.startup + model.Attack.active ? 1 : 2)
+                    ? (time < model.Attack.startup ? 0 : time < model.Attack.startup + model.Attack.active ? 1 : 2)
                     : FrameIndex(frames, time, locomotion);
                 if (frameIndex < 0 || frameIndex >= frames.sprites.Length) return false;
                 sprite = frames.sprites[frameIndex];

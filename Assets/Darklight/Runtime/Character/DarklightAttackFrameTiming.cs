@@ -9,10 +9,18 @@ namespace Darklight
 
         // A long simulation tick can cross contact and finish recovery at once.
         // Keep the confirmed contact visible even when StateTime has reset to zero.
+        internal static float PresentationTime(CombatModel model)
+        {
+            var attack = model.Attack;
+            return model.ActiveThisTick && attack != null
+                ? attack.startup + Mathf.Min(model.ContactProgress * attack.active, Mathf.Max(0, attack.active - .00001f))
+                : model.StateTime;
+        }
+
         public static int Frame(int count,int startupEnd,int activeEnd,CombatModel model)
         {
             var attack=model?.Attack;if(attack==null)return 0;
-            float time=model.ActiveThisTick?attack.startup+model.ContactProgress*Mathf.Max(0,attack.active-.00001f):model.StateTime;
+            float time = PresentationTime(model);
             return Frame(count,startupEnd,activeEnd,time,attack.startup,attack.active,attack.recovery);
         }
 

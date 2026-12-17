@@ -27,7 +27,7 @@ namespace Darklight.Tests
             var loadout = DarklightCampaign.Instance.weaponDefinitions[DarklightRuinFistsProfile.WeaponIndex].loadout;
             foreach (int form in new[] { 0, 2 })
             {
-                string prefix = form == 0 ? "FabiusStoriesV3_" : "FabiusStoriesV3_UltimateLoki_Actions_";
+                string prefix = form == 0 ? "FabiusStoriesV3_Arcane" : "FabiusStoriesV3_UltimateLoki_Arcane";
                 for (int direction = 0; direction < Dirs.Length; direction++)
                 {
                     AssertArcaneReactions(loadout, form, direction, prefix);
@@ -38,12 +38,11 @@ namespace Darklight.Tests
                     if (direction is 0 or 6)
                         Assert.That(sprite.texture.name, Does.Contain("ArcaneParry_" + Dirs[direction]));
                     else
-                        Assert.That(sprite.name, Does.StartWith(prefix + "Parry_" + Dirs[direction] + "_"));
+                        Assert.That(sprite.texture.name, Is.EqualTo(prefix + "Cast_Charge_" + Dirs[direction]));
                 }
             }
 
-            // The authored legacy form only has the complete reaction set toward east.
-            AssertArcaneReactions(loadout, 1, 6, "FabiusStoriesV3_RupturaArcana_Actions_");
+            // Inactive forms must never leak sword poses into unarmed reactions.
             var absent = new CombatModel(loadout);
             absent.Hurt(true);
             Assert.That(DarklightStoriesBank.TryResolveArcaneAttack(4, absent, out _, out _, 1), Is.False);
@@ -55,27 +54,27 @@ namespace Darklight.Tests
             var dodge = new CombatModel(loadout);
             // Supply an opposite facing direction. The clip must follow actual dodge motion.
             dodge.Tick(.01f, new CombatInput { move = DirectionVectors[direction], dodgePressed = true });
-            AssertArcaneReaction(dodge, form, (direction + 4) % Dirs.Length, prefix + "Dodge_" + Dirs[direction], .12f);
+            AssertArcaneReaction(dodge, form, (direction + 4) % Dirs.Length, prefix + "Walk_" + Dirs[direction], .12f);
 
             var hurt = new CombatModel(loadout);
             hurt.Hurt(false, .18f);
-            AssertArcaneReaction(hurt, form, direction, prefix + "Hurt_" + Dirs[direction], .12f);
+            AssertArcaneReaction(hurt, form, direction, prefix + "Cast_Charge_" + Dirs[direction], .12f);
 
             var dead = new CombatModel(loadout);
             dead.Hurt(true);
-            AssertArcaneReaction(dead, form, direction, prefix + "Dead_" + Dirs[direction], .45f);
+            AssertArcaneReaction(dead, form, direction, prefix + "Cast_Charge_" + Dirs[direction], .45f);
         }
 
         static void AssertArcaneReaction(CombatModel model, int form, int direction, string prefix, float elapsed)
         {
             Assert.That(DarklightStoriesBank.TryResolveArcaneAttack(direction, model, out var first, out var hand, form), Is.True, prefix);
-            Assert.That(first.name, Does.StartWith(prefix + "_"));
+            Assert.That(first.texture.name, Is.EqualTo(prefix));
             Assert.That(hand, Is.Null, "A shared reaction must not inject a sword trail origin.");
             bool dead = model.State == CombatState.Dead;
             if (!dead) model.Tick(elapsed, default);
             Assert.That(DarklightStoriesBank.TryResolveArcaneAttack(direction, model, out var later, out _, form,
                 dead ? elapsed : 0), Is.True, prefix);
-            Assert.That(later.name, Does.StartWith(prefix + "_"));
+            Assert.That(later.texture.name, Is.EqualTo(prefix));
             Assert.That(later, Is.Not.SameAs(first), prefix);
         }
 

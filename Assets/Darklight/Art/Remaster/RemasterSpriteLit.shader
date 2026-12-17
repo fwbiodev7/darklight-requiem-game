@@ -12,6 +12,9 @@ Shader "Darklight/Remaster/SpriteLit"
         _AlphaClip("Pixel alpha",Range(0,1))=.65
         _WholeFrameId("Complete figure identity",Float)=0
         _ResonanceTint("Spectral echo",Float)=0
+        [PerRendererData] _UnarmedResponse("Fist stance", Vector)=(0,0,0,0)
+        [PerRendererData] _MantleMotion("Mantle", Vector)=(0,0,0,0)
+        [PerRendererData] _MantleOrigin("Mantle anchor", Vector)=(0,0,0,0)
         _ActorLightStrength("Local actor edge light",Float)=0
     }
     SubShader
@@ -37,12 +40,33 @@ Shader "Darklight/Remaster/SpriteLit"
             TEXTURE2D(_VampireMask);SAMPLER(sampler_VampireMask);
             CBUFFER_START(UnityPerMaterial)
             half4 _Color;float _VampireForm,_WholeSprite,_AlphaClip,_WholeFrameId,_ResonanceTint,_BridgeForeground,_RuinFists;
-            float4 _CanonicalSkinShift;
+            float4 _CanonicalSkinShift,_MantleMotion,_MantleOrigin,_UnarmedResponse;
             float _ActorLightStrength;float4 _ActorLightDirection,_ActorLightColor,_ActorLightBounds,_ActorTexel;
             CBUFFER_END
             float _BridgeActorVisible;float4 _BridgeActorBounds;
             Varyings LitVertex(Attributes input)
             {
+                if (_UnarmedResponse.w != 0)
+                {
+                    float2 p = (input.uv - _MantleOrigin.xy) * _MantleOrigin.zw;
+                    float hips = smoothstep(.04, .85, p.y);
+                    float hinge = smoothstep(.52, 1.06, p.y);
+                    float2 axis = float2(p.x, p.y - .86);
+                    float s, c;
+                    sincos(_UnarmedResponse.z * _UnarmedResponse.w, s, c);
+                    float2 turned = float2(axis.x*c + axis.y*s, axis.y*c - axis.x*s);
+                    input.positionOS.xy += (turned-axis)*hinge + float2(_UnarmedResponse.x,-_UnarmedResponse.y)*hips;
+                }
+                if (any(_MantleMotion.xyz != 0))
+                {
+                    float2 local = (input.uv - _MantleOrigin.xy) * _MantleOrigin.zw;
+                    float side = _MantleMotion.w == 0 ? abs(local.x) : local.x * _MantleMotion.w;
+                    float hem = smoothstep(.18,.51,side) * smoothstep(.015,.26,local.y) * (1 - smoothstep(.45,1.38,local.y));
+                    float hair = smoothstep(.14,.34,abs(local.x)) * smoothstep(1.32,1.56,local.y) * (1 - smoothstep(1.66,1.94,local.y));
+                    float chest = smoothstep(.66,1.34,local.y);
+                    input.positionOS.y += chest * _MantleMotion.x + hem * abs(_MantleMotion.z) * .36;
+                    input.positionOS.x += hair * _MantleMotion.y + hem * _MantleMotion.z;
+                }
                 SetUpSpriteInstanceProperties();input.positionOS=UnityFlipSprite(input.positionOS,unity_SpriteProps.xy);
                 Varyings o=CommonLitVertex(input);o.color=input.color*_Color*unity_SpriteColor;
                 o.bridgeWorld=TransformObjectToWorld(input.positionOS).xy;return o;

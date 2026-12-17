@@ -187,7 +187,7 @@ namespace Darklight
             LoadCatalog();
             if(skin==0&&(weapon==0||weapon==2||weapon==3)&&form<3)
             {
-                if(model.State==CombatState.Attack&&model.Attack!=null)
+                if((model.State==CombatState.Attack||model.ActiveThisTick)&&model.Attack!=null)
                     return TryResolveAttack(weapon,form,direction,model,out sprite);
                 string requested=Action(model,movement,livingClip);
                 float time=model.State==CombatState.Neutral?(livingTime>=0?livingTime:model.Clock):model.StateTime;
@@ -297,7 +297,7 @@ namespace Darklight
                 {
                     if(page.action!="Attack"||page.attackKey!=(pass==0?key:weapon==0?"Leve1":weapon==3?"Serra de Entrada":"Direto da Ruína")||!Load(page))continue;
                     int count=page.frames.Length,index;
-                    var attack=model.Attack;float time=Mathf.Max(0,model.StateTime);
+                    var attack=model.Attack;float time=Mathf.Max(0,DarklightAttackFrameTiming.PresentationTime(model));
                     if(page.startupFrames>0&&page.activeFrames>0)
                     {
                         int start,countInPhase;float progress;

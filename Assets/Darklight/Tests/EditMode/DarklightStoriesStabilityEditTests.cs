@@ -251,5 +251,36 @@ namespace Darklight.Tests
             Assert.That(DarklightStoriesBank.TryResolve(0, model, false, 0f, out var deadSp, out _), Is.True);
             Assert.That(deadSp.pivot.x / deadSp.rect.width, Is.EqualTo(0.5f).Within(0.001f));
         }
+
+        [TestCase(false, "SwordLight")]
+        [TestCase(true, "ArcaneCast")]
+        public void FinalContactFrameSurvivesAttackEndingOnTheSameTick(bool fists, string atlas)
+        {
+            var attack = ScriptableObject.CreateInstance<AttackDefinition>();
+            owned.Add(attack);
+            attack.kind = StrikeKind.Light;
+            attack.animationKey = fists ? "Direto da Ru\u00edna" : "Leve1";
+            attack.startup = .1f;
+            attack.active = .08f;
+            attack.recovery = .2f;
+            var model = new CombatModel(new CombatLoadout { lights = new[] { attack }, weapon = fists ? 2 : 0 })
+            { FormStyle = 2, StoriesSkin = true };
+            model.Tick(.01f, new CombatInput { aim = Vector2.down, lightPressed = true });
+            model.Tick(1f, default);
+            Assert.That(model.State, Is.EqualTo(CombatState.Neutral));
+            Assert.That(model.ActiveThisTick, Is.True);
+
+            Assert.That(Resolve(model, out var sprite), Is.True);
+            Assert.That(sprite.texture.name, Does.Contain(atlas));
+            Assert.That(sprite.name, Does.EndWith("_4"));
+
+            model.Tick(.01f, default);
+            Assert.That(model.ActiveThisTick, Is.False);
+            Assert.That(Resolve(model, out _), Is.False);
+
+            bool Resolve(CombatModel tick, out Sprite pose) => fists
+                ? DarklightStoriesBank.TryResolveArcaneAttack(0, tick, out pose, out _, 2)
+                : DarklightStoriesBank.TryResolveFormAction(2, 0, tick, out pose, out _, 0);
+        }
     }
 }

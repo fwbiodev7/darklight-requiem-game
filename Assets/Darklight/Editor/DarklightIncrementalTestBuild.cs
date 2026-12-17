@@ -107,6 +107,11 @@ namespace Darklight.Editor
                 addressableNames.Add("darklight/storiesmagic/timedust");
                 assetNames.Add("Assets/Darklight/Resources/Darklight/StoriesMagic/TimeScatter.shader");
                 addressableNames.Add("darklight/storiesmagic/timescatter");
+                foreach (string name in new[] { "SpriteLit", "WholeShadow" })
+                {
+                    assetNames.Add("Assets/Darklight/Resources/Darklight/Rendering/" + name + ".mat");
+                    addressableNames.Add("darklight/rendering/" + name.ToLowerInvariant());
+                }
             }
             var build = new AssetBundleBuild
             {

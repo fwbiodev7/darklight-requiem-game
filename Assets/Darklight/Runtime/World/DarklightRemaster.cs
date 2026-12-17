@@ -57,7 +57,7 @@ namespace Darklight
         {
             textureBinding??=new MaterialPropertyBlock();
             this.camera=camera;this.player=player;this.mapRoot=mapRoot;
-            spriteTemplate??=Resources.Load<Material>("Darklight/Rendering/SpriteLit");shadowMaterial??=Resources.Load<Material>("Darklight/Rendering/WholeShadow");
+            spriteTemplate??=DarklightDeliveryAssets.Load<Material>("Darklight/Rendering/SpriteLit");shadowMaterial??=DarklightDeliveryAssets.Load<Material>("Darklight/Rendering/WholeShadow");
             if(spriteTemplate==null||shadowMaterial==null)return;
             if(volume==null)
             {
@@ -201,7 +201,17 @@ namespace Darklight
                     r.name=="IcaroNox"||r.name=="LyraMoreau"||r.name=="KaelAliado"||
                     r.name=="KaelPurificado"||r.name=="MatriarcaApresentacao"||
                     r.GetComponentInParent<DarklightCampaignAlly>()!=null;
-                if(actor)litActors.Add(r);
+                if(actor)
+                {
+                    litActors.Add(r);
+                    if((r.sharedMaterial.shader.name=="Darklight/PixelSprite" || r.sharedMaterial.shader.name=="Darklight/Remaster/SpriteLit")
+                        && r.GetComponent<DarklightWholeShadow>()==null)
+                    {
+                        var shadow=r.gameObject.AddComponent<DarklightWholeShadow>();
+                        shadow.Initialize(r,shadowMaterial,this);
+                        shadows.Add(shadow);
+                    }
+                }
                 if(r.sharedMaterial.shader.name=="Darklight/Remaster/SpriteLit") { boundSprites.Add(r);BindSpriteTexture(r);continue; }
                 if(r.sharedMaterial.shader.name!="Darklight/PixelSprite")continue;
                 var source=r.sharedMaterial;
@@ -213,7 +223,6 @@ namespace Darklight
                 }
                 r.sharedMaterial=lit;
                 boundSprites.Add(r);BindSpriteTexture(r);
-                if(actor&&r.GetComponent<DarklightWholeShadow>()==null){var shadow=r.gameObject.AddComponent<DarklightWholeShadow>();shadow.Initialize(r,shadowMaterial,this);shadows.Add(shadow);}
             }
             if(mapRoot!=null&&!DarklightModularMaps.IsActive(mapRoot))
             foreach(var collider in mapRoot.GetComponentsInChildren<Collider2D>())
@@ -239,16 +248,17 @@ namespace Darklight
             {
                 if(actor==null||actor.sprite==null)continue;
                 var center=actor.bounds.center;
-                Light2D key=StrongestLight(center,out float best);
+                var light=SampleLight(center);
+                float best=light.peak;
                 best*=strength;
                 actor.GetPropertyBlock(textureBinding);
                 textureBinding.SetVector("_ActorTexel",new Vector4(1f/actor.sprite.texture.width,1f/actor.sprite.texture.height,0,0));
                 textureBinding.SetFloat("_ActorLightStrength",Mathf.Min(.48f,best));
-                if(key!=null)
+                if(light.sum > .0001f)
                 {
-                    Vector2 direction=((Vector2)(key.transform.position-center)).normalized;
+                    Vector2 direction = light.toward / light.sum;
                     textureBinding.SetVector("_ActorLightDirection",new Vector4(direction.x,direction.y,actor.flipX?-direction.x:direction.x,actor.flipY?-direction.y:direction.y));
-                    textureBinding.SetColor("_ActorLightColor",key.color.linear);
+                    textureBinding.SetColor("_ActorLightColor",light.color / light.sum);
                     textureBinding.SetVector("_ActorLightBounds",new Vector4(center.x,center.y,Mathf.Max(.01f,actor.bounds.extents.x),Mathf.Max(.01f,actor.bounds.extents.y)));
                 }
                 actor.SetPropertyBlock(textureBinding);
@@ -256,9 +266,13 @@ namespace Darklight
         }
         public Vector2 ShadowDirection(Vector2 foot,out float length)
         {
-            Light2D key=StrongestLight(foot,out _);
-            if(key==null){length=.5f;return new Vector2(.8f,-.6f);}
-            var away=foot-(Vector2)key.transform.position;length=Mathf.Clamp(away.magnitude*.35f,.55f,1.5f);return away.normalized;
+            // Fade into ambient projection at a light's edge instead of flipping at a tie.
+            var light = SampleLight(foot);
+            Vector2 ambient = new Vector2(.40f,-.30f);
+            var vector = light.sum > .0001f ? Vector2.Lerp(ambient, -light.toward / light.sum * .78f,
+                Mathf.Clamp01(light.peak * 3f)) : ambient;
+            length = vector.magnitude;
+            return vector.normalized;
         }
         internal static void TrackVisibleActor(SpriteRenderer actor)
         {
@@ -382,28 +396,36 @@ namespace Darklight
             }
         }
 
-        Light2D StrongestLight(Vector2 point,out float strength)
+        struct LocalLight
         {
-            strength=0;
-            Light2D chosen=null;
-            foreach(var light in localSources)ConsiderLight(light,point,ref chosen,ref strength);
-            ConsiderLight(DarklightCampaign.Instance?.CampaignPortalLight,point,ref chosen,ref strength);
-            ConsiderLight(weaponLight,point,ref chosen,ref strength);
-            ConsiderLight(arconteLight,point,ref chosen,ref strength);
-            foreach(var light in contacts)ConsiderLight(light,point,ref chosen,ref strength);
-            foreach(var light in projectileLights)ConsiderLight(light,point,ref chosen,ref strength);
-            return chosen;
+            public float peak, sum;
+            public Vector2 toward;
+            public Color color;
+            public void Add(Light2D source, Vector2 point)
+            {
+                if (source == null || !source.isActiveAndEnabled || source.intensity <= 0) return;
+                Vector2 offset = (Vector2)source.transform.position - point;
+                float radius = Mathf.Max(.1f, source.pointLightOuterRadius);
+                if (offset.sqrMagnitude >= radius*radius) return;
+                float distance = offset.magnitude;
+                float reach = 1 - distance / radius;
+                float energy = reach * reach * source.intensity;
+                peak = Mathf.Max(peak, energy);
+                sum += energy;
+                toward += offset * (energy / Mathf.Max(.25f, distance));
+                color += source.color.linear * energy;
+            }
         }
-
-        static void ConsiderLight(Light2D light,Vector2 point,ref Light2D chosen,ref float strength)
+        LocalLight SampleLight(Vector2 point)
         {
-            if(light==null||!light.isActiveAndEnabled||light.intensity<=0)return;
-            float reach=Mathf.Max(.1f,light.pointLightOuterRadius);
-            float falloff=Mathf.Clamp01(1-Vector2.Distance(point,light.transform.position)/reach);
-            float candidate=falloff*falloff*light.intensity;
-            if(candidate<=strength)return;
-            strength=candidate;
-            chosen=light;
+            LocalLight sample = default;
+            foreach(var light in localSources) sample.Add(light,point);
+            sample.Add(DarklightCampaign.Instance?.CampaignPortalLight,point);
+            sample.Add(weaponLight,point);
+            sample.Add(arconteLight,point);
+            foreach(var light in contacts) sample.Add(light,point);
+            foreach(var light in projectileLights) sample.Add(light,point);
+            return sample;
         }
 
         internal static void RegisterProjectileLight(SpriteRenderer source)
@@ -473,6 +495,8 @@ namespace Darklight
     {
         SpriteRenderer source;DarklightRemaster lights;Mesh mesh;MeshRenderer display;Sprite previous;
         Vector2[] points;Vector3[] vertices;int[] triangles;MaterialPropertyBlock block;
+        bool hadStance;
+        void OnDisable(){if(display!=null)display.enabled=false;}
         public void Initialize(SpriteRenderer source,Material material,DarklightRemaster lights)
         {
             this.source=source;this.lights=lights;var go=new GameObject("SombraDaFiguraInteira");go.transform.SetParent(source.transform.parent,false);
@@ -483,14 +507,67 @@ namespace Darklight
             if(source==null||display==null)return;
             display.enabled=source.enabled&&source.sprite!=null&&DarklightRemaster.QualityLevel>0&&source.gameObject.activeInHierarchy;
             if(!display.enabled)return;
-            if(previous!=source.sprite)
+            source.GetPropertyBlock(block);
+            Vector4 stance = block.GetVector("_UnarmedResponse");
+            bool articulated = stance.w != 0;
+            if(previous!=source.sprite || articulated!=hadStance)
             {
-                previous=source.sprite;points=previous.vertices;vertices=new Vector3[points.Length];var input=previous.triangles;triangles=new int[input.Length];for(int i=0;i<input.Length;i++)triangles[i]=input[i];mesh.Clear();mesh.vertices=vertices;mesh.uv=previous.uv;mesh.triangles=triangles;
+                hadStance=articulated;
+                previous=source.sprite;
+                points=previous.vertices;
+                var uv=previous.uv;
+                var input=previous.triangles;
+                // The animated idle lattice is a full rectangular sheet. Only its corners
+                // are needed for the ground projection.
+                if(!articulated && points.Length==625 && previous.name.StartsWith("FabiusStoriesV3_",System.StringComparison.Ordinal))
+                {
+                    points=new[]{points[0],points[24],points[600],points[624]};
+                    uv=new[]{uv[0],uv[24],uv[600],uv[624]};
+                    input=new ushort[]{0,2,3,0,3,1};
+                }
+                int n=points.Length;
+                if(vertices==null || vertices.Length!=n+4) vertices=new Vector3[n+4];
+                if(triangles==null || triangles.Length!=input.Length+6) triangles=new int[input.Length+6];
+                for(int i=0;i<input.Length;i++) triangles[i]=input[i];
+                int j=input.Length;
+                triangles[j]=n;triangles[j+1]=n+2;triangles[j+2]=n+3;
+                triangles[j+3]=n;triangles[j+4]=n+3;triangles[j+5]=n+1;
+                System.Array.Resize(ref uv,n+4);
+                for(int k=0;k<4;k++) uv[n+k]=new Vector2(-3+(k%2)*2,k/2*2-1);
+                mesh.Clear();mesh.vertices=vertices;mesh.uv=uv;mesh.triangles=triangles;
             }
-            Vector2 foot=source.transform.position;Vector2 away=lights.ShadowDirection(foot,out float length);
-            for(int i=0;i<points.Length;i++){Vector3 point=source.transform.TransformPoint(points[i]);float h=Mathf.Max(0,point.y-foot.y);Vector3 world=foot+new Vector2((point.x-foot.x)*.8f,0)+away*h*length;vertices[i]=display.transform.InverseTransformPoint(world);}
+            Vector2 foot=source.transform.position;
+            if(source.name=="FabioVisual" && source.transform.parent!=null)
+                foot=source.transform.parent.position;
+            Vector2 away=lights.ShadowDirection(foot,out float length);
+            float sine=Mathf.Sin(stance.z * stance.w), cosine=Mathf.Cos(stance.z * stance.w);
+            for(int i=0;i<points.Length;i++)
+            {
+                var local=points[i];
+                if (articulated)
+                {
+                    float hips = Mathf.SmoothStep(0,1,Mathf.InverseLerp(.04f,.85f,local.y));
+                    float hinge = Mathf.SmoothStep(0,1,Mathf.InverseLerp(.52f,1.06f,local.y));
+                    Vector2 axis=local-Vector2.up*.86f;
+                    var turned=new Vector2(axis.x*cosine+axis.y*sine,axis.y*cosine-axis.x*sine);
+                    local+=(turned-axis)*hinge+new Vector2(stance.x,-stance.y)*hips;
+                }
+                if(source.flipX) local.x=-local.x;
+                if(source.flipY) local.y=-local.y;
+                Vector3 point=source.transform.TransformPoint(local);
+                // Keep the projection affine: clipping lower vertices shifts a padded sprite's feet.
+                float h=point.y-foot.y;
+                Vector3 world=foot+new Vector2((point.x-foot.x)*.83f,0)+away*h*length;
+                vertices[i]=display.transform.InverseTransformPoint(world);
+            }
+            float radius=Mathf.Clamp(source.bounds.size.x*.145f,.25f,.64f);
+            for(int k=0;k<4;k++)
+            {
+                Vector2 corner=foot+new Vector2((k%2*2-1)*radius,(k/2*2-1)*radius*.29f);
+                vertices[points.Length+k]=display.transform.InverseTransformPoint(corner);
+            }
             mesh.vertices=vertices;mesh.RecalculateBounds();display.sortingLayerID=source.sortingLayerID;display.sortingOrder=source.sortingOrder-2;
-            source.GetPropertyBlock(block);block.SetTexture("_MainTex",previous.texture);block.SetColor("_ShadowColor",new Color(.015f,.025f,.045f,.35f));display.SetPropertyBlock(block);
+            block.SetTexture("_MainTex",previous.texture);block.SetColor("_ShadowColor",new Color(.015f,.025f,.045f,.29f));display.SetPropertyBlock(block);
         }
         void OnDestroy(){if(mesh!=null)Destroy(mesh);if(display!=null)Destroy(display.gameObject);}
     }

@@ -128,6 +128,27 @@ namespace Darklight
 
         public static Sprite Preview => Ready ? V3Idle[0] ?? preview ?? Poses[("Idle8", 0)].Sprite : null;
 
+        // A sparse lattice on a whole sprite provides attachment points for the mantle.
+        // Keep UVs, atlas pixels, collider and pivot unchanged.
+        internal static void RigMantle(Sprite sprite)
+        {
+            const int n = 24;
+            var points = new Vector2[(n+1)*(n+1)];
+            var faces = new ushort[n*n*6];
+            int t = 0;
+            Vector2 size = sprite.rect.size;
+            for (int y=0; y<=n; y++)
+            for (int x=0; x<=n; x++)
+            {
+                int a = y*(n+1)+x;
+                points[a] = new Vector2(size.x * x / n, size.y * y / n);
+                if (x == 0 || y == 0) continue;
+                faces[t++] = (ushort)(a-n-2); faces[t++] = (ushort)(a-1); faces[t++] = (ushort)a;
+                faces[t++] = (ushort)(a-n-2); faces[t++] = (ushort)a; faces[t++] = (ushort)(a-n-1);
+            }
+            sprite.OverrideGeometry(points, faces);
+        }
+
         static Sprite[] LoadFormIdle(string form)
         {
             string name = "FabiusStoriesV3_" + form + "_Idle8";
@@ -145,6 +166,7 @@ namespace Darklight
                 var pivot = new Vector2(normal.pivot.x / normal.rect.width, normal.pivot.y / normal.rect.height);
                 sprites[direction] = Sprite.Create(atlas, rect, pivot, normal.pixelsPerUnit * cell / V3BaseCell, 0, SpriteMeshType.FullRect);
                 sprites[direction].name = name + "_" + Directions[direction];
+                if (form == "UltimateLoki") RigMantle(sprites[direction]);
             }
             return sprites;
         }
@@ -232,6 +254,7 @@ namespace Darklight
                 var rect = new Rect(column * cell, atlas.height - (row + 1) * cell, cell, cell);
                 frames[frame] = Sprite.Create(atlas, rect, pivot, idle.pixelsPerUnit * cell / V3BaseCell, 0, SpriteMeshType.FullRect);
                 frames[frame].name = $"{name}_{frame}";
+                if (arcane) RigMantle(frames[frame]);
             }
             return frames;
         }
@@ -258,7 +281,7 @@ namespace Darklight
             if (direction < 0 || direction > 7 || model == null || !Ready) return false;
             if (TryV3Action(direction, model, out sprite, out bladeTip)) return true;
             string pose;
-            switch (model.State)
+            switch (model.ActiveThisTick ? CombatState.Attack : model.State)
             {
                 case CombatState.Neutral:
                     pose = "Idle8";
@@ -298,7 +321,7 @@ namespace Darklight
                 case CombatState.Attack:
                     if (model.Attack == null) return false;
                     string key = DarklightCombatProfiles.AttackAnimationKey(model.Attack);
-                    if (model.StateTime < model.Attack.startup)
+                    if (!model.ActiveThisTick && model.StateTime < model.Attack.startup)
                         pose = key == "Carregado" ? "Charge" : key == "ContraAtaque" ? "Guard8" : "CutWindup8";
                     else if (model.ActiveThisTick || model.StateTime < model.Attack.startup + model.Attack.active)
                         pose = key == "Leve1" ? "Cut8" : key;

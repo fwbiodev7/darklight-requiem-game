@@ -57,8 +57,7 @@ namespace Darklight
             walking=action=="Walk";previousPosition=position;hasPosition=true;
             string key=action=="Attack"?model.Attack?.animationKey:null;
             if(action=="Attack"&&DarklightLuciusSpriteBank.TryActionPage(appearance,action,direction,key,out var page))
-                time=DarklightLuciusSpriteBank.AttackTime(page,model.Attack,
-                    model.State==CombatState.Neutral&&model.ActiveThisTick?model.Attack.startup:model.StateTime);
+                time = DarklightLuciusSpriteBank.AttackTime(page, model.Attack, DarklightAttackFrameTiming.PresentationTime(model));
             if(action=="Hurt"&&DarklightLuciusSpriteBank.TryActionPage(appearance,action,direction,null,out var hurt))
                 time=DarklightLuciusSpriteBank.FitStateTime(hurt,model.StateTime,model.HurtDuration);
             return PresentPose(action,direction,time,key);

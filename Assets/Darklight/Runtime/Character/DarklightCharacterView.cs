@@ -89,6 +89,61 @@ namespace Darklight
             }
         }
         bool temporalPresentation;
+        MaterialPropertyBlock idleBlock;
+        bool animatedMantle;
+        // A shared breathing cycle drives the rib cage. Hair follows the shoulders,
+        // the cloth hem responds a little later. No movement on the root or the feet.
+        // x = lateral shift, y = knee drop, z = torso angle in radians, w = direction.
+        static Vector4 UnarmedReaction(CombatModel model, float deathTime)
+        {
+            float side = model.Facing.x < -.1f ? -1 : 1;
+            if (model.State == CombatState.Dodge)
+            {
+                float t = Mathf.Clamp01(model.StateTime / CombatModel.DodgeDuration);
+                float push = Mathf.Sin(t * Mathf.PI);
+                return new Vector4(model.DodgeDirection.x * .23f * push, .18f * push, 0, side);
+            }
+            if (model.State == CombatState.Hurt)
+            {
+                float t = model.StateTime / Mathf.Max(.001f, model.HurtDuration);
+                float recoil = t < .2f ? .5f + 2.5f * t : 1 - Mathf.SmoothStep(0, 1, (t-.2f)/.8f);
+                return new Vector4(-model.Facing.x * recoil * .15f, .13f * recoil, -.095f * recoil, side);
+            }
+            if (model.State == CombatState.Dead)
+            {
+                float elapsed = Mathf.Max(model.StateTime, deathTime);
+                float drop = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.08f, .40f, elapsed));
+                float tip = Mathf.InverseLerp(.28f, .64f, elapsed);
+                float settle = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.64f, .78f, elapsed));
+                return new Vector4(-side * .11f * drop, .47f * drop, 1.36f * tip * tip - .09f * settle, side);
+            }
+            return Vector4.zero;
+        }
+
+        void PresentMantle(bool active, int direction, float clock, Vector4 response)
+        {
+            bool deform = active || response != Vector4.zero;
+            if (!deform && !animatedMantle) return;
+            animatedMantle = deform;
+            idleBlock ??= new MaterialPropertyBlock();
+            display.GetPropertyBlock(idleBlock);
+            Vector4 motion = Vector4.zero;
+            idleBlock.SetVector("_UnarmedResponse", response);
+            if (deform)
+            {
+                var sprite = display.sprite;
+                float phase = Mathf.Repeat(clock, 3f) * (Mathf.PI * 2 / 3f);
+                var tex = sprite.texture;
+                var origin = sprite.rect.position + sprite.pivot;
+                idleBlock.SetVector("_MantleOrigin", new Vector4(origin.x / tex.width, origin.y / tex.height,
+                    tex.width / sprite.pixelsPerUnit, tex.height / sprite.pixelsPerUnit));
+                float back = direction == 4 ? 0 : direction >= 5 ? -1 : 1;
+                if (active) motion = new Vector4(.014f * (1 - Mathf.Cos(phase)), .010f * Mathf.Sin(phase - .45f),
+                    .043f * Mathf.Sin(phase - .95f) + .01f * Mathf.Sin(phase * 2 - .65f), back);
+            }
+            idleBlock.SetVector("_MantleMotion", motion);
+            display.SetPropertyBlock(idleBlock);
+        }
         Vector2 storiesPreviousPosition;
         float storiesStride, storiesMotionGrace;
         // Lady advances five poses per 1.4 world units. Keep that
@@ -196,16 +251,17 @@ namespace Darklight
             bool arcanePresentation = useStories && weapon == DarklightRuinFistsProfile.WeaponIndex &&
                 (!game.Transforming || storiesTransition);
             if (storiesBase || formPilot || arcanePresentation) TrackStoriesWalk(model, movement, ref direction);
-            bool formMotion = formPilot && model.State == CombatState.Neutral &&
+            bool storiesActionTick = model.State != CombatState.Neutral || model.ActiveThisTick;
+            bool formMotion = formPilot && !storiesActionTick &&
                 DarklightStoriesBank.TryFormLocomotion(activeForm, direction, storiesMotionGrace > 0,
                     storiesStride / StoriesStrideLength, out stories);
-            bool formAction = formPilot && model.State != CombatState.Neutral &&
+            bool formAction = formPilot && storiesActionTick &&
                 DarklightStoriesBank.TryResolveFormAction(storiesForm, direction, model, out stories, out pendingBladeTip,
                     storiesDeath.Progress * DarklightDeathReversion.Duration);
-            bool arcaneMotion = arcanePresentation && model.State == CombatState.Neutral &&
+            bool arcaneMotion = arcanePresentation && !storiesActionTick &&
                 DarklightStoriesBank.TryArcaneLocomotion(activeForm, direction, storiesMotionGrace > 0,
                     storiesStride / StoriesStrideLength, out stories, out pendingBladeTip);
-            bool arcaneAction = arcanePresentation && model.State != CombatState.Neutral &&
+            bool arcaneAction = arcanePresentation && storiesActionTick &&
                 DarklightStoriesBank.TryResolveArcaneAttack(direction, model, out stories, out pendingBladeTip, storiesForm,
                     storiesDeath.Progress * DarklightDeathReversion.Duration);
             bool arcaneSafeHold = arcanePresentation && !arcaneMotion && !arcaneAction &&
@@ -259,9 +315,12 @@ namespace Darklight
             }
             else accents?.Hide();
             if(combatTrail==null){var obj=new GameObject("RastrosDeCombate");obj.transform.SetParent(transform,false);combatTrail=obj.AddComponent<DarklightCombatTrail>();}
+            PresentMantle((formMotion || arcaneMotion) && storiesForm == 2 && !storiesTransition &&
+                storiesMotionGrace <= 0 && model.Motion.sqrMagnitude < .01f && display.sprite != null, direction, model.Clock,
+                arcaneAction && !storiesTransition ? UnarmedReaction(model, storiesDeath.Progress * DarklightDeathReversion.Duration) : Vector4.zero);
             combatTrail.Reveal = storiesReveal;
             if(!storiesEffects)combatTrail.Present(display,weapon,model,previewing?previewForm:game?.PresentedForm??0);
-            if(model.State==CombatState.Attack&&model.ActiveThisTick&&trailSerial!=model.AttackSerial)
+            if(model.ActiveThisTick&&trailSerial!=model.AttackSerial)
             {
                 trailSerial=model.AttackSerial;
                 DarklightCombatFX.Echo(display,.10f);

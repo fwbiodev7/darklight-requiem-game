@@ -20,9 +20,20 @@ Shader "Darklight/Remaster/WholeShadow"
             V vert(A a){V v;v.positionCS=TransformObjectToHClip(a.positionOS);v.uv=a.uv;return v;}
             half4 frag(V v):SV_Target
             {
-                float alpha=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,v.uv).a;clip(alpha-.65);
-                float owner=round(SAMPLE_TEXTURE2D(_VampireMask,sampler_VampireMask,v.uv).a*255);if(_WholeFrameId>.5)clip(.49-abs(owner-_WholeFrameId));
-                return half4(_ShadowColor.rgb,alpha*_ShadowColor.a);
+                // One sample per virtual pixel, centred on a 360-line grid. The
+                // projection follows the actor; do not round separate mesh vertices.
+                float pitch = max(1.0, round(_ScaledScreenParams.y / 360.0));
+                float2 sampleOffset = (floor(v.positionCS.xy / pitch) + .5) * pitch - v.positionCS.xy;
+                float2 cell = v.uv + ddx(v.uv) * sampleOffset.x + ddy(v.uv) * sampleOffset.y;
+                if(v.uv.x < -.5)
+                {
+                    float2 p = cell + float2(2,0);
+                    float opacity = saturate(1-dot(p,p));
+                    return half4(_ShadowColor.rgb,floor(opacity * opacity * 4 + .5) * .135);
+                }
+                float alpha=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,cell).a;clip(alpha-.65);
+                float owner=round(SAMPLE_TEXTURE2D(_VampireMask,sampler_VampireMask,cell).a*255);if(_WholeFrameId>.5)clip(.49-abs(owner-_WholeFrameId));
+                return half4(_ShadowColor.rgb,_ShadowColor.a);
             }
             ENDHLSL
         }

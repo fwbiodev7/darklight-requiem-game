@@ -162,7 +162,7 @@ namespace Darklight
                     art.sprite = cycle[Mathf.Clamp((int)(model.StateTime / Mathf.Max(.001f, model.HurtDuration) * 8), 0, 7)];
                 else PresentIdle();
             }
-            else if (model.State == CombatState.Attack)
+            else if (model.State == CombatState.Attack || (model.ActiveThisTick && attack != null))
             {
                 stride = motionGrace = 0;
                 direction = aimSerial == model.AttackSerial && aimDirection >= 0

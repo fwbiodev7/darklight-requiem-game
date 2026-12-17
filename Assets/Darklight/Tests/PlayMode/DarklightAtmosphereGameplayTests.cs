@@ -59,6 +59,61 @@ namespace Darklight.Tests
             AssertSilent();
             Report("pixel-atmosphere-map0",1,6,"Original campaign map rendered before/after in PlayMode. Original collider transforms, sprite references and player color/scale preserved. Six pixel-art fog/moon textures, bounded88 effects, reversible filter. Ten preset configurations checked on this map; not a human route test of all maps.");
         }
+        [UnityTest] public IEnumerator ApprovedMapFogRecedesByPlaneWhenCameraMoves()
+        {
+            var camera = lab.WorldCamera;
+            var initialPosition = camera.transform.position;
+            var atmosphere = DarklightAtmosphereController.Current;
+            int previousQuality = DarklightRemaster.QualityLevel;
+            float previousIntensity = atmosphere.Intensity;
+            bool previousEnabled = atmosphere.EffectsEnabled;
+            bool previousAllRegions = atmosphere.AllRegionsEnabled;
+            var remaster = game.GetComponent<DarklightRemaster>();
+            var planes = (SpriteRenderer[])typeof(DarklightAtmosphereController)
+                .GetField("fog", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(atmosphere);
+            try
+            {
+                remaster.SetQuality(2, false);
+                atmosphere.Intensity = .85f;
+                atmosphere.SetAllRegionsEnabled(true);
+                for (int chapter = 0; chapter < 10; chapter++)
+                {
+                    game.PreviewChapter(chapter);
+                    yield return null;
+                    lab.SetPaused(true);
+                    Assert.That(game.Map.Approved, Is.True, $"Map {chapter + 1}");
+                    atmosphere.SetEffectsEnabled(true);
+                    camera.transform.position = fighter.transform.position + new Vector3(0, 1, -10);
+                    Call(atmosphere, "AdvanceAtmosphere", 0f);
+                    Assert.That(atmosphere.PresetIndex, Is.EqualTo(chapter));
+                    Assert.That(planes.All(plane => plane.enabled), Is.True);
+                    Assert.That(planes[0].sortingOrder, Is.GreaterThan(planes[1].sortingOrder));
+                    Assert.That(planes[1].sortingOrder, Is.GreaterThan(planes[2].sortingOrder));
+                    var before = planes.Select(plane => plane.transform.position).ToArray();
+                    Assert.That(before[2].y, Is.GreaterThan(before[1].y));
+                    Assert.That(before[1].y, Is.GreaterThan(before[0].y));
+                    camera.transform.position += Vector3.right * 3f;
+                    Call(atmosphere, "AdvanceAtmosphere", 0f);
+                    float nearTravel = planes[0].transform.position.x - before[0].x;
+                    float midTravel = planes[1].transform.position.x - before[1].x;
+                    float farTravel = planes[2].transform.position.x - before[2].x;
+                    Assert.That(nearTravel, Is.GreaterThan(midTravel), $"Near travel in map {chapter + 1}");
+                    Assert.That(midTravel, Is.GreaterThan(farTravel), $"Far travel in map {chapter + 1}");
+                    Assert.That(farTravel, Is.GreaterThan(0f));
+                    atmosphere.SetEffectsEnabled(false);
+                    Assert.That(planes.All(plane => !plane.enabled), Is.True);
+                }
+            }
+            finally
+            {
+                camera.transform.position = initialPosition;
+                remaster.SetQuality(previousQuality, false);
+                atmosphere.Intensity = previousIntensity;
+                atmosphere.SetAllRegionsEnabled(previousAllRegions);
+                atmosphere.SetEffectsEnabled(previousEnabled);
+            }
+        }
+
         [UnityTest] public IEnumerator WeaponDodgeParticlesAreDistinctAndExpireQuickly()
         {
             foreach(int weapon in new[]{0,2,3})

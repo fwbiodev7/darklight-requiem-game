@@ -179,5 +179,37 @@ namespace Darklight.Tests
             }
             finally { UnityEngine.Object.DestroyImmediate(actor); }
         }
+
+        [Test]
+        public void AttackEndingOnContactShowsLastActiveFrame()
+        {
+            var authored = LoadNormalCatalog().pages.First(p => p.action == "Attack");
+            var page = ExactPage("Attack", authored.direction, authored.attackKey);
+            var attack = ScriptableObject.CreateInstance<AttackDefinition>();
+            var root = new GameObject("Lucius contact presentation");
+            try
+            {
+                attack.kind = StrikeKind.Light;
+                attack.animationKey = page.attackKey;
+                attack.startup = .1f;
+                attack.active = .12f;
+                attack.recovery = .2f;
+                var model = new CombatModel(new CombatLoadout { lights = new[] { attack } });
+                var aim = (Vector2)(Quaternion.Euler(0, 0, -page.direction * 45) * Vector2.down);
+                model.Tick(.01f, new CombatInput { aim = aim, lightPressed = true });
+                model.Tick(1f, default);
+                Assert.That(model.State, Is.EqualTo(CombatState.Neutral));
+                Assert.That(model.ActiveThisTick, Is.True);
+
+                var view = root.AddComponent<DarklightLuciusView>();
+                Assert.That(view.Present(model), Is.True);
+                Assert.That(view.Renderer.sprite.name, Is.EqualTo(page.spriteNames[page.startupFrames + page.activeFrames - 1]));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+                UnityEngine.Object.DestroyImmediate(attack);
+            }
+        }
     }
 }

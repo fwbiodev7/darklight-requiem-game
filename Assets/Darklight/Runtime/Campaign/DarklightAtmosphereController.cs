@@ -97,6 +97,29 @@ namespace Darklight
         bool HasSurfaceRain => PresetIndex == 0 && game?.Map?.Art != null;
         readonly Dictionary<SpriteRenderer,Color> originals = new Dictionary<SpriteRenderer,Color>();
         readonly SpriteRenderer[] fog = new SpriteRenderer[3];
+        // Low foreground wisps, intermediate haze, then the broad distant veil.
+        static readonly (float Height, float Width, float Band, float Parallax, float Alpha)[] DepthPlanes =
+        {
+            (.19f, .89f, -.44f, .05f, .14f),
+            (.31f, .94f, -.15f, .22f, .17f),
+            (.43f, 1.14f, .17f, .48f, .175f)
+        };
+        // Scene-specific scale, vertical bias and motion. The palette still comes from the climate preset.
+        static readonly (float Width, float Height, float Rise, float Parallax, float Density)[] RegionDepth =
+        {
+            (1.00f, 1.00f,  .00f, 1.00f, 1.00f), // Rain across the square.
+            (1.06f,  .72f,  .07f,  .82f,  .83f), // Street haze below the storefronts.
+            ( .77f,  .81f,  .02f,  .55f,  .67f), // Incense between nave and altar.
+            ( .91f,  .48f, -.08f,  .38f,  .57f), // Thin low vapour in the laboratory.
+            (1.15f, 1.14f,  .07f, 1.08f,  .81f), // Open garden and canopy.
+            (1.19f,  .95f,  .11f,  .94f,  .79f), // Air around the observatory and mezzanine.
+            ( .73f,  .75f, -.04f,  .48f,  .66f), // Ground mist along the crypt chamber.
+            ( .93f,  .80f,  .02f,  .66f,  .74f), // Far arches and floor haze in Vespera.
+            (1.12f,  .93f,  .06f, 1.08f,  .87f), // Spectral veil and dark crystal silhouettes.
+            ( .84f,  .69f, -.02f,  .52f,  .70f)  // Low ritual haze around the final chamber.
+        };
+        bool useSceneryDepth;
+        Vector2 depthOrigin;
         readonly SpriteRenderer[] boundaryFog = new SpriteRenderer[12];
         readonly SpriteRenderer[] moon = new SpriteRenderer[3];
         readonly SpriteRenderer[] lampReflections = new SpriteRenderer[4];
@@ -160,10 +183,14 @@ namespace Darklight
                 if(root!=null)boundaryBounds.position+=(Vector2)root.position;
             }
             if(!built) Build();
+            useSceneryDepth = false;
             // Capture only explicit ground renderers, never NPCs, props, actors or UI.
             if(mapRoot!=null)
             {
                 var approved=mapRoot.Find(DarklightApprovedMaps.Scenery);
+                useSceneryDepth = approved != null && boundaryMap?.Art != null;
+                if (useSceneryDepth)
+                    depthOrigin = (Vector2)approved.position + ElevatedSceneryCenter(boundaryMap.Art);
                 if(approved!=null)
                     foreach(Transform child in approved)
                     {
@@ -211,6 +238,25 @@ namespace Darklight
                     if(reflectionCount<reflectionPoints.Length)
                         reflectionPoints[reflectionCount++]=DarklightRemaster.LampPosition(checkpoint);
             ApplyRegion(region);
+        }
+
+        static Vector2 ElevatedSceneryCenter(DarklightMapArt map)
+        {
+            // The image and ground chunks contain painted silhouettes, so keep their pixel
+            // registration. Use the elevated cutouts' authored feet and heights to anchor the veil.
+            var props = map.foreground;
+            if (props == null) return Vector2.zero;
+            Vector2 weightedCenter = Vector2.zero;
+            float totalWeight = 0f;
+            foreach (var prop in props)
+            {
+                if (prop == null || prop.height <= 0f || string.IsNullOrEmpty(prop.asset)) continue;
+                float weight = prop.height / map.height;
+                Vector2 center = map.World(prop.foot) + Vector2.up * (prop.height * .32f / map.pixelsPerUnit);
+                weightedCenter += center * weight;
+                totalWeight += weight;
+            }
+            return totalWeight > 0f ? weightedCenter / totalWeight : Vector2.zero;
         }
 
         void UpdateSourceReflections(Preset preset,float lightStrength)
@@ -537,14 +583,17 @@ namespace Darklight
                 particles[i]=p;
             }
             ActiveFogLayerCount=visible ? (quality==1?2:3) : 0;
+            bool sceneryDepth = useSceneryDepth;
             for(int i=0;i<fog.Length;i++) if(fog[i]!=null)
             {
                 // Broad veils stay below actors. Near rain and ice particles supply foreground depth.
-                fog[i].enabled=visible && i<ActiveFogLayerCount;
+                bool budgetAllows = sceneryDepth && quality == 1 ? i != 1 : i < ActiveFogLayerCount;
+                fog[i].enabled = visible && budgetAllows;
+                fog[i].sortingOrder = sceneryDepth ? -193 - i : -195 + i;
                 string ge3FogName = PresetIndex == 1 ? "urban_haze" : PresetIndex == 8 ? "fog_spectral" : (i == 0 ? "fog_ground" : "fog_veil");
                 fog[i].sprite = DarklightGraphicEvolution.GetTexture(ge3FogName) ?? mistArt[i];
                 var color=preset.Fog;
-                color.a=(i==0?.24f:i==1?.155f:.10f)*preset.FogStrength*intensity;
+                color.a=(sceneryDepth ? DepthPlanes[i].Alpha * RegionDepth[PresetIndex].Density : i==0?.24f:i==1?.155f:.10f)*preset.FogStrength*intensity;
                 fog[i].color=color;
             }
             ActiveBoundaryFogCount=visible&&hasBoundary ? boundaryFog.Length : 0;
@@ -642,9 +691,29 @@ namespace Darklight
                 ? (Vector2)DarklightCombatLab.Instance.Player.transform.position : (Vector2)center;
             UpdateBoundaryFog();
             UpdateSourceReflections(preset,lightStrength);
+            bool sceneryDepth = useSceneryDepth;
+            var regionDepth = RegionDepth[PresetIndex];
+            Vector2 fromMapCenter = (Vector2)center - depthOrigin;
+            // Bound the anchor contribution so the veil remains visible at map edges.
+            float offsetX = fromMapCenter.x / (1f + Mathf.Abs(fromMapCenter.x) / width);
+            float offsetY = fromMapCenter.y / (1f + Mathf.Abs(fromMapCenter.y) / height);
             for(int i=0;i<fog.Length;i++)
             {
                 if(!fog[i].enabled) continue;
+                if (sceneryDepth)
+                {
+                    var layer = DepthPlanes[i];
+                    float sway = reduced ? 0f : Mathf.Sin(clock * (.245f - i * .055f) + i * 1.8f)
+                        * (.033f - i * .009f) * regionDepth.Parallax;
+                    float parallax = layer.Parallax * regionDepth.Parallax;
+                    float coldDrift = deepCold ? gust * (.052f - i * .013f) : 0f;
+                    fog[i].transform.position = center + Snap(
+                        width * (sway - coldDrift) - offsetX * parallax,
+                        height * (layer.Band + regionDepth.Rise) - offsetY * parallax * .35f,
+                        pixelStep * .5f);
+                    Fit(fog[i], width * layer.Width * regionDepth.Width, height * layer.Height * regionDepth.Height);
+                    continue;
+                }
                 // Fog stays behind every actor and prop. Slow drift has no flashes or opacity pulse.
                 float drift=reduced ? 0 : Mathf.Sin(clock*(.18f+i*.035f)+i*2)*(.27f-i*.035f);
                 if(deepCold) drift-=gust*(.11f+i*.03f);

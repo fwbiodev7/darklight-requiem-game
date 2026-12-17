@@ -121,8 +121,6 @@ namespace Darklight
                 {
                     LoadV3Actions(dir, form + "_Actions", actions);
                     LoadV3Actions(dir, form + "_Arcane", arcaneActions);
-                    var walk = LoadV3Walk(dir, form);
-                    if (walk != null) FormWalk.Add((index + 1, dir), walk);
                 }
             }
             ready = true;
@@ -172,7 +170,12 @@ namespace Darklight
                 pose = FormIdle[form - 1][direction];
                 return pose != null;
             }
-            if (!FormWalk.TryGetValue((form, direction), out var clip)) return false;
+            if (!FormWalk.TryGetValue((form, direction), out var clip))
+            {
+                clip = LoadV3Walk(direction, NamesOfForms[form - 1]);
+                FormWalk.Add((form, direction), clip);
+            }
+            if (clip == null) return false;
             pose = clip[Mathf.Clamp((int)(stride * clip.Length), 0, clip.Length - 1)];
             return true;
         }

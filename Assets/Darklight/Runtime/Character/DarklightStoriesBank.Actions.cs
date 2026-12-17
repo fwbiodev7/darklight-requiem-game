@@ -20,6 +20,10 @@ namespace Darklight
             public bool embeddedTrail;
             public ActionFrame[] frames;
             [NonSerialized] public Pose[] poses;
+            [NonSerialized] public string[] pages;
+            [NonSerialized] public int direction;
+            [NonSerialized] public string variant;
+            [NonSerialized] public bool attempted;
         }
 
         [Serializable] sealed class ActionFrame
@@ -53,6 +57,7 @@ namespace Darklight
             var clips = ArcaneActionsForForm(form);
             if (clips == null || !clips.TryGetValue(("Direto da Ruína", direction), out var clip))
                 return false;
+            if (!EnsurePoses(clip)) return false;
             var frame = clip.poses[0];
             pose = frame.Sprite;
             hand = frame.Tip;
@@ -103,14 +108,6 @@ namespace Darklight
             var catalog = JsonUtility.FromJson<ActionCatalog>(source.text);
             if (catalog?.atlases == null || catalog.clips == null) return;
 
-            var textures = new Texture2D[catalog.atlases.Length];
-            for (int page = 0; page < textures.Length; page++)
-            {
-                if (!string.IsNullOrEmpty(catalog.atlases[page]))
-                    textures[page] = DarklightDeliveryAssets.Load<Texture2D>(ResourceRoot + catalog.atlases[page]);
-            }
-            var idle = Poses[("Idle8", direction)].Sprite;
-            var pivot = new Vector2(idle.pivot.x / idle.rect.width, idle.pivot.y / idle.rect.height);
             foreach (var clip in catalog.clips)
             {
                 if (clip == null || string.IsNullOrEmpty(clip.action) || clip.frames == null || clip.frames.Length < 2 ||
@@ -118,32 +115,52 @@ namespace Darklight
                     clip.startupFrames + clip.activeFrames >= clip.frames.Length ||
                     actions.ContainsKey((clip.action, direction))) continue;
 
-                int cell = V3BaseCell * 2;
-                bool valid = Array.TrueForAll(clip.frames, frame =>
-                {
-                    if (frame == null || frame.atlas < 0 || frame.atlas >= textures.Length || frame.cell < 0)
-                        return false;
-                    var texture = textures[frame.atlas];
-                    return texture != null && texture.filterMode == FilterMode.Point && texture.mipmapCount == 1 &&
-                           texture.width == V3Columns * cell && texture.height % cell == 0 &&
-                           frame.cell < V3Columns * (texture.height / cell);
-                });
-                if (!valid) continue;
-
-                clip.poses = new Pose[clip.frames.Length];
-                for (int i = 0; i < clip.poses.Length; i++)
-                {
-                    var frame = clip.frames[i];
-                    var texture = textures[frame.atlas];
-                    var rect = new Rect(frame.cell % V3Columns * cell,
-                        texture.height - (frame.cell / V3Columns + 1) * cell, cell, cell);
-                    var sprite = Sprite.Create(texture, rect, pivot, idle.pixelsPerUnit * 2, 0, SpriteMeshType.FullRect);
-                    string variantPrefix = variant == "Actions" ? "" : variant + "_";
-                    sprite.name = $"FabiusStoriesV3_{variantPrefix}{clip.action}_{suffix}_{i}";
-                    clip.poses[i] = new Pose { Sprite = sprite, Tip = frame.hasBladeTip ? frame.bladeTip : (Vector2?)null };
-                }
+                clip.pages = catalog.atlases;
+                clip.direction = direction;
+                clip.variant = variant;
                 actions.Add((clip.action, direction), clip);
             }
+        }
+
+        // An action sheet is ~29 MiB. Reading the skin list must not pin every form and direction.
+        static bool EnsurePoses(ActionClip clip)
+        {
+            if (clip.attempted) return clip.poses != null;
+            clip.attempted = true;
+            int cell = V3BaseCell * 2;
+            var textures = new Texture2D[clip.pages.Length];
+            foreach (var frame in clip.frames)
+            {
+                if (frame == null || frame.atlas < 0 || frame.atlas >= textures.Length || frame.cell < 0)
+                    return false;
+                if (textures[frame.atlas] != null) continue;
+                var page = clip.pages[frame.atlas];
+                if (string.IsNullOrEmpty(page)) return false;
+                var texture = DarklightDeliveryAssets.Load<Texture2D>(ResourceRoot + page);
+                if (texture == null || texture.filterMode != FilterMode.Point || texture.mipmapCount != 1 ||
+                    texture.width != V3Columns * cell || texture.height % cell != 0) return false;
+                textures[frame.atlas] = texture;
+            }
+            foreach (var frame in clip.frames)
+                if (frame.cell >= V3Columns * (textures[frame.atlas].height / cell)) return false;
+
+            var idle = Poses[("Idle8", clip.direction)].Sprite;
+            var pivot = new Vector2(idle.pivot.x / idle.rect.width, idle.pivot.y / idle.rect.height);
+            string suffix = Directions[clip.direction];
+            string variant = clip.variant;
+            clip.poses = new Pose[clip.frames.Length];
+            for (int i = 0; i < clip.poses.Length; i++)
+            {
+                var frame = clip.frames[i];
+                var texture = textures[frame.atlas];
+                var rect = new Rect(frame.cell % V3Columns * cell,
+                    texture.height - (frame.cell / V3Columns + 1) * cell, cell, cell);
+                var sprite = Sprite.Create(texture, rect, pivot, idle.pixelsPerUnit * 2, 0, SpriteMeshType.FullRect);
+                string variantPrefix = variant == "Actions" ? "" : variant + "_";
+                sprite.name = $"FabiusStoriesV3_{variantPrefix}{clip.action}_{suffix}_{i}";
+                clip.poses[i] = new Pose { Sprite = sprite, Tip = frame.hasBladeTip ? frame.bladeTip : (Vector2?)null };
+            }
+            return true;
         }
 
         internal static bool HasEmbeddedTrail(Sprite sprite) =>
@@ -186,7 +203,7 @@ namespace Darklight
                 if (IsUltimateLokiMysticAttack(model.Attack, library) || IsUltimateLokiLibrary(library) ||
                     !library.TryGetValue(("Leve1", direction), out clip)) return false;
             }
-            if (clip?.frames == null || clip.startupFrames == 0 || clip.activeFrames == 0) return false;
+            if (clip?.frames == null || clip.startupFrames == 0 || clip.activeFrames == 0 || !EnsurePoses(clip)) return false;
             int index = clip.startupFrames + FrameInPhase(model.StateTime - model.Attack.startup, model.Attack.active, clip.activeFrames);
             if (index < 0 || index >= clip.frames.Length) return false;
             var frame = clip.frames[index];
@@ -228,6 +245,7 @@ namespace Darklight
                     library.TryGetValue(("Juízo da Ruína", direction), out clip);
                 if (!hasBraidedPose && !library.TryGetValue(("Direto da Ruína", direction), out clip)) return false;
             }
+            if (!EnsurePoses(clip)) return false;
             int index;
             if (attack != null)
             {

@@ -116,7 +116,7 @@ namespace Darklight
             DarklightCampaign game,DarklightCombatant target,DarklightEnemy enemy,Vector2 point,Vector2 delta,int pulse,bool storiesArcane)
         {
             bool finalPulse=pulse==Mathf.Clamp(attack.hitPulses,1,6)-1;
-            bool ultimateLokiStrike = game?.Form == 2 &&
+            bool ultimateLokiStrike = game?.OnlyUltimateLokiForm == true && game.Form == 2 &&
                 (model.Loadout.weapon == 0 || model.Loadout.weapon == DarklightRuinFistsProfile.WeaponIndex);
             bool ultimateLokiHeavy = ultimateLokiStrike && attack.kind is StrikeKind.Heavy or StrikeKind.Charged;
             float force = (finalPulse && attack.finalKnockback > 0 ? attack.finalKnockback : attack.knockback) *

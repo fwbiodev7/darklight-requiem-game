@@ -27,7 +27,7 @@ namespace Darklight
         Vector2 prevBladeBase, prevBladeTip;
         public static float UltimateLokiSpeedMultiplier(CombatModel model)
         {
-            if (model == null || model.FormStyle != 2 || model.State != CombatState.Attack || model.Attack == null)
+            if (model == null || !model.StoriesSkin || model.FormStyle != 2 || model.State != CombatState.Attack || model.Attack == null)
                 return 1f;
             int weapon = model.Loadout.weapon;
             if (weapon != 0 && weapon != DarklightRuinFistsProfile.WeaponIndex)
@@ -60,6 +60,7 @@ namespace Darklight
             weapons?.BeforeTick(delta,!mapPointer&&!lab.Paused&&game?.WearingHeadphones!=true&&game?.VampireCasting!=true&&game?.Transforming!=true);
             if(lab.Paused){delta=0;input=default;}
             Model.FormStyle = game?.Form ?? 0;
+            Model.StoriesSkin = game?.OnlyUltimateLokiForm == true;
             Model.LightChainSuppressed = game != null && !game.FormHasLightChain(game.Form);
             if (Model.LightChainSuppressed)
                 input.lightPressed = input.lightHeld = input.lightReleased = false;

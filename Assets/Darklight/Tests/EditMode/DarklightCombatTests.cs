@@ -49,6 +49,33 @@ namespace Darklight.Tests
         { model.Tick(.01f,new CombatInput { dodgePressed=true,move=Vector2.right });Assert.That(model.Invulnerable,Is.False);model.Tick(.08f,default);Assert.That(model.Invulnerable,Is.True);model.Tick(.26f,default);Assert.That(model.Invulnerable,Is.False);model.Tick(.01f,new CombatInput { dodgePressed=true });Assert.That(model.State,Is.EqualTo(CombatState.Neutral)); }
         [Test] public void DodgeOnlyCancelsDuringRecovery()
         { Light();model.Tick(.05f,new CombatInput { dodgePressed=true });Assert.That(model.State,Is.EqualTo(CombatState.Attack));model.Tick(.17f,new CombatInput { dodgePressed=true });Assert.That(model.ActiveThisTick,Is.True);model.Tick(.01f,default);Assert.That(model.State,Is.EqualTo(CombatState.Dodge)); }
+        [TestCase(.05f, false, false, StrikeKind.Counter)]
+        [TestCase(.05f, true, false, StrikeKind.Counter)]
+        [TestCase(.16f, false, false, StrikeKind.Light)]
+        [TestCase(.05f, true, true, StrikeKind.Light)]
+        public void DodgeContactUsesTimingAndSkin(float time, bool unblockable, bool stories, StrikeKind next)
+        {
+            model.StoriesSkin = stories;
+            model.Tick(.01f, new CombatInput { dodgePressed=true, move=Vector2.right });
+            model.Tick(time, default);
+            Assert.That(model.Defend(-model.Facing, unblockable), Is.True);
+            model.Tick(.35f, default);
+            Light();
+            Assert.That(model.Attack.kind, Is.EqualTo(next));
+        }
+
+        [TestCase(false, true)]
+        [TestCase(true, false)]
+        public void StoriesParryNeverQueuesRemovedCounter(bool unblockable, bool defended)
+        {
+            model.StoriesSkin = true;
+            model.Tick(.01f, new CombatInput { parryPressed=true, aim=Vector2.up });
+            Assert.That(model.Defend(Vector2.up, unblockable), Is.EqualTo(defended));
+            model.Tick(.35f, default);
+            Light();
+            Assert.That(model.Attack.kind, Is.EqualTo(StrikeKind.Light));
+        }
+
         [Test] public void ParryOpensCounterThenExpires()
         { model.Tick(.01f,new CombatInput { parryPressed=true });Assert.That(model.Defend(),Is.True);model.Tick(.36f,default);Light();Assert.That(model.Attack.kind,Is.EqualTo(StrikeKind.Counter)); }
         [Test] public void LateParryDoesNotDefend()

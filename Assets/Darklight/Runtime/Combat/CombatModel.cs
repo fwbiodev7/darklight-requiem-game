@@ -24,6 +24,7 @@ namespace Darklight
         public float ContactStartProgress {get;private set;}
         public int Branch { get;private set; }
         public int FormStyle {get;set;}
+        public bool StoriesSkin {get;set;}
         /// <summary>
         /// A form that answers only with the heavy sweep and the weapon special. Ultimate Loki
         /// has no light chain; the flag is set by the owner and never changes reach or cadence.
@@ -164,7 +165,7 @@ namespace Darklight
             StrikeKind kind=queued;ClearQueue();
             if (kind == StrikeKind.Light && LightChainSuppressed) return;
             if(kind==StrikeKind.Heavy){Branch=2;BeginAttack(ComboCount>=2&&loadout.heavyBranch!=null?loadout.heavyBranch:loadout.heavy);}
-            else if(Clock<counterUntil){BeginAttack(loadout.counter);counterUntil=0;}
+            else if(!StoriesSkin && Clock<counterUntil && loadout.counter!=null){BeginAttack(loadout.counter);counterUntil=0;}
             else if(ComboCount>0&&Clock-lastRecovery>=.18f&&Clock-lastRecovery<.55f&&loadout.pauseBranch!=null){Branch=1;ComboCount++;BeginAttack(loadout.pauseBranch);lastRecovery=-10;}
             else {Branch=0;ComboCount=ComboCount%loadout.lights.Length+1;BeginAttack(loadout.lights[ComboCount-1]);}
         }
@@ -223,12 +224,18 @@ namespace Darklight
         public void FinishAttackContact(){if(State!=CombatState.Attack||Attack==null)return;contactFinished=true;StateTime=Mathf.Max(StateTime,Attack.startup+Attack.active);ActiveThisTick=false;ContactPulses=0;Motion=Vector2.zero;}
         public bool Defend()
         {
-            if (Invulnerable) { if (StateTime <= .14f) counterUntil = Mathf.Max(counterUntil, Clock + .65f); return true; }
+            if (Invulnerable) { if (!StoriesSkin && StateTime <= .14f) counterUntil = Mathf.Max(counterUntil, Clock + .65f); return true; }
             if (!PerfectParry) return false;
-            counterUntil = Clock + .8f; return true;
+            if (!StoriesSkin) counterUntil = Clock + .8f;
+            return true;
         }
         public bool Defend(Vector2 towardAttacker)
-        { if (Invulnerable) return true; return Vector2.Angle(Facing, towardAttacker) <= 70f && Defend(); }
+            => Defend(towardAttacker, false);
+        public bool Defend(Vector2 towardAttacker, bool unblockable)
+        {
+            if (Invulnerable) return Defend();
+            return !unblockable && Vector2.Angle(Facing, towardAttacker) <= 70f && Defend();
+        }
         public void Hurt(bool dead = false, float duration = .18f)
         {
             hurtDuration=duration; State = dead ? CombatState.Dead : CombatState.Hurt;

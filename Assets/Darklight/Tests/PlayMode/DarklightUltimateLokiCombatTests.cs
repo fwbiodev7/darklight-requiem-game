@@ -53,6 +53,9 @@ namespace Darklight.Tests
                 model.Tick(0.01f, new CombatInput { lightPressed = true }, 1f);
                 Assert.That(model.State, Is.EqualTo(CombatState.Attack));
                 Assert.That(model.Attack.kind, Is.EqualTo(StrikeKind.Light));
+                model.StoriesSkin = false;
+                Assert.That(DarklightFighter.UltimateLokiSpeedMultiplier(model), Is.EqualTo(1f));
+                model.StoriesSkin = true;
                 Assert.That(DarklightFighter.UltimateLokiSpeedMultiplier(model), Is.EqualTo(1.35f).Within(.001f));
                 fighter.ResetModel();
                 model = fighter.Model;
@@ -62,6 +65,9 @@ namespace Darklight.Tests
                 model.Tick(0.01f, new CombatInput { heavyReleased = true }, 1f);
                 Assert.That(model.State, Is.EqualTo(CombatState.Attack));
                 Assert.That(model.Attack.kind, Is.EqualTo(StrikeKind.Heavy));
+                model.StoriesSkin = false;
+                Assert.That(DarklightFighter.UltimateLokiSpeedMultiplier(model), Is.EqualTo(1f));
+                model.StoriesSkin = true;
                 Assert.That(DarklightFighter.UltimateLokiSpeedMultiplier(model), Is.EqualTo(.80f).Within(.001f));
                 fighter.ResetModel();
             }

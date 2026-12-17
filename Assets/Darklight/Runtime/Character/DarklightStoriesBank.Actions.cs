@@ -123,6 +123,34 @@ namespace Darklight
         }
 
         // An action sheet is ~29 MiB. Reading the skin list must not pin every form and direction.
+        internal static System.Collections.IEnumerator PrepareAttacks(int form, int weapon, int facing)
+        {
+            if (!Ready || (form != 0 && !HasFormPilot(form))) yield break;
+            var fists = weapon == DarklightRuinFistsProfile.WeaponIndex;
+            var actions = fists ? ArcaneActionsForForm(form) : form == 0 ? V3Actions : FormActions[form-1];
+            if (actions == null) yield break;
+            string light = fists ? "Direto da Ruína" : form == 2 ? "SwordLight" : "Leve1";
+            string heavy = fists ? "Juízo da Ruína" : form == 2 ? "TimeSeverance" : "Pesado";
+            // Warm only the equipped set, starting at the current heading.
+            for (int i=0; i<16; i++)
+            {
+                int direction=(facing+i/2)%8;
+                if (!actions.TryGetValue(((i&1)==0 ? light : heavy, direction),out var clip) || clip.attempted) continue;
+                var first=clip.frames[0];
+                if (first==null || first.atlas<0 || first.atlas>=clip.pages.Length || string.IsNullOrEmpty(clip.pages[first.atlas])) continue;
+                yield return DarklightDeliveryAssets.PreloadTexture(ResourceRoot+clip.pages[first.atlas]);
+                EnsurePoses(clip);
+            }
+        }
+
+        internal static Sprite GuardPose(int form, int direction, bool fists, int frame, Sprite fallback)
+        {
+            var actions = fists ? ArcaneActionsForForm(form) : form == 0 ? V3Actions : FormActions[form-1];
+            if (actions == null || !actions.TryGetValue(("Parry", direction), out var clip) ||
+                clip.frames.Length != 8 || !EnsurePoses(clip)) return fallback;
+            return clip.poses[frame].Sprite ?? fallback;
+        }
+
         static bool EnsurePoses(ActionClip clip)
         {
             if (clip.attempted) return clip.poses != null;
@@ -167,7 +195,7 @@ namespace Darklight
             sprite != null && sprite.texture != null &&
             sprite.texture.name.StartsWith("FabiusStoriesV3_UltimateLoki_TimeSeverance_", StringComparison.Ordinal);
 
-        /// <summary>Ultimate Loki owns no light poses: it must never borrow the removed Leve1 art.</summary>
+        // Ultimate uses SwordLight instead of the base Leve1 clip.
         static bool IsUltimateLokiLibrary(Dictionary<(string, int), ActionClip> library) =>
             library != null && FormActions[1] != null && ReferenceEquals(library, FormActions[1]);
 

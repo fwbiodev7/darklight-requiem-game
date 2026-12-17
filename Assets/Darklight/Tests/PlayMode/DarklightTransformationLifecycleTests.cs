@@ -8,6 +8,67 @@ namespace Darklight.Tests
     public sealed class DarklightTransformationLifecycleTests
     {
         [UnityTest]
+        public IEnumerator AscensionReusesSixParticlesAndReleasesThemAtRest()
+        {
+            var actor = new GameObject("Presentation test");
+            try
+            {
+                var body = actor.AddComponent<SpriteRenderer>();
+                var layer = new GameObject("Accents");
+                layer.transform.SetParent(actor.transform, false);
+                var fx = layer.AddComponent<DarklightAscensionParticles>();
+                foreach (var form in new[] { 1, 2, 3, 1 })
+                {
+                    bool stories = form == 3;
+                    fx.PresentAccents(body, stories ? 2 : form, stories, true, .55f, 1.35f);
+                    var pool = layer.GetComponentsInChildren<SpriteRenderer>();
+                    Assert.That(pool.Length, Is.EqualTo(6));
+                    foreach (var p in pool)
+                    {
+                        Assert.That(p.sprite, Is.Not.Null);
+                        Assert.That(p.sprite.texture.filterMode, Is.EqualTo(FilterMode.Point));
+                        Assert.That(p.sortingOrder, Is.LessThan(body.sortingOrder));
+                    }
+                    Assert.That(pool[3].sprite.texture.name, Is.EqualTo(stories ? "TimeBranches" : "Ascension"));
+                    fx.PresentAccents(body, stories ? 2 : form, stories, false, 1, .55f);
+                    Assert.That(layer.activeSelf, Is.False);
+                }
+                yield return null;
+            }
+            finally { Object.Destroy(actor); }
+        }
+
+        [UnityTest]
+        public IEnumerator BranchesStayRootedAndDissolveBeforeControlReturns()
+        {
+            var actor = new GameObject("Timeline test");
+            try
+            {
+                var body = actor.AddComponent<SpriteRenderer>();
+                var layer = new GameObject("Weave");
+                layer.transform.SetParent(actor.transform, false);
+                var fx = layer.AddComponent<DarklightAscensionParticles>();
+                float previous = 0;
+                for (int tick = 1; tick < 120; tick++)
+                {
+                    float progress = tick / 120f;
+                    fx.PresentAccents(body, 2, true, true, progress, 1.35f);
+                    var branch = layer.transform.GetChild(2);
+                    Assert.That(branch.localPosition.y, Is.InRange(0f, .05f));
+                    if (tick > 1) Assert.That(branch.localScale.x - previous, Is.InRange(0f, .065f));
+                    previous = branch.localScale.x;
+                    if (progress < .85f) continue;
+                    for (int j = 2; j < 6; j++)
+                        Assert.That(layer.transform.GetChild(j).GetComponent<SpriteRenderer>().color.a, Is.Zero);
+                }
+                fx.PresentAccents(body, 2, true, true, 1, 1.35f);
+                Assert.That(layer.activeSelf, Is.False);
+                yield return null;
+            }
+            finally { Object.Destroy(actor); }
+        }
+
+        [UnityTest]
         public IEnumerator DisablingPresentationDuringLiftRestoresOnlyTheVisual()
         {
             var actor=new GameObject("PlayMode presentation lifecycle actor");

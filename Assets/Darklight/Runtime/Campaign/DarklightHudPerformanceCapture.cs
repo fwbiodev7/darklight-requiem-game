@@ -64,7 +64,7 @@ namespace Darklight
             var root=lab.PixelHUD.transform.Find("HUD640x360");
             QualitySettings.vSyncCount=0;Application.targetFrameRate=120;game.GetComponent<DarklightRemaster>().SetQuality(3,false);
             result.measurementConditions="Standalone Windows Player, preset 3, VSync off, 120 FPS cap, real framebuffer, 5 seconds per sample after 6.3 second warmup; screenshot encoding excluded; automatic gameplay, not human evaluation";
-            foreach(var size in new[]{new Vector2Int(1280,720),new Vector2Int(1600,900),new Vector2Int(1920,1080),new Vector2Int(1024,768)})
+            foreach(var size in new[]{new Vector2Int(1024,768),new Vector2Int(1280,720),new Vector2Int(1600,900),new Vector2Int(1920,1080)})
             {
                 Screen.SetResolution(size.x,size.y,FullScreenMode.Windowed);yield return new WaitForSecondsRealtime(.8f);
                 for(int scenario=0;scenario<3;scenario++)
@@ -101,7 +101,7 @@ namespace Darklight
                 }
             }
             result.savesPreserved=saves.All(p=>File.Exists(p.Key)&&File.ReadAllBytes(p.Key).SequenceEqual(p.Value));result.preferencesPreserved=preferences==PrefFingerprint();
-            result.success=result.samples.Count==12&&result.samples.All(s=>s.frames>0&&s.healthInsideScreen&&s.mapInsideScreen&&s.fullMapInsideScreen&&s.activeGameplayRatio>.99f)&&result.savesPreserved&&result.preferencesPreserved&&string.IsNullOrEmpty(result.exception);
+            result.success=result.samples.Count==12&&result.samples.All(s=>s.width==s.requestedWidth&&s.height==s.requestedHeight&&s.frames>0&&s.healthInsideScreen&&s.mapInsideScreen&&s.fullMapInsideScreen&&s.activeGameplayRatio>.99f)&&result.savesPreserved&&result.preferencesPreserved&&string.IsNullOrEmpty(result.exception);
             File.WriteAllText(Path.Combine(output,"result.json"),JsonUtility.ToJson(result,true));Application.Quit(result.success?0:2);
         }
         void OnLog(string message,string stack,LogType type){if(type==LogType.Exception||type==LogType.Error||type==LogType.Assert)result.exception=(result.exception??"")+message+"\n";}

@@ -28,6 +28,7 @@ namespace Darklight
         CombatModel pendingParticleModel;int pendingParticleWeapon, pendingParticleForm;
         Vector2? pendingBladeTip;
         readonly DarklightDeathReversion storiesDeath = new();
+        DarklightAscensionParticles accents;
         readonly DarklightStoriesReveal storiesReveal = new();
         public static Bounds FallbackBodyBounds=>new Bounds(Vector3.up*1.315f,new Vector3(1.5f,2.63f,0));
         // Effects use normal frontal katana idle for this skin, independently
@@ -131,7 +132,7 @@ namespace Darklight
             combatTrail.QueueTemporalParry(point+Vector2.up*.9f,normal);
         }
 
-        void OnDestroy() => storiesReveal.Dispose();
+
 
         public void InterruptIdle() => living.InterruptIdle();
         public void Present(CombatModel model,Vector2 movement)
@@ -243,7 +244,20 @@ namespace Darklight
                 storiesReveal.Present(display, sourceForm, targetForm, direction,
                     game.StoriesRevealElapsed, game.StoriesRevealDuration, arcane: weapon == DarklightRuinFistsProfile.WeaponIndex);
             }
-            else storiesReveal.Hide(display);
+            else storiesReveal.Hide();
+            if (!previewing && !dead && game != null && game.Transforming && !game.ReducedFlashes &&
+                DarklightCombatLab.Instance?.Player?.transform == transform)
+            {
+                if (accents == null)
+                {
+                    var layer = new GameObject("Transformation accents");
+                    layer.transform.SetParent(display.transform, false);
+                    accents = layer.AddComponent<DarklightAscensionParticles>();
+                }
+                accents.PresentAccents(display, game.TransformationForm, storiesTransition,
+                    game.EnteringTransformation, game.TransformationProgress, game.StoriesRevealDuration);
+            }
+            else accents?.Hide();
             if(combatTrail==null){var obj=new GameObject("RastrosDeCombate");obj.transform.SetParent(transform,false);combatTrail=obj.AddComponent<DarklightCombatTrail>();}
             combatTrail.Reveal = storiesReveal;
             if(!storiesEffects)combatTrail.Present(display,weapon,model,previewing?previewForm:game?.PresentedForm??0);

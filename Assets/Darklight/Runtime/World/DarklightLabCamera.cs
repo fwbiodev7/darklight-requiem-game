@@ -35,6 +35,17 @@ namespace Darklight
             p.x=Mathf.Clamp(p.x,bounds.xMin+width,bounds.xMax-width);
             p.y=Mathf.Clamp(p.y,bounds.yMin+height,bounds.yMax-height);return p;
         }
+        // Ease into the release, then give the player their full field of view before input resumes.
+        static float TransformationFocus(DarklightCampaign game)
+        {
+            if (game == null || !game.Transforming || game.ReducedFlashes ||
+                PlayerPrefs.GetInt("Darklight.Shake", 1) == 0) return 0f;
+            float t = game.TransformationProgress;
+            float peak = game.EnteringTransformation ? .48f : .35f;
+            float weight = t < peak ? t / peak : (1f - t) / (1f - peak);
+            float depth = !game.EnteringTransformation ? .06f : game.TransformationForm == 1 ? .13f : .18f;
+            return depth * Mathf.SmoothStep(0f, 1f, weight);
+        }
         void LateUpdate()
         {
             if(target==null || DarklightCombatLab.Instance?.Paused == true)return;Fit();
@@ -47,6 +58,12 @@ namespace Darklight
                 view.orthographicSize=Mathf.Min(halfHeight,Mathf.Min(bounds.height*.5f,bounds.width*.5f/Mathf.Max(.01f,view.aspect)));
                 focus.x=(target.position.x+duelOpponent.position.x)*.5f;
                 focus.y=(target.position.y+duelOpponent.position.y)*.5f+followOffset.y;
+            }
+            else if (DarklightCombatLab.Instance?.Player?.transform == target)
+            {
+                float push = TransformationFocus(DarklightCampaign.Instance);
+                view.orthographicSize *= 1f - push;
+                focus.y += push * 1.2f;
             }
             if(ContactFocusActive){float t=(contactUntil-Time.unscaledTime)/.16f;focus+=Vector3.ClampMagnitude(new Vector3(contactFocus.x-target.position.x,contactFocus.y-target.position.y,0),1.5f)*(.18f*t);}
             Vector3 p=Vector3.SmoothDamp(transform.position,Constrain(focus),ref velocity,ContactFocusActive?.06f:.25f);

@@ -41,6 +41,20 @@ namespace Darklight
         }
 
         void Awake() { _model = new CombatModel(loadout); _body = GetComponent<Rigidbody2D>(); _view = GetComponent<DarklightCharacterView>();weapons=GetComponent<DarklightWeaponController>();gameObject.AddComponent<DarklightCombatDebug>(); var col=GetComponent<Collider2D>(); if(col!=null&&col.sharedMaterial==null) col.sharedMaterial=DarklightNavigation.Frictionless; }
+        int preparedSet = -1;
+        Coroutine preparing;
+        void PrepareEquippedAttacks(DarklightCampaign game)
+        {
+            int form = game?.Form ?? 0;
+            int weapon = Model.Loadout.weapon;
+            int key = game?.OnlyUltimateLokiForm == true ? form*4+weapon : -1;
+            if (preparedSet == key) return;
+            if (preparing != null) StopCoroutine(preparing);
+            preparedSet = key;
+            preparing = key < 0 ? null : StartCoroutine(DarklightStoriesBank.PrepareAttacks(
+                form, weapon, DarklightCharacterView.DirectionIndex(Model.Facing)));
+        }
+
         void Update()
         {
             var lab = DarklightCombatLab.Instance;
@@ -61,6 +75,7 @@ namespace Darklight
             if(lab.Paused){delta=0;input=default;}
             Model.FormStyle = game?.Form ?? 0;
             Model.StoriesSkin = game?.OnlyUltimateLokiForm == true;
+            if (lab.Player == this && Model.Loadout != null) PrepareEquippedAttacks(game);
             Model.LightChainSuppressed = game != null && !game.FormHasLightChain(game.Form);
             if (Model.LightChainSuppressed)
                 input.lightPressed = input.lightHeld = input.lightReleased = false;

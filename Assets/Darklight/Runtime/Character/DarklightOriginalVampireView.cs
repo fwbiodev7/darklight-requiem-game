@@ -68,8 +68,9 @@ namespace Darklight
             if(authored){body.sprite=transformed;bodyBlock.SetFloat("_VampireForm",DarklightRuinFistsBank.UsesMaterialPalette(normal,visualForm)?visualForm:0);bodyBlock.SetFloat("_WholeSprite",1);bodyBlock.SetFloat("_WholeFrameId",transformedOwner);bodyBlock.SetTexture("_VampireMask",transformedMask);body.SetPropertyBlock(bodyBlock);}
             }
             if(smallAura==null){var old=body.transform.Find("AuraVampiraOriginal");if(old!=null)old.gameObject.SetActive(false);var obj=new GameObject("AuraPequenaContinua");obj.transform.SetParent(body.transform,false);smallAura=obj.AddComponent<DarklightSmallTransformationAura>();}
-            smallAura.Present(body,visualForm,clock,dead);
-            if(burst==null){var obj=new GameObject("TransicaoDoDespertar");obj.transform.SetParent(body.transform,false);burst=obj.AddComponent<DarklightTransformationBurst>();}
+            if (allowDeathTransition && game?.Transforming == true) smallAura.Hide();
+            else smallAura.Present(body,visualForm,clock,dead);
+            if(dead && burst==null){var obj=new GameObject("TransicaoDoDespertar");obj.transform.SetParent(body.transform,false);burst=obj.AddComponent<DarklightTransformationBurst>();}
             bool deathExit=allowDeathTransition&&dead&&deathReversion.Active;
             if(allowDeathTransition&&!dead&&game?.enabled==true&&game.Transforming&&game.EnteringTransformation&&form==2&&
                 DarklightFabiusFormsBank.TryTransformationPose(form,(int)game.Weapons.Equipped.id,direction,
@@ -81,10 +82,9 @@ namespace Darklight
             transition??=GetComponent<DarklightTransformationPresentation>()??gameObject.AddComponent<DarklightTransformationPresentation>();
             transition.Present(body,game?.TransformationProgress??1,
                 allowDeathTransition&&!dead&&game?.enabled==true&&game.Transforming&&game.EnteringTransformation&&game.TransformationForm==2);
-            burst.Present(body,deathExit?deathReversion.SourceForm:game?.TransformationForm??form,
-                deathExit?deathReversion.Progress:game?.TransformationProgress??1,
-                deathExit?false:game?.EnteringTransformation??true,
-                deathExit||!dead&&game?.Transforming==true);
+            // Normal form changes use the sprite effects only. Preserve the death reversion.
+            if (deathExit) burst.Present(body, deathReversion.SourceForm, deathReversion.Progress, false, true);
+            else burst?.Hide();
         }
         public void ClearEffects()
         {

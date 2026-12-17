@@ -9,7 +9,6 @@ namespace Darklight
         readonly Vector3[] vertices=new Vector3[576];readonly Color[] colors=new Color[576];readonly int[] indices=new int[864];
         public void Present(SpriteRenderer body,int form,float clock,bool dead,Color? effectTint=null)
         {
-            if(form==2)form=1; // Serafim uses the current crimson aura.
             if(mesh==null)
             {
                 mesh=new Mesh{name="Small continuous transformation aura"};mesh.MarkDynamic();gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
@@ -22,12 +21,11 @@ namespace Darklight
             characterView??=body.GetComponentInParent<DarklightCharacterView>();
             var bounds=characterView!=null?characterView.ReferenceBodyBounds:DarklightCharacterView.FallbackBodyBounds;
             float h=bounds.size.y;float radius=Mathf.Clamp(h*.24f,.16f,.66f);
-            Color tint=form==3?new Color(.76f,.9f,1):form==2?new Color(.66f,.12f,1):new Color(1,.06f,.12f);
             bool reduced=DarklightCampaign.Instance?.ReducedFlashes==true;
-            int quads=18;
+            int quads=0;
             if(form==3)
             {
-                quads=0;float time=reduced?0:clock;
+                float time=reduced?0:clock;
                 for(int bolt=0;bolt<10;bolt++)
                 {
                     float side=bolt%2==0?-1:1,t=Mathf.Repeat(time/6f+bolt*.381966f,1),y=bounds.min.y+h*(.04f+t*.67f);
@@ -49,44 +47,17 @@ namespace Darklight
             }
             else
             {
-                quads=0;float time=reduced?0:clock;
-                for(int i=0;i<18;i++)
+                // Fabius keeps a few drifting embers after release. No ground geometry.
+                float time = reduced ? 0 : clock;
+                for (int i = 0; i < 5; i++)
                 {
-                    float t=Mathf.Repeat(time/6f+i*.381966f,1),side=i%2==0?-1:1;
-                    float y=bounds.min.y+h*(.07f+.77f*t),x=side*(radius+.03f*Mathf.Sin(t*7+i));
-                    float alpha=Mathf.Sin(t*Mathf.PI)*.65f;
-                    if(form==2)
-                    {
-                        Shard(new Vector3(x,y),h*.019f,new Color(.59f,.1f,1,alpha),ref quads);
-                        Shard(new Vector3(x,y),h*.006f,new Color(.94f,.97f,1,alpha),ref quads);
-                        continue;
-                    }
-                    Vector3 previous=new Vector3(x,y);
-                    for(int s=0;s<3;s++)
-                    {
-                        float f=(s+1)/3f;Vector3 next=new Vector3(x+Mathf.Sin(f*4+t*Mathf.PI*2+i)*h*.024f,y+f*h*.14f);
-                        Segment(previous,next,h*.014f*(1-f*.65f),new Color(1,.015f,.065f,alpha*(1-f*.65f)),ref quads);
-                        Segment(previous,next,h*.004f*(1-f*.65f),new Color(1,.22f,.065f,alpha*(1-f*.5f)),ref quads);previous=next;
-                    }
-                }
-                for(int s=0;s<18;s++)
-                {
-                    float a=s/18f*Mathf.PI*2,b=(s+1)/18f*Mathf.PI*2,r=radius*(1.04f+.025f*Mathf.Sin(time*Mathf.PI/3));
-                    Vector3 start=new Vector3(Mathf.Cos(a)*r,bounds.min.y+.035f+Mathf.Sin(a)*radius*.23f),end=new Vector3(Mathf.Cos(b)*r,bounds.min.y+.035f+Mathf.Sin(b)*radius*.23f);
-                    Segment(start,end,h*.009f,new Color(tint.r,tint.g,tint.b,.18f),ref quads);
-                    Segment(start,end,h*.003f,form==2?new Color(.94f,.97f,1,.58f):new Color(tint.r,tint.g,tint.b,.38f),ref quads);
-                }
-            }
-            if(form==2)
-            {
-                // Silver filaments join the existing violet crystals in the fused form.
-                for(int bolt=0;bolt<6;bolt++)
-                {
-                    float side=bolt%2==0?-1:1,t=Mathf.Repeat((reduced?0:clock)/6f+bolt*.381966f,1);
-                    var start=new Vector3(side*radius,bounds.min.y+h*(.1f+t*.6f));
-                    var end=start+new Vector3(side*h*.035f,h*.12f);
-                    Segment(start,end,h*.009f,new Color(.66f,.12f,1,.5f),ref quads);
-                    Segment(start,end,h*.003f,new Color(.94f,.97f,1,.8f),ref quads);
+                    float t = Mathf.Repeat(time * .45f + i * .381966f, 1);
+                    float side = (i & 1) == 0 ? -1 : 1;
+                    float x = side * (radius + .08f * Mathf.Sin(t * 5 + i));
+                    float y = bounds.min.y + h * (.12f + .67f * t);
+                    float fade = Mathf.Sin(t * Mathf.PI);
+                    Shard(new Vector3(x, y), h * .008f * fade,
+                        new Color(1, .22f + .08f * i, .13f, .56f * fade), ref quads);
                 }
             }
             if(effectTint.HasValue)

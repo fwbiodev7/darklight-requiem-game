@@ -38,6 +38,7 @@ namespace Darklight.Editor
             var addressableNames = new List<string>();
             bool artIntegration = Array.IndexOf(args, "-darklightIncrementalArtIntegration") >= 0;
             bool mysticAlpha = Array.IndexOf(args, "-darklightIncrementalMysticAlpha") >= 0;
+            bool candidate = Array.IndexOf(args, "-darklightCandidate04") >= 0;
             string[] dirs =
             {
                 "Assets/Darklight/Resources/Darklight/FabiusStories",
@@ -59,6 +60,12 @@ namespace Darklight.Editor
                           name.StartsWith("FabiusStoriesV3_Arcane", StringComparison.Ordinal) ||
                           name.StartsWith("FabiusStoriesV3_KatanaV3_", StringComparison.Ordinal) ||
                           name.StartsWith("FabiusStoriesV3_Actions_", StringComparison.Ordinal);
+                    if (candidate)
+                    {
+                        include = new[] { "S", "E", "N", "W" }.Any(d =>
+                            name == $"FabiusStoriesV3_NormalLight_{d}.png" ||
+                            name == $"FabiusStoriesV3_Actions_{d}.json");
+                    }
                     if (!include) continue;
                     if (mysticAlpha && (!name.StartsWith("FabiusStoriesV3_UltimateLoki_", StringComparison.Ordinal) ||
                         !(name.Contains("_TimeSeverance_") || name.EndsWith("_Walk_E.png") || name.EndsWith("_Walk_SE.png") ||
@@ -88,6 +95,19 @@ namespace Darklight.Editor
                 addressableNames.Add(muzzle.ToLowerInvariant());
             }
 
+            if (candidate && assetNames.Count != 8)
+                throw new InvalidOperationException("Incomplete 0.4 content bundle");
+            if (candidate)
+            {
+                assetNames.Add("Assets/Darklight/Resources/Darklight/StoriesMagic/Ascension.png");
+                addressableNames.Add("darklight/storiesmagic/ascension");
+                assetNames.Add("Assets/Darklight/Resources/Darklight/StoriesMagic/TimeBranches.png");
+                addressableNames.Add("darklight/storiesmagic/timebranches");
+                assetNames.Add("Assets/Darklight/Resources/Darklight/StoriesMagic/TimeDust.png");
+                addressableNames.Add("darklight/storiesmagic/timedust");
+                assetNames.Add("Assets/Darklight/Resources/Darklight/StoriesMagic/TimeScatter.shader");
+                addressableNames.Add("darklight/storiesmagic/timescatter");
+            }
             var build = new AssetBundleBuild
             {
                 assetBundleName = mysticAlpha ? "darklight-mystic-alpha" : "darklight-requiem-content",

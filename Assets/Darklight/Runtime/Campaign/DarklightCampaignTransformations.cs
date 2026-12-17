@@ -16,7 +16,7 @@ namespace Darklight
         public int TransformationForm=>presentationForm;
         public bool EnteringTransformation=>enteringForm;
         internal float StoriesRevealElapsed => formPresentationDuration - formPresentationTime;
-        internal float StoriesRevealDuration => !enteringForm ? formPresentationDuration : presentationForm == 1 ? .85f : 1.35f;
+        internal float StoriesRevealDuration => formPresentationDuration;
         // Gameplay stats use Form; presentation changes at the energy release, never by scaling the body.
         public int PresentedForm=>!Transforming?Form:enteringForm?(formReleased?Form:0):(formReleased?0:presentationForm);
         internal bool UsesStoriesFormPilot(int form) =>
@@ -50,10 +50,12 @@ namespace Darklight
         void BeginFormPresentation(int form,bool entering)
         {
             presentationForm=form;enteringForm=entering;formReleased=false;
-            formPresentationTime=formPresentationDuration=entering?TransformationEntryDuration(form):TransformationExitDuration;
+            // The wipe is the entire Stories sequence. Only Serafim uses the long awakening.
+            formPresentationDuration = !entering ? TransformationExitDuration :
+                UsesStoriesFormPilot(form) ? (form == 1 ? .85f : 1.35f) : TransformationEntryDuration(form);
+            formPresentationTime = formPresentationDuration;
             officialFormPresentation=entering&&!UsesStoriesFormPilot(form)&&Weapons?.Equipped!=null&&(int)Weapons.Equipped.id==0&&DarklightOfficialTransitionBank.TryPose(form,0,out _);
             lab.Player.Model.SuspendInput();
-            if(!officialFormPresentation&&!UsesStoriesFormPilot(form))DarklightCombatFX.Transformation(lab.Player.transform.position,form,false,DarklightFormController.ColorRuptura);
         }
         void TickFormPresentation(float dt)
         {
@@ -62,7 +64,7 @@ namespace Darklight
             formPresentationTime=Mathf.Max(0,formPresentationTime-dt);
             if(!formReleased&&TransformationProgress>=.52f)
             {
-                formReleased=true;if(!officialFormPresentation&&!UsesStoriesFormPilot(presentationForm))DarklightCombatFX.Transformation(lab.Player.transform.position,presentationForm,true,DarklightFormController.ColorRuptura);
+                formReleased=true;
             }
         }
         void TickFormState(float dt)

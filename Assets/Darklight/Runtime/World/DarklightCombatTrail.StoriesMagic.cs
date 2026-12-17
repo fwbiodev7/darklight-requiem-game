@@ -144,14 +144,14 @@ namespace Darklight
             {
                 pulse *= Reveal.To == 0 ? 1 - Reveal.Progress : Mathf.InverseLerp(.78f, 1, Reveal.Progress);
                 if (Reveal.To == 2)
-                    pulse += .06f * intensity * Mathf.Sin(Mathf.PI * Mathf.Clamp01((Reveal.Elapsed - 1.35f) / .24f));
+                    pulse += .05f * intensity * Mathf.Sin(Mathf.PI * Mathf.InverseLerp(.52f, 1f, Reveal.Progress));
             }
             storiesMagic.Stamp(7, floor + Vector3.up * .515f, new Vector2(2.28f, 1.07f),
                 alive && auraForm == 1 ? pulse : 0, behind: true);
             storiesMagic.Stamp(8, floor + Vector3.up * .935f, new Vector2(2.46f, 1.91f),
                 alive && auraForm == 2 ? pulse : 0, behind: true);
             if (revealing)
-                PresentRevealBand(body, intensity);
+                PresentRevealBand(body, intensity * .44f);
             else
             {
                 storiesMagic.Hide(10);

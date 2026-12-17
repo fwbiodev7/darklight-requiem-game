@@ -37,6 +37,16 @@ namespace Darklight
             return sprites.Count == 0 ? Resources.LoadAll<Sprite>(key) : sprites.ToArray();
         }
 
+        internal static AsyncOperation PreloadTexture(string key)
+        {
+            Content();
+            string address = key.ToLowerInvariant();
+            var bundle = mysticAlpha != null && mysticAlpha.Contains(address) ? mysticAlpha : content;
+            if (bundle != null && bundle.Contains(address))
+                return bundle.LoadAssetAsync<Texture2D>(address);
+            return Resources.LoadAsync<Texture2D>(key);
+        }
+
         internal static T Load<T>(string key) where T : UnityEngine.Object
         {
             Content();

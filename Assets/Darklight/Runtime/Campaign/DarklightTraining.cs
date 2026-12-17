@@ -103,6 +103,11 @@ namespace Darklight
             SpawnTraining(6);
             Notice("X1 REINICIADO");
         }
+        internal void PrepareTrainingForm(int form)
+        {
+            if (!Training || !DarklightProgress.HasIsolatedTestStorage) throw new System.InvalidOperationException();
+            SetTrainingForm(form);
+        }
         void SetTrainingForm(int form)
         {
             EndForm(false);lab.Player.ResetModel();

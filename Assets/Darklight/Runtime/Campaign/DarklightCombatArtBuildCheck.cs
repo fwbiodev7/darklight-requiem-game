@@ -9,6 +9,9 @@ namespace Darklight
     // Opt-in verification of the exported player's actual sprite renderer.
     public sealed class DarklightCombatArtBuildCheck : MonoBehaviour
     {
+        internal static bool Recording { get; private set; }
+        static bool recordFrames;
+        const int CaptureRate = 48;
         static readonly string[] Directions = { "S", "SW", "W", "NW", "N", "NE", "E", "SE" };
         static readonly string[] Forms = { "", "RupturaArcana_", "UltimateLoki_" };
 
@@ -32,7 +35,155 @@ namespace Darklight
             }
 
             var check = new GameObject("CombatArtBuildCheck").AddComponent<DarklightCombatArtBuildCheck>();
-            check.StartCoroutine(check.Run(args[index + 1], true));
+            int probe = Array.IndexOf(args, "--requiem-loadout-check");
+            if (probe >= 0 && probe+3 < args.Length)
+            {
+                Recording = true;
+                recordFrames = Array.IndexOf(args, "--requiem-transition-frames") >= 0;
+                check.StartCoroutine(check.CheckLoadout(args[index+1], int.Parse(args[probe+1]), int.Parse(args[probe+2]), int.Parse(args[probe+3])));
+            }
+            else check.StartCoroutine(check.Run(args[index + 1], true));
+        }
+
+        // Opt-in renderer and input timing probe for the isolated Windows candidate.
+        IEnumerator CheckLoadout(string directory, int cosmetic, int form, int weapon)
+        {
+            Directory.CreateDirectory(directory);
+            Application.runInBackground = true;
+            DarklightAutomation.Silent = true;
+            AudioListener.volume = 0;
+            while (!UnityEngine.Rendering.SplashScreen.isFinished) yield return null;
+            yield return new WaitForSecondsRealtime(.8f);
+            var game = DarklightCampaign.Instance;
+            var lab = DarklightCombatLab.Instance;
+            game.EnterTraining();
+            yield return null;
+            if (!game.TryEquipCosmetic(cosmetic)) throw new InvalidOperationException("Skin unavailable");
+            game.Progress.equippedWeapon = weapon;
+            game.Weapons.Restore();
+            // Separate the skin menu load from the first animation delta.
+            if (form > 0) { yield return null; yield return null; }
+            if (form > 0 && recordFrames) Time.captureDeltaTime = 1f / CaptureRate;
+            game.PrepareTrainingForm(form);
+            if (form > 0) yield return ObserveTransition(directory, game, lab.WorldCamera, "enter");
+            if (game.Transforming || game.PresentedForm != form || game.EquippedCosmetic != cosmetic)
+            {
+                Debug.LogError($"Form mismatch: requested {cosmetic}/{form}, got {game.EquippedCosmetic}/{game.PresentedForm}, progress {game.TransformationProgress}, paused {lab.Paused}");
+                Application.Quit(2);
+                yield break;
+            }
+            lab.SetPaused(true);
+            var player = lab.Player;
+            var view = player.GetComponent<DarklightCharacterView>();
+            var renderer = player.GetComponentInChildren<SpriteRenderer>();
+            var rows = new List<string>{"direction,action,pass,setupMs,firstTickMs,firstFrameMs,peakTickMs,distinctSprites,activeTexture,passed"};
+            var failures = new List<string>();
+            using var capture = new GameFrames(lab.WorldCamera, directory);
+            for (int direction=0; direction<8; direction++)
+            {
+                Vector2 aim = Heading(direction);
+                foreach (string action in new[]{"Light","Heavy"})
+                for (int pass=0; pass<2; pass++)
+                {
+                    player.ResetModel();
+                    var model = player.Model;
+                    if (model.Loadout.weapon != weapon) throw new InvalidOperationException("Weapon mismatch");
+                    model.StoriesSkin = cosmetic == 1;
+                    model.FormStyle = form;
+                    model.Tick(.016f, new CombatInput{ aim=aim });
+                    var watch = System.Diagnostics.Stopwatch.StartNew();
+                    view.Present(model, Vector2.zero);
+                    double setup = watch.Elapsed.TotalMilliseconds;
+                    yield return new WaitForEndOfFrame();
+                    var poses = new HashSet<Sprite>();
+                    bool light = action=="Light";
+                    string active = "";
+                    double first=0, peak=0, frame=0;
+                    var input=new CombatInput{ aim=aim, lightPressed=light, heavyPressed=!light, heavyReleased=!light };
+                    bool captured=false;
+                    double began=Time.realtimeSinceStartupAsDouble;
+                    for(int tick=0;tick<150;tick++)
+                    {
+                        watch.Restart();
+                        model.Tick(1f/60f, input);
+                        view.Present(model,Vector2.zero);
+                        double cost=watch.Elapsed.TotalMilliseconds;
+                        if(tick==0)first=cost;
+                        peak=Math.Max(peak,cost);
+                        if(model.State!=CombatState.Attack)break;
+                        input=new CombatInput{aim=aim};
+                        if(renderer.enabled && renderer.sprite!=null)
+                        {
+                            poses.Add(renderer.sprite);
+                            if(model.ActiveThisTick)
+                            {
+                                active=renderer.sprite.texture.name;
+                                if(pass==0 && !captured && tick>1)
+                                {
+                                    capture.Write(action,Directions[direction],player.transform.position);
+                                    captured=true;
+                                }
+                            }
+                        }
+                        if(tick==0)
+                        {
+                            yield return new WaitForEndOfFrame();
+                            frame=(Time.realtimeSinceStartupAsDouble-began)*1000;
+                        }
+                    }
+                    bool ok=active.Length>0 && poses.Count>=2 && DarklightCharacterView.DirectionIndex(model.Facing)==direction;
+                    if(cosmetic==1 && weapon==0)
+                    {
+                        string prefix=form==0 ? (light?"NormalLight":"NormalHeavy") : (light?"UltimateLoki_SwordLight":"UltimateLoki_TimeSeverance");
+                        ok &= active=="FabiusStoriesV3_"+prefix+"_"+Directions[direction];
+                    }
+                    if(!ok)failures.Add(Directions[direction]+" "+action+" "+active);
+                    rows.Add(FormattableString.Invariant($"{Directions[direction]},{action},{pass},{setup:F3},{first:F3},{frame:F3},{peak:F3},{poses.Count},{active},{ok}"));
+                    File.WriteAllLines(Path.Combine(directory,"combat.csv"),rows);
+                    yield return null;
+                }
+            }
+            if (form > 0)
+            {
+                player.ResetModel();
+                lab.SetPaused(false);
+                if (recordFrames) Time.captureDeltaTime = 1f / CaptureRate;
+                if (!game.TryTransformPlayer()) failures.Add("Exit refused");
+                else yield return ObserveTransition(directory, game, lab.WorldCamera, "exit");
+                if (game.Transforming || game.PresentedForm != 0) failures.Add("Exit incomplete");
+            }
+            File.WriteAllLines(Path.Combine(directory,"failures.txt"), failures);
+            Application.Quit(failures.Count==0?0:2);
+        }
+
+        static IEnumerator ObserveTransition(string directory, DarklightCampaign game, Camera camera, string label)
+        {
+            float deadline = Time.realtimeSinceStartup + 45;
+            var samples = new List<string>{"elapsed,progress,halfHeight,form"};
+            int next = 0;
+            var target = camera.targetTexture;
+            var image = recordFrames ? new Texture2D(target.width, target.height, TextureFormat.RGB24, false) : null;
+            var end = new WaitForEndOfFrame();
+            do
+            {
+                yield return end;
+                float t = game.TransformationProgress;
+                samples.Add(FormattableString.Invariant($"{game.StoriesRevealElapsed:F4},{t:F4},{camera.orthographicSize:F4},{game.PresentedForm}"));
+                if (recordFrames && next < 240)
+                {
+                    var previous = RenderTexture.active;
+                    try
+                    {
+                        RenderTexture.active = target;
+                        image.ReadPixels(new Rect(0,0,target.width,target.height), 0,0,false);
+                        File.WriteAllBytes(Path.Combine(directory, $"{label}-{next:D3}.png"), image.EncodeToPNG());
+                    }
+                    finally { RenderTexture.active = previous; }
+                    next++;
+                }
+            } while (game.Transforming && Time.realtimeSinceStartup < deadline);
+            if (recordFrames) { Time.captureDeltaTime = 0; Destroy(image); }
+            File.WriteAllLines(Path.Combine(directory, label + ".csv"), samples);
         }
 
         public IEnumerator Run(string output, bool standalone = false, bool captureFrames = true)

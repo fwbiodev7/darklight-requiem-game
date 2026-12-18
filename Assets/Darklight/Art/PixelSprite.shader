@@ -18,7 +18,7 @@ Shader "Darklight/PixelSprite"
             sampler2D _OcclusionTex;float _LayerOcclusion,_OcclusionChin,_Physique;float4 _OcclusionScale,_OcclusionOffset,_OcclusionRect,_OcclusionStep;
             float _BridgeForeground,_BridgeActorVisible;float4 _BridgeActorBounds;
             v2f vert(appdata v) { v2f o; float4 idleVertex=v.vertex;
-                idleVertex.xy+=max(0,v.vertex.y)*_IdleBreath.xy;
+                idleVertex.xy+=v.vertex.y*_IdleBreath.xy;
                 o.vertex=UnityObjectToClipPos(idleVertex); o.uv=v.uv; o.color=v.color*_Color; o.height=v.vertex.y;o.side=v.vertex.x;o.sourceUV=v.vertex.xy*_OcclusionScale.xy+_OcclusionOffset.xy;o.world=mul(unity_ObjectToWorld,v.vertex).xy; return o; }
             fixed4 frag(v2f i):SV_Target
             {

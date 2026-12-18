@@ -68,7 +68,7 @@ Shader "Darklight/Remaster/SpriteLit"
                     input.positionOS.y += chest * _MantleMotion.x + hem * abs(_MantleMotion.z) * .36;
                     input.positionOS.x += hair * _MantleMotion.y + hem * _MantleMotion.z;
                 }
-                input.positionOS.xy += max(0, input.positionOS.y) * _IdleBreath.xy;
+                input.positionOS.xy += input.positionOS.y * _IdleBreath.xy;
                 SetUpSpriteInstanceProperties();input.positionOS=UnityFlipSprite(input.positionOS,unity_SpriteProps.xy);
                 Varyings o=CommonLitVertex(input);o.color=input.color*_Color*unity_SpriteColor;
                 o.bridgeWorld=TransformObjectToWorld(input.positionOS).xy;return o;

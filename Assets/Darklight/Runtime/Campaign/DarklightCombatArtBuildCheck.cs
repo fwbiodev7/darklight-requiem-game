@@ -205,6 +205,8 @@ namespace Darklight
                     double first=0, peak=0, frame=0;
                     var input=new CombatInput{ aim=aim, lightPressed=light, heavyPressed=!light, heavyReleased=!light };
                     bool captured=false;
+                    bool reviewCut = pass == 0 && cosmetic == 1 && weapon == 0 &&
+                        Array.IndexOf(Environment.GetCommandLineArgs(),"--requiem-cut-review") >= 0;
                     double began=Time.realtimeSinceStartupAsDouble;
                     for(int tick=0;tick<150;tick++)
                     {
@@ -219,6 +221,15 @@ namespace Darklight
                         if(renderer.enabled && renderer.sprite!=null)
                         {
                             poses.Add(renderer.sprite);
+                            if (reviewCut)
+                            {
+                                // Exactly one rendered sample per 60 Hz simulation step,
+                                // including repeated holds and the recovery segment.
+                                yield return new WaitForEndOfFrame();
+                                capture.Write("Cut-"+action+"-"+Directions[direction],tick.ToString("D3"),player.transform.position);
+                                if (!DarklightStoriesBank.HasEmbeddedTrail(renderer.sprite))
+                                    failures.Add($"Missing authored sweep on {renderer.sprite.name}, tick {tick}");
+                            }
                             if(model.ActiveThisTick)
                             {
                                 active=renderer.sprite.texture.name;
@@ -231,7 +242,7 @@ namespace Darklight
                         }
                         if(tick==0)
                         {
-                            yield return new WaitForEndOfFrame();
+                            if(!reviewCut) yield return new WaitForEndOfFrame();
                             frame=(Time.realtimeSinceStartupAsDouble-began)*1000;
                         }
                     }

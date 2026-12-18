@@ -153,6 +153,30 @@ namespace Darklight
             SetEnemyFacing(sight ? delta : direction);
             if (ranged && sight && distance < 2.1f) direction *= -.7f;
             else if (!pursue) direction = Vector2.zero;
+            // Steer around nearby allies only while closing in open space. Do not
+            // change the attack heading, retreats, boss scripts or obstacle routing.
+            if (sight && pursue && !Boss && direction.sqrMagnitude>.9f && distance>range &&
+                DarklightCampaign.Instance?.MapEnemies is { } pack)
+            {
+                Vector2 side = new Vector2(-direction.y,direction.x);
+                Vector2 origin = body.position;
+                float bias = 0;
+                bool passedSelf = false;
+                for (int i=0;i<pack.Count;i++)
+                {
+                    var other=pack[i];
+                    if (other==this) { passedSelf=true; continue; }
+                    if (!other || !other.isActiveAndEnabled || !other.body) continue;
+                    Vector2 gap = origin-other.body.position;
+                    float d2=gap.sqrMagnitude;
+                    if (d2>=1.44f || other.Health==null || other.Health.IsDead) continue;
+                    float lateral=Vector2.Dot(gap,side);
+                    float sign=Mathf.Abs(lateral)>.025f ? Mathf.Sign(lateral) :
+                        (passedSelf ? -1f : 1f);
+                    bias+=sign*(1-d2/1.44f);
+                }
+                direction=(direction+side*Mathf.Clamp(bias,-.42f,.42f)).normalized;
+            }
             body.linearVelocity = DarklightNavigation.SlidingVelocity(body, direction * speed, Time.fixedDeltaTime);
             PresentEnemyLocomotion();
         }

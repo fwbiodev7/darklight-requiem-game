@@ -132,6 +132,11 @@ namespace Darklight
             float hitstop = ultimateLokiStrike
                 ? (attack.kind == StrikeKind.Light ? .035f : ultimateLokiHeavy ? .095f : attack.hitstop)
                 : (attack.hitPulses > 1 ? .014f : (attack.finisher || attack.kind == StrikeKind.Charged ? Mathf.Max(.075f, attack.hitstop) : attack.hitstop) + (game?.Form == 1 ? .010f : 0));
+            if (!ultimateLokiStrike && attack.hitPulses<=1 && hitstop>0 && !attack.finisher)
+            {
+                if (attack.kind==StrikeKind.Light) hitstop=Mathf.Min(hitstop,.034f);
+                if (attack.kind==StrikeKind.Heavy) hitstop=Mathf.Max(hitstop,.062f);
+            }
             game?.WeaponHit(target,attack,model.AttackSerial);
             enemy?.Struck(force*(game?.Resonance.Impact??1),attack.kind!=StrikeKind.Light);
             enemy?.TechnicalImpact(attack,game?.Form??0);

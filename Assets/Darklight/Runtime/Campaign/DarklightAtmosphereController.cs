@@ -741,6 +741,9 @@ namespace Darklight
                 moon[i].transform.rotation=Quaternion.Euler(0,0,moonArt[i]!=null?0:-24);
                 Fit(moon[i],width*(moonArt[i]!=null?(i==0?.53f:.32f):.16f),height*1.15f);
             }
+            // Shared low-frequency gust across the field. Keep the reduced
+            // effects path and the existing cold-region storm unmodified.
+            float breeze = reduced || deepCold ? 1f : 1f + .12f*Mathf.Sin(clock*.71f)*Mathf.Sin(clock*.29f);
             for(int i=0;i<ActiveParticleCount;i++)
             {
                 var p=particles[i];
@@ -757,7 +760,7 @@ namespace Darklight
                 }
                 else if(p.Rain)
                 {
-                    p.Position.x-=dt*preset.Wind*p.Speed*.29f;
+                    p.Position.x-=dt*breeze*preset.Wind*p.Speed*.29f;
                     p.Position.y-=dt*1.1f*p.Speed;
                 }
                 else
@@ -773,7 +776,7 @@ namespace Darklight
                         case MoteStyle.EclipseCinders:
                         case MoteStyle.RitualSparks:
                         case MoteStyle.NeonHaze:
-                            p.Position.x += dt * (-preset.Wind * .035f + Mathf.Sin(clock * .9f + i * 1.1f) * .016f) * pace;
+                            p.Position.x += dt * (-breeze * preset.Wind * .035f + Mathf.Sin(clock * .9f + i * 1.1f) * .016f) * pace;
                             p.Position.y += dt * (.032f * p.Speed) * pace;
                             break;
                         case MoteStyle.CryptWisps:
@@ -781,7 +784,7 @@ namespace Darklight
                             p.Position.y -= dt * (.024f * p.Speed) * pace;
                             break;
                         default:
-                            p.Position.x-=dt*preset.Wind*p.Speed*.045f*pace;
+                            p.Position.x-=dt*breeze*preset.Wind*p.Speed*.045f*pace;
                             p.Position.y+=dt*.018f*pace;
                             break;
                     }

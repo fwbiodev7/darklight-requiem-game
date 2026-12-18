@@ -152,6 +152,7 @@ namespace Darklight
         }
         Vector2 storiesPreviousPosition;
         float storiesStride, storiesMotionGrace;
+        bool hadWalkIntent;
         // Lady advances five poses per 1.4 world units. Keep that
         // distance per pose for the eight authored poses in Stories.
         const float StoriesStrideLength = 2.24f;
@@ -171,13 +172,20 @@ namespace Darklight
             // velocity. Keep the stride phase tied to actual travel, but let the
             // accepted heading select the pose on this presentation frame.
             if (!temporalPresentation || model.State != CombatState.Neutral ||
-                intent.sqrMagnitude <= .01f || movement.sqrMagnitude <= .01f)
+                intent.sqrMagnitude <= .01f)
             {
                 storiesStride = storiesMotionGrace = 0;
+                hadWalkIntent = false;
                 return;
             }
 
-            if (displacement.sqrMagnitude > .000001f)
+            // Show the start pose on the input frame even before FixedUpdate.
+            // A blocked actor settles instead of cycling in place. Never count
+            // a teleport or the last step under the old heading as a new stride.
+            if (storiesMotionGrace <= 0 && !hadWalkIntent) storiesMotionGrace = .055f;
+            hadWalkIntent = true;
+            if (displacement.sqrMagnitude > .000001f && displacement.sqrMagnitude < 1f &&
+                Vector2.Dot(displacement,intent) > 0 && movement.sqrMagnitude > .01f)
             {
                 storiesStride = Mathf.Repeat(storiesStride + displacement.magnitude, StoriesStrideLength);
                 storiesMotionGrace = .12f;

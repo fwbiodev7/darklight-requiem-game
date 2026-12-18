@@ -75,6 +75,34 @@ namespace Darklight.Tests
             }
         }
 
+        [Test]
+        public void BladeAnchorsUseOnlyContactFramesAndReflectAboutTheCellCentre()
+        {
+            var light=MakeAttack(StrikeKind.Light,"Leve1");
+            foreach (float t in new[]{.05f,.11f,.15f,.195f,.32f})
+            {
+                var model=ModelAtPhase(light,.01f);
+                for (int step=1;step<Mathf.RoundToInt(t*200)-1;step++) model.Tick(.005f,default);
+                var tips=new Vector2?[8];
+                for(int d=0;d<8;d++)
+                {
+                    Assert.That(DarklightStoriesBank.TryResolve(d,model,false,0,out var sprite,out tips[d]),Is.True);
+                    Assert.That(tips[d].HasValue,Is.EqualTo(model.ActiveThisTick));
+                    if (!tips[d].HasValue) continue;
+                    var pixel=tips[d].Value*sprite.pixelsPerUnit+sprite.pivot;
+                    Assert.That(sprite.rect.size.x,Is.EqualTo(976));
+                    Assert.That(pixel.x,Is.InRange(0f,975f));
+                    Assert.That(pixel.y,Is.InRange(0f,975f));
+                    if(d>4)
+                    {
+                        var opposite=tips[8-d].Value*sprite.pixelsPerUnit+sprite.pivot;
+                        Assert.That(pixel.x+opposite.x,Is.EqualTo(975).Within(.01f));
+                        Assert.That(pixel.y,Is.EqualTo(opposite.y).Within(.01f));
+                    }
+                }
+            }
+        }
+
         static string ExpectedNormalLightAtlas(int direction) => NormalLightAtlas + DirectionSuffixes[direction];
         static string TextureNameOf(Sprite sprite) => sprite != null && sprite.texture != null ? sprite.texture.name : "<null>";
 

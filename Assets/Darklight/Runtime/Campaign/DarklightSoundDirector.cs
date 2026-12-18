@@ -9,8 +9,8 @@ namespace Darklight
         sealed class Voice { public AudioSource source; public DarklightAudioCategory category; public float gain, attenuation, began; public bool finishWhenInactive; }
         readonly Voice[] voices = new Voice[VoiceLimit];
         readonly Dictionary<string, AudioClip[]> clips = new();
-        readonly Dictionary<string, int> variants = new();
-        readonly Dictionary<string, float> ready = new();
+        readonly Dictionary<(string,DarklightAudioCategory), int> variants = new();
+        readonly Dictionary<(string,DarklightAudioCategory), float> ready = new();
         AudioClip[] allClips;
         DarklightCampaign game;
         AudioSource nature, dungeon, regional, outgoing;
@@ -50,7 +50,7 @@ namespace Darklight
         public bool Play(string prefix, DarklightAudioCategory category, float gain = .35f, Vector2? position = null, float pitch = 1, float interval = .04f, bool finishWhenInactive = false)
         {
             if (game == null || DarklightAutomation.Silent || category != DarklightAudioCategory.Interface && !game.Active && !finishWhenInactive) return false;
-            float now = Time.unscaledTime; string key = prefix + category;
+            float now = Time.unscaledTime; var key = (prefix, category);
             if (ready.TryGetValue(key, out float until) && now < until) return false;
             var samples = Samples(prefix); if (samples.Length == 0) return false;
             Voice voice = null; int categoryCount = 0;
@@ -60,15 +60,21 @@ namespace Darklight
                 if (!v.source.isPlaying && voice == null) voice = v;
             }
             if (voice == null || categoryCount >= CategoryVoiceLimit(category)) return false;
+            // Inaudible cues must not steal the cooldown or advance the sample sequence.
+            Vector2 offset = Vector2.zero;
+            if (position.HasValue)
+            {
+                var player = DarklightCombatLab.Instance?.Player;
+                offset = position.Value - (player == null ? Vector2.zero : (Vector2)player.transform.position);
+                if (offset.sqrMagnitude > 564f) return false;
+            }
             ready[key] = now + interval;
             int index = variants.TryGetValue(key, out int last) ? (last + 1) % samples.Length : 0; variants[key] = index;
             voice.category = category; voice.gain = Mathf.Clamp01(gain) * Random.Range(.94f, 1.04f); voice.attenuation = 1; voice.began = now; voice.finishWhenInactive = finishWhenInactive;
             if (position.HasValue)
             {
-                var player = DarklightCombatLab.Instance?.Player;
-                Vector2 delta = position.Value - (player == null ? Vector2.zero : (Vector2)player.transform.position);
-                voice.source.panStereo = Mathf.Clamp(delta.x / 12, -.65f, .65f); voice.attenuation = 1 / (1 + delta.sqrMagnitude / 36);
-                if (voice.attenuation < .06f) return false;
+                voice.source.panStereo = Mathf.Clamp(offset.x / 12, -.65f, .65f);
+                voice.attenuation = 1 / (1 + offset.sqrMagnitude / 36);
             }
             else voice.source.panStereo = 0;
             voice.source.clip = samples[index]; voice.source.pitch = Mathf.Clamp(pitch + Random.Range(-.035f, .035f), .7f, 1.35f);

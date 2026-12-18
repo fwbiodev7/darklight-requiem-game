@@ -27,6 +27,17 @@ namespace Darklight
         Vector3 parryPoint;
         Vector3? lastBladeTip;
         bool bladeStarted;
+        Sprite lastBladeArt;
+        bool authoredBlade;
+        bool AuthoredBlade(Sprite art)
+        {
+            if (!ReferenceEquals(lastBladeArt,art))
+            {
+                lastBladeArt=art;
+                authoredBlade=DarklightStoriesBank.HasEmbeddedTrail(art);
+            }
+            return authoredBlade;
+        }
         Vector2 parryNormal;
 
         public void QueueTemporalParry(Vector2 contact, Vector2 normal)
@@ -83,7 +94,14 @@ namespace Darklight
 
             bool reduced = DarklightCampaign.Instance?.ReducedFlashes == true;
             float intensity = (reduced ? .38f : 1f) * (form == 1 ? 1.16f : form == 2 ? 1.08f : 1f);
-            Vector3? bladeTip = weapon == 0 && !DarklightStoriesBank.HasEmbeddedTrail(body.sprite) ? anchor : null;
+            bool authored = weapon == 0 && AuthoredBlade(body.sprite);
+            if (authored || weapon != 0 || (model.State != CombatState.Attack && !model.ActiveThisTick))
+            {
+                bladeCount=0;
+                bladeStarted=false;
+                lastBladeTip=null;
+            }
+            Vector3? bladeTip = weapon == 0 && !authored ? anchor : null;
             if (weapon == 0 && model.State == CombatState.Attack && bladeTip.HasValue && !model.ActiveThisTick && !bladeStarted)
                 lastBladeTip=bladeTip;
             if (weapon == 0 && model.ActiveThisTick && bladeTip.HasValue)

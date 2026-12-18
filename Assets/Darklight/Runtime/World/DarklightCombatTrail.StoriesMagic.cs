@@ -27,7 +27,7 @@ namespace Darklight
             storiesMagic.Sort(body.sortingLayerID, body.sortingOrder + 1);
             int bladeLayer = form == 2 && storiesMagic.HasLayer(DarklightStoriesMagicView.UltimateCut)
                 ? DarklightStoriesMagicView.UltimateCut : 0;
-            bool embeddedTrail = DarklightStoriesBank.HasEmbeddedTrail(body.sprite);
+            bool embeddedTrail = AuthoredBlade(body.sprite);
             storiesMagic.Hide(embeddedTrail ? 0 : bladeLayer == 0 ? DarklightStoriesMagicView.UltimateCut : 0);
             if (embeddedTrail) storiesMagic.Hide(DarklightStoriesMagicView.UltimateCut);
             else PresentMagicRibbon(bladeLayer, bladeTrace, bladeCount, BladeLife, .18f, intensity);

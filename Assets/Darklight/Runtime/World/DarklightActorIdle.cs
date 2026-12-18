@@ -55,8 +55,19 @@ namespace Darklight
                 _ => new Vector3(4.4f, .010f, .005f)
             };
             float phase = (Mathf.PI * 2f) * (time / rhythm.x);
-            float breath = .5f - .5f * Mathf.Cos(phase);
-            float lean = Mathf.Sin(.5f * phase) * (rhythm.z + .003f * Mathf.Clamp01(weather));
+            // A longer exhalation on calm profiles. A second weight shift stays
+            // out of phase with breathing, with less wind response under armour.
+            float phrasing = profile switch
+            {
+                Profile.Hunter or Profile.Rupture => .22f,
+                Profile.Veteran or Profile.Armored => .05f,
+                Profile.Sylvie or Profile.Archer => .15f,
+                _ => .10f
+            };
+            float breath = .5f - .5f * Mathf.Cos(phase + phrasing * (1-Mathf.Cos(phase)));
+            float breeze = Mathf.Clamp01(weather) * (profile == Profile.Armored ? .001f : .003f);
+            float lean = Mathf.Sin(.5f*phase) * (rhythm.z + breeze)
+                + Mathf.Sin(phase*1.5f) * rhythm.z * phrasing;
             return new Vector2(lean, rhythm.y * breath);
         }
 

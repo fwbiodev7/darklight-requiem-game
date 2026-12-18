@@ -223,9 +223,17 @@ namespace Darklight
             return true;
         }
 
-        internal static bool HasEmbeddedTrail(Sprite sprite) =>
-            sprite != null && sprite.texture != null &&
-            sprite.texture.name.StartsWith("FabiusStoriesV3_UltimateLoki_TimeSeverance_", StringComparison.Ordinal);
+        // All four V3 sword families include a hand-drawn sweep. Its pixels already
+        // follow the pose grid, including the mirrored Light041 directions.
+        internal static bool HasEmbeddedTrail(Sprite sprite)
+        {
+            if (sprite == null || sprite.texture == null) return false;
+            string name = sprite.texture.name;
+            return name.StartsWith("FabiusStoriesV3_NormalLight_", StringComparison.Ordinal) ||
+                name.StartsWith("FabiusStoriesV3_NormalHeavy_", StringComparison.Ordinal) ||
+                name.StartsWith("FabiusStoriesV3_UltimateLoki_SwordLight_", StringComparison.Ordinal) ||
+                name.StartsWith("FabiusStoriesV3_UltimateLoki_TimeSeverance_", StringComparison.Ordinal);
+        }
 
         // Ultimate uses SwordLight instead of the base Leve1 clip.
         static bool IsUltimateLokiLibrary(Dictionary<(string, int), ActionClip> library) =>
@@ -330,28 +338,27 @@ namespace Darklight
             sprite = clip.poses[index].Sprite;
             bladeTip = clip.poses[index].Tip;
             if (clip.variant == "Actions" && clip.action == "Leve1" && attack?.kind == StrikeKind.Light)
-                bladeTip = CutTip(direction, model);
+                bladeTip = CutTip(direction, index, sprite);
             return true;
         }
 
-        // Blade paths in world units relative to the foot pivot. Direction order S, SW, W, NW, N, NE, E, SE.
-        // The broad side cut foreshortens to a tight rising arc in the diagonals.
-        static readonly Vector2[] CutStart = {
-            new(-1.14f,.80f), new(-1.01f,1.27f), new(-.54f,1.19f), new(-.57f,1.08f),
-            new(.54f,.84f), new(.57f,1.08f), new(.54f,1.19f), new(1.01f,1.27f) };
-        static readonly Vector2[] CutCrest = {
-            new(.56f,.72f), new(-.83f,1.53f), new(-1.03f,.90f), new(-1.0f,1.43f),
-            new(.96f,1.05f), new(1.0f,1.43f), new(1.03f,.90f), new(.83f,1.53f) };
-        static readonly Vector2[] CutEnd = {
-            new(-1.33f,.53f), new(-1.25f,.65f), new(-1.18f,.63f), new(-1.06f,1.71f),
-            new(-.69f,.69f), new(1.06f,1.71f), new(1.18f,.63f), new(1.25f,.65f) };
-
-        static Vector2 CutTip(int direction, CombatModel model)
+        // Tip samples on the three actual contact cells (2,3,4), in 976px
+        // coordinates from the top-left. Never extrapolate into recovery.
+        static readonly Vector2[,] CutPixels = {
+            {new(637,449), new(690,377), new(215,651)}, // S
+            {new(637,345), new(202,371), new(137,455)}, // SW
+            {new(715,247), new(774,351), new(143,508)}, // W
+            {new(664,247), new(195,390), new(130,468)}, // NW
+            {new(553,221), new(299,247), new(839,423)}  // N
+        };
+        static Vector2? CutTip(int direction, int index, Sprite sprite)
         {
-            float t = Mathf.Clamp01((DarklightAttackFrameTiming.PresentationTime(model)-model.Attack.startup)
-                / Mathf.Max(.001f, model.Attack.active));
-            return t < .42f ? Vector2.Lerp(CutStart[direction],CutCrest[direction],t/.42f)
-                : Vector2.Lerp(CutCrest[direction],CutEnd[direction],(t-.42f)/.58f);
+            if (index < 2 || index > 4) return null;
+            int row=direction>4 ? 8-direction : direction;
+            Vector2 point=CutPixels[row,index-2];
+            if (direction>4) point.x=975-point.x;
+            point.y=975-point.y;
+            return (point-sprite.pivot)/sprite.pixelsPerUnit;
         }
 
         internal static Vector4 CutStance(int direction, CombatModel model)

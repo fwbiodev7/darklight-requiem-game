@@ -7,6 +7,107 @@ namespace Darklight
         UnityEngine.UI.Image scenery;
         readonly UnityEngine.UI.Image[] embers=new UnityEngine.UI.Image[8];
         bool animatedScenery;
+        bool revealPending;
+        float revealStart = -1f;
+        DarklightTitleFracture fracture, shards;
+        int crackStage;
+
+        public static int CrackStage(DarklightProgress save)
+        {
+            if (save == null || save.completed) return 0;
+            return Mathf.Clamp(save.chapter + (save.checkpoint >= 3 ? 1 : 0), 0, 10);
+        }
+
+        public void QueueLegacyReveal() => revealPending = true;
+
+        void PrepareFracture()
+        {
+            if (fracture != null) return;
+            shards = CreateFractureLayer("Fragmentos do Eclipse");
+            fracture = CreateFractureLayer("Rachaduras do Eclipse");
+        }
+
+        DarklightTitleFracture CreateFractureLayer(string name)
+        {
+            var layer = new GameObject(name, typeof(RectTransform), typeof(DarklightTitleFracture));
+            var rect = layer.GetComponent<RectTransform>();
+            rect.SetParent(transform, false);
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0, 1);
+            rect.anchoredPosition = Vector2.zero;
+            rect.sizeDelta = new Vector2(640, 360);
+            var graphic = layer.GetComponent<DarklightTitleFracture>();
+            graphic.raycastTarget = false;
+            graphic.enabled = false;
+            return graphic;
+        }
+
+        void PresentFracture(string panel, bool unlocked)
+        {
+            if (panel != "Main")
+            {
+                revealStart = -1f;
+                crackStage = 0;
+                SetFractureVisible(false);
+                return;
+            }
+
+            if (unlocked && revealPending)
+            {
+                revealPending = false;
+                PrepareFracture();
+                shards.UseScene(DarklightCrimsonMenu.Artwork("SceneMain") ?? DarklightCrimsonMenu.Artwork("MoonLake"));
+                // The shards and rifts must cover the unlocked scenery during the reveal.
+                shards.transform.SetAsLastSibling();
+                fracture.transform.SetAsLastSibling();
+                revealStart = Time.unscaledTime;
+                UpdateFracture();
+                return;
+            }
+
+            if (revealStart >= 0f) return;
+            crackStage = unlocked ? 0 : CrackStage(DarklightProgress.Load());
+            if (crackStage == 0)
+            {
+                SetFractureVisible(false);
+                return;
+            }
+            PrepareFracture();
+            UpdateFracture();
+        }
+
+        void SetFractureVisible(bool visible)
+        {
+            if (shards != null) shards.enabled = visible;
+            if (fracture != null) fracture.enabled = visible;
+        }
+
+        void UpdateFracture()
+        {
+            if (fracture == null) return;
+            bool reduced = DarklightCampaign.Instance?.ReducedFlashes == true;
+            if (revealStart < 0f)
+            {
+                fracture.enabled = crackStage > 0;
+                shards.enabled = false;
+                if (fracture.enabled) fracture.Draw(crackStage, -1, reduced);
+                return;
+            }
+
+            float elapsed = Time.unscaledTime - revealStart;
+            if (elapsed >= 1.65f)
+            {
+                revealStart = -1f;
+                crackStage = 0;
+                SetFractureVisible(false);
+                return;
+            }
+            if (elapsed >= .48f && shards.elapsed < .48f)
+                DarklightCampaign.Instance?.AudioDirector?.Play("impact-impactMetal_heavy",
+                    DarklightAudioCategory.Interface, .23f, pitch: .76f);
+            SetFractureVisible(true);
+            shards.Draw(0, elapsed, reduced);
+            fracture.Draw(10, elapsed, reduced);
+        }
         UnityEngine.UI.Image legacy, guardian;
         readonly UnityEngine.UI.Image[] motes=new UnityEngine.UI.Image[18];
 
@@ -49,6 +150,13 @@ namespace Darklight
             }
         }
 
+        void OnDisable()
+        {
+            revealStart = -1f;
+            crackStage = 0;
+            SetFractureVisible(false);
+        }
+
         void OnDestroy()
         {
             if(legacy!=null)Destroy(legacy.sprite);
@@ -69,6 +177,7 @@ namespace Darklight
         public void ShowPanel(string panel)
         {
             bool unlocked=panel=="Main"&&DarklightProgress.LegacyTitleUnlocked&&PrepareLegacy();
+            PresentFracture(panel, unlocked);
             if(legacy!=null)legacy.gameObject.SetActive(unlocked);
             scenery.enabled=!unlocked;
             if(unlocked)
@@ -92,6 +201,7 @@ namespace Darklight
         }
         void Update()
         {
+            if (revealStart >= 0 || crackStage > 0) UpdateFracture();
             if(legacy!=null&&legacy.gameObject.activeSelf)
             {
                 if(DarklightCampaign.Instance?.ReducedFlashes!=true)Illuminate(Time.unscaledTime);

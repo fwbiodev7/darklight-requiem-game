@@ -48,6 +48,26 @@ namespace Darklight.Tests
         }
 
         [Test]
+        public void TitleCracksTrackCampaignProgressWithoutUnlockingTheEnding()
+        {
+            Assert.That(DarklightMenuBackdrop.CrackStage(null), Is.Zero);
+            var progress = new DarklightProgress();
+            for (int chapter = 0; chapter < DarklightStory.Chapters.Length; chapter++)
+            {
+                progress.chapter = chapter;
+                progress.checkpoint = 0;
+                Assert.That(DarklightMenuBackdrop.CrackStage(progress), Is.EqualTo(chapter));
+                progress.checkpoint = 3;
+                Assert.That(DarklightMenuBackdrop.CrackStage(progress), Is.EqualTo(chapter + 1));
+            }
+
+            progress.Save();
+            Assert.That(DarklightProgress.LegacyTitleUnlocked, Is.False);
+            progress.completed = true;
+            Assert.That(DarklightMenuBackdrop.CrackStage(progress), Is.Zero);
+        }
+
+        [Test]
         public void LegacyTitleStaysLockedUntilCampaignCompletion()
         {
             Assert.That(DarklightProgress.LegacyTitleUnlocked, Is.False);

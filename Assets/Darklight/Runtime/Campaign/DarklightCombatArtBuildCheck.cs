@@ -221,15 +221,7 @@ namespace Darklight
                         if(renderer.enabled && renderer.sprite!=null)
                         {
                             poses.Add(renderer.sprite);
-                            if (reviewCut)
-                            {
-                                // Exactly one rendered sample per 60 Hz simulation step,
-                                // including repeated holds and the recovery segment.
-                                yield return new WaitForEndOfFrame();
-                                capture.Write("Cut-"+action+"-"+Directions[direction],tick.ToString("D3"),player.transform.position);
-                                if (!DarklightStoriesBank.HasEmbeddedTrail(renderer.sprite))
-                                    failures.Add($"Missing authored sweep on {renderer.sprite.name}, tick {tick}");
-                            }
+                            // ActiveThisTick is cleared by the next Unity update even when the lab is paused.
                             if(model.ActiveThisTick)
                             {
                                 active=renderer.sprite.texture.name;
@@ -238,6 +230,15 @@ namespace Darklight
                                     capture.Write(action,Directions[direction],player.transform.position);
                                     captured=true;
                                 }
+                            }
+                            if (reviewCut)
+                            {
+                                // Exactly one rendered sample per 60 Hz simulation step,
+                                // including repeated holds and the recovery segment.
+                                yield return new WaitForEndOfFrame();
+                                capture.Write("Cut-"+action+"-"+Directions[direction],tick.ToString("D3"),player.transform.position);
+                                if (!DarklightStoriesBank.HasEmbeddedTrail(renderer.sprite))
+                                    failures.Add($"Missing authored sweep on {renderer.sprite.name}, tick {tick}");
                             }
                         }
                         if(tick==0)

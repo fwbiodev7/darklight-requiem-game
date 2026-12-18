@@ -129,6 +129,10 @@ namespace Darklight
             if (source == null) return;
             var catalog = JsonUtility.FromJson<ActionCatalog>(source.text);
             if (catalog?.atlases == null || catalog.clips == null) return;
+            if (variant == "Actions")
+                for (int i = 0; i < catalog.atlases.Length; i++)
+                    if (catalog.atlases[i] == "FabiusStoriesV3_NormalLight_" + suffix)
+                        catalog.atlases[i] = "Light041/" + catalog.atlases[i];
 
             foreach (var clip in catalog.clips)
             {
@@ -205,7 +209,8 @@ namespace Darklight
                 var texture = textures[frame.atlas];
                 var rect = new Rect(frame.cell % V3Columns * cell,
                     texture.height - (frame.cell / V3Columns + 1) * cell, cell, cell);
-                bool articulated = (clip.action == "Charging" && variant.EndsWith("Arcane", StringComparison.Ordinal)) ||
+                bool articulated = (variant == "Actions" && clip.action == "Leve1") ||
+                    (clip.action == "Charging" && variant.EndsWith("Arcane", StringComparison.Ordinal)) ||
                     (i == 0 && variant == "UltimateLoki_Arcane" && clip.action == "Direto da Ruína");
                 var sprite = Sprite.Create(texture, rect, pivot, idle.pixelsPerUnit * 2, 0,
                     SpriteMeshType.FullRect);
@@ -324,7 +329,47 @@ namespace Darklight
             }
             sprite = clip.poses[index].Sprite;
             bladeTip = clip.poses[index].Tip;
+            if (clip.variant == "Actions" && clip.action == "Leve1" && attack?.kind == StrikeKind.Light)
+                bladeTip = CutTip(direction, model);
             return true;
+        }
+
+        // Blade paths in world units relative to the foot pivot. Direction order S, SW, W, NW, N, NE, E, SE.
+        // The broad side cut foreshortens to a tight rising arc in the diagonals.
+        static readonly Vector2[] CutStart = {
+            new(-1.14f,.80f), new(-1.01f,1.27f), new(-.54f,1.19f), new(-.57f,1.08f),
+            new(.54f,.84f), new(.57f,1.08f), new(.54f,1.19f), new(1.01f,1.27f) };
+        static readonly Vector2[] CutCrest = {
+            new(.56f,.72f), new(-.83f,1.53f), new(-1.03f,.90f), new(-1.0f,1.43f),
+            new(.96f,1.05f), new(1.0f,1.43f), new(1.03f,.90f), new(.83f,1.53f) };
+        static readonly Vector2[] CutEnd = {
+            new(-1.33f,.53f), new(-1.25f,.65f), new(-1.18f,.63f), new(-1.06f,1.71f),
+            new(-.69f,.69f), new(1.06f,1.71f), new(1.18f,.63f), new(1.25f,.65f) };
+
+        static Vector2 CutTip(int direction, CombatModel model)
+        {
+            float t = Mathf.Clamp01((DarklightAttackFrameTiming.PresentationTime(model)-model.Attack.startup)
+                / Mathf.Max(.001f, model.Attack.active));
+            return t < .42f ? Vector2.Lerp(CutStart[direction],CutCrest[direction],t/.42f)
+                : Vector2.Lerp(CutCrest[direction],CutEnd[direction],(t-.42f)/.58f);
+        }
+
+        internal static Vector4 CutStance(int direction, CombatModel model)
+        {
+            var attack=model.Attack;
+            if (attack?.kind != StrikeKind.Light || (model.State!=CombatState.Attack && !model.ActiveThisTick))
+                return Vector4.zero;
+            float time=DarklightAttackFrameTiming.PresentationTime(model);
+            float load=Mathf.Clamp01(time/Mathf.Max(.001f,attack.startup));
+            float strike=Mathf.Clamp01((time-attack.startup)/Mathf.Max(.001f,attack.active));
+            float release=Mathf.Clamp01((time-attack.startup-attack.active)/Mathf.Max(.001f,attack.recovery));
+            float reach=Mathf.SmoothStep(0,1,strike*1.45f);
+            float settle=1-Mathf.SmoothStep(0,1,release*1.35f);
+            float side=direction>=5 ? 1 : -1;
+            float profile=direction==0 || direction==4 ? .42f : direction==2 || direction==6 ? 1 : .77f;
+            float shift=(reach*.115f-load*.041f)*settle;
+            float bend=load*(1-reach)*.048f + .067f*reach*settle;
+            return new Vector4(side*profile*shift,bend,profile*shift*1.24f,-side);
         }
 
         static int FrameInPhase(float elapsed, float duration, int frames) =>

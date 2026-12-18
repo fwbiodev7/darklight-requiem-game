@@ -164,6 +164,10 @@ namespace Darklight
                 receipt.originalMeanFps = originalFrames / (Time.realtimeSinceStartup - before);
                 PreviewChapter(DarklightStory.Chapters.Length - 1);
                 Progress.checkpoint = 4;
+                Progress.Save();
+                Open("Main");
+                yield return new WaitForSecondsRealtime(.35f);
+                DarklightNativeCapture.Screen(TitleProbeFile("menu-cracks.png"));
                 TitleProbeRequire(!DarklightProgress.LegacyTitleUnlocked, "The last chapter alone unlocked title art.");
                 Finish(1);
                 TitleProbeRequire(panel == "Victory" && DarklightProgress.Load()?.completed == true &&
@@ -175,6 +179,8 @@ namespace Darklight
                 receipt.buttonsPassed = EqualButtonLabels(originalButtons, MainButtonLabels()) && buttons[0].enabled;
                 TitleProbeRequire(receipt.buttonsPassed, "The main menu changed its button list after campaign completion.");
                 yield return new WaitForSecondsRealtime(.75f);
+                DarklightNativeCapture.Screen(TitleProbeFile("menu-shatter.png"));
+                yield return new WaitForSecondsRealtime(1.25f);
                 DarklightNativeCapture.Screen(TitleProbeFile("menu-after.png"));
             }
             else

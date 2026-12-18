@@ -96,7 +96,12 @@ namespace Darklight
             if (State == CombatState.Attack)
             {
                 float previous = StateTime;
-                StateTime += delta * attackSpeed;
+                // Keep the press and first contact intact. Only the cut and follow-through
+                // take longer. Split a tick straddling contact so frame rate cannot shift it.
+                float advance = delta * attackSpeed;
+                if (Attack.kind == StrikeKind.Light)
+                    advance -= .06f * Mathf.Max(0, advance - Mathf.Max(0, Attack.startup - previous));
+                StateTime += advance;
                 ActiveThisTick = !contactFinished && previous < Attack.startup + Attack.active && StateTime >= Attack.startup;
                 if(ActiveThisTick)
                 {

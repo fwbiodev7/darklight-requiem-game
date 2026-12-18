@@ -55,6 +55,26 @@ namespace Darklight.Tests
             return model;
         }
 
+        [Test]
+        public void LightClockKeepsFirstContactAndSlowsOnlyFollowThrough()
+        {
+            var light = MakeAttack(StrikeKind.Light, "Leve1");
+            var model = ModelAtPhase(light, .1f);
+            Assert.That(model.ActiveThisTick, Is.True);
+            Assert.That(model.StateTime, Is.EqualTo(.1f).Within(.0001f));
+            model.Tick(.05f, default);
+            Assert.That(model.StateTime, Is.EqualTo(.147f).Within(.0001f));
+            Assert.That(ModelAtPhase(light,.15f).StateTime, Is.EqualTo(model.StateTime).Within(.0001f));
+            Assert.That(ModelAtPhase(MakeAttack(StrikeKind.Heavy,"Pesado"),.15f).StateTime,
+                Is.EqualTo(.15f).Within(.0001f));
+            for (int d=0;d<8;d++)
+            {
+                Assert.That(DarklightStoriesBank.TryResolve(d,model,false,0,out var sprite,out var tip), Is.True);
+                Assert.That(sprite.vertices.Length,Is.EqualTo(625));
+                Assert.That(tip.HasValue, Is.True);
+            }
+        }
+
         static string ExpectedNormalLightAtlas(int direction) => NormalLightAtlas + DirectionSuffixes[direction];
         static string TextureNameOf(Sprite sprite) => sprite != null && sprite.texture != null ? sprite.texture.name : "<null>";
 

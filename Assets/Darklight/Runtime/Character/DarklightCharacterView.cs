@@ -91,6 +91,7 @@ namespace Darklight
         bool temporalPresentation;
         MaterialPropertyBlock idleBlock;
         bool animatedMantle;
+        DarklightIdleMotion idleMotion;
         // A shared breathing cycle drives the rib cage. Hair follows the shoulders,
         // the cloth hem responds a little later. No movement on the root or the feet.
         // x = lateral shift, y = knee drop, z = torso angle in radians, w = direction.
@@ -138,8 +139,13 @@ namespace Darklight
                 idleBlock.SetVector("_MantleOrigin", new Vector4(origin.x / tex.width, origin.y / tex.height,
                     tex.width / sprite.pixelsPerUnit, tex.height / sprite.pixelsPerUnit));
                 float back = direction == 4 ? 0 : direction >= 5 ? -1 : 1;
-                if (active) motion = new Vector4(.014f * (1 - Mathf.Cos(phase)), .010f * Mathf.Sin(phase - .45f),
-                    .043f * Mathf.Sin(phase - .95f) + .01f * Mathf.Sin(phase * 2 - .65f), back);
+                if (active)
+                {
+                    float wind = DarklightIdleMotion.Weather;
+                    motion = new Vector4(.014f * (1 - Mathf.Cos(phase)), .010f * Mathf.Sin(phase - .45f),
+                        (.043f + .006f * wind) * Mathf.Sin(phase - .95f) +
+                        .01f * Mathf.Sin(phase * 2 - .65f), back);
+                }
             }
             idleBlock.SetVector("_MantleMotion", motion);
             display.SetPropertyBlock(idleBlock);
@@ -315,8 +321,19 @@ namespace Darklight
             }
             else accents?.Hide();
             if(combatTrail==null){var obj=new GameObject("RastrosDeCombate");obj.transform.SetParent(transform,false);combatTrail=obj.AddComponent<DarklightCombatTrail>();}
-            PresentMantle((formMotion || arcaneMotion) && storiesForm == 2 && !storiesTransition &&
-                storiesMotionGrace <= 0 && model.Motion.sqrMagnitude < .01f && display.sprite != null, direction, model.Clock,
+            bool resting = !previewing && !riding && !storiesActionTick && !storiesTransition &&
+                game?.Transforming != true && model.Motion.sqrMagnitude < .01f && movement.sqrMagnitude < .01f;
+            bool mantleIdle = (formMotion || arcaneMotion) && storiesForm == 2 && resting &&
+                storiesMotionGrace <= 0 && display.sprite != null;
+            idleMotion.Present(display, resting && !mantleIdle, DarklightCombatLab.Instance?.CombatDelta ?? 0,
+                activeForm switch
+                {
+                    1 => DarklightIdleMotion.Profile.Rupture,
+                    2 => DarklightIdleMotion.Profile.Serafim,
+                    _ => DarklightIdleMotion.Profile.Fighter
+                });
+            PresentMantle(mantleIdle, direction, model.Clock,
+                storiesBase && special && weapon == 0 && !storiesTransition ? DarklightStoriesBank.CutStance(direction,model) :
                 arcaneAction && !storiesTransition ? UnarmedReaction(model, storiesDeath.Progress * DarklightDeathReversion.Duration) : Vector4.zero);
             combatTrail.Reveal = storiesReveal;
             if(!storiesEffects)combatTrail.Present(display,weapon,model,previewing?previewForm:game?.PresentedForm??0);

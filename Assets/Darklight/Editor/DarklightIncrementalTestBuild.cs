@@ -107,6 +107,12 @@ namespace Darklight.Editor
                 addressableNames.Add("darklight/storiesmagic/timedust");
                 assetNames.Add("Assets/Darklight/Resources/Darklight/StoriesMagic/TimeScatter.shader");
                 addressableNames.Add("darklight/storiesmagic/timescatter");
+                foreach (string direction in new[]{"S","SW","W","NW","N","NE","E","SE"})
+                {
+                    string key="FabiusStoriesV3_NormalLight_"+direction;
+                    assetNames.Add("Assets/Darklight/Resources/Darklight/FabiusStories/Light041/"+key+".png");
+                    addressableNames.Add("darklight/fabiusstories/light041/"+key.ToLowerInvariant());
+                }
                 assetNames.Add("Assets/Darklight/Resources/Darklight/Menu/Crimson/LegacyScene.png");
                 addressableNames.Add("darklight/menu/crimson/legacyscene");
                 foreach (string name in new[] { "SpriteLit", "WholeShadow" })

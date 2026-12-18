@@ -3,6 +3,24 @@ namespace Darklight.Tests
 {
     public sealed class DarklightIdleFrameTimingTests
     {
+        [Test] public void IdleProfilesRemainSubtleAndRespondToWeather()
+        {
+            var motion = typeof(DarklightActorIdle).Assembly.GetType("Darklight.DarklightIdleMotion", true);
+            var profile = motion.GetNestedType("Profile", System.Reflection.BindingFlags.NonPublic);
+            var sample = motion.GetMethod("Sample", System.Reflection.BindingFlags.Static |
+                System.Reflection.BindingFlags.NonPublic);
+            var poses = new System.Collections.Generic.HashSet<UnityEngine.Vector2>();
+            foreach (var value in System.Enum.GetValues(profile))
+            {
+                var daylight = (UnityEngine.Vector2)sample.Invoke(null, new object[]{value, 1.2f, 0f});
+                var weather = (UnityEngine.Vector2)sample.Invoke(null, new object[]{value, 1.2f, 1f});
+                Assert.That(weather.magnitude, Is.LessThan(.03f));
+                Assert.That(weather.y, Is.EqualTo(daylight.y));
+                Assert.That(weather.x, Is.Not.EqualTo(daylight.x));
+                Assert.That(poses.Add(daylight), Is.True);
+            }
+        }
+
         [Test] public void BlinksAreOccasionalAndSeparateFromBreathing()
         {
             Assert.That(DarklightIdleFrameTiming.Frame(6,2.6f,5),Is.Not.EqualTo(5));

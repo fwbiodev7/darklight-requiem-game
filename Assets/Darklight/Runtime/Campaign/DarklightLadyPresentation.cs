@@ -147,6 +147,7 @@ namespace Darklight
             return sheet.frames[action, direction, Mathf.Clamp(frame, 0, sheet.counts[action, direction] - 1)];
         }
 
+        DarklightIdleMotion idleMotion;
         public void Present(Vector2 position, Vector2 velocity, CombatModel model, AttackDefinition attack,float delta)
         {
             Vector2 movement = position - lastPosition;
@@ -206,6 +207,10 @@ namespace Darklight
                 motionGrace = Mathf.Max(0, motionGrace - delta);
                 if (motionGrace <= 0 || model.State != CombatState.Neutral) PresentIdle();
             }
+            bool resting = model.State == CombatState.Neutral && !model.ActiveThisTick
+                && motionGrace <= 0 && dodgeClock >= CombatModel.DodgeDuration && velocity.sqrMagnitude <= .01f;
+            idleMotion.Present(art, resting, delta, sheet.prefix == "Sylvie"
+                ? DarklightIdleMotion.Profile.Sylvie : DarklightIdleMotion.Profile.Archer);
             dodgeClock += Mathf.Max(0, delta);
         }
 
@@ -270,6 +275,7 @@ namespace Darklight
 
         public void PresentDefeat(float delta)
         {
+            idleMotion.Present(art, false, 0, DarklightIdleMotion.Profile.Archer);
             defeatTime += delta;
             int phase = DarklightCastActionFrames.FallPhase(defeatTime);
             var sprite = sheet.defeats[direction]?[phase] ??

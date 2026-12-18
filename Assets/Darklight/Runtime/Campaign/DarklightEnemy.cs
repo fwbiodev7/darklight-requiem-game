@@ -33,6 +33,8 @@ namespace Darklight
             if(_health==null)return;
             _health.OnDeath-=Reward;_health.OnDamageReceived-=MarkEnemyDamage;
         }
+        DarklightIdleMotion idleMotion;
+        bool resting;
         void Update()
         {
             var game=DarklightCampaign.Instance;var lab=DarklightCombatLab.Instance;if(game==null||lab==null)return;
@@ -41,6 +43,7 @@ namespace Darklight
             if(Health.IsDead&&warning!=null)warning.Hide();
             if(Health.IsDead&&!rewarded){rewarded=true;game.EnemyDefeated(this);GetComponent<Collider2D>().enabled=false;}
             if(dt<=0){body.linearVelocity=Vector2.zero;return;}
+            resting = false;
             if(Health.IsDead)
             {
                 if(IsLucius){TickAerial(dt);TickLucius(game,lab,dt);return;}
@@ -164,6 +167,7 @@ namespace Darklight
         void PresentEnemyLocomotion()
         {
             Vector2 position = body.position;
+            resting = !Airborne && body.linearVelocity.sqrMagnitude < .01f;
             if (body.linearVelocity.sqrMagnitude < .01f)
             {
                 ResetEnemyStride();

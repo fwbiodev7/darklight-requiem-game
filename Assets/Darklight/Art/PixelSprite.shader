@@ -1,6 +1,6 @@
 Shader "Darklight/PixelSprite"
 {
-    Properties { [PerRendererData] _MainTex ("Sprite", 2D) = "white" {} _Color ("Tint", Color) = (1,1,1,1) _AlphaClip ("Edge threshold", Range(0,1)) = 0.65 _VampireMask ("Original selectors", 2D) = "black" {} _VampireForm ("Vampire palette", Float) = 0 _WholeSprite ("Complete supplied character", Float) = 0 _WholeFrameId ("Whole figure identity", Float) = 0 _EraseHead ("Legacy attachment", Float) = 0 _DarkForm ("Form", Float) = 0 _HeadThreshold ("Hair height", Float) = 1.5 _WingOnly ("Spectral overlay", Float) = 0 }
+    Properties { [PerRendererData] _IdleBreath ("Idle breath", Vector) = (0,0,0,0) [PerRendererData] _MainTex ("Sprite", 2D) = "white" {} _Color ("Tint", Color) = (1,1,1,1) _AlphaClip ("Edge threshold", Range(0,1)) = 0.65 _VampireMask ("Original selectors", 2D) = "black" {} _VampireForm ("Vampire palette", Float) = 0 _WholeSprite ("Complete supplied character", Float) = 0 _WholeFrameId ("Whole figure identity", Float) = 0 _EraseHead ("Legacy attachment", Float) = 0 _DarkForm ("Form", Float) = 0 _HeadThreshold ("Hair height", Float) = 1.5 _WingOnly ("Spectral overlay", Float) = 0 }
     SubShader
     {
         Tags { "Queue"="Transparent" "RenderType"="Transparent" "IgnoreProjector"="True" "CanUseSpriteAtlas"="True" "DisableBatching"="True" }
@@ -14,10 +14,12 @@ Shader "Darklight/PixelSprite"
             #include "Includes/PlayerIrisPalette.hlsl"
             struct appdata { float4 vertex:POSITION; float2 uv:TEXCOORD0; fixed4 color:COLOR; };
             struct v2f { float4 vertex:SV_POSITION; float2 uv:TEXCOORD0; fixed4 color:COLOR; float height:TEXCOORD1; float side:TEXCOORD2; float2 sourceUV:TEXCOORD3; float2 world:TEXCOORD4; };
-            sampler2D _VampireMask; float _VampireForm,_EraseHead,_WholeSprite,_WholeFrameId,_RuinFists; sampler2D _MainTex; fixed4 _Color; float _AlphaClip,_DarkForm,_HeadThreshold,_WingOnly,_ResonanceTint;float4 _CanonicalSkinShift;
+            sampler2D _VampireMask; float _VampireForm,_EraseHead,_WholeSprite,_WholeFrameId,_RuinFists; sampler2D _MainTex; fixed4 _Color; float _AlphaClip,_DarkForm,_HeadThreshold,_WingOnly,_ResonanceTint;float4 _CanonicalSkinShift; float4 _IdleBreath;
             sampler2D _OcclusionTex;float _LayerOcclusion,_OcclusionChin,_Physique;float4 _OcclusionScale,_OcclusionOffset,_OcclusionRect,_OcclusionStep;
             float _BridgeForeground,_BridgeActorVisible;float4 _BridgeActorBounds;
-            v2f vert(appdata v) { v2f o; o.vertex=UnityObjectToClipPos(v.vertex); o.uv=v.uv; o.color=v.color*_Color; o.height=v.vertex.y;o.side=v.vertex.x;o.sourceUV=v.vertex.xy*_OcclusionScale.xy+_OcclusionOffset.xy;o.world=mul(unity_ObjectToWorld,v.vertex).xy; return o; }
+            v2f vert(appdata v) { v2f o; float4 idleVertex=v.vertex;
+                idleVertex.xy+=max(0,v.vertex.y)*_IdleBreath.xy;
+                o.vertex=UnityObjectToClipPos(idleVertex); o.uv=v.uv; o.color=v.color*_Color; o.height=v.vertex.y;o.side=v.vertex.x;o.sourceUV=v.vertex.xy*_OcclusionScale.xy+_OcclusionOffset.xy;o.world=mul(unity_ObjectToWorld,v.vertex).xy; return o; }
             fixed4 frag(v2f i):SV_Target
             {
                 fixed4 c=tex2D(_MainTex,i.uv);float3 sourcePigment=c.rgb; clip(c.a-_AlphaClip);

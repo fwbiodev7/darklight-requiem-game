@@ -152,6 +152,18 @@ namespace Darklight
         }
         void LateUpdate()
         {
+            if (!IsLucius)
+            {
+                float dt = DarklightCombatLab.Instance?.CombatDelta ?? 0;
+                DarklightIdleMotion.Profile profile = kind switch
+                {
+                    RequiemEnemyKind.Spectral => DarklightIdleMotion.Profile.Spectral,
+                    RequiemEnemyKind.Armored => DarklightIdleMotion.Profile.Armored,
+                    RequiemEnemyKind.Hunter or RequiemEnemyKind.Crawler => DarklightIdleMotion.Profile.Hunter,
+                    _ => Boss ? DarklightIdleMotion.Profile.Boss : DarklightIdleMotion.Profile.Fighter
+                };
+                idleMotion.Present(art, resting, dt, profile);
+            }
             // LuciusView owns its visual offset. A renderer on the actor root
             // must never move the Rigidbody/colliders to represent air height.
             if(!IsLucius&&art!=null&&art.transform!=transform&&Airborne)

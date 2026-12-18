@@ -5,6 +5,7 @@ namespace Darklight
     {
         public Sprite[] frames;
         SpriteRenderer art;int direction;
+        DarklightIdleMotion idle;
         void Awake(){art=GetComponent<SpriteRenderer>();}
         void LateUpdate()
         {
@@ -13,6 +14,7 @@ namespace Darklight
             Vector2 delta=lab.Player.transform.position-foot;
             if(delta.sqrMagnitude<36&&delta.sqrMagnitude>.1f)direction=DarklightCharacterView.DirectionIndex(delta);
             art.sprite=frames[direction];
+            idle.Present(art,true,lab.CombatDelta,DarklightIdleMotion.Profile.Quiet);
             art.sortingOrder=DarklightSorting.OrderForY(foot.y);
         }
     }

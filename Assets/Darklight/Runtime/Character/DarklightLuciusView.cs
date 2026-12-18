@@ -12,6 +12,7 @@ namespace Darklight
         public DarklightLuciusAppearance appearance=DarklightLuciusAppearance.Normal;
         [Min(.001f)] public float visualScale=1.325f;
         MaterialPropertyBlock block;
+        DarklightIdleMotion idle;
         Vector2 previousPosition;
         bool hasPosition,walking;
         float walkTime;
@@ -60,10 +61,16 @@ namespace Darklight
                 time = DarklightLuciusSpriteBank.AttackTime(page, model.Attack, DarklightAttackFrameTiming.PresentationTime(model));
             if(action=="Hurt"&&DarklightLuciusSpriteBank.TryActionPage(appearance,action,direction,null,out var hurt))
                 time=DarklightLuciusSpriteBank.FitStateTime(hurt,model.StateTime,model.HurtDuration);
-            return PresentPose(action,direction,time,key);
+            bool presented = PresentPose(action,direction,time,key);
+            if (presented && action == "Idle")
+                idle.Present(art,true,DarklightCombatLab.Instance?.CombatDelta ?? 0,
+                    appearance == DarklightLuciusAppearance.Arconte
+                        ? DarklightIdleMotion.Profile.Arconte : DarklightIdleMotion.Profile.Veteran);
+            return presented;
         }
         public bool PresentPose(string action,int direction,float time,string attackKey=null,bool allowOfficialIdle=true)
         {
+            if (action != "Idle") idle.Present(art,false,0,DarklightIdleMotion.Profile.Veteran);
             Sprite sprite=null;bool fallback=false;
             UsesDirectionalFallback=DarklightLuciusSpriteBank.TryActionPage(appearance,action,direction,attackKey,out var selected)&&selected.directionalFallback;
             bool officialIdle=allowOfficialIdle&&appearance==DarklightLuciusAppearance.Arconte&&action=="Idle"&&direction==0&&

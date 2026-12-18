@@ -82,6 +82,15 @@ namespace Darklight
             if(game.LuciusBossMusicHasPriority)eventEnding=false;
             var source = game.EventMusicSource;
             
+            if (game.LuciusCinematicAudioActive && !DarklightAutomation.Silent)
+            {
+                AdvanceSkinFade(game.SelectedSkin, false, dt);
+                float sceneGain = game.MusicVolume * .26f;
+                Tick(rock, dt, sceneGain);
+                Tick(requiem, dt, sceneGain);
+                return;
+            }
+
             // Menus freeze all playheads and weights; closing resumes the same sample.
             if (!game.Active) { rock.Pause(); requiem.Pause(); source.volume = DarklightAutomation.Silent ? 0 : game.MusicVolume * eventWeight; return; }
             dt = Mathf.Max(0, dt);

@@ -88,9 +88,11 @@ namespace Darklight
             StopNeroAlly();
             var lines=new System.Collections.Generic.List<string>();
             if(NeroTruceActive)lines.Add("NERO|Eu seguro a passagem. Você veio até aqui para encarar Lucius.");
-            lines.Add("LUCIUS|Quebrou o selo. Agora só resta a promessa que fizemos quando meninos.");
-            lines.Add("FABIUS|Então olha para mim quando erguer a espada.");
-            Speak(lines.ToArray(),()=>
+            lines.Add("LUCIUS|Você ainda aperta o punho antes de erguer a espada. Eu dizia para respirar primeiro.");
+            lines.Add("FABIUS|E eu sempre esperava você contar até três.");
+            lines.Add("LUCIUS|O selo caiu. A promessa que fizemos quando meninos ainda está de pé.");
+            lines.Add("FABIUS|Então olha para mim quando erguer a espada, irmão.");
+            SpeakLuciusCinematic(lines.ToArray(), Map.SafeSpawn(Map.Arenas[3], .32f), true, ()=>
             {
                 Vector2 origin=Map.Arenas[3];
                 Vector2 stand=Map.SafeSpawn(origin+Vector2.down*1.8f);

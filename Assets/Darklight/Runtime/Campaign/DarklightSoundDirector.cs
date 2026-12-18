@@ -135,17 +135,19 @@ namespace Darklight
             foreach (var voice in voices) if (voice?.source != null && voice.source.isPlaying)
             { if (!game.Active && voice.category != DarklightAudioCategory.Interface && !voice.finishWhenInactive) voice.source.Stop(); else voice.source.volume = Gain(voice); }
             if (nature == null || dungeon == null) return;
-            if (!game.Active) { nature.Pause(); dungeon.Pause(); regional.Pause(); outgoing.Pause(); return; }
+            bool conversation = game.LuciusCinematicAudioActive;
+            if (!game.Active && !conversation) { nature.Pause(); dungeon.Pause(); regional.Pause(); outgoing.Pause(); return; }
             Resume(nature); Resume(dungeon); Resume(regional); if (layerBlend < 1) Resume(outgoing);
             float dt = Time.unscaledDeltaTime; duck = Mathf.Max(0, duck - dt);
             var profile=DarklightRegionSoundProfile.ForChapter(region);
             windGain=Mathf.MoveTowards(windGain,profile.Wind,dt*.18f);veilGain=Mathf.MoveTowards(veilGain,profile.Veil,dt*.18f);
             layerBlend = Mathf.MoveTowards(layerBlend, 1, dt / 1.4f);
             float volume = game.AmbientVolume * (duck > 0 ? .5f : game.Resonance.Active >= 0 ? .75f : 1);
+            if (conversation) volume *= .42f;
             nature.volume = volume * windGain; dungeon.volume = volume * veilGain;
             regional.volume = volume * profile.Regional * layerBlend; outgoing.volume = volume * profile.Regional * (1 - layerBlend);
             if (layerBlend >= 1) outgoing.Pause();
-            if (Time.unscaledTime >= nextOccasion)
+            if (!conversation && Time.unscaledTime >= nextOccasion)
             {
                 nextOccasion = Time.unscaledTime + Random.Range(8f, 17f);
                 string cue = region == 2 || region == 7 ? "thunder" : region == 3 || region == 6 ? "drip" : region == 4 ? "creature" : region == 8 || region == 9 ? "whisper" : "portal";

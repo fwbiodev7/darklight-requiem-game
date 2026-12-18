@@ -13,6 +13,8 @@ namespace Darklight
         public const float GameplayHalfHeight=4.96875f;
         Camera view;
         Vector3 velocity;
+        float dialogueZoomVelocity, dialogueExitAt;
+        bool dialogueShot;
         float impulseTime;int impulsePixels;
         Vector3 contactFocus;float contactUntil;
         public bool ContactFocusActive=>contactUntil>Time.unscaledTime;
@@ -48,7 +50,29 @@ namespace Darklight
         }
         void LateUpdate()
         {
-            if(target==null || DarklightCombatLab.Instance?.Paused == true)return;Fit();
+            if(target==null)return;
+            var campaign = DarklightCampaign.Instance;
+            if (campaign != null && campaign.TryLuciusCinematicFrame(out var conversation, out float plannedHeight))
+            {
+                dialogueShot = true;
+                float room = Mathf.Min(bounds.height * .5f, bounds.width * .5f / Mathf.Max(.01f,view.aspect));
+                view.orthographicSize = Mathf.SmoothDamp(view.orthographicSize, Mathf.Min(room,plannedHeight),
+                    ref dialogueZoomVelocity, .34f, Mathf.Infinity, Time.unscaledDeltaTime);
+                var center = Vector3.SmoothDamp(transform.position,
+                    Constrain(new Vector3(conversation.x,conversation.y,transform.position.z)),
+                    ref velocity,.32f,Mathf.Infinity,Time.unscaledDeltaTime);
+                transform.position = Constrain(center);
+                return;
+            }
+            if (dialogueShot)
+            {
+                dialogueShot = false;
+                dialogueExitAt = Time.unscaledTime + .55f;
+                dialogueZoomVelocity = 0;
+            }
+            if(DarklightCombatLab.Instance?.Paused == true)return;
+            float priorSize = view.orthographicSize;
+            Fit();
             Vector3 focus=target.position+new Vector3(followOffset.x,followOffset.y,-10);
             if(duelOpponent!=null && duelOpponent.gameObject.activeInHierarchy)
             {
@@ -65,6 +89,9 @@ namespace Darklight
                 view.orthographicSize *= 1f - push;
                 focus.y += push * 1.2f;
             }
+            if (Time.unscaledTime < dialogueExitAt)
+                view.orthographicSize = Mathf.SmoothDamp(priorSize, view.orthographicSize,
+                    ref dialogueZoomVelocity,.14f,Mathf.Infinity,Time.unscaledDeltaTime);
             if(ContactFocusActive){float t=(contactUntil-Time.unscaledTime)/.16f;focus+=Vector3.ClampMagnitude(new Vector3(contactFocus.x-target.position.x,contactFocus.y-target.position.y,0),1.5f)*(.18f*t);}
             Vector3 p=Vector3.SmoothDamp(transform.position,Constrain(focus),ref velocity,ContactFocusActive?.06f:.25f);
             float grid=(view.targetTexture!=null?view.targetTexture.height:720f)/(view.orthographicSize*2);

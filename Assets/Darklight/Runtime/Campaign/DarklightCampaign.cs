@@ -68,6 +68,7 @@ namespace Darklight
         }
         void Update()
         {
+            if (luciusDialogueStaged && panel != "Dialogue") ClearLuciusCinematic();
             TickApprovedPresentation();
             if(MenuMusicSource!=null)MenuMusicSource.volume=MusicVolume;
             if(TickGameOver())return;
@@ -305,10 +306,18 @@ namespace Darklight
             Progress.luciusFate=enemy.Resolved ? 1 : -1;
             EndNeroTruce();
             SaveCheckpoint();
-            Speak(Progress.luciusFate>0 ?
-                new[]{"FABIUS|Larga a espada. Ainda tem um lugar ao meu lado.","LUCIUS|Ao seu lado, sim. Sob suas ordens, nunca."} :
-                new[]{"LUCIUS|Vai guardar minha espada tambem?","FABIUS|Vou lembrar de quem me ensinou a segura-la."},
-                FinishAllianceDialogue);
+            SpeakLuciusCinematic(Progress.luciusFate>0 ?
+                new[]{
+                    "FABIUS|Larga a espada. Ainda tem um lugar ao meu lado.",
+                    "LUCIUS|Ao seu lado, sim. Sob suas ordens, nunca.",
+                    "FABIUS|Então fique na fronteira. Eu vou falar com Lady."
+                } :
+                new[]{
+                    "LUCIUS|Lembra quando eu mandava você soltar a espada?",
+                    "FABIUS|Lembro. Você esperava até eu conseguir respirar.",
+                    "LUCIUS|Desta vez sou eu que vou soltar.",
+                    "FABIUS|Eu levo a sua até a fronteira, irmão."
+                }, enemy.transform.position, false, FinishAllianceDialogue);
         }
         public void EnemyDefeated(DarklightEnemy enemy)
         {

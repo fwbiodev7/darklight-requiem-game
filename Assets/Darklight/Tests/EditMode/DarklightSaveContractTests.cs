@@ -24,7 +24,7 @@ namespace Darklight.Tests
         public void TearDown()
         {
             storageScope?.Dispose();
-            foreach (string ext in new[] { "", ".bak", ".tmp" })
+            foreach (string ext in new[] { "", ".bak", ".tmp", ".unreadable" })
             {
                 string target = isolatedSavePath + ext;
                 if (File.Exists(target))
@@ -141,6 +141,26 @@ namespace Darklight.Tests
             Assert.That(loaded.weaponUnlocks, Is.EqualTo(7));
             Assert.That(loaded.equippedWeapon, Is.EqualTo(2), "Slot 2 (Chain/Punhos) must be preserved exactly");
             Assert.That(loaded.difficulty, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void SavingAfterRecoveryKeepsTheLastReadableBackup()
+        {
+            var progress = new DarklightProgress { chapter = 2, level = 4 };
+            progress.Save();
+            progress.level = 5;
+            progress.Save();
+            string backup = File.ReadAllText(isolatedSavePath + ".bak");
+            File.WriteAllText(isolatedSavePath, "broken");
+            var recovered = DarklightProgress.Load();
+            Assert.That(recovered.level, Is.EqualTo(4));
+            recovered.level = 6;
+            recovered.Save();
+            Assert.That(DarklightProgress.Load().level, Is.EqualTo(6));
+            Assert.That(File.ReadAllText(isolatedSavePath + ".bak"), Is.EqualTo(backup));
+            Assert.That(File.ReadAllText(isolatedSavePath + ".unreadable"), Is.EqualTo("broken"));
+            File.WriteAllText(isolatedSavePath, "broken again");
+            Assert.That(DarklightProgress.Load().level, Is.EqualTo(4));
         }
 
         [Test]

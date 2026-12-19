@@ -65,10 +65,15 @@ namespace Darklight
         public void Save()
         {
             // Preserve the achievement before rotating either existing campaign file.
-            legacyTitleUnlocked = HasCompletedCampaign(this) || LegacyTitleUnlocked;
+            var primary = ReadSaveFile(Path);
+            legacyTitleUnlocked = HasCompletedCampaign(this) || HasCompletedCampaign(primary)
+                || HasCompletedCampaign(ReadSaveFile(Path + ".bak"));
+            // An unreadable primary must never replace a working recovery copy.
+            // Preserve unknown formats separately instead of losing their bytes.
+            string backup = primary != null ? Path + ".bak" : Path + ".unreadable";
             Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path));
             string temp=Path+".tmp"; File.WriteAllText(temp,JsonUtility.ToJson(this,true));
-            if(File.Exists(Path))ReplaceWithTransientRetry(temp,Path,Path+".bak");else File.Move(temp,Path);
+            if(File.Exists(Path))ReplaceWithTransientRetry(temp,Path,backup);else File.Move(temp,Path);
         }
         static void ReplaceWithTransientRetry(string source,string destination,string backup)
         {

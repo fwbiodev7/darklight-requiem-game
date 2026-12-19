@@ -67,7 +67,7 @@ namespace Darklight
             game=owner;lab=arena;font=pixelFont;storage=Path.Combine(DarklightManualProfile.DirectoryPath ?? Application.persistentDataPath,"requiem-map.json");
             state=DarklightAutomation.Silent?new DarklightAtlasState():DarklightAtlasState.Load(storage);
             MakeSymbols();
-            miniRoot=Rect(hud,"Minimapa",512,8,120,82);DarklightHUDTheme.Frame(miniRoot);
+            miniRoot=Rect(hud,"Minimapa",536,8,120,82);miniRoot.localScale=new Vector3(.8f,.8f,1);DarklightHUDTheme.Frame(miniRoot,new Color(.72f,.55f,.32f));miniRoot.GetComponent<UnityEngine.UI.Image>().color=new Color(.03f,.02f,.03f,.74f);
             miniTitle=Text(miniRoot,"Local","MAPA",6,5,35,10,5);
             miniBinding=Text(miniRoot,"Atalho","",42,5,44,10,4);miniBinding.alignment=TextAnchor.MiddleRight;miniBinding.resizeTextForBestFit=true;miniBinding.resizeTextMinSize=3;miniBinding.resizeTextMaxSize=4;miniBinding.lineSpacing=1;miniBinding.horizontalOverflow=HorizontalWrapMode.Wrap;miniBinding.verticalOverflow=VerticalWrapMode.Truncate;miniRoot.gameObject.AddComponent<UnityEngine.UI.RectMask2D>();
             miniZoomOut=Rect(miniRoot,"DiminuirZoom",90,4,11,12);Panel(miniZoomOut,new Color(.09f,.035f,.05f));Text(miniZoomOut,"Rotulo","-",0,0,11,12,5);

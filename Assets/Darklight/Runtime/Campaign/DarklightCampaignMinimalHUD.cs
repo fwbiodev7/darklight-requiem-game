@@ -10,7 +10,8 @@ namespace Darklight
         UnityEngine.UI.Text hudResources;
         UnityEngine.UI.Text hudSkillName,hudAttackName,hudSkillKey,hudPauseKey,hudAttackKey,hudDodgeKey,hudParryKey,hudCycleKey,hudPotionKey,hudPotionCount,hudWeaponHint;
         readonly Sprite[] hudPortraits=new Sprite[2];
-        int hudPortraitSkin=-1;
+        UnityEngine.UI.Text bloodCount;
+        int lastBloodCount=-1;
         void HUDPlace(Transform item,float x,float y,float w,float h,int size=0)
         {
             if(item is not RectTransform r)return;r.anchoredPosition=new Vector2(x,-y);r.sizeDelta=new Vector2(w,h);
@@ -44,23 +45,23 @@ namespace Darklight
             lastLife=hp;
             lifePulse=Mathf.MoveTowards(lifePulse,0,Time.unscaledDeltaTime);
             echoLife=Mathf.MoveTowards(Mathf.Max(hp,echoLife),hp,Time.unscaledDeltaTime*.72f);
-            MeterWidth(healthEcho,echoLife,8);
-            MeterWidth(lab.PixelHUD.healthFill,hp,8);
+            MeterWidth(healthEcho,echoLife,6);
+            MeterWidth(lab.PixelHUD.healthFill,hp,6);
             MeterWidth(healthShine,hp,1);
             var lifeColor=hp<=.25f?new Color(.96f,.14f,.1f):new Color(.77f,.055f,.17f);
             lab.PixelHUD.healthFill.color=Color.Lerp(lifeColor,lifePulse>0?new Color(.48f,.96f,.61f):new Color(1,.53f,.35f),
                 ReducedFlashes?0:Mathf.Abs(lifePulse)*2.5f);
             shownBlood=GaugeStep(shownBlood,Blood.Amount);
-            MeterWidth(hudBloodFill,shownBlood,8);
+            MeterWidth(hudBloodFill,shownBlood,6);
             MeterWidth(bloodShine,shownBlood,1);
             Color accent=EquippedCosmetic==1?new Color(.12f,.84f,.52f):
                 Form==2?new Color(1,.31f,.18f):Form==1?new Color(.94f,.19f,.4f):new Color(.72f,.41f,1);
             hudBloodFill.color=Blood.Amount>=60?accent:Color.Lerp(Color.black,accent,.72f);
-            portraitTrim.color=Form>0||Transforming?accent:new Color(.43f,.07f,.12f);
+            portraitTrim.color=Color.Lerp(portraitTrim.color,Form>0||Transforming?accent:new Color(.53f,.32f,.18f),Mathf.Min(1,Time.unscaledDeltaTime*10));
         }
         void GaugeLabel(string id,int y)
         {
-            var label=TextAt(uiRoot,"Legenda"+id,58,y,60,8,4);
+            var label=TextAt(uiRoot,"Legenda"+id,58,y-1,60,8,4);
             label.alignment=TextAnchor.MiddleLeft;
             label.text=id;
             label.color=new Color(1,.97f,.9f);
@@ -68,36 +69,39 @@ namespace Darklight
         void CreateMinimalHUD()
         {
             var life=uiRoot.Find("VidaMoldura") as RectTransform;
-            HUDPlace(life,30,10,140,40);
-            DarklightHUDTheme.Frame(life);
+            HUDPlace(life,30,10,140,44);
+            DarklightHUDTheme.Frame(life,Bronze);
+            life.GetComponent<UnityEngine.UI.Image>().color=new Color(.024f,.014f,.029f,.77f);
             HUDPlace(uiRoot.Find("Nome"),55,13,57,9,6);
             var name=uiRoot.Find("Nome").GetComponent<UnityEngine.UI.Text>();
             name.text="FABIUS";
             name.color=new Color(1,.85f,.61f);
             HUDPlace(lab.PixelHUD.healthText.transform,110,13,52,9,5);
             lab.PixelHUD.healthText.alignment=TextAnchor.MiddleRight;
-            var back=PixelLine(life,"FundoVida",25,13,GaugeWidth,8,new Color(.21f,.045f,.09f));
+            var back=PixelLine(life,"FundoVida",25,13,GaugeWidth,6,new Color(.21f,.045f,.09f));
             healthEcho=PixelLine(back.transform,"Impacto",0,0,0,7,new Color(.95f,.63f,.32f));
             var fill=lab.PixelHUD.healthFill;
             fill.type=UnityEngine.UI.Image.Type.Simple;
-            HUDPlace(fill.transform,55,23,GaugeWidth,8);
+            HUDPlace(fill.transform,55,23,GaugeWidth,6);
             healthShine=PixelLine(fill.transform,"Fio",0,0,GaugeWidth,1,new Color(1,.62f,.44f,.72f));
-            var bloodBack=PixelLine(life,"FundoSangue",25,23,GaugeWidth,8,new Color(.17f,.095f,.24f));
-            hudBloodFill=ImageAt(bloodBack.transform,"SangueTransformacao",0,0,GaugeWidth,8,null);
+            var bloodBack=PixelLine(life,"FundoSangue",25,21,GaugeWidth,6,new Color(.17f,.095f,.24f));
+            hudBloodFill=ImageAt(bloodBack.transform,"SangueTransformacao",0,0,GaugeWidth,6,null);
             bloodShine=PixelLine(hudBloodFill.transform,"Fio",0,0,GaugeWidth,1,new Color(1,1,1,.4f));
-            PixelLine(bloodBack.transform,"LimiarTransformacao",65,-1,1,10,new Color(1,.84f,.46f));
-            GaugeLabel("HEALTH",23);
-            GaugeLabel("BLOOD",33);
+            PixelLine(bloodBack.transform,"LimiarTransformacao",65,-1,1,8,new Color(1,.84f,.46f));
+            GaugeLabel("VIDA",23);
+            GaugeLabel("SANGUE",31);
+            bloodCount=TextAt(uiRoot,"MedidorSangue",119,30,41,8,4);
+            bloodCount.alignment=TextAnchor.MiddleRight;
             for(int i=0;i<2;i++)
             {
-                var gem=RectAt(life,"Cravo",134,16+i*10,3,3).gameObject.AddComponent<DarklightHUDDiamond>();
+                var gem=RectAt(life,"Cravo",133,14+i*8,3,3).gameObject.AddComponent<DarklightHUDDiamond>();
                 gem.color=Bronze;gem.raycastTarget=false;
             }
             HUDPlace(statusText.transform,16,56,162,9,5);
             hudResources=TextAt(uiRoot,"RecursosHUD",16,67,162,9,5);
             hudLadyHint=TextAt(uiRoot,"ApoioLady",16,78,162,9,5);
             var border=RectAt(uiRoot,"RetratoHUD",8,8,46,46).gameObject.AddComponent<DarklightHUDDiamond>();
-            border.color=Bronze;border.raycastTarget=false;
+            border.color=new Color(.86f,.69f,.43f);border.raycastTarget=false;
             portraitTrim=RectAt(border.transform,"Sangue",1,1,44,44).gameObject.AddComponent<DarklightHUDDiamond>();
             portraitTrim.raycastTarget=false;
             var mask=RectAt(portraitTrim.transform,"Recorte",1,1,42,42).gameObject.AddComponent<DarklightHUDDiamond>();
@@ -110,20 +114,20 @@ namespace Darklight
                 string path="Darklight/HUD/Portrait"+i;hudPortraits[i]=Resources.Load<Sprite>(path);
                 if(hudPortraits[i]==null){var frames=Resources.LoadAll<Sprite>(path);if(frames.Length>0)hudPortraits[i]=frames[0];}
             }
-            HUDPlace(uiRoot.Find("HabilidadeMoldura"),8,94,124,34);DarklightHUDTheme.Frame(uiRoot.Find("HabilidadeMoldura") as RectTransform);
-            ImageAt(uiRoot,"EmblemaOnda",9,92,34,38,Resources.Load<Sprite>("Darklight/HUD/Wave")).preserveAspect=true;
-            HUDPlace(uiRoot.Find("HabilidadeNome"),44,97,83,9,5);hudSkillName=uiRoot.Find("HabilidadeNome").GetComponent<UnityEngine.UI.Text>();hudSkillName.text="ONDA DO VÉU";
-            var waveBack=ImageAt(uiRoot,"FundoOnda",44,109,62,10,null);waveBack.color=new Color(.14f,.02f,.035f);waveBack.transform.SetSiblingIndex(uiRoot.Find("HabilidadeMoldura").GetSiblingIndex()+1);
-            HUDPlace(lab.PixelHUD.skillFill.transform,45,110,60,8);HUDPlace(lab.PixelHUD.skillText.transform,45,110,60,9,5);lab.PixelHUD.skillText.alignment=TextAnchor.MiddleCenter;
-            hudSkillKey=DarklightHUDTheme.Key(uiRoot,font,"TeclaOnda",111,107,18,18);
-            var weaponCard=RectAt(uiRoot,"ArmaHUD",8,310,114,42);DarklightHUDTheme.Frame(weaponCard);
-            HUDPlace(weaponIcon.transform,13,315,22,23);HUDPlace(weaponText.transform,40,316,78,10,5);
+            HUDPlace(uiRoot.Find("HabilidadeMoldura"),54,39,110,13);uiRoot.Find("HabilidadeMoldura").GetComponent<UnityEngine.UI.Image>().enabled=false;
+            ImageAt(uiRoot,"EmblemaOnda",53,38,14,14,Resources.Load<Sprite>("Darklight/HUD/Wave")).preserveAspect=true;
+            HUDPlace(uiRoot.Find("HabilidadeNome"),68,41,53,8,4);hudSkillName=uiRoot.Find("HabilidadeNome").GetComponent<UnityEngine.UI.Text>();hudSkillName.text="ONDA DO VÉU";
+            var waveBack=ImageAt(uiRoot,"FundoOnda",68,49,74,1,null);waveBack.color=new Color(.14f,.02f,.035f);waveBack.transform.SetSiblingIndex(uiRoot.Find("HabilidadeMoldura").GetSiblingIndex()+1);
+            HUDPlace(lab.PixelHUD.skillFill.transform,68,49,74,1);HUDPlace(lab.PixelHUD.skillText.transform,119,41,28,8,4);lab.PixelHUD.skillText.alignment=TextAnchor.MiddleCenter;
+            hudSkillKey=DarklightHUDTheme.Key(uiRoot,font,"TeclaOnda",148,39,15,12);
+            var weaponCard=RectAt(uiRoot,"ArmaHUD",8,318,111,34);DarklightHUDTheme.Frame(weaponCard,Bronze);weaponCard.GetComponent<UnityEngine.UI.Image>().color=new Color(.03f,.015f,.025f,.7f);
+            HUDPlace(weaponIcon.transform,12,321,19,19);HUDPlace(weaponText.transform,34,321,81,9,5);
             weaponIcon.transform.SetAsLastSibling();weaponText.transform.SetAsLastSibling();
-            hudWeaponHint=TextAt(uiRoot,"ArmaDescricao",40,327,76,9,5);hudWeaponHint.horizontalOverflow=UnityEngine.HorizontalWrapMode.Wrap;hudWeaponHint.verticalOverflow=UnityEngine.VerticalWrapMode.Truncate;
+            hudWeaponHint=TextAt(uiRoot,"ArmaDescricao",34,331,81,8,4);hudWeaponHint.horizontalOverflow=UnityEngine.HorizontalWrapMode.Wrap;hudWeaponHint.verticalOverflow=UnityEngine.VerticalWrapMode.Truncate;
             hudCycleKey=TextAt(uiRoot,"TrocaArma",13,342,104,7,3);
-            hudAttackKey=DarklightHUDTheme.Key(uiRoot,font,"TeclaAtaque",129,309,26,13);hudAttackName=TextAt(uiRoot,"RotuloAtaque",160,311,57,10,5);hudAttackName.text="Corte";
-            hudParryKey=DarklightHUDTheme.Key(uiRoot,font,"TeclaParry",129,324,26,13);TextAt(uiRoot,"RotuloParry",160,326,57,10,5).text="Parry";
-            hudDodgeKey=DarklightHUDTheme.Key(uiRoot,font,"TeclaEsquiva",129,339,26,13);TextAt(uiRoot,"RotuloEsquiva",160,341,57,10,5).text="Esquiva";
+            hudAttackKey=DarklightHUDTheme.Key(uiRoot,font,"TeclaAtaque",123,317,24,11);hudAttackName=TextAt(uiRoot,"RotuloAtaque",150,319,54,9,4);hudAttackName.text="Corte";
+            hudParryKey=DarklightHUDTheme.Key(uiRoot,font,"TeclaParry",123,329,24,11);TextAt(uiRoot,"RotuloParry",150,331,54,9,4).text="Defesa";
+            hudDodgeKey=DarklightHUDTheme.Key(uiRoot,font,"TeclaEsquiva",123,341,24,11);TextAt(uiRoot,"RotuloEsquiva",150,343,54,9,4).text="Esquiva";
             hudPotionKey=DarklightHUDTheme.Key(uiRoot,font,"TeclaElixir",226,323,21,16);
             hudPotionCount=TextAt(uiRoot,"ElixiresHUD",252,327,56,10,5);
             var pause=RectAt(uiRoot,"MenuHUD",566,337,66,15);DarklightHUDTheme.Frame(pause);hudPauseKey=DarklightHUDTheme.Key(pause,font,"Tecla",2,1,29,13);TextAt(pause,"Texto",35,4,27,9,4).text="Menu";
@@ -139,6 +143,8 @@ namespace Darklight
             var portraitSprite=FabiusPortraitSprite();
             if(portraitSprite!=null&&hudPortrait.sprite!=portraitSprite)hudPortrait.sprite=portraitSprite;
             TickGauges();
+            int points=Mathf.FloorToInt(Blood.Amount);
+            if(lastBloodCount!=points){lastBloodCount=points;bloodCount.text=points+(points<60?"/60":"/100");}
             bool critical=health.HealthPercent<=.25f&&!health.IsDead;
             hudResources.text=critical?"VIDA BAIXA":"";
             hudResources.color=new Color(1,.53f,.44f);

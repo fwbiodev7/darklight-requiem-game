@@ -69,10 +69,10 @@ namespace Darklight
         {
             if(interactionButton==null&&uiRoot!=null)
             {
-                interactionButton=RectAt(uiRoot,"BotaoInteragir",207,250,226,24);
+                interactionButton=RectAt(uiRoot,"BotaoInteragir",239,250,162,18);
                 interactionBackground=interactionButton.gameObject.AddComponent<Image>();interactionBackground.raycastTarget=false;
-                DarklightHUDTheme.Frame(interactionButton);interactionKey=DarklightHUDTheme.Key(interactionButton,font,"TeclaInteragir",13,4,22,16);
-                interactionText=TextAt(interactionButton,"Acao",42,4,171,16,5);interactionText.alignment=TextAnchor.MiddleCenter;interactionText.horizontalOverflow=HorizontalWrapMode.Wrap;interactionText.verticalOverflow=VerticalWrapMode.Truncate;
+                DarklightHUDTheme.Frame(interactionButton);interactionKey=DarklightHUDTheme.Key(interactionButton,font,"TeclaInteragir",5,2,19,14);
+                interactionText=TextAt(interactionButton,"Acao",26,2,132,14,5);interactionText.alignment=TextAnchor.MiddleCenter;interactionText.horizontalOverflow=HorizontalWrapMode.Wrap;interactionText.verticalOverflow=VerticalWrapMode.Truncate;
             }
             if(interactionButton==null)return;
             bool available=TryGetInteraction(out var target);interactionButton.gameObject.SetActive(available);if(!available)return;

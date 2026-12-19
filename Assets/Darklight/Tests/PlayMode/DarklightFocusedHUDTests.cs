@@ -26,10 +26,10 @@ namespace Darklight.Tests
             Assert.That(lab.PixelHUD.healthText.gameObject.activeInHierarchy,Is.True);Assert.That(lab.PixelHUD.healthFill.gameObject.activeInHierarchy,Is.True);
             Assert.That(root.Find("MP3Compacto"),Is.Null);
             Assert.That(root.Find("EnergiaBarra"),Is.Null);
-            foreach(var gauge in new[]{"HEALTH","BLOOD"})
+            foreach(var gauge in new[]{"VIDA","SANGUE"})
                 Assert.That(root.Find("Legenda"+gauge).GetComponent<UnityEngine.UI.Text>().text,Is.EqualTo(gauge));
             var map=Field<RectTransform>(game.Atlas,"miniRoot");Assert.That(map.gameObject.activeInHierarchy,Is.True);
-            Assert.That(map.anchoredPosition,Is.EqualTo(new Vector2(512,-8)));Assert.That(map.anchoredPosition.x+map.rect.width,Is.LessThanOrEqualTo(632));
+            Assert.That(map.anchoredPosition,Is.EqualTo(new Vector2(536,-8)));Assert.That(map.anchoredPosition.x+map.rect.width*map.localScale.x,Is.LessThanOrEqualTo(632));
             foreach(var name in new[]{"ArmaHUD","TeclaAtaque","RotuloAtaque","TeclaParry","TeclaEsquiva","MenuHUD","Progresso","TeclaElixir"})Assert.That(Alpha(name),Is.LessThan(.01f),name);
             Assert.That(root.Find("DicaDeCombate").gameObject.activeInHierarchy,Is.False);Assert.That(Field<RectTransform>(game.Atlas,"trackedRoot").gameObject.activeInHierarchy,Is.False);
             DarklightNativeCapture.Screen(Folder+"01-exploracao-limpa.png");

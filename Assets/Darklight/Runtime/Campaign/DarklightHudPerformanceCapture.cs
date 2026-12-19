@@ -63,7 +63,7 @@ namespace Darklight
         }
         IEnumerator ReviewHUD()
         {
-            Screen.SetResolution(1600,900,FullScreenMode.Windowed);
+            Screen.SetResolution(1920,1080,FullScreenMode.Windowed);
             game.PreviewChapter(0);
             yield return new WaitForSecondsRealtime(9);
             yield return new WaitForEndOfFrame();

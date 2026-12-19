@@ -12,6 +12,21 @@ namespace Darklight
         readonly Sprite[] hudPortraits=new Sprite[2];
         UnityEngine.UI.Text bloodCount;
         int lastBloodCount=-1;
+        bool ladyWasAvailable,ladyWasFollowing,lastThreat;
+        float ladyHintUntil;
+        DarklightHUDDiamond portraitBorder;
+        void UpdateLadyHint()
+        {
+            bool available=CanCallLady;
+            bool threat=PresentationThreat;
+            if(available&&(!ladyWasAvailable||ladyWasFollowing!=ladyFollowing||(!lastThreat&&threat&&!ladyFollowing)))
+                ladyHintUntil=Time.unscaledTime+3f;
+            ladyWasAvailable=available;
+            ladyWasFollowing=ladyFollowing;
+            lastThreat=threat;
+            bool visible=available&&!Transforming&&(Time.unscaledTime<ladyHintUntil||(!ladyFollowing&&health.HealthPercent<.4f));
+            if(hudLadyHint.gameObject.activeSelf!=visible)hudLadyHint.gameObject.SetActive(visible);
+        }
         void HUDPlace(Transform item,float x,float y,float w,float h,int size=0)
         {
             if(item is not RectTransform r)return;r.anchoredPosition=new Vector2(x,-y);r.sizeDelta=new Vector2(w,h);
@@ -57,7 +72,9 @@ namespace Darklight
             Color accent=EquippedCosmetic==1?new Color(.12f,.84f,.52f):
                 Form==2?new Color(1,.31f,.18f):Form==1?new Color(.94f,.19f,.4f):new Color(.72f,.41f,1);
             hudBloodFill.color=Blood.Amount>=60?accent:Color.Lerp(Color.black,accent,.72f);
-            portraitTrim.color=Color.Lerp(portraitTrim.color,Form>0||Transforming?accent:new Color(.53f,.32f,.18f),Mathf.Min(1,Time.unscaledDeltaTime*10));
+            portraitBorder.color=EquippedCosmetic==1?new Color(.97f,.79f,.39f):new Color(.86f,.69f,.43f);
+            var trim=EquippedCosmetic==1?new Color(.04f,.46f,.27f):new Color(.53f,.32f,.18f);
+            portraitTrim.color=Color.Lerp(portraitTrim.color,Form>0||Transforming?accent:trim,Mathf.Min(1,Time.unscaledDeltaTime*10));
         }
         void GaugeLabel(string id,int y)
         {
@@ -71,7 +88,7 @@ namespace Darklight
             var life=uiRoot.Find("VidaMoldura") as RectTransform;
             HUDPlace(life,30,10,140,44);
             DarklightHUDTheme.Frame(life,Bronze);
-            life.GetComponent<UnityEngine.UI.Image>().color=new Color(.024f,.014f,.029f,.77f);
+            life.GetComponent<UnityEngine.UI.Image>().color=new Color(.024f,.014f,.029f,.85f);
             HUDPlace(uiRoot.Find("Nome"),55,13,57,9,6);
             var name=uiRoot.Find("Nome").GetComponent<UnityEngine.UI.Text>();
             name.text="FABIUS";
@@ -101,7 +118,7 @@ namespace Darklight
             hudResources=TextAt(uiRoot,"RecursosHUD",16,67,162,9,5);
             hudLadyHint=TextAt(uiRoot,"ApoioLady",16,78,162,9,5);
             var border=RectAt(uiRoot,"RetratoHUD",8,8,46,46).gameObject.AddComponent<DarklightHUDDiamond>();
-            border.color=new Color(.86f,.69f,.43f);border.raycastTarget=false;
+            portraitBorder=border;border.color=Bronze;border.raycastTarget=false;
             portraitTrim=RectAt(border.transform,"Sangue",1,1,44,44).gameObject.AddComponent<DarklightHUDDiamond>();
             portraitTrim.raycastTarget=false;
             var mask=RectAt(portraitTrim.transform,"Recorte",1,1,42,42).gameObject.AddComponent<DarklightHUDDiamond>();
@@ -120,7 +137,7 @@ namespace Darklight
             var waveBack=ImageAt(uiRoot,"FundoOnda",68,49,74,1,null);waveBack.color=new Color(.14f,.02f,.035f);waveBack.transform.SetSiblingIndex(uiRoot.Find("HabilidadeMoldura").GetSiblingIndex()+1);
             HUDPlace(lab.PixelHUD.skillFill.transform,68,49,74,1);HUDPlace(lab.PixelHUD.skillText.transform,119,41,28,8,4);lab.PixelHUD.skillText.alignment=TextAnchor.MiddleCenter;
             hudSkillKey=DarklightHUDTheme.Key(uiRoot,font,"TeclaOnda",148,39,15,12);
-            var weaponCard=RectAt(uiRoot,"ArmaHUD",8,318,111,34);DarklightHUDTheme.Frame(weaponCard,Bronze);weaponCard.GetComponent<UnityEngine.UI.Image>().color=new Color(.03f,.015f,.025f,.7f);
+            var weaponCard=RectAt(uiRoot,"ArmaHUD",8,318,111,34);DarklightHUDTheme.Frame(weaponCard,Bronze);weaponCard.GetComponent<UnityEngine.UI.Image>().color=new Color(.03f,.015f,.025f,.79f);
             HUDPlace(weaponIcon.transform,12,321,19,19);HUDPlace(weaponText.transform,34,321,81,9,5);
             weaponIcon.transform.SetAsLastSibling();weaponText.transform.SetAsLastSibling();
             hudWeaponHint=TextAt(uiRoot,"ArmaDescricao",34,331,81,8,4);hudWeaponHint.horizontalOverflow=UnityEngine.HorizontalWrapMode.Wrap;hudWeaponHint.verticalOverflow=UnityEngine.VerticalWrapMode.Truncate;
@@ -148,7 +165,7 @@ namespace Darklight
             bool critical=health.HealthPercent<=.25f&&!health.IsDead;
             hudResources.text=critical?"VIDA BAIXA":"";
             hudResources.color=new Color(1,.53f,.44f);
-            hudLadyHint.gameObject.SetActive(CanCallLady);
+            UpdateLadyHint();
             if(hudLadyHint.gameObject.activeSelf)
             {
                 hudLadyHint.rectTransform.anchoredPosition=new Vector2(16,string.IsNullOrEmpty(hudResources.text)?-67:-78);

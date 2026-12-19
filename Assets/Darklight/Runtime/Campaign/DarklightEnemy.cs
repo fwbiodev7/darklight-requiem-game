@@ -15,7 +15,7 @@ namespace Darklight
         float damageTintUntil;
         public bool Vulnerable=>!Health.IsDead&&stagger>0;
         public bool Control(float duration){if(Boss||kind==RequiemEnemyKind.Armored||Health.IsDead||clock<controlReady)return false;controlReady=clock+2;stagger=Mathf.Max(stagger,Mathf.Clamp(duration,0,.65f));state=0;body.linearVelocity=Vector2.zero;return true;}
-        readonly System.Collections.Generic.List<Vector2> route=new();float repath;Vector2 facing=Vector2.down;
+        readonly System.Collections.Generic.List<Vector2> route=new();float repath;bool staggeredRoute;Vector2 facing=Vector2.down;
         float walkedDistance;
         bool presentingWalk;
         Vector2 walkSample;
@@ -140,12 +140,19 @@ namespace Darklight
             bool pursue = !sight || distance > range * .8f;
             Vector2 direction = delta.normalized;
             repath -= dt;
+            if(sight){staggeredRoute=false;repath=0;}
             if (!sight)
             {
                 if (repath <= 0)
                 {
                     DarklightNavigation.Instance?.FindPath(body.position, playerPosition, route);
+                    // Split the second path search across the pack without delaying first sight.
                     repath = .45f;
+                    if(!staggeredRoute)
+                    {
+                        repath-=.015f*((GetEntityId().GetHashCode() & 0x7fffffff)%7);
+                        staggeredRoute=true;
+                    }
                 }
                 while (route.Count > 0 && Vector2.Distance(body.position, route[0]) < .35f) route.RemoveAt(0);
                 direction = route.Count > 0 ? (route[0] - body.position).normalized : Vector2.zero;

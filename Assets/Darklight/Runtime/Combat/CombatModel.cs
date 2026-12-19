@@ -119,7 +119,7 @@ namespace Darklight
                 // Recovery cancellation only: wind-up and contact remain committed.
                 float cancelAt=Attack.startup+Attack.active+Attack.recovery*Mathf.Max(0,(AttackConnected?Attack.hitCancelFraction:Attack.whiffCancelFraction)-1);
                 if(FormStyle==1&&Attack.kind!=StrikeKind.Light)cancelAt+=Attack.recovery*.2f;
-                if (!ActiveThisTick && previous >= cancelAt && pendingDodge && Clock >= dodgeReady)
+                if (!ActiveThisTick && StateTime >= cancelAt && pendingDodge && Clock >= dodgeReady)
                 { BeginDodge(input); return; }
                 if (!ActiveThisTick && StateTime >= Attack.startup + Attack.active && pendingParry) { Face(input); BeginParry(); return; }
                 if(AttackConnected&&!ActiveThisTick&&StateTime>=Attack.startup+Attack.active+Attack.recovery*.12f)
@@ -128,7 +128,7 @@ namespace Darklight
                     if(pendingAerial&&loadout.aerial!=null&&Clock>=aerialReady){BeginAttack(loadout.aerial);aerialReady=Clock+Mathf.Max(.5f,loadout.aerial.cooldown);return;}
                     if(pendingWeaponSpecial&&loadout.weaponSpecial!=null&&Clock>=weaponSpecialReady){BeginAttack(loadout.weaponSpecial);weaponSpecialReady=Clock+Mathf.Max(1,loadout.weaponSpecial.cooldown);return;}
                 }
-                if(previous >= Attack.startup + Attack.active + Attack.recovery*Attack.recoveryChainFraction && hasQueue && Clock<=queueUntil)
+                if(!ActiveThisTick && StateTime >= Attack.startup + Attack.active + Attack.recovery*Attack.recoveryChainFraction && hasQueue && Clock<=queueUntil)
                 { Face(input); ConsumeQueue(); return; }
                 if (StateTime >= Attack.Duration) { State = CombatState.Neutral; StateTime = 0;lastRecovery=Clock; comboUntil = Clock + .55f; }
                 return;

@@ -215,6 +215,14 @@ namespace Darklight
                     break;
                 case "Ending":BuildEndings();break;
                 case "Victory":
+                    if(endingSavePending)
+                    {
+                        heading.text="FINAL NÃO SALVO";
+                        bodyText.text="Não foi possível gravar a vitória. Confira o espaço disponível antes de tentar novamente.";
+                        Button("TENTAR SALVAR",()=>Finish(Progress.ending));
+                        Button("SAIR SEM SALVAR",()=>{endingSavePending=false;Open("Main");});
+                        break;
+                    }
                     heading.text="REQUIEM CONCLUIDO";bodyText.text=EndingDescription+(Progress.luciusFate>0?"\nLucius sobreviveu e guarda a fronteira a seu modo.":Progress.luciusFate<0?"\nFabius enterrou a espada ao lado do irmao.":"");
                     bodyText.text+="\nMemorias: "+Progress.shards+"/10 | Nivel: "+Progress.level;if(Progress.legacyFinaleCompleted&&Progress.chapter<=5)Button("CONTINUAR: HERANÇA CARMESIM",ResumeLegacyExpansion);Button("CREDITOS",()=>Open("Credits"));Button("REVISITAR CAPITULOS",()=>Open("ChapterSelect"));Button("MENU PRINCIPAL",()=>Open("Main"));break;
                 case "ChapterSelect":heading.text="REVISITAR VESPERA";bodyText.text="Rejogue com seus atributos atuais.\nO save concluido e preservado ate escolher uma fase.";for(int i=0;i<DarklightStory.Chapters.Length;i++){int chapter=i;Button((i+1)+" - "+DarklightStory.Chapters[i],()=>TravelToChapter(chapter));}Button("VOLTAR",()=>Open("Victory"));break;
@@ -305,13 +313,15 @@ namespace Darklight
 
         void Upgrade(int stat)
         {if(Progress.points<=0)return;Progress.points--;if(stat==0)Progress.attack++;else if(stat==1){Progress.vitality++;health.SetMaxHealth(Progress.MaxHealth);}else Progress.mastery++;SaveCheckpoint();RefreshPanel();}
+        bool endingSavePending;
         void Finish(int ending)
         {
             bool firstCompletion = !DarklightProgress.LegacyTitleUnlocked;
             StopPower();
             Progress.ending = ending;
             Progress.completed = true;
-            if (SaveCheckpoint() && firstCompletion && DarklightProgress.LegacyTitleUnlocked)
+            endingSavePending=!SaveCheckpoint();
+            if (!endingSavePending && firstCompletion && DarklightProgress.LegacyTitleUnlocked)
                 cinematicBackdrop?.QueueLegacyReveal();
             Open("Victory");
             Sound(3);

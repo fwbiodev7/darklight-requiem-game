@@ -6,6 +6,13 @@ namespace Darklight.Tests
     public sealed class DarklightCombat20Tests
     {
         DarklightCombatProfiles profiles;WeaponDefinition[] weapons;
+        // Startup runs at full speed, then the approved light cut runs at 94%.
+        static void FinishLight(CombatModel model)
+        {
+            var attack=model.Attack;
+            model.Tick(attack.startup+(attack.active+attack.recovery)/.94f+.001f,default);
+            Assert.That(model.State,Is.EqualTo(CombatState.Neutral));
+        }
         [SetUp]public void Profiles()
         {
             var originals=new[]{"Requiem","PresasDoVeu","LacoDaRuptura"};var source=new WeaponDefinition[3];
@@ -18,7 +25,7 @@ namespace Darklight.Tests
         {
             var loadout=weapons[weapon].loadout;var model=new CombatModel(loadout){FormStyle=form};
             model.Tick(.001f,new CombatInput{lightPressed=true});Assert.That(model.Attack,Is.SameAs(loadout.lights[0]));
-            model.Tick(model.Attack.Duration+.001f,default);Assert.That(model.State,Is.EqualTo(CombatState.Neutral));
+            FinishLight(model);Assert.That(model.State,Is.EqualTo(CombatState.Neutral));
             model.Tick(.001f,new CombatInput{lightPressed=true});Assert.That(model.Attack,Is.SameAs(loadout.lights[1]));
             var second=model.Attack;
             model.Tick(second.startup+second.active+second.recovery*.2f,default);
@@ -28,7 +35,7 @@ namespace Darklight.Tests
         [TestCase(0)][TestCase(2)]public void DeliberatePauseSelectsTheActualAlternativeCombo(int weapon)
         {
             var loadout=weapons[weapon].loadout;var model=new CombatModel(loadout);
-            model.Tick(.001f,new CombatInput{lightPressed=true});model.Tick(model.Attack.Duration+.001f,default);
+            model.Tick(.001f,new CombatInput{lightPressed=true});FinishLight(model);
             model.Tick(.22f,default);model.Tick(.001f,new CombatInput{lightPressed=true});
             Assert.That(model.Attack,Is.SameAs(loadout.pauseBranch));Assert.That(model.Branch,Is.EqualTo(1));
         }

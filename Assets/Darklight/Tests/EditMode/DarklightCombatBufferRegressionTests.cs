@@ -22,6 +22,19 @@ namespace Darklight.Tests
             foreach (var attack in owned) Object.DestroyImmediate(attack);
             owned.Clear();
         }
+        [Test]
+        public void DodgeAtRecoveryBoundaryPreservesFirstContact()
+        {
+            var light=Move(StrikeKind.Light);
+            light.whiffCancelFraction=1.25f;
+            var model=new CombatModel(new CombatLoadout{lights=new[]{light}});
+            model.Tick(.001f,new CombatInput{lightPressed=true});
+            model.Tick(.05f,new CombatInput{dodgePressed=true});
+            Assert.That(model.ActiveThisTick,Is.True);
+            Assert.That(model.State,Is.EqualTo(CombatState.Attack));
+            model.Tick(.05f,default);
+            Assert.That(model.State,Is.EqualTo(CombatState.Dodge));
+        }
         [TestCase(StrikeKind.Skill)]
         [TestCase(StrikeKind.Aerial)]
         [TestCase(StrikeKind.WeaponSpecial)]

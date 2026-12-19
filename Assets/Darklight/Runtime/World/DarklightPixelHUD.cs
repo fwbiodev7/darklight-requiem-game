@@ -16,6 +16,7 @@ namespace Darklight
         public UnityEngine.UI.Image[] targetFills;
         public UnityEngine.UI.Text[] targetTexts;
 
+        int shownLife=-1,shownMaxLife=-1;
         void LateUpdate()
         {
             if (lab == null || !lab.Ready || lab.Player.Model == null) return;
@@ -25,7 +26,12 @@ namespace Darklight
             worldImage.texture=lab.WorldCamera.targetTexture;
             var health=lab.Player.GetComponent<HealthSystem>();
             healthFill.fillAmount=Mathf.Clamp01(health.CurrentHealth/health.MaxHealth);
-            healthText.text=Mathf.CeilToInt(health.CurrentHealth)+" / "+Mathf.CeilToInt(health.MaxHealth);
+            int life=Mathf.CeilToInt(health.CurrentHealth),maxLife=Mathf.CeilToInt(health.MaxHealth);
+            if(life!=shownLife||maxLife!=shownMaxLife)
+            {
+                shownLife=life;shownMaxLife=maxLife;
+                healthText.text=life+" / "+maxLife;
+            }
             float remaining=lab.Player.Model.SkillRemaining;
             skillFill.fillAmount=1-Mathf.Clamp01(remaining/3f);
             skillFill.color=remaining>0 ? new Color(.35f,.22f,.29f) : new Color(.7f,.07f,.18f);

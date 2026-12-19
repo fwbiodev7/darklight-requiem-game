@@ -45,6 +45,64 @@ namespace Darklight
             var p=new Vector3[4];r.GetWorldCorners(p);
             return p.All(v=>v.x>=-.5f&&v.y>=-.5f&&v.x<=Screen.width+.5f&&v.y<=Screen.height+.5f);
         }
+        void CapturePortrait(string id)
+        {
+            var portrait=(RectTransform)lab.PixelHUD.transform.Find("HUD640x360/RetratoHUD");
+            var corners=new Vector3[4];
+            portrait.GetWorldCorners(corners);
+            var area=new Rect(Mathf.Floor(corners[0].x)-2,Mathf.Floor(corners[0].y)-2,
+                Mathf.Ceil(corners[2].x-corners[0].x)+4,Mathf.Ceil(corners[2].y-corners[0].y)+4);
+            var shot=new Texture2D((int)area.width,(int)area.height,TextureFormat.RGB24,false);
+            try
+            {
+                shot.ReadPixels(area,0,0);
+                File.WriteAllBytes(Path.Combine(output,"retrato-"+id+".png"),shot.EncodeToPNG());
+                File.AppendAllText(Path.Combine(output,"sprites.txt"),game.FabiusPortraitSprite().name+Environment.NewLine);
+            }
+            finally{Destroy(shot);}
+        }
+        IEnumerator ReviewHUD()
+        {
+            Screen.SetResolution(1600,900,FullScreenMode.Windowed);
+            game.PreviewChapter(0);
+            yield return new WaitForSecondsRealtime(9);
+            yield return new WaitForEndOfFrame();
+            Capture("exploracao");
+            CapturePortrait("original");
+            if(!game.TryEquipCosmetic(1))throw new InvalidOperationException("Stories unavailable");
+            yield return new WaitForSecondsRealtime(1.5f);
+            yield return new WaitForEndOfFrame();
+            Capture("historias");
+            CapturePortrait("historias");
+            if(!game.TryEquipCosmetic(0))throw new InvalidOperationException("Original unavailable");
+            yield return null;
+            game.EnterTraining();
+            yield return null;
+            yield return null;
+            game.SelectSkin(0,false);
+            Call(game,"SetTrainingForm",0);
+            Call(game,"SpawnTraining",4);
+            lab.SetPaused(false);
+            yield return new WaitForSecondsRealtime(2.1f);
+            lab.Player.Model.Tick(.016f,new CombatInput{lightPressed=true,aim=Vector2.up},game.AttackSpeed);
+            yield return new WaitForSecondsRealtime(.14f);
+            yield return new WaitForEndOfFrame();
+            Capture("combate");
+            game.RestartLuciusDuel();
+            typeof(DarklightCampaign).GetProperty("TrainingDamage").SetValue(game,false);
+            yield return new WaitForSecondsRealtime(2.6f);
+            yield return new WaitForEndOfFrame();
+            Capture("lucius");
+            Call(game,"SetTrainingForm",2);
+            yield return new WaitForSecondsRealtime(2.15f);
+            yield return new WaitForEndOfFrame();
+            Capture("transformacao");
+            yield return new WaitForSecondsRealtime(3.3f);
+            yield return new WaitForEndOfFrame();
+            Capture("serafim");
+            File.WriteAllText(Path.Combine(output,"review.txt"),$"Active={game.Active} Form={game.PresentedForm} Boss={game.CurrentBoss!=null} Errors={result.exception}");
+            Application.Quit(string.IsNullOrEmpty(result.exception)?0:2);
+        }
         void Capture(string name)
         {
             var t=ScreenCapture.CaptureScreenshotAsTexture();
@@ -61,6 +119,11 @@ namespace Darklight
             game=DarklightCampaign.Instance;lab=DarklightCombatLab.Instance;
             File.WriteAllText(Path.Combine(output,"ready.txt"),"Player ready; activate the actual window, then create run.request");
             while(!File.Exists(Path.Combine(output,"run.request")))yield return null;
+            if(Environment.GetCommandLineArgs().Contains("--requiem-hud-review") && DarklightProgress.HasIsolatedTestStorage)
+            {
+                yield return ReviewHUD();
+                yield break;
+            }
             var root=lab.PixelHUD.transform.Find("HUD640x360");
             QualitySettings.vSyncCount=0;Application.targetFrameRate=120;game.GetComponent<DarklightRemaster>().SetQuality(3,false);
             result.measurementConditions="Standalone Windows Player, preset 3, VSync off, 120 FPS cap, real framebuffer, 5 seconds per sample after 6.3 second warmup; screenshot encoding excluded; automatic gameplay, not human evaluation";

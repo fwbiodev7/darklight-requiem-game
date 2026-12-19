@@ -13,7 +13,7 @@ namespace Darklight
         Vector2 suspendedPosition;float suspendedHealth;
         bool trainingFromMain;
         UnityEngine.UI.Text trainingReadout;
-        void TickTechnicalHUD(){UpdateAbyssHUD();if(trainingReadout!=null)trainingReadout.gameObject.SetActive(Training&&Active);}
+        void TickTechnicalHUD(){UpdateAbyssHUD();if(trainingReadout!=null)trainingReadout.gameObject.SetActive(Training&&Active&&CurrentBoss==null);}
         public void EnterTraining()
         {
             if(Training){Open("Training");return;}
@@ -33,7 +33,7 @@ namespace Darklight
             var camera=lab.WorldCamera.GetComponent<DarklightLabCamera>();camera.bounds=Map.Bounds;
             lab.WorldCamera.transform.position=new Vector3(start.x,start.y+camera.followOffset.y,-10);
             health.FullHeal();Blood.Set(100);Style.Reset();threats.Clear();encounterStarted=false;chapterCleared=false;
-            if(trainingReadout==null){trainingReadout=TextAt(uiRoot,"TreinoCombos",204,6,218,38,5);trainingReadout.alignment=TextAnchor.UpperCenter;}
+            if(trainingReadout==null){trainingReadout=TextAt(uiRoot,"TreinoCombos",211,10,218,38,5);trainingReadout.alignment=TextAnchor.UpperCenter;}
             trainingReadout.gameObject.SetActive(true);SpawnTraining(0);Open("Training");
         }
         public void ExitTraining()

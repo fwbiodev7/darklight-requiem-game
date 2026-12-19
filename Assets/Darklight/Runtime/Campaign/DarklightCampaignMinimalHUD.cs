@@ -16,26 +16,95 @@ namespace Darklight
             if(item is not RectTransform r)return;r.anchoredPosition=new Vector2(x,-y);r.sizeDelta=new Vector2(w,h);
             if(size>0&&r.TryGetComponent<UnityEngine.UI.Text>(out var text))text.fontSize=size;
         }
+        UnityEngine.UI.Image healthEcho,healthShine,energyShine,bloodShine;
+        DarklightHUDDiamond portraitTrim;
+        float lastLife=-1,echoLife,lifePulse,shownBlood=-1,shownEnergy=-1;
+        const int GaugeWidth=108;
+        static readonly Color Bronze=new(.72f,.55f,.32f);
+        UnityEngine.UI.Image PixelLine(Transform parent,string name,int x,int y,int width,int height,Color tint)
+        {
+            var line=ImageAt(parent,name,x,y,width,height,null);
+            line.color=tint;
+            return line;
+        }
+        static void MeterWidth(UnityEngine.UI.Image image,float ratio,int height)
+        {
+            image.rectTransform.sizeDelta=new Vector2(Mathf.Round(GaugeWidth*Mathf.Clamp01(ratio)),height);
+        }
+        static float GaugeStep(float shown,float amount)
+        {
+            float target=Mathf.Clamp01(amount/100f);
+            return shown<0?target:Mathf.MoveTowards(shown,target,Time.unscaledDeltaTime*5);
+        }
+        void TickGauges()
+        {
+            float hp=health.HealthPercent;
+            if(lastLife<0||!Active)echoLife=hp;
+            else if(hp!=lastLife)lifePulse=hp>lastLife?.28f:-.28f;
+            lastLife=hp;
+            lifePulse=Mathf.MoveTowards(lifePulse,0,Time.unscaledDeltaTime);
+            echoLife=Mathf.MoveTowards(Mathf.Max(hp,echoLife),hp,Time.unscaledDeltaTime*.72f);
+            MeterWidth(healthEcho,echoLife,7);
+            MeterWidth(lab.PixelHUD.healthFill,hp,7);
+            MeterWidth(healthShine,hp,1);
+            var lifeColor=hp<=.25f?new Color(.96f,.14f,.1f):new Color(.77f,.055f,.17f);
+            lab.PixelHUD.healthFill.color=Color.Lerp(lifeColor,lifePulse>0?new Color(.48f,.96f,.61f):new Color(1,.53f,.35f),
+                ReducedFlashes?0:Mathf.Abs(lifePulse)*2.5f);
+            shownEnergy=GaugeStep(shownEnergy,Resonance.Energy);
+            shownBlood=GaugeStep(shownBlood,Blood.Amount);
+            MeterWidth(energyFill,shownEnergy,4);
+            MeterWidth(energyShine,shownEnergy,1);
+            MeterWidth(hudBloodFill,shownBlood,4);
+            MeterWidth(bloodShine,shownBlood,1);
+            Color accent=EquippedCosmetic==1?new Color(.12f,.84f,.52f):
+                Form==2?new Color(1,.31f,.18f):Form==1?new Color(.94f,.19f,.4f):new Color(.72f,.41f,1);
+            hudBloodFill.color=Blood.Amount>=60?accent:Color.Lerp(Color.black,accent,.72f);
+            portraitTrim.color=Form>0||Transforming?accent:new Color(.43f,.07f,.12f);
+        }
         void CreateMinimalHUD()
         {
-            // The existing health/skill objects remain connected to DarklightPixelHUD.
-            var life=uiRoot.Find("VidaMoldura") as RectTransform;HUDPlace(life,46,13,125,55);DarklightHUDTheme.Frame(life);
-            HUDPlace(uiRoot.Find("Nome"),60,19,102,11,7);uiRoot.Find("Nome").GetComponent<UnityEngine.UI.Text>().text="FABIUS";
-            var healthBack=ImageAt(uiRoot,"FundoVida",58,33,108,10,null);healthBack.color=new Color(.12f,.018f,.033f);healthBack.transform.SetSiblingIndex(life.GetSiblingIndex()+1);
-            HUDPlace(lab.PixelHUD.healthFill.transform,59,34,106,8);HUDPlace(lab.PixelHUD.healthText.transform,59,34,106,9,6);lab.PixelHUD.healthText.alignment=TextAnchor.MiddleCenter;
-            var energyBack=ImageAt(uiRoot,"FundoEnergia",58,46,108,4,null);energyBack.color=new Color(.015f,.09f,.14f);energyBack.transform.SetSiblingIndex(life.GetSiblingIndex()+1);
-            HUDPlace(energyFill.transform,59,47,106,2);energyFill.color=new Color(.1f,.71f,.87f);
-            var bloodBack=ImageAt(uiRoot,"FundoSangue",58,51,108,6,null);
-            bloodBack.color=new Color(.14f,.055f,.22f);
-            hudBloodFill=ImageAt(bloodBack.transform,"SangueTransformacao",1,1,106,4,null);
-            ImageAt(bloodBack.transform,"LimiarTransformacao",65,0,1,6,null).color=new Color(.9f,.72f,1f);
-            HUDPlace(statusText.transform,59,60,110,9,5);energyText.gameObject.SetActive(false);
-            hudResources=TextAt(uiRoot,"RecursosHUD",9,72,174,9,4);
-            hudLadyHint=TextAt(uiRoot,"ApoioLady",9,84,174,9,5);
-            var border=RectAt(uiRoot,"RetratoHUD",9,9,54,54).gameObject.AddComponent<DarklightHUDDiamond>();border.color=new Color(.39f,.36f,.35f);border.raycastTarget=false;
-            var trim=RectAt(border.transform,"Sangue",1,1,52,52).gameObject.AddComponent<DarklightHUDDiamond>();trim.color=new Color(.25f,.035f,.055f);trim.raycastTarget=false;
-            var mask=RectAt(trim.transform,"Recorte",1,1,50,50).gameObject.AddComponent<DarklightHUDDiamond>();mask.color=new Color(.018f,.022f,.03f);mask.raycastTarget=false;mask.gameObject.AddComponent<UnityEngine.UI.Mask>().showMaskGraphic=true;
-            hudPortrait=ImageAt(mask.transform,"Fábio",1,3,48,47,null);hudPortrait.preserveAspect=true;hudPortrait.material=null;
+            var life=uiRoot.Find("VidaMoldura") as RectTransform;
+            HUDPlace(life,30,10,140,40);
+            DarklightHUDTheme.Frame(life);
+            HUDPlace(uiRoot.Find("Nome"),55,13,57,9,6);
+            var name=uiRoot.Find("Nome").GetComponent<UnityEngine.UI.Text>();
+            name.text="FABIUS";
+            name.color=new Color(1,.85f,.61f);
+            HUDPlace(lab.PixelHUD.healthText.transform,110,13,52,9,5);
+            lab.PixelHUD.healthText.alignment=TextAnchor.MiddleRight;
+            var back=PixelLine(life,"FundoVida",25,13,GaugeWidth,7,new Color(.21f,.045f,.09f));
+            healthEcho=PixelLine(back.transform,"Impacto",0,0,0,7,new Color(.95f,.63f,.32f));
+            var fill=lab.PixelHUD.healthFill;
+            fill.type=UnityEngine.UI.Image.Type.Simple;
+            HUDPlace(fill.transform,55,23,GaugeWidth,7);
+            healthShine=PixelLine(fill.transform,"Fio",0,0,GaugeWidth,1,new Color(1,.62f,.44f,.72f));
+            PixelLine(life,"FundoEnergia",25,22,GaugeWidth,4,new Color(.045f,.13f,.18f));
+            HUDPlace(energyFill.transform,55,32,GaugeWidth,4);
+            energyFill.color=new Color(.055f,.59f,.78f);
+            energyShine=PixelLine(energyFill.transform,"Fio",0,0,GaugeWidth,1,new Color(.4f,.92f,1));
+            var bloodBack=PixelLine(life,"FundoSangue",25,28,GaugeWidth,4,new Color(.17f,.095f,.24f));
+            hudBloodFill=ImageAt(bloodBack.transform,"SangueTransformacao",0,0,GaugeWidth,4,null);
+            bloodShine=PixelLine(hudBloodFill.transform,"Fio",0,0,GaugeWidth,1,new Color(1,1,1,.4f));
+            PixelLine(bloodBack.transform,"LimiarTransformacao",65,-1,1,6,new Color(1,.84f,.46f));
+            PixelLine(life,"Filete",25,35,106,1,new Color(.36f,.26f,.19f));
+            for(int i=0;i<3;i++)
+            {
+                var gem=RectAt(life,"Cravo",134,15+i*6,3,3).gameObject.AddComponent<DarklightHUDDiamond>();
+                gem.color=Bronze;gem.raycastTarget=false;
+            }
+            HUDPlace(statusText.transform,16,56,162,9,5);
+            energyText.gameObject.SetActive(false);
+            hudResources=TextAt(uiRoot,"RecursosHUD",16,67,162,9,5);
+            hudLadyHint=TextAt(uiRoot,"ApoioLady",16,78,162,9,5);
+            var border=RectAt(uiRoot,"RetratoHUD",8,8,46,46).gameObject.AddComponent<DarklightHUDDiamond>();
+            border.color=Bronze;border.raycastTarget=false;
+            portraitTrim=RectAt(border.transform,"Sangue",1,1,44,44).gameObject.AddComponent<DarklightHUDDiamond>();
+            portraitTrim.raycastTarget=false;
+            var mask=RectAt(portraitTrim.transform,"Recorte",1,1,42,42).gameObject.AddComponent<DarklightHUDDiamond>();
+            mask.color=new Color(.035f,.025f,.06f);mask.raycastTarget=false;
+            mask.gameObject.AddComponent<UnityEngine.UI.Mask>().showMaskGraphic=true;
+            hudPortrait=ImageAt(mask.transform,"Fábio",0,0,42,42,null);hudPortrait.material=null;
+            hudPortrait.gameObject.AddComponent<DarklightPortraitFocus>();
             for(int i=0;i<2;i++)
             {
                 string path="Darklight/HUD/Portrait"+i;hudPortraits[i]=Resources.Load<Sprite>(path);
@@ -71,15 +140,16 @@ namespace Darklight
             if(hudPortrait==null)return;
             var portraitSprite=FabiusPortraitSprite();
             if(portraitSprite!=null&&hudPortrait.sprite!=portraitSprite)hudPortrait.sprite=portraitSprite;
-            energyFill.rectTransform.sizeDelta=new Vector2(106*Mathf.Clamp01(Resonance.Energy/100),2);
-            hudBloodFill.rectTransform.sizeDelta=new Vector2(106*Mathf.Clamp01(Blood.Amount/100),4);
-            hudBloodFill.color=Blood.Amount>=60?new Color(.68f,.36f,.98f):new Color(.44f,.21f,.72f);
+            TickGauges();
             bool critical=health.HealthPercent<=.25f&&!health.IsDead;
-            hudResources.text=(critical?"VIDA BAIXA  |  ":"ENERGIA "+Mathf.FloorToInt(Mathf.Max(0,Resonance.Energy))+"  |  ")+"SANGUE "+Mathf.FloorToInt(Mathf.Max(0,Blood.Amount));
-            hudResources.color=critical?new Color(1,.46f,.43f):new Color(.78f,.83f,.89f);
+            hudResources.text=critical?"VIDA BAIXA":Resonance.Energy<100||Training?"ENERGIA "+Mathf.FloorToInt(Mathf.Max(0,Resonance.Energy))+"%":"";
+            hudResources.color=critical?new Color(1,.53f,.44f):new Color(.55f,.9f,1);
             hudLadyHint.gameObject.SetActive(CanCallLady);
             if(hudLadyHint.gameObject.activeSelf)
+            {
+                hudLadyHint.rectTransform.anchoredPosition=new Vector2(16,string.IsNullOrEmpty(hudResources.text)?-67:-78);
                 hudLadyHint.text=lab.Input.BindingLabel("LadyAssist")+(ladyFollowing?"  DISPENSAR LADY":"  CHAMAR LADY");
+            }
             statusText.resizeTextForBestFit=true;statusText.resizeTextMinSize=4;statusText.resizeTextMaxSize=5;
             statusText.text="NV "+Progress.level+" | XP "+Progress.xp+"/"+Progress.NeededXP+" | R "+Progress.potions;
             bool abyss=AbyssRider?.Active==true;hudSkillName.text=abyss?"ESMAGAMENTO":"ONDA DO VÉU";hudAttackName.text=abyss?"Serras":"Corte";
@@ -121,6 +191,29 @@ namespace Darklight
             foreach(string name in new[]{"Ajuda","Energia","Objetivo","Capitulo","Katana","Leve","LeveBotao","Parry","Defesa","ParryBotao","Esquiva","EsquivaNome","EsquivaBotao","HabilidadeBotao","Modo"}){var item=uiRoot.Find(name);if(item!=null)item.gameObject.SetActive(false);}
         }
     }
+
+    // Zoom the UI sampling window only. Keep the canonical sprite and its pivot intact.
+    public sealed class DarklightPortraitFocus : UnityEngine.UI.BaseMeshEffect
+    {
+        public override void ModifyMesh(UnityEngine.UI.VertexHelper mesh)
+        {
+            if(!IsActive() || graphic is not UnityEngine.UI.Image image || image.sprite==null)return;
+            var sprite=image.sprite;
+            bool stories=sprite.name=="FabiusStoriesV3_Idle_S";
+            if(!stories&&!sprite.name.StartsWith("Redesign_ReqKatanaNormalNeutralIdleS",System.StringComparison.Ordinal))return;
+            var rect=sprite.rect;
+            float side=rect.height*(stories?.235f:.44f);
+            Vector2 center=new Vector2(rect.width*(stories?.507f:.588f),rect.height*(stories?.595f:.722f));
+            var v=UIVertex.simpleVert;
+            for(int i=0;i<mesh.currentVertCount;i++)
+            {
+                mesh.PopulateUIVertex(ref v,i);
+                var uv=v.uv0;
+                uv.x=(rect.x+center.x+side*((uv.x*sprite.texture.width-rect.x)/rect.width-.5f))/sprite.texture.width;
+                uv.y=(rect.y+center.y+side*((uv.y*sprite.texture.height-rect.y)/rect.height-.5f))/sprite.texture.height;
+                v.uv0=uv;
+                mesh.SetUIVertex(v,i);
+            }
+        }
+    }
 }
-
-

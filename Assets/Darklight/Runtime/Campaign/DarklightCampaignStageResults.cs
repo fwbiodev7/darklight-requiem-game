@@ -11,21 +11,23 @@ namespace Darklight
         static readonly Color[] StyleColors={new(.63f,.67f,.72f),new(.6f,.77f,.84f),new(.45f,.78f,.9f),new(.85f,.75f,.52f),new(1,.71f,.31f),new(.82f,.48f,1),new(1,.28f,.43f)};
         void CreateStyleHUD()
         {
-            styleRoot=RectAt(uiRoot,"EstiloDoCombate",512,122,120,72);DarklightHUDTheme.Frame(styleRoot);
-            var title=TextAt(styleRoot,"Titulo",7,4,106,9,4);title.text="ESTILO DO COMBATE";title.color=new Color(.7f,.7f,.77f);
-            styleSigil=ImageAt(styleRoot,"Selo",3,14,54,43,Resources.Load<Sprite>("Darklight/HUD/StyleSigil"));styleSigil.preserveAspect=true;styleSigil.raycastTarget=false;
-            styleRank=TextAt(styleRoot,"Rank",5,19,51,29,18);styleRank.alignment=TextAnchor.MiddleCenter;
-            styleHits=TextAt(styleRoot,"Acertos",61,20,53,14,7);styleCaption=TextAt(styleRoot,"Sequencia",61,35,53,18,4);
+            styleRoot=RectAt(uiRoot,"EstiloDoCombate",520,119,112,40);
+            DarklightHUDTheme.Frame(styleRoot);
+            styleSigil=ImageAt(styleRoot,"Selo",3,2,37,32,Resources.Load<Sprite>("Darklight/HUD/StyleSigil"));
+            styleSigil.preserveAspect=true;styleSigil.raycastTarget=false;
+            styleRank=TextAt(styleRoot,"Rank",3,4,37,27,14);
+            styleRank.alignment=TextAnchor.MiddleCenter;
+            styleHits=TextAt(styleRoot,"Acertos",43,7,63,12,6);
+            styleCaption=TextAt(styleRoot,"Sequencia",43,21,64,10,4);
             styleHits.resizeTextForBestFit=true;styleHits.resizeTextMinSize=4;styleHits.resizeTextMaxSize=7;
             styleHits.horizontalOverflow=HorizontalWrapMode.Wrap;styleHits.verticalOverflow=VerticalWrapMode.Truncate;
-            ImageAt(styleRoot,"Trilho",8,59,104,3,null).color=new Color(.16f,.14f,.23f);
-            styleProgress=ImageAt(styleRoot,"Progresso",8,59,0,3,null);
-            var note=TextAt(styleRoot,"Variacao",8,64,104,7,3);note.text="VARIE GOLPES · EVITE DANO";
+            PixelLine(styleRoot,"Trilho",7,33,98,3,new Color(.16f,.14f,.23f));
+            styleProgress=ImageAt(styleRoot,"Progresso",7,33,0,3,null);
         }
         void TickStyleHUD()
         {
             if(styleRoot==null)return;
-            bool show=Active&&(PresentationThreat||Style.ComboHits>0||Style.Points>0);
+            bool show=Active&&(Style.ComboHits>0||Style.Points>0);
             if(styleRoot.gameObject.activeSelf!=show) styleRoot.gameObject.SetActive(show);
             if(!show) { shownStyleRank=-1; stylePulse=0; return; }
             int rank=Style.RankIndex;if(rank>shownStyleRank&&shownStyleRank>=0)stylePulse=.18f;shownStyleRank=rank;
@@ -33,8 +35,8 @@ namespace Darklight
             styleRank.transform.localScale=Vector3.one*(1+(ReducedFlashes?0:stylePulse*.28f));
             // "CONTINUE?" read as a button prompt in playtest captures; the caption describes the
             // combo, so it says so instead of asking the player for input.
-            styleHits.text=Style.ComboHits+(Style.ComboHits==1?" ACERTO":" ACERTOS");styleCaption.text=Style.ComboHits>=3?"COMBO ATIVO":Style.ComboHits>0?"MANTENHA O COMBO":"MELHOR "+(StageStats.Result?.bestCombo??0);
-            styleProgress.rectTransform.sizeDelta=new Vector2(104*Style.RankProgress,3);
+            styleHits.text=Style.ComboHits+(Style.ComboHits==1?" ACERTO":" ACERTOS");styleCaption.text=Style.ComboHits>=3?"COMBO ATIVO":Style.ComboHits>0?"EM SEQUÊNCIA":"MELHOR "+(StageStats.Result?.bestCombo??0);
+            styleProgress.rectTransform.sizeDelta=new Vector2(Mathf.Round(98*Style.RankProgress),3);
             if(styleSigil!=null)styleSigil.color=Color.Lerp(new Color(.5f,.46f,.56f),StyleColors[rank],.5f);
         }
         void BuildStageResults()

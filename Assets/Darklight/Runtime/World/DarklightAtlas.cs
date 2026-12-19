@@ -240,7 +240,7 @@ namespace Darklight
             focus=Mathf.Clamp(focus,0,Mathf.Max(0,objectives.Count-1));
             var tracked=points.Find(x=>x.id==geometry.record.tracked&&!x.completed)??points.Find(x=>x.symbol==DarklightMapSymbol.Primary&&!x.completed);
             if(tracked==null)tracked=points.Find(x=>x.symbol==DarklightMapSymbol.Exit&&!x.completed&&Known(x.position));
-            trackedRoot.gameObject.SetActive(game.Active&&tracked!=null);
+            trackedRoot.gameObject.SetActive(game.Active&&!game.Training&&tracked!=null);
             string presentation=tracked==null?null:region+":"+tracked.id;if(presentation!=trackedPresentationKey){trackedPresentationKey=presentation;trackedUntil=Time.unscaledTime+6;}
             trackedTitle.text=tracked==null?"":tracked.id.StartsWith("seal_")&&int.TryParse(tracked.id.Substring(5),out int seal)?seal<3?"SELO "+(seal+1)+" / 3":"OBJETIVO":tracked.title.ToUpperInvariant();
             if(trackedTitle.text.Length>14)trackedTitle.text=trackedTitle.text.Substring(0,12)+"..";
@@ -350,7 +350,7 @@ namespace Darklight
             if(now>=nextMarkers){nextMarkers=now+.2f;RefreshPoints();}
             if(now>=nextRoute&&(game.Active||IsOpen)){nextRoute=now+.8f;RefreshRoute();}
             UploadTerrain();Draw();UpdateRouteGuide();
-            trackedFade=Mathf.MoveTowards(trackedFade,game.Active&&!string.IsNullOrEmpty(trackedTitle.text)&&now<trackedUntil?1:0,Time.unscaledDeltaTime*6);trackedContext.alpha=trackedFade;trackedRoot.gameObject.SetActive(trackedFade>.001f);
+            trackedFade=game.Training?0:Mathf.MoveTowards(trackedFade,game.Active&&!string.IsNullOrEmpty(trackedTitle.text)&&now<trackedUntil?1:0,Time.unscaledDeltaTime*6);trackedContext.alpha=trackedFade;trackedRoot.gameObject.SetActive(trackedFade>.001f);
             if(pendingSave&&now>=nextSave){nextSave=now+15;Flush();}
         }
         public bool TryOpen()

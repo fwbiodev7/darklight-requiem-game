@@ -13,8 +13,8 @@ namespace Darklight
         readonly Dictionary<string,int> focusMemory=new();
         Text weaponText;Image weaponIcon;
         Text powerText,menuFooter;Image powerFill,powerFrame;int selection;float nextNav;int settingsDirection=1;
-        RectTransform uiRoot,overlay,menuRoot;Text heading,bodyText,chapterText,energyText,objectiveText,bossText,messageText,statusText;
-        Image energyFill,bossFill,portrait,menuBackdrop;Font font;
+        RectTransform uiRoot,overlay,menuRoot;Text heading,bodyText,chapterText,energyText,objectiveText,messageText,statusText;
+        Image energyFill,portrait,menuBackdrop;Font font;
         RectTransform featuredBossFrame;
         Image featuredBossFill,featuredBossEcho;
         Text featuredBossTitle,featuredBossPhase;
@@ -41,8 +41,6 @@ namespace Darklight
             energyFill=ImageAt(uiRoot,"EnergiaBarra",12,90,132,2,null);energyFill.color=new Color(.45f,.15f,.75f);
             objectiveText=TextAt(uiRoot,"Objetivo",208,10,292,18,5);objectiveText.alignment=TextAnchor.UpperCenter;objectiveText.horizontalOverflow=HorizontalWrapMode.Wrap;
             statusText=TextAt(uiRoot,"Progresso",12,64,188,10,5);statusText.alignment=TextAnchor.UpperLeft;
-            bossText=TextAt(uiRoot,"Chefe",210,66,220,12,6);bossText.alignment=TextAnchor.MiddleCenter;
-            bossFill=ImageAt(uiRoot,"VidaChefe",210,80,220,3,null);bossFill.color=new Color(.7f,.03f,.15f);
             CreateFeaturedBossBar();
             messageText=TextAt(uiRoot,"Aviso",140,278,360,18,6);messageText.alignment=TextAnchor.MiddleCenter;
             var mode=uiRoot.Find("Modo");if(mode!=null)mode.GetComponent<Text>().text="";
@@ -67,7 +65,6 @@ namespace Darklight
             if(Weapons?.Equipped!=null){weaponIcon.sprite=WeaponIcon(Weapons.Equipped);weaponText.text=Weapons.Equipped.displayName+"  "+lab.Input.BindingLabel("WeaponNext")+"\n"+(Weapons.Equipped.id==DarklightWeaponId.Katana?lab.Input.BindingLabel("Skill")+": ONDA":lab.Player.Model.WeaponSpecialRemaining>0?"ESPECIAL: "+lab.Player.Model.WeaponSpecialRemaining.ToString("0.0")+"s":lab.Input.BindingLabel("WeaponSpecial")+": ESPECIAL");}
             chapterText.text=(ExploringNewRegion?"REGIÃO "+(RegionChapter+1):"CAP. "+(Progress.chapter+1))+"  "+Rank;
             energyText.text=(Form>0?PresentedFormName(Form)+" "+FormTime.ToString("0"):"SANGUE "+Energy.ToString("0"));
-            energyFill.rectTransform.sizeDelta=new Vector2(132*Mathf.Clamp01(Energy/100),2);
             Vector2 goal=ExploringNewRegion?RegionGoal:CampaignPortalVisible?CampaignPortalPoint:Map.Arenas[encounter];Vector2 delta=goal-(Vector2)lab.Player.transform.position;
             string compass=new[]{"S","SO","O","NO","N","NE","L","SE"}[DarklightCharacterView.DirectionIndex(delta)];
             objectiveText.text=ExploringNewRegion?"MEMÓRIAS "+VisitedRegionAreas+"/"+Map.Art.areas.Length+"  "+compass+"  "+delta.magnitude.ToString("0")+"m":encounterStarted?Objective:(chapterCleared?"PORTAL":encounter==3?DarklightCampaignRoute.GateTitle(Progress.chapter):"SELO "+(encounter+1)+"/3")+"  "+compass+"  "+delta.magnitude.ToString("0")+"m";statusText.text="NV "+Progress.level+"  XP "+Progress.xp+"/"+Progress.NeededXP+"  "+lab.Input.BindingLabel("Potion")+":"+Progress.potions;
@@ -76,12 +73,7 @@ namespace Darklight
             powerText.text=DarklightResonance.Names[selected]+"\n"+(Resonance.Active==selected?Resonance.Remaining.ToString("0.0")+"s ATIVO":cooldown>0?cooldown.ToString("0")+"s RECARGA":lab.Input.BindingLabel("Power")+": ATIVAR")+"   "+Resonance.Energy.ToString("0")+"%\n1/2 OU DIRECIONAL: MODO";
             messageText.text=noticeTime>0?notice:"";
             var boss=CurrentBoss;
-            bool standardBoss=boss!=null&&!boss.IsLucius&&boss.kind!=RequiemEnemyKind.Matriarch;
-            bossText.gameObject.SetActive(standardBoss);
-            bossFill.gameObject.SetActive(standardBoss);
-            if(standardBoss)bossText.text=DarklightStory.Bosses[(int)boss.kind-5]+"  |  FASE "+boss.Phase;
             PresentFeaturedBossBar(boss);
-            if(boss!=null)bossFill.rectTransform.sizeDelta=new Vector2(220*Mathf.Clamp01(boss.Health.HealthPercent),3);
             music.volume=MusicVolume;ambient.volume=AmbientVolume*(CurrentBoss!=null?.7f:1);TickMinimalHUD();TickPlaytestGuide();TickTechnicalHUD();TickFocusedHUD();
         }
         void TickUI()
@@ -263,7 +255,7 @@ namespace Darklight
             // Embed the UI plates to reuse the campaign data in the Windows player.
             luciusBossArt??=CreateBossPlate("iVBORw0KGgoAAAANSUhEUgAAASQAAAAmCAYAAABtRuZTAAAC3klEQVR42u3dzUsUcRzH8Y/rQHpzkUChS0EGSkaRFAsJCZbJSooZVCDRHhP6A7rkoT+h40KIWfSAiKJSoPSABImSUdAWLYGwkdEWHfQgTIfcaXXnaZ2ptXy/Tq4rI3wd38z8mNmRgID6ei6YTAFhiDACBI1RbCpFlACU3lB1k2k+e2gOVTcRJARW5vZmZUWUnQyOEh3tik2lrNczLXVKjo4zGLhaXsmWFR2kyoqoefzwIaYHW3tqa9bFKD9KHzKfGBAcTc/OOUbJcIvRxbMdkqT9B3YxRRS4oeGCI6TLfV0MBrZevVzMj5JpFyXDLUbJgQfW95sO7mWiWKeqakfB61uDnLKh0Iv5d79P9Xu7HaNkuMXoyes31nv5XwPWzhVvU2wq9Wv9aHCEgcDbgHOUyv3ECHAyn3qvnSePKDk2yTDgy8elJX3NfNGl8536nv2hxc/frq2urvRLa4vaxAjA39bcUK9Eb7du3h21FrrLiRGArXKkxJXaAMStIwBAkAAQJAAgSAD+myAl4m1MCYDCuIjWi+HnKlzF2xwvfDtVu5tJA5AkTWTSm26Ja5CsDUieG3qb5e5uYLvbF60J3BLPU7ZzI9eZNIDA/LQk4lW026evWmVjPQmANnHztd+WROw20NXaaPvDXa2NRAmA7xgV25KCNaTcuV3MZiPDjxa4qxuAL35a0txQ733Klhyb1ExLnTZ+NCkxAlBslIppiRHGL73SeYLJA9vc5OOFwNswXA+38j8N0KFoE5m0Ju6k+WsACNQSzyOk3IY4VQMQRpS8WhLxuzAFAGEscnNzLYB/gvEnN95z7CgTdnHv6XOGsAWx35ZuvzX4hwPYb7fMEdLySrZsenbOlNaelTTAM9gAqCRPHTEkiSgBKHWM1p2yESUApYxRwRqSXZQk6Ux7jCkCCOT++IxybbGLkbT25NqN8h8eCQBhcoqRY5DyowQAYXKKkWuQclFifADC5BQjSfoJJKmFxTWiklEAAAAASUVORK5CYII=","BarraLucius");
             matriarchBossArt??=CreateBossPlate("iVBORw0KGgoAAAANSUhEUgAAASQAAAAmCAYAAABtRuZTAAAC80lEQVR42u3dz0vTcRzH8dd+wIQOybxIBJURRkKEBxd0sAgZBYHRwbx1s/Xr5KlTEXiSLhW5vyB2CDwZI8J2CFqQhJAsKmMwoctCy2gSsg76/fr96vf73b77rlzs+bjovuCUt1+efH/49SMBAY0cOlVlCmiGKCNA0Ahd7eiSLK8zX16FmBAaEWYECBwjy0eOmPBXj5DisU52LuxgBCgxntzaOJmVJE1Vyuw3cPRtbTnUcJDisc7qyOBRpoitHepjxPzcGqP8ZFaJ8aTym1Ea2ten+JF1BgabTK5Q9YpStFaMLp07btt+Yug0U21j1y88sr02AmSNkeHe/VsMrM29e/7SV5RCtWL0IP2GqcKmY22P4ylb3nLKVon9ZFDY4ebYgJ4+m1cmV3A8fYvWilG+WGKKsBns7tVUpSzrdSMjRGac2G/gJL0RJbcjpRAxQpAwSRsXuI0Y5b5+YDDwlDiw3/VIKUqM0CgzPt29hAh1yxdLrkdKEWKEoIqrZYYAX5ZWvmvp0w9dudyv8O91LZZW7/xar9yNECMArRIl/lIbgHh0BAAIEgCCBACNBOnJ7TPysx0AmtESx2fZRidmzS9YTq+oc2yvuX2788f6mDoASdLMwvuGW+L5cO3oxKwed/Wbb5Qqz7n+EPnPi/wmgDaXONwTuCWu15CMNxjO3rC9BgA//LQk7PUGkjSdfOi4HQDqjVG9LXEMktshldehFgAEbYnrXbbtX5Aqz3GXDYD83mXz05Jwrbts1jd2uzIOAM1oieddNuNcL1Wekybcv+m1iweZPNDm3s4Hb0m00XNAWf7uYGaBXwaAYC3h0REA4lk2ACBIAPQ/r1wbxPDJASbsYfo1S0y1Ivbb3dtvQxL/UxuAWmL1kai0sd52JleoSpsrAaRZVwvAv18KyTxlI0oAWmZdNqIEYDdj5HhR2ylKVsNne5gqgLpMv7D/rzSvGEnbltKWy7LaANAMXjHyDJI1SgDQDF4xqhkkI0qMEUAzeMVIkv4ANbCng3+P/KwAAAAASUVORK5CYII=","BarraMatriarcaRubra");
-            featuredBossFrame=RectAt(uiRoot,"LuciusFinalBoss",174,32,292,38);
+            featuredBossFrame=RectAt(uiRoot,"LuciusFinalBoss",174,9,292,38);
             featuredBossPlate=ImageAt(featuredBossFrame,"Placa",0,0,292,38,luciusBossArt);
             featuredBossPlate.material=null;
             featuredBossTitle=TextAt(featuredBossFrame,"Nome",17,8,258,8,7);
@@ -271,6 +263,8 @@ namespace Darklight
             featuredBossEcho=ImageAt(featuredBossFrame,"DanoRecente",17,18,258,6,null);
             featuredBossFill=ImageAt(featuredBossFrame,"Vida",17,18,258,6,null);
             featuredBossHighlight=ImageAt(featuredBossFill.transform,"Luz",0,0,258,1,null);
+            for(int i=1;i<4;i++)
+                PixelLine(featuredBossFrame,"Marca",17+Mathf.RoundToInt(258*i/4f),18,1,6,new Color(.13f,.045f,.08f,.72f));
             featuredBossPhase=TextAt(featuredBossFrame,"Fase",17,26,258,8,4);
             featuredBossPhase.alignment=TextAnchor.MiddleCenter;
             featuredBossFrame.gameObject.SetActive(false);
@@ -279,14 +273,14 @@ namespace Darklight
         void PresentFeaturedBossBar(DarklightEnemy boss)
         {
             bool matriarch=boss!=null&&boss.kind==RequiemEnemyKind.Matriarch&&!boss.IsLucius;
-            bool visible=boss!=null&&(boss.IsLucius||matriarch);
+            bool visible=boss!=null&&Active;
             featuredBossFrame.gameObject.SetActive(visible);
             if(!visible){presentedBoss=null;return;}
             float health=Mathf.Clamp01(boss.Health.HealthPercent);
             if(presentedBoss!=boss)
             {
                 presentedBoss=boss;
-                featuredBossFrame.name=matriarch?"MatriarchBoss":"LuciusFinalBoss";
+                featuredBossFrame.name=boss.IsLucius?"LuciusFinalBoss":matriarch?"MatriarchBoss":"Chefe";
                 featuredBossPlate.sprite=matriarch?matriarchBossArt:luciusBossArt;
                 featuredBossTitle.color=matriarch?new Color(.99f,.85f,.68f):new Color(.95f,.87f,.82f);
                 featuredBossEcho.color=matriarch?new Color(.68f,.34f,.24f):new Color(.53f,.29f,.35f);
@@ -297,11 +291,11 @@ namespace Darklight
             }
             if(health>featuredBossDisplayedHealth)featuredBossDisplayedHealth=health;
             featuredBossDisplayedHealth=Mathf.MoveTowards(featuredBossDisplayedHealth,health,Time.unscaledDeltaTime*.28f);
-            featuredBossFill.rectTransform.sizeDelta=new Vector2(258*health,6);
-            featuredBossHighlight.rectTransform.sizeDelta=new Vector2(258*health,1);
-            featuredBossEcho.rectTransform.sizeDelta=new Vector2(258*featuredBossDisplayedHealth,6);
-            featuredBossTitle.text=matriarch?"MATRIARCA RUBRA":boss.Phase>=2?"LUCIUS  -  ARCONTE":"LUCIUS";
-            string phase=matriarch?"FASE "+boss.Phase:boss.Phase==3?"III  ÚLTIMO CONFRONTO":boss.Phase==2?"II  O DESPERTAR":"I  DUELO DOS IRMÃOS";
+            featuredBossFill.rectTransform.sizeDelta=new Vector2(Mathf.Round(258*health),6);
+            featuredBossHighlight.rectTransform.sizeDelta=new Vector2(Mathf.Round(258*health),1);
+            featuredBossEcho.rectTransform.sizeDelta=new Vector2(Mathf.Round(258*featuredBossDisplayedHealth),6);
+            featuredBossTitle.text=!boss.IsLucius&&!matriarch?DarklightStory.Bosses[(int)boss.kind-5]:matriarch?"MATRIARCA RUBRA":boss.Phase>=2?"LUCIUS  -  ARCONTE":"LUCIUS";
+            string phase=!boss.IsLucius?"FASE "+boss.Phase:boss.Phase==3?"III  ÚLTIMO CONFRONTO":boss.Phase==2?"II  O DESPERTAR":"I  DUELO DOS IRMÃOS";
             featuredBossPhase.text=phase+"  |  "+Mathf.CeilToInt(boss.Health.CurrentHealth)+" / "+Mathf.CeilToInt(boss.Health.MaxHealth);
         }
         void AddEnemyBar(DarklightEnemy enemy)

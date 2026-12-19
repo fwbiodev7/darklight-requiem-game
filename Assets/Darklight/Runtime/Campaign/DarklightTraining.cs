@@ -121,7 +121,7 @@ namespace Darklight
             heading.text="ARENA DE TREINAMENTO";
             bodyText.text="O progresso real fica preservado.\nSangue e tempo de forma ilimitados.\n\nLeve repetido: sequencia\nLeve, pausa, leve: variacao\nDois leves + pesado: final\nTroca de arma apos acerto\nAereo: suspender alvo leve\n\nAlvo atual: "+(luciusDuelMode?"X1 LUCIUS":TrainingPassive?"PASSIVO":"ATIVO");
             if (!FormHasLightChain(Form))
-                bodyText.text = "Sangue e tempo de forma ilimitados.\n\nULTIMATE LOKI\n" +
+                bodyText.text = "Sangue e tempo de forma ilimitados.\n\nSOBERANO DOS FIOS\n" +
                     lab.Input.BindingLabel("Heavy") + ": TIME SEVERANCE\n" +
                     lab.Input.BindingLabel("WeaponSpecial") + ": ESPECIAL DA ARMA\n" +
                     lab.Input.BindingLabel("Parry") + ": PARRY\n" + lab.Input.BindingLabel("Dodge") + ": ESQUIVA\n\nAlvo atual: " +
@@ -153,9 +153,9 @@ namespace Darklight
             heading.text="FORMAS NO TREINO";
             if(OnlyUltimateLokiForm)
             {
-                bodyText.text="Com a skin Deus das Histórias equipada, Ultimate Loki é a única transformação disponível.\n\nA preferência da skin original permanece preservada.";
+                bodyText.text="Com a skin Tecelão do Véu equipada, Soberano dos Fios é a única transformação disponível.\n\nA preferência da skin original permanece preservada.";
                 Button("NORMAL",()=>SetTrainingForm(0));
-                Button("ULTIMATE LOKI",()=>SetTrainingForm(DarklightPlayableScope.FinalForm));
+                Button("SOBERANO DOS FIOS",()=>SetTrainingForm(DarklightPlayableScope.FinalForm));
                 Button("VOLTAR",()=>Open("Training"));
                 return;
             }

@@ -232,7 +232,7 @@ namespace Darklight
             if (!FormHasLightChain(Form, (DarklightWeaponId)index))
             {
                 gothicWeaponTitle.text = "ESPADA MÍSTICA";
-                bodyText.text = "ULTIMATE LOKI\n\n" + lab.Input.BindingLabel("Heavy") + ": TIME SEVERANCE\n" +
+                bodyText.text = "SOBERANO DOS FIOS\n\n" + lab.Input.BindingLabel("Heavy") + ": TIME SEVERANCE\n" +
                     lab.Input.BindingLabel("WeaponSpecial") + ": ESPECIAL DA ARMA\n\nConsulte COMBOS E ESPECIAIS para os comandos.";
             }
         }
@@ -248,10 +248,10 @@ namespace Darklight
             else if(selectable)art=OnlyUltimateLokiForm?DarklightStoriesBank.Preview:null;
             if(art==null&&selectable)DarklightOfficialTransitionBank.TryPose(form,1f,out art);
             gothicFormArt.sprite=art;gothicFormArt.enabled=art!=null;
-            gothicFormTitle.text=OnlyUltimateLokiForm&&selectable?"ULTIMATE LOKI":selectable?DarklightPlayableScope.FormName(form):form==0?"NORMAL":"VOLTAR";
+            gothicFormTitle.text=OnlyUltimateLokiForm&&selectable?"SOBERANO DOS FIOS":selectable?DarklightPlayableScope.FormName(form):form==0?"NORMAL":"VOLTAR";
             gothicFormCosts.text=selectable?
                 "◈  Duração mínima   "+(TransformationDuration(Progress.mastery)/60f).ToString("0.#")+" min\n◈  Custo   60 de sangue":"";
-            bodyText.text=OnlyUltimateLokiForm&&selectable?"Desperta a forma definitiva do Deus das Histórias: Espada Mística e magia temporal.":
+            bodyText.text=OnlyUltimateLokiForm&&selectable?"Desperta a forma definitiva do Tecelão do Véu: Espada Mística e magia temporal.":
                 form==1?"Libera o instinto de Fabius e aumenta o poder de combate.":
                 form>1&&selectable?"Desperta o estágio final da transformação de Fabius.":
                 form==0?"Retorne à forma base de Fabius.":"Voltar ao registro de Fabius.";
@@ -262,7 +262,7 @@ namespace Darklight
             bodyText.text=showLicenses?"FONTE\nPress Start 2P · CodeMan38\nSIL Open Font License\n\nEFEITOS SONOROS\nKenney, JaggedStone e Thimras\nCreative Commons CC0\n\nAUDIO-LICENSES.json":"";
             string[] sections={"CRIAÇÃO E DIREÇÃO","DESENVOLVIMENTO","ARTE EM PIXEL","FONTE","SFX (CC0)","LICENÇAS"};
             string[] credits={"Fabio","Assistido por Codex","Segredo-Varginha-Pixelart + geração assistida",
-                "Press Start 2P · CodeMan38 (OFL) · HIM e Metallica","Kenney, JaggedStone e Thimras","AUDIO-LICENSES.json"};
+                "Press Start 2P · CodeMan38 (OFL)","Kenney, JaggedStone e Thimras","AUDIO-LICENSES.json"};
             for(int i=0;i<sections.Length;i++){creditHeadings[i].text=sections[i];creditNames[i].text=credits[i];}
             Button("CRÉDITOS",()=>{showLicenses=false;RefreshPanel();});
             Button("LICENÇAS",()=>{showLicenses=true;RefreshPanel();});
@@ -272,7 +272,7 @@ namespace Darklight
         {
             heading.text="PERSONAGEM E REGISTRO";bodyText.text="Acompanhe Fabius, suas memorias e os recursos da campanha.\n\nSuas escolhas e os dados existentes sao preservados.";
             Button("ESTATISTICAS DA FASE",()=>Open("StageResults"));Button("TRANSFORMACOES",()=>Open("Transformations"));Button("HABILIDADES",()=>Open("Skills"));
-            Button("INVENTARIO",()=>Open("Inventory"));Button("DIARIO",()=>Open("Journal"));Button("DARK RESONANCE",()=>Open("MP3"));Button("VISUAL",()=>Open("Skins"));Button("VOLTAR",()=>Open("Pause"));
+            Button("INVENTARIO",()=>Open("Inventory"));Button("DIARIO",()=>Open("Journal"));Button("VISUAL",()=>Open("Skins"));Button("VOLTAR",()=>Open("Pause"));
         }
     }
 }

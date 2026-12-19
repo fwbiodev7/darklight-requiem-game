@@ -16,9 +16,9 @@ namespace Darklight
             if(item is not RectTransform r)return;r.anchoredPosition=new Vector2(x,-y);r.sizeDelta=new Vector2(w,h);
             if(size>0&&r.TryGetComponent<UnityEngine.UI.Text>(out var text))text.fontSize=size;
         }
-        UnityEngine.UI.Image healthEcho,healthShine,energyShine,bloodShine;
+        UnityEngine.UI.Image healthEcho,healthShine,bloodShine;
         DarklightHUDDiamond portraitTrim;
-        float lastLife=-1,echoLife,lifePulse,shownBlood=-1,shownEnergy=-1;
+        float lastLife=-1,echoLife,lifePulse,shownBlood=-1;
         const int GaugeWidth=108;
         static readonly Color Bronze=new(.72f,.55f,.32f);
         UnityEngine.UI.Image PixelLine(Transform parent,string name,int x,int y,int width,int height,Color tint)
@@ -44,22 +44,26 @@ namespace Darklight
             lastLife=hp;
             lifePulse=Mathf.MoveTowards(lifePulse,0,Time.unscaledDeltaTime);
             echoLife=Mathf.MoveTowards(Mathf.Max(hp,echoLife),hp,Time.unscaledDeltaTime*.72f);
-            MeterWidth(healthEcho,echoLife,7);
-            MeterWidth(lab.PixelHUD.healthFill,hp,7);
+            MeterWidth(healthEcho,echoLife,8);
+            MeterWidth(lab.PixelHUD.healthFill,hp,8);
             MeterWidth(healthShine,hp,1);
             var lifeColor=hp<=.25f?new Color(.96f,.14f,.1f):new Color(.77f,.055f,.17f);
             lab.PixelHUD.healthFill.color=Color.Lerp(lifeColor,lifePulse>0?new Color(.48f,.96f,.61f):new Color(1,.53f,.35f),
                 ReducedFlashes?0:Mathf.Abs(lifePulse)*2.5f);
-            shownEnergy=GaugeStep(shownEnergy,Resonance.Energy);
             shownBlood=GaugeStep(shownBlood,Blood.Amount);
-            MeterWidth(energyFill,shownEnergy,4);
-            MeterWidth(energyShine,shownEnergy,1);
-            MeterWidth(hudBloodFill,shownBlood,4);
+            MeterWidth(hudBloodFill,shownBlood,8);
             MeterWidth(bloodShine,shownBlood,1);
             Color accent=EquippedCosmetic==1?new Color(.12f,.84f,.52f):
                 Form==2?new Color(1,.31f,.18f):Form==1?new Color(.94f,.19f,.4f):new Color(.72f,.41f,1);
             hudBloodFill.color=Blood.Amount>=60?accent:Color.Lerp(Color.black,accent,.72f);
             portraitTrim.color=Form>0||Transforming?accent:new Color(.43f,.07f,.12f);
+        }
+        void GaugeLabel(string id,int y)
+        {
+            var label=TextAt(uiRoot,"Legenda"+id,58,y,60,8,4);
+            label.alignment=TextAnchor.MiddleLeft;
+            label.text=id;
+            label.color=new Color(1,.97f,.9f);
         }
         void CreateMinimalHUD()
         {
@@ -72,28 +76,24 @@ namespace Darklight
             name.color=new Color(1,.85f,.61f);
             HUDPlace(lab.PixelHUD.healthText.transform,110,13,52,9,5);
             lab.PixelHUD.healthText.alignment=TextAnchor.MiddleRight;
-            var back=PixelLine(life,"FundoVida",25,13,GaugeWidth,7,new Color(.21f,.045f,.09f));
+            var back=PixelLine(life,"FundoVida",25,13,GaugeWidth,8,new Color(.21f,.045f,.09f));
             healthEcho=PixelLine(back.transform,"Impacto",0,0,0,7,new Color(.95f,.63f,.32f));
             var fill=lab.PixelHUD.healthFill;
             fill.type=UnityEngine.UI.Image.Type.Simple;
-            HUDPlace(fill.transform,55,23,GaugeWidth,7);
+            HUDPlace(fill.transform,55,23,GaugeWidth,8);
             healthShine=PixelLine(fill.transform,"Fio",0,0,GaugeWidth,1,new Color(1,.62f,.44f,.72f));
-            PixelLine(life,"FundoEnergia",25,22,GaugeWidth,4,new Color(.045f,.13f,.18f));
-            HUDPlace(energyFill.transform,55,32,GaugeWidth,4);
-            energyFill.color=new Color(.055f,.59f,.78f);
-            energyShine=PixelLine(energyFill.transform,"Fio",0,0,GaugeWidth,1,new Color(.4f,.92f,1));
-            var bloodBack=PixelLine(life,"FundoSangue",25,28,GaugeWidth,4,new Color(.17f,.095f,.24f));
-            hudBloodFill=ImageAt(bloodBack.transform,"SangueTransformacao",0,0,GaugeWidth,4,null);
+            var bloodBack=PixelLine(life,"FundoSangue",25,23,GaugeWidth,8,new Color(.17f,.095f,.24f));
+            hudBloodFill=ImageAt(bloodBack.transform,"SangueTransformacao",0,0,GaugeWidth,8,null);
             bloodShine=PixelLine(hudBloodFill.transform,"Fio",0,0,GaugeWidth,1,new Color(1,1,1,.4f));
-            PixelLine(bloodBack.transform,"LimiarTransformacao",65,-1,1,6,new Color(1,.84f,.46f));
-            PixelLine(life,"Filete",25,35,106,1,new Color(.36f,.26f,.19f));
-            for(int i=0;i<3;i++)
+            PixelLine(bloodBack.transform,"LimiarTransformacao",65,-1,1,10,new Color(1,.84f,.46f));
+            GaugeLabel("HEALTH",23);
+            GaugeLabel("BLOOD",33);
+            for(int i=0;i<2;i++)
             {
-                var gem=RectAt(life,"Cravo",134,15+i*6,3,3).gameObject.AddComponent<DarklightHUDDiamond>();
+                var gem=RectAt(life,"Cravo",134,16+i*10,3,3).gameObject.AddComponent<DarklightHUDDiamond>();
                 gem.color=Bronze;gem.raycastTarget=false;
             }
             HUDPlace(statusText.transform,16,56,162,9,5);
-            energyText.gameObject.SetActive(false);
             hudResources=TextAt(uiRoot,"RecursosHUD",16,67,162,9,5);
             hudLadyHint=TextAt(uiRoot,"ApoioLady",16,78,162,9,5);
             var border=RectAt(uiRoot,"RetratoHUD",8,8,46,46).gameObject.AddComponent<DarklightHUDDiamond>();
@@ -130,8 +130,6 @@ namespace Darklight
             // Current destination is displayed in the atlas card, with its real tracking data.
             objectiveText.gameObject.SetActive(false);chapterText.gameObject.SetActive(false);
             HUDPlace(messageText.transform,203,282,232,21,5);messageText.horizontalOverflow=HorizontalWrapMode.Wrap;
-            HUDPlace(powerFrame.transform,456,236,176,44);HUDPlace(powerText.transform,35,6,135,30,5);powerText.lineSpacing=1.7f;
-            HUDPlace(powerFill.transform,35,37,134,2);DarklightHUDTheme.Frame(powerFrame.rectTransform);
             lab.PixelHUD.help.gameObject.SetActive(false);CreateStyleHUD();
         }
         void TickMinimalHUD()
@@ -142,8 +140,8 @@ namespace Darklight
             if(portraitSprite!=null&&hudPortrait.sprite!=portraitSprite)hudPortrait.sprite=portraitSprite;
             TickGauges();
             bool critical=health.HealthPercent<=.25f&&!health.IsDead;
-            hudResources.text=critical?"VIDA BAIXA":Resonance.Energy<100||Training?"ENERGIA "+Mathf.FloorToInt(Mathf.Max(0,Resonance.Energy))+"%":"";
-            hudResources.color=critical?new Color(1,.53f,.44f):new Color(.55f,.9f,1);
+            hudResources.text=critical?"VIDA BAIXA":"";
+            hudResources.color=new Color(1,.53f,.44f);
             hudLadyHint.gameObject.SetActive(CanCallLady);
             if(hudLadyHint.gameObject.activeSelf)
             {
@@ -171,7 +169,6 @@ namespace Darklight
                     _ => "Corte preciso"
                 };
             }
-            powerFill.rectTransform.sizeDelta=new Vector2(134*Mathf.Clamp01(Resonance.Energy/100),2);
         }
         /// <summary>
         /// Portrait identity comes from the body the player is actually wearing: the equipped skin's

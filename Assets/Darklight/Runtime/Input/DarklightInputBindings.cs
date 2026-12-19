@@ -26,7 +26,6 @@ namespace Darklight
         void AddOptionalDeviceBindings()
         {
             // Empty slots can be assigned without stealing an existing gameplay button.
-            Action("MP3").AddBinding("",groups:"Gamepad");
             Action("Journal").AddBinding("",groups:"Gamepad");
         }
         public List<BindingSlot> Slots(string name,bool pad)
@@ -83,12 +82,7 @@ namespace Darklight
                 for(int i=0;i<action.bindings.Count;i++)
                 {
                     var binding=action.bindings[i];
-                    bool tapAndHold=path=="<Gamepad>/rightStickPress"&&
-                        (slot.action.name=="Skill"&&action.name=="Power"&&
-                         slot.binding.effectiveInteractions?.StartsWith("tap")==true&&binding.effectiveInteractions?.StartsWith("hold")==true||
-                         slot.action.name=="Power"&&action.name=="Skill"&&
-                         slot.binding.effectiveInteractions?.StartsWith("hold")==true&&binding.effectiveInteractions?.StartsWith("tap")==true);
-                    if(!tapAndHold&&!(action==slot.action&&i==slot.index)&&!binding.isComposite&&Overlap(binding.effectivePath,path))
+                    if(!(action==slot.action&&i==slot.index)&&!binding.isComposite&&Overlap(binding.effectivePath,path))
                         result.Add(new BindingSlot(action,i));
                 }
             }

@@ -12,7 +12,7 @@ namespace Darklight
             string special=guideWeapon==0?"ECLIPSE PARTIDO — dois cortes amplos. Recarga 6,5 s.":guideWeapon==1?"DANÇA DAS PRESAS — avanço sombrio e cinco contatos. Recarga 8,5 s.":"ESPIRAL DA RUÍNA — giro de três impactos e finalização. Recarga 7 s.";
             bodyText.text=identity+"\n\n"+light+" ×4: COMBO\n"+light+", pausa, "+light+": VARIAÇÃO\n"+light+", "+light+", "+heavy+": FINAL PESADO\nSEGURAR "+heavy+": CARREGADO\n"+lab.Input.BindingLabel("Aerial")+": ATAQUE AÉREO\n"+lab.Input.BindingLabel("WeaponSpecial")+": "+special+"\n\nAlterne golpes e armas após acertar para elevar o estilo. Receber dano quebra a sequência.";
             if (!FormHasLightChain(Form, (DarklightWeaponId)guideWeapon))
-                bodyText.text = "ULTIMATE LOKI\nESPADA MÍSTICA\n\n" + heavy + ": TIME SEVERANCE\n" +
+                bodyText.text = "SOBERANO DOS FIOS\nESPADA MÍSTICA\n\n" + heavy + ": TIME SEVERANCE\n" +
                     lab.Input.BindingLabel("WeaponSpecial") + ": " + special + "\n\n" +
                     lab.Input.BindingLabel("Parry") + ": PARRY\n" + lab.Input.BindingLabel("Dodge") + ": ESQUIVA";
             bodyText.rectTransform.anchoredPosition=new Vector2(312,-59);bodyText.rectTransform.sizeDelta=new Vector2(260,240);bodyText.fontSize=7;bodyText.lineSpacing=1.45f;

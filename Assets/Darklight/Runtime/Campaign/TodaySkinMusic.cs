@@ -4,7 +4,7 @@ namespace Darklight
     public sealed partial class DarklightCampaign
     {
         public AudioSource EventMusicSource => music;
-        public bool EventMusicHasPriority => firstAwakeningMusicPending || HasFirstAwakeningMusic && music.isPlaying || LuciusBossMusicHasPriority;
+        public bool EventMusicHasPriority => LuciusBossMusicHasPriority;
         public TodaySkinMusic SkinMusic { get; private set; }
         public TodayTransformationMusic TransformationMusic { get; private set; }
         void FinishMusicEvent() { if (SkinMusic != null) SkinMusic.FinishEvent(); else music.Stop(); }
@@ -59,18 +59,7 @@ namespace Darklight
         void Awake()
         {
             game = GetComponent<DarklightCampaign>();
-            rock = CreateTrack("Rock", "RockTheme"); requiem = CreateTrack("Requiem", "RequiemTheme");
-        }
-        Track CreateTrack(string name, string resource)
-        {
-            var clip = Resources.Load<AudioClip>("Darklight/Music/" + resource);
-            return new Track { main = Create(name, clip), tail = Create(name + "LoopSeam", clip) };
-        }
-        AudioSource Create(string name, AudioClip clip)
-        {
-            var source = new GameObject("Trilha" + name).AddComponent<AudioSource>();
-            source.transform.SetParent(transform, false); source.clip = clip; source.playOnAwake = false;
-            source.loop = true; source.spatialBlend = 0; source.volume = 0; source.priority = 40; return source;
+            // Sound effects use their own director. No legacy soundtrack is loaded here.
         }
         public void BeginEvent() { eventEnding = false; eventWeight = 0; lastEvent = game.EventMusicSource.clip; }
         public void FinishEvent() { eventEnding = true; }

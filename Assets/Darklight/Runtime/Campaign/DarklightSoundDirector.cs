@@ -148,7 +148,7 @@ namespace Darklight
             var profile=DarklightRegionSoundProfile.ForChapter(region);
             windGain=Mathf.MoveTowards(windGain,profile.Wind,dt*.18f);veilGain=Mathf.MoveTowards(veilGain,profile.Veil,dt*.18f);
             layerBlend = Mathf.MoveTowards(layerBlend, 1, dt / 1.4f);
-            float volume = game.AmbientVolume * (duck > 0 ? .5f : game.Resonance.Active >= 0 ? .75f : 1);
+            float volume = game.AmbientVolume * (duck > 0 ? .5f : 1);
             if (conversation) volume *= .42f;
             nature.volume = volume * windGain; dungeon.volume = volume * veilGain;
             regional.volume = volume * profile.Regional * layerBlend; outgoing.volume = volume * profile.Regional * (1 - layerBlend);

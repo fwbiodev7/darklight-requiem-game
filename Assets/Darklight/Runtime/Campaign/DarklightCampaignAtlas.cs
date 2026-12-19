@@ -36,7 +36,7 @@ namespace Darklight
             else if(CampaignPortalVisible) Add(CampaignPortalId,"PORTAL LIBERADO","Aproxime-se e interaja para atravessar.",CampaignPortalPoint,DarklightMapSymbol.Exit);
             if(!Progress.relics[Progress.chapter])Add("fragment","Memória do Véu","Recupere o fragmento para registrar uma memória, ganhar experiência e um elixir.",Map.Relic,DarklightMapSymbol.Secondary);
             for(int i=0;i<=Mathf.Min(3,Progress.checkpoint);i++)Add("checkpoint_"+i,"Checkpoint "+(i+1),"Um ponto conhecido de retorno nesta fase.",i==0?CheckpointPoint:Map.Checkpoints[i],DarklightMapSymbol.Checkpoint);
-            if(!encounterStarted)Add("ally",AllyName,Progress.chapter==1&&Progress.mp3Quest>0&&!Progress.mp3Unlocked?"Recupere os componentes do MP3 e retorne a Ícaro. Restam "+Mathf.Max(0,4-Progress.mp3Quest)+".":"Aproxime-se e interaja para conversar.",Map.Ally,DarklightMapSymbol.Interest);
+            if(!encounterStarted)Add("ally",AllyName,"Aproxime-se e interaja para conversar.",Map.Ally,DarklightMapSymbol.Interest);
         }
         internal void SaveMapExploration(){atlas?.Flush();}
         internal bool[] RestoreMapAreas(int region,int count)=>atlas?.SavedAreas(region,count);

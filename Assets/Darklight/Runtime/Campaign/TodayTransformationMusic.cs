@@ -22,18 +22,6 @@ namespace Darklight
         void Awake()
         {
             game=GetComponent<DarklightCampaign>();
-            source=new GameObject("TrilhaTransformacao").AddComponent<AudioSource>();
-            source.transform.SetParent(transform,false);
-            themes=new AudioClip[3];
-            for(int form=1;form<=3;form++)themes[form-1]=Resources.Load<AudioClip>("Darklight/Music/"+ResourceForForm(form));
-            storiesThemes = new[]
-            {
-                Resources.Load<AudioClip>("Darklight/Music/StoriesRuptureTheme"),
-                Resources.Load<AudioClip>("Darklight/Music/StoriesUltimateTheme")
-            };
-            source.clip=themes[0];
-            source.playOnAwake=false;source.loop=true;source.spatialBlend=0;
-            source.priority=40;source.volume=0;
         }
         void LateUpdate()=>EvaluateMix(Time.unscaledDeltaTime);
         public void EvaluateMix(float dt)

@@ -31,7 +31,7 @@ namespace Darklight
         internal bool FormHasLightChain(int form, DarklightWeaponId? weapon = null) => true;
 
         string PresentedFormName(int form) => UsesStoriesFormPilot(form)
-            ? (form == 1 ? "RUPTURA ARCANA" : "ULTIMATE LOKI")
+            ? (form == 1 ? "RUPTURA ARCANA" : "SOBERANO DOS FIOS")
             : DarklightPlayableScope.FormName(form);
 
         public bool TryTransformPlayer()
@@ -39,7 +39,7 @@ namespace Darklight
             if(!Active||MenuDismissedThisFrame||health.IsDead||Transforming||VampireCasting||WearingHeadphones||Weapons.Swapping||lab.Player.Model.State!=CombatState.Neutral)return false;
             if(Form>0){EndForm();return true;}
             int unlocked=Progress.FormUnlocked;
-            if(unlocked==0){Notice(OnlyUltimateLokiForm?"ULTIMATE LOKI DESPERTA NA CAMPANHA":"RUPTURA DESPERTA NA CAMPANHA");return false;}
+            if(unlocked==0){Notice(OnlyUltimateLokiForm?"SOBERANO DOS FIOS DESPERTA NA CAMPANHA":"RUPTURA DESPERTA NA CAMPANHA");return false;}
             if(Energy<60){Notice("TRANSFORMACAO: PRECISA 60 DE SANGUE");return false;}
             Form=OnlyUltimateLokiForm
                 ? DarklightPlayableScope.FinalForm

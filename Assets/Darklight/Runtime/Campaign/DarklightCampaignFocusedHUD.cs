@@ -8,8 +8,8 @@ namespace Darklight
         readonly string[] focusedWeapon={"ArmaHUD","ArmaEquipada","Arma","ArmaDescricao","TrocaArma"};
         readonly string[] focusedControls={"TeclaAtaque","RotuloAtaque","TeclaParry","RotuloParry","TeclaEsquiva","RotuloEsquiva","MenuHUD"};
         readonly string[] focusedSkill={"HabilidadeMoldura","EmblemaOnda","HabilidadeNome","FundoOnda","HabilidadeBarra","HabilidadeTexto","TeclaOnda"};
-        int focusedWeaponId=-1,focusedPower=-1,focusedPotions=-1,focusedLevel=-1,focusedXP=-1;
-        float focusedWeaponUntil,focusedPowerUntil,focusedPotionUntil,focusedProgressUntil,focusedControlsUntil;
+        int focusedWeaponId=-1,focusedPotions=-1,focusedLevel=-1,focusedXP=-1;
+        float focusedWeaponUntil,focusedPotionUntil,focusedProgressUntil,focusedControlsUntil;
         bool focusedWasActive;
         void FocusedElement(string name,bool show)
         {
@@ -28,7 +28,6 @@ namespace Darklight
             if(Active&&!focusedWasActive)focusedWeaponUntil=focusedControlsUntil=now+8;
             focusedWasActive=Active;
             if(weapon!=focusedWeaponId){if(focusedWeaponId>=0)focusedWeaponUntil=now+3;focusedWeaponId=weapon;}
-            if(Resonance.Selected!=focusedPower){if(focusedPower>=0)focusedPowerUntil=now+3;focusedPower=Resonance.Selected;}
             if(Progress.potions!=focusedPotions){if(focusedPotions>=0)focusedPotionUntil=now+3;focusedPotions=Progress.potions;}
             if(Progress.level!=focusedLevel||Progress.xp!=focusedXP)
             {if(focusedLevel>=0)focusedProgressUntil=now+3;focusedLevel=Progress.level;focusedXP=Progress.xp;}
@@ -45,9 +44,8 @@ namespace Darklight
             bool formUnlocked=Progress.FormUnlocked>0;
             if(Transforming)statusText.text=EnteringTransformation?"DESPERTANDO...":"RETORNANDO...";
             else if(Form>0)statusText.text=PresentedFormName(Form)+" "+Mathf.CeilToInt(FormTime)+"s";
-            else if(formUnlocked&&now>=focusedProgressUntil)statusText.text=Blood.Amount>=60?lab.Input.BindingLabel("Transform")+": TRANSFORMAR":"FORMA: SANGUE "+Mathf.FloorToInt(Mathf.Max(0,Blood.Amount))+"/60";
+            else if(formUnlocked&&now>=focusedProgressUntil)statusText.text=Blood.Amount>=60?lab.Input.BindingLabel("Transform")+": TRANSFORMAR":"SANGUE "+Mathf.FloorToInt(Mathf.Max(0,Blood.Amount))+"/60";
             FocusedElement("Progresso",Active&&(training||Transforming||formUnlocked||Form>0||now<focusedProgressUntil));
-            FocusedElement("MP3Compacto",Active&&(training||Resonance.Active>=0||now<focusedPowerUntil));
             // Health, blood, active gear timing, boss warnings and interaction prompts remain intact.
         }
     }

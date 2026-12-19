@@ -28,7 +28,7 @@ namespace Darklight
             }
             dead=false;
             bool walking = game.Active && lab.CombatDelta > 0 && model.State == CombatState.Neutral && !model.ActiveThisTick &&
-                model.Motion.sqrMagnitude > .01f && !game.Transforming && !game.VampireCasting && !game.WearingHeadphones && !game.Weapons.Swapping;
+                model.Motion.sqrMagnitude > .01f && !game.Transforming && !game.VampireCasting && !game.Weapons.Swapping;
             Vector2 p = lab.Player.transform.position;
             float height=lab.Player.AirCombo?.Height>0?lab.Player.AirCombo.Height:model.State==CombatState.Attack&&model.Attack.kind==StrikeKind.Aerial?
                 Mathf.Sin(Mathf.Clamp01(model.StateTime/model.Attack.Duration)*Mathf.PI)*.35f:0;
@@ -67,15 +67,13 @@ namespace Darklight
         }
         void ObservePowerEnds(bool advancing)
         {
-            var events=powerTransitions.Tick(advancing,game.PresentedForm,game.Blood.FrenzyRemaining>0,game.Resonance.Active,game.WearingHeadphones);
-            if((events&(TodayPowerAudioEvent.FormEnded|TodayPowerAudioEvent.FrenzyEnded|TodayPowerAudioEvent.ResonanceEnded))!=0)
+            var events=powerTransitions.Tick(advancing,game.PresentedForm,game.Blood.FrenzyRemaining>0,-1,false);
+            if((events&(TodayPowerAudioEvent.FormEnded|TodayPowerAudioEvent.FrenzyEnded))!=0)
                 game.AudioDirector.PowerEnded();
-            if((events&TodayPowerAudioEvent.HeadphonesRemoved)!=0)game.AudioDirector.RemoveHeadphones();
             int selected=game.Progress.vampireSelected;
             bool bloodReady=DarklightVampireSkills.Unlocked(game.Progress,selected)&&
                 game.Blood.Recovery[selected]<=0&&game.Blood.Amount>=DarklightVampireSkills.Costs[selected]&&!game.VampireCasting;
-            if(cooldowns.Tick(advancing,game.Blood.Recovery,selected,bloodReady,game.Resonance.Recovery,game.Resonance.Selected,
-                game.Progress.mp3Unlocked&&game.Resonance.Ready&&!game.WearingHeadphones))game.AudioDirector.CooldownReady();
+            if(cooldowns.Tick(advancing,game.Blood.Recovery,selected,bloodReady,null,-1,false))game.AudioDirector.CooldownReady();
         }
         bool castReleased;
     }

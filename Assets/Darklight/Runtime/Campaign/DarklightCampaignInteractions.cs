@@ -153,10 +153,8 @@ namespace Darklight
             }
             if(Progress.chapter==1)
             {
-                if(Progress.mp3Unlocked)Speak(new[]{"ÍCARO NOX|A música vem de você. O aparelho só abre o caminho. M ou PAUSA > DARK RESONANCE abre o MP3. SELECT abre o mapa."});
-                else if(Progress.mp3Quest==0){Progress.mp3Quest=1;Speak(new[]{"ÍCARO NOX|Meu MP3 capta o Véu. Os Ecos levaram três componentes. Derrote-os e traga-os para mim.","FÁBIO|Vou recuperar seu equipamento. Quero saber o que essas frequências escondem."});SaveCheckpoint();}
-                else if(Progress.mp3Quest>=4){Progress.mp3Unlocked=true;Speak(new[]{"ÍCARO NOX|Aqui está. Escolha a frequência: Love regenera, Thrash concentra, Heavy fortalece.","FÁBIO|Vou usar o que me fortalece sem deixar de ser eu."});SaveCheckpoint();Sound(3);}
-                else Speak(new[]{"ÍCARO NOX|Ainda faltam "+(4-Progress.mp3Quest)+" componentes. Os Ecos desta rua carregam as peças."});return;
+                Speak(new[]{"ÍCARO NOX|Este distrito guarda memórias que o Véu ainda não conseguiu apagar. Para abrir passagem, siga os selos. " + Objective});
+                return;
             }
             if(Progress.chapter==0)Speak(new[]{"LADY|Fabius, derrote os guardas no fim da rua. O portal abre quando o último cair.","LADY|O mapa revela o que você explorou. Procure as memórias e volte ao checkpoint para recuperar vida.","LADY|Golpes dourados aceitam parry. O anel vermelho exige esquiva. "+Objective});
             else Speak(new[]{AllyName+"|"+(ExpandedChapter?MissionDescription+" "+Objective:"Siga os selos. "+Objective)});

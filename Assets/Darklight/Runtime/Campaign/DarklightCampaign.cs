@@ -23,31 +23,30 @@ namespace Darklight
         public int Form {get;private set;}
         public float FormTime {get;private set;}
         public string Rank => Style.Rank;
-        public float DamageMultiplier => Progress.Damage*(Form==0?1:Form==1?1.5f:2)*Resonance.Damage*(Blood.FrenzyRemaining>0?1.1f:1);
-        public float AttackSpeed => Mathf.Min(1.85f,(Form==1?1.04f:Form==2?1.32f:1)*Resonance.Speed*(Blood.FrenzyRemaining>0?1.2f:1));
-        public float MovementSpeed => (Form==2?1.22f:Form==1?1.08f:1)*Resonance.Agility;
-        public float WalkMovementSpeed => (Form==1?1.08f:1f)*Resonance.Agility;
-        public float IncomingMultiplier => (Form==2?.75f:Form==1?1.12f:1)*(Resonance.Active==1?.9f:1);
-        public bool WearingHeadphones => phonesTime>0;
+        public float DamageMultiplier => Progress.Damage*(Form==0?1:Form==1?1.5f:2)*(Blood.FrenzyRemaining>0?1.1f:1);
+        public float AttackSpeed => Mathf.Min(1.85f,(Form==1?1.04f:Form==2?1.32f:1)*(Blood.FrenzyRemaining>0?1.2f:1));
+        public float MovementSpeed => (Form==2?1.22f:Form==1?1.08f:1);
+        public float WalkMovementSpeed => (Form==1?1.08f:1f);
+        public float IncomingMultiplier => (Form==2?.75f:Form==1?1.12f:1);
+        public bool WearingHeadphones => false;
         public bool Active => panel==""&&!deathMenuPending&&!screenTransitionBusy;
         public string Objective {get;private set;}="";
         public DarklightEnemy CurrentBoss => enemies.Find(e=>e!=null&&!e.Health.IsDead&&!e.Resolved&&(e.Boss||e.IsLucius));
         readonly List<DarklightEnemy> enemies=new();
-        DarklightCombatLab lab; HealthSystem health; Transform levelRoot; SpriteRenderer aura;
-        AudioSource music,sfx,ambient; SpriteRenderer headphones; AudioClip[] tones;
-        int encounter, lastAttack=-1, kills, selectedTrack, resonance=-1;
+        DarklightCombatLab lab; HealthSystem health; Transform levelRoot;
+        AudioSource music,sfx,ambient; AudioClip[] tones;
+        int encounter, kills;
         bool encounterStarted, chapterCleared; float slowTime; int lastSkillSerial=-1;
         
-        public bool ResistsStagger => resonance==1;
-        public DarklightResonance Resonance {get;}=new DarklightResonance();
+        public bool ResistsStagger => false;
+        public DarklightResonance Resonance {get;}=new DarklightResonance(allowActivation:false);
         public DarklightMapDefinition Map {get;private set;}
         // Name of the loaded region root. QA receipts and map audits report it instead of guessing.
         public string LevelRootName => levelRoot != null ? levelRoot.name : "";
         public float EnemyTimeScale => slowTime>0?.55f:1;
         public Sprite[] formFrames;
         public float StrikeRangeBonus => Form==2?.15f:0;
-        float style,idleStyle,noticeTime,resonanceTime,resonanceCooldown,phonesTime;
-        readonly float[] rhythmSamples=new float[256];float rhythmEnvelope;MaterialPropertyBlock resonanceBlock;
+        float style,idleStyle,noticeTime;
         
         string notice=""; Action dialogueDone; string[] dialogue;int dialogueIndex;
         public float MusicVolume=.5f, EffectsVolume=.7f; public bool ReducedFlashes;
@@ -58,7 +57,7 @@ namespace Darklight
             music=gameObject.AddComponent<AudioSource>();music.playOnAwake=false;music.loop=false;music.spatialBlend=0;music.volume=MusicVolume;
             sfx=gameObject.AddComponent<AudioSource>();sfx.playOnAwake=false;sfx.spatialBlend=0;
             ambient=gameObject.AddComponent<AudioSource>();ambient.playOnAwake=false;ambient.loop=true;ambient.spatialBlend=0;
-            MenuMusicSource=gameObject.AddComponent<AudioSource>();MenuMusicSource.playOnAwake=false;MenuMusicSource.loop=true;MenuMusicSource.spatialBlend=0;MenuMusicSource.volume=MusicVolume;MenuMusicSource.clip=menuMusic;
+            MenuMusicSource=gameObject.AddComponent<AudioSource>();MenuMusicSource.playOnAwake=false;MenuMusicSource.loop=true;MenuMusicSource.spatialBlend=0;MenuMusicSource.volume=MusicVolume;MenuMusicSource.clip=null;
             tones=new[]{Tone(880,.075f),Tone(170,.11f),Tone(110,.18f),Tone(650,.3f)};
         }
         void Start()
@@ -73,38 +72,23 @@ namespace Darklight
             if(MenuMusicSource!=null)MenuMusicSource.volume=MusicVolume;
             if(TickGameOver())return;
             if(Active&&!Training&&health!=null&&health.IsDead){BeginGameOver();return;}
-            TickUI(); if(!Active||MenuDismissedThisFrame)return;TryStartFirstAwakeningMusic();
+            TickUI(); if(!Active||MenuDismissedThisFrame)return;
             float dt=lab.CombatDelta;if(dt<=0)return;
             TickFormState(dt);TickVampire(dt);noticeTime=Mathf.Max(0,noticeTime-dt); idleStyle+=dt;
             Style.Tick(dt);style=Style.Points;if(!Training&&!ExploringNewRegion&&!previewMode)StageStats.Tick(dt);
             slowTime=Mathf.Max(0,slowTime-dt);
 
-            int previousPower=Resonance.Active;Resonance.Tick(dt);resonance=Resonance.Active;resonanceTime=Resonance.Remaining;resonanceCooldown=Resonance.Recovery[Resonance.Selected];
-            if(previousPower>=0 && resonance<0){FinishMusicEvent();Notice("DARK RESONANCE: recarga do modo");}
-            if(lab.Input.Action("PowerNext").WasPressedThisFrame())Resonance.Cycle(1);
-            if(lab.Input.Action("PowerPrevious").WasPressedThisFrame())Resonance.Cycle(-1);
-            if(lab.Input.Action("Power").WasPerformedThisFrame())TryActivatePower();
-            if(phonesTime>0)
-            {
-                phonesTime-=dt;if(lab.Player.Model.State==CombatState.Hurt){phonesTime=0;Notice("Fones interrompidos");}
-                else if(phonesTime<=0)BeginResonance();
-            }
-            if(resonance>=0)
-            {
-                if(resonance==0)health.Heal(Blood.AllowHealing(health.MaxHealth*.014f*dt,health.MaxHealth));
-            }
             if(lab.Player.Model.State==CombatState.Attack&&lab.Player.Model.Attack.kind==StrikeKind.Skill&&lab.Player.Model.AttackSerial!=lastSkillSerial&&lab.Player.Model.ActiveThisTick){lastSkillSerial=lab.Player.Model.AttackSerial;FormAbility();}
             if(lab.Input.Action("Transform").WasPressedThisFrame())TransformPlayer();
-            if(lab.Input.Action("MP3").WasPressedThisFrame()){Open("MP3");return;}
             if(lab.Input.Action("Potion").WasPressedThisFrame()&&!(AbyssRider?.Active==true&&AbyssRider.Dashing&&lab.Input.Action("AbyssDrift").WasPressedThisFrame()))UsePotion();
             if(lab.Input.Action("Journal").WasPressedThisFrame()){Open("Journal");return;}
             if(lab.Input.Action("Interact").WasPressedThisFrame())Interact();
-            if(Training){TickTraining(dt);UpdateAura();return;}
-            if(ExploringNewRegion){UpdateRegionExploration();UpdateAura();return;}
+            if(Training){TickTraining(dt);return;}
+            if(ExploringNewRegion){UpdateRegionExploration();return;}
             if(lab.Input.Action("LadyAssist").WasPressedThisFrame())CallLady();
             if(!encounterStarted&&!chapterCleared&&!FinalRitualReady&&Map.InArena(encounter,lab.Player.transform.position)){StartEncounter();return;}
             if(encounterStarted&&enemies.TrueForAll(e=>e==null||e.ReadyForCampaignClear))ClearEncounter();
-            UpdateAura();
+
             // Walking contacts are emitted in TodayCampaignSoundDesign after movement presentation.
         }
         void LoadMap(int chapter)
@@ -135,10 +119,7 @@ namespace Darklight
             Weapons.Restore();RestoreAppearance();health.SetMaxHealth(Progress.MaxHealth,false);
             var mapCamera=lab.WorldCamera.GetComponent<DarklightLabCamera>();mapCamera.bounds=Map.Bounds;mapCamera.followOffset=new Vector2(0,.75f);
             lab.WorldCamera.transform.position=start+new Vector3(0,.75f,-10);
-            ClearFormPresentation();Form=0;FormTime=0;slowTime=0;lastSkillSerial=-1;phonesTime=0;resonance=-1;Resonance.Restore(Progress);resonanceCooldown=Resonance.Recovery[Resonance.Selected];RestoreVampire();style=0;
-            if(aura==null)
-            {aura=new GameObject("AuraRequiem").AddComponent<SpriteRenderer>();aura.transform.SetParent(lab.Player.transform,false);aura.transform.localPosition=Vector3.up*.6f;aura.sharedMaterial=pixelMaterial;aura.sortingOrder=75;}
-            aura.sprite=extras[4];aura.enabled=false;
+            ClearFormPresentation();Form=0;FormTime=0;slowTime=0;lastSkillSerial=-1;RestoreVampire();style=0;
             AddProp("Checkpoint",Resources.Load<Sprite>("Darklight/Props/CheckpointShrine")??extras[3],Map.Spawn+Vector2.up*1.8f,1.3f);
             if(!Progress.relics[chapter])AddProp("Fragmento",extras[5],Map.Relic,.7f);
             if(chapter==1)AddProp("IcaroNox",extras[0],Map.Ally,1.8f);
@@ -147,7 +128,7 @@ namespace Darklight
                 AddProp("LyraMoreau",extras[1],Map.Ally,1.8f);
 
             SetLoadingProgress(.88f,"PREPARANDO OBJETIVOS E ATMOSFERA");yield return null;
-            PrepareNarrativeMap();PrepareFinalRitual();MaterializeCampaignExit(true);Objective=Goal();firstAwakeningMusicPending=false;music.Stop();ambient.clip=null;ambient.volume=0;AudioDirector?.Region(chapter);InitializeRemaster(chapter);InitializeRegionAtmosphere(chapter);
+            PrepareNarrativeMap();PrepareFinalRitual();MaterializeCampaignExit(true);Objective=Goal();music.Stop();ambient.clip=null;ambient.volume=0;AudioDirector?.Region(chapter);InitializeRemaster(chapter);InitializeRegionAtmosphere(chapter);
             BuildMultiverse(chapter);
             RegroupLady();
             SetLoadingProgress(.99f,"CONCLUINDO A PASSAGEM");yield return null;
@@ -198,13 +179,13 @@ namespace Darklight
         {if(phaseLoading)return;previewMode=false;var old=DarklightProgress.Load();StopMenuMusic();BeginPhaseTransition(0,()=>{ladyFollowing=false;atlas?.ResetCampaign();Progress=new DarklightProgress{difficulty=newGameDifficulty,extremeUnlocked=DarklightDifficultyProfile.ExtremeUnlocked(old)};LoadMap(0);},()=>{SaveCheckpoint();Speak(DarklightStory.Introductions[0]);});}
         public void ContinueGame()
         {if(phaseLoading)return;previewMode=false;var data=DarklightProgress.Load();if(data==null){Notice("Nenhum save valido");return;}StopMenuMusic();if(data.completed){Progress=data;Open("Victory");return;}BeginPhaseTransition(data.chapter,()=>{ladyFollowing=false;Progress=data;LoadMap(Progress.chapter);},()=>SaveCheckpoint());}
-        void StartMenuMusic()
+        void StartMenuMusic() => StopMenuMusic();
+        void StopMenuMusic()
         {
             if(MenuMusicSource==null)return;
-            MenuMusicSource.clip=menuMusic;MenuMusicSource.volume=MusicVolume;
-            if(!DarklightAutomation.Silent&&menuMusic!=null&&!MenuMusicSource.isPlaying)MenuMusicSource.Play();
+            MenuMusicSource.Stop();
+            MenuMusicSource.clip=null;
         }
-        void StopMenuMusic(){if(MenuMusicSource!=null)MenuMusicSource.Stop();}
         void StartEncounter()
         {
             if(FinalRitualReady||BeginNarrativeEncounter())return;
@@ -328,14 +309,14 @@ namespace Darklight
             }
             if(RewardVisitor(enemy))return;
             if(Training)return;StageStats.Kill();int previous=Progress.level;Progress.Award(enemy.Boss?150:18+Progress.chapter*4);kills++;
-            Energy=Mathf.Min(100,Energy+(enemy.Boss?30:8));Resonance.Gain(enemy.Boss?20:5);if(Progress.chapter==1&&Progress.mp3Quest>0&&Progress.mp3Quest<4)Progress.mp3Quest++;
+            Energy=Mathf.Min(100,Energy+(enemy.Boss?30:8));
             if(previous!=Progress.level){health.SetMaxHealth(Progress.MaxHealth);health.FullHeal();Notice("NIVEL "+Progress.level+" - +1 PONTO");Sound(3);}
         }
         public void Strike(StrikeKind kind)
-        {if(!Blood.RewardStrike(kind,lab.Player.Model.AttackSerial))return;bool varied=(int)kind!=lastAttack;TechnicalStrike(kind);lastAttack=(int)kind;idleStyle=0;Resonance.Gain(varied?2:1);RecordWeaponTrial();}
+        {if(!Blood.RewardStrike(kind,lab.Player.Model.AttackSerial))return;TechnicalStrike(kind);idleStyle=0;RecordWeaponTrial();}
         public void BossPhaseTwo(){AudioDirector?.EnemyWarning(true,lab.Player.transform.position);}
         public void Defended(){if(!Blood.RewardParry())return;Style.Defense(true);if(!Training)StageStats.Parry();style=Style.Points;idleStyle=0;AudioDirector?.Play("dl-power-parry",DarklightAudioCategory.Combat,.38f);}
-        public void Damaged(float actualHealthLost=0){CancelVampireCast();if(!Training)StageStats.Damage(actualHealthLost);Style.Damage();style=Style.Points;phonesTime=0;AudioDirector?.PlayerPain();}
+        public void Damaged(float actualHealthLost=0){CancelVampireCast();if(!Training)StageStats.Damage(actualHealthLost);Style.Damage();style=Style.Points;AudioDirector?.PlayerPain();}
         public void Evaded(float maneuverStart){if(!Training&&StageStats.Dodge(Mathf.RoundToInt(maneuverStart*10000))){Style.Defense(false);style=Style.Points;}}
         void TransformPlayer()=>TryTransformPlayer();
         void EndForm(bool present=true)
@@ -369,48 +350,12 @@ namespace Darklight
             Sound(3);
         }
         void UsePotion(){if(Progress.potions<=0){Notice("SEM ELIXIRES");AudioDirector?.ActionDenied();return;}if(health.IsDead||health.HealthPercent>=1)return;Progress.potions--;health.Heal(health.MaxHealth*.45f);AudioDirector?.Delivered("PC05");Notice("ELIXIR: +45% VIDA");SaveCheckpoint();}
-        void SelectSong(int index)
+        public bool TryActivatePower() => false;
+        void StopPower()
         {
-            if(!Progress.mp3Unlocked){Notice("DESBLOQUEIE COM ICARO NOX NO CAPITULO 2");return;}
-            Resonance.Select(index<2?0:index<4?2:1);
-            if(!Resonance.Ready||phonesTime>0){Notice("DARK RESONANCE EM RECARGA");return;}
-            selectedTrack=index;Close();TryActivatePower();
-        }
-        public bool TryActivatePower()
-        {
-            if(Transforming)return false;
-            if(!Progress.mp3Unlocked){Notice("DESBLOQUEIE O MP3 COM ICARO NOX");AudioDirector?.ActionDenied();return false;}
-            if(!Resonance.Ready||phonesTime>0){Notice("MODO EM RECARGA OU SEM ENERGIA");AudioDirector?.ActionDenied();return false;}
-            if(lab.Player.Model.State==CombatState.Dead||lab.Player.Model.State==CombatState.Hurt)return false;
-            phonesTime=.28f;AudioDirector?.Delivered("PW10");Notice("COLOCANDO FONES");return true;
-        }
-        void BeginResonance()
-        {
-            if(!Resonance.Activate())return;resonance=Resonance.Active;resonanceTime=Resonance.Remaining;
-            if(resonance==0 && selectedTrack>1)selectedTrack=0;
-            if(resonance==1)selectedTrack=4;
-            if(resonance==2 && (selectedTrack<2||selectedTrack>3))selectedTrack=2;
-            ambient.Pause();music.Stop();music.clip=tracks[selectedTrack];music.volume=0;SkinMusic?.BeginEvent();
-            if(!DarklightAutomation.Silent&&music.clip!=null){music.time=0;music.Play();}
-            Sound(resonance==0?0:resonance==1?2:3);Notice(DarklightResonance.Names[resonance]);
-        }
-        void StopPower(){firstAwakeningMusicPending=false;StopVampire();Resonance.Stop();resonance=-1;phonesTime=0;EndForm(false);if(aura!=null)aura.enabled=false;if(headphones!=null)headphones.enabled=false;FinishMusicEvent();}
-        void UpdateAura()
-        {
-            if(aura==null)return;
-            if(headphones==null){headphones=new GameObject("Fones").AddComponent<SpriteRenderer>();headphones.transform.SetParent(lab.Player.transform,false);headphones.sprite=extras[8];headphones.sharedMaterial=pixelMaterial;headphones.transform.localScale=Vector3.one*(.37f*DarklightCharacterView.WorldVisualScale)/headphones.sprite.bounds.size.y;}
-            headphones.enabled=phonesTime>0||resonance>=0;headphones.sortingOrder=lab.Player.GetComponentInChildren<SpriteRenderer>().sortingOrder+1;headphones.transform.localPosition=Vector3.up*DarklightCharacterView.WorldVisualScale*Mathf.Lerp(.75f,1.65f,1-Mathf.Clamp01(phonesTime/.28f));aura.enabled=resonance>=0||phonesTime>0;
-            if(OfficialTransformationPresentation){aura.enabled=false;headphones.enabled=false;}
-            float bpm=beatsPerMinute[selectedTrack];
-            float beat=music.isPlaying?Mathf.Sin((music.time-beatOffsets[selectedTrack])*bpm/60*Mathf.PI*2):Mathf.Sin(lab.Player.Model.Clock*5);
-            if(music.isPlaying && !DarklightAutomation.Silent)
-            {
-                music.GetOutputData(rhythmSamples,0);float peak=0;foreach(float sample in rhythmSamples)peak=Mathf.Max(peak,Mathf.Abs(sample));
-                rhythmEnvelope=Mathf.Lerp(rhythmEnvelope,peak,Mathf.Clamp01(Time.deltaTime*18));beat=Mathf.Clamp01(rhythmEnvelope*5);
-            }
-            resonanceBlock ??= new MaterialPropertyBlock();resonanceBlock.SetFloat("_ResonanceTint",1);aura.SetPropertyBlock(resonanceBlock);
-            float pulse=ReducedFlashes?1:1+.08f*beat;aura.transform.localScale=Vector3.one*(2.5f*DarklightCharacterView.WorldVisualScale/aura.sprite.bounds.size.y)*pulse;
-            aura.color=phonesTime>0?new Color(.6f,.7f,1,.45f):Form==3?new Color(1,.9f,.65f,.65f):Form==2?new Color(.78f,.65f,1,.7f):resonance>=0?new Color(DarklightResonance.Colors[resonance].r,DarklightResonance.Colors[resonance].g,DarklightResonance.Colors[resonance].b,.6f):new Color(1,.2f,.3f,.6f);
+            StopVampire();
+            EndForm(false);
+            FinishMusicEvent();
         }
         public void Fire(Vector3 position,Vector2 direction,float damage,float speed,
             DarklightProjectileStyle style=DarklightProjectileStyle.Veil)
@@ -427,7 +372,7 @@ namespace Darklight
                 Progress.RecordReturnPoint(Progress.chapter,Progress.checkpoint,Map.SafeSpawn(anchor),Map.LayoutRevision);
             }
             if((DarklightAutomation.Silent&&!DarklightProgress.HasIsolatedTestStorage)||ExploringNewRegion||PlaytestSession)return !ExploringNewRegion;
-            Resonance.Store(Progress);Blood.Store(Progress);try{Progress.Save();return true;}catch(Exception e){Notice("NAO FOI POSSIVEL SALVAR");Debug.LogError(e);return false;}
+            Blood.Store(Progress);try{Progress.Save();return true;}catch(Exception e){Notice("NAO FOI POSSIVEL SALVAR");Debug.LogError(e);return false;}
         }
         void Speak(string[] lines,Action done=null){dialogue=PrepareDialogueLines(lines);dialogueIndex=0;dialogueDone=done;Open("Dialogue");}
         void NextDialogue(){if(++dialogueIndex<dialogue.Length){RefreshPanel();return;}Close();var done=dialogueDone;dialogueDone=null;done?.Invoke();}

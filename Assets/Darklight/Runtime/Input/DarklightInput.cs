@@ -32,13 +32,14 @@ namespace Darklight
             Add(Gameplay, "LadyAssist", "<Keyboard>/c", "<Gamepad>/rightShoulder");
             Add(Gameplay, "Interact", "<Keyboard>/e", "<Gamepad>/buttonSouth");
             Add(Gameplay, "Transform", "<Keyboard>/t", "<Gamepad>/leftTrigger");
-            Add(Gameplay, "MP3", "<Keyboard>/m");
             Add(Gameplay, "Potion", "<Keyboard>/r", "<Gamepad>/rightTrigger");
             Add(Gameplay, "Journal", "<Keyboard>/j");
-            Add(Gameplay, "Power", "<Keyboard>/b");
-            Action("Power").AddBinding("<Gamepad>/rightStickPress",interactions:"hold(duration=0.35)");
-            Add(Gameplay, "PowerPrevious", "<Keyboard>/1", "<Gamepad>/dpad/left");
-            Add(Gameplay, "PowerNext", "<Keyboard>/2", "<Gamepad>/dpad/right");
+            // Retired commands remain addressable for legacy callers. With no binding slots,
+            // the settings loader ignores old overrides for these commands.
+            Add(Gameplay, "MP3");
+            Add(Gameplay, "Power");
+            Add(Gameplay, "PowerPrevious");
+            Add(Gameplay, "PowerNext");
             Add(Gameplay,"WeaponNext","<Keyboard>/v","<Gamepad>/leftStickPress");
             Add(Gameplay,"Aerial","<Keyboard>/g","<Gamepad>/dpad/up");
             Add(Gameplay,"WeaponSpecial","<Keyboard>/z","<Gamepad>/dpad/down");
@@ -103,10 +104,9 @@ namespace Darklight
                 string label=action.GetBindingDisplayString(i,InputBinding.DisplayStringOptions.DontIncludeInteractions);
                 if(UsingGamepad)label=path.EndsWith("/buttonSouth")?"A":path.EndsWith("/buttonWest")?"X":path.EndsWith("/buttonEast")?"B":path.EndsWith("/buttonNorth")?"Y":path.EndsWith("/leftShoulder")?"LB":path.EndsWith("/rightShoulder")?"RB":path.EndsWith("/select")?"SELECT":path.EndsWith("/start")?"START":path.EndsWith("/rightTrigger")?"RT":path.EndsWith("/leftTrigger")?"LT":path.EndsWith("/leftStickPress")?"LS":path.EndsWith("/rightStickPress")?"RS":path.EndsWith("/rightStick/up")?"RS CIMA":path.EndsWith("/rightStick/down")?"RS BAIXO":label;
                 if(!UsingGamepad)label=path.EndsWith("/leftButton")?"M1":path.EndsWith("/rightButton")?"M2":path.EndsWith("/escape")?"ESC":label;
-                if(UsingGamepad&&name=="Power"&&b.effectiveInteractions?.StartsWith("hold")==true)label="SEGURE "+label;
                 return label.ToUpperInvariant();
             }
-            return name=="MP3"&&UsingGamepad?"PAUSA > MP3":name.ToUpperInvariant();
+            return name.ToUpperInvariant();
         }
         public void Dispose()
         {

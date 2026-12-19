@@ -11,7 +11,7 @@ namespace Darklight
         float captureAfter,captureDeadline;
         DarklightInput.BindingSlot bindingSlot;
         string candidatePath;
-        readonly string[] gameplayCommands={"Move","Interact","Light","Heavy","Dodge","Parry","Skill","LadyAssist","Transform","Potion","MP3","Journal","Map","Pause","Power","PowerNext","PowerPrevious","WeaponNext","Aerial","WeaponSpecial","Vampire","VampireNext"};
+        readonly string[] gameplayCommands={"Move","Interact","Light","Heavy","Dodge","Parry","Skill","LadyAssist","Transform","Potion","Journal","Map","Pause","WeaponNext","Aerial","WeaponSpecial","Vampire","VampireNext"};
         readonly string[] mapCommands={"MapPan","MapCursor","MapZoomIn","MapZoomOut","MapCenter","MapMark","MapClear","MapObjective","MapView"};
         string SlotTitle(DarklightInput.BindingSlot slot)
         {
@@ -108,7 +108,7 @@ namespace Darklight
             Button("NORMAL",()=>{StopPower();Close();});
             if(OnlyUltimateLokiForm)
             {
-                Button("ULTIMATE LOKI [EQUIPADA]",()=>{Progress.preferredForm=DarklightPlayableScope.FinalForm;SaveCheckpoint();RefreshPanel();});
+                Button("SOBERANO DOS FIOS [EQUIPADO]",()=>{Progress.preferredForm=DarklightPlayableScope.FinalForm;SaveCheckpoint();RefreshPanel();});
             }
             else
             {

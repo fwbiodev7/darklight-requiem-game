@@ -22,7 +22,7 @@ namespace Darklight
 
         public static string Prefix(int skin) => skin == Sylvie ? "Sylvie" : "Lady";
 
-        public static string DisplayName(int skin) => skin == Sylvie ? "SYLVIE SUPREMA" : "LADY";
+        public static string DisplayName(int skin) => skin == Sylvie ? "LYSARA" : "LADY";
 
         public static bool Ready(int skin) => skin == Requiem ||
             (skin == Sylvie && DarklightCastArtContract.Verify(DarklightCastArtContract.Skins()).complete);

@@ -138,7 +138,7 @@ namespace Darklight
                 if (attack.kind==StrikeKind.Heavy) hitstop=Mathf.Max(hitstop,.062f);
             }
             game?.WeaponHit(target,attack,model.AttackSerial);
-            enemy?.Struck(force*(game?.Resonance.Impact??1),attack.kind!=StrikeKind.Light);
+            enemy?.Struck(force,attack.kind!=StrikeKind.Light);
             enemy?.TechnicalImpact(attack,game?.Form??0);
             var reaction=attack.airReaction!=DarklightAirReaction.None?attack.airReaction:attack.launch?DarklightAirReaction.Launch:enemy?.Airborne==true?DarklightAirReaction.Suspend:DarklightAirReaction.None;
             if(!finalPulse&&(reaction==DarklightAirReaction.Slam||reaction==DarklightAirReaction.Throw||reaction==DarklightAirReaction.Launch))reaction=DarklightAirReaction.Suspend;

@@ -50,22 +50,13 @@ namespace Darklight
                 if(enemy!=null){body.position=(Vector2)enemy.transform.position-Vector2.right;Physics2D.SyncTransforms();yield return new WaitForSecondsRealtime(.6f);lab.Player.Model.Tick(.01f,new CombatInput{lightPressed=true,aim=Vector2.right});}
                 yield return new WaitForSecondsRealtime(.075f);yield return new WaitForEndOfFrame();
                 Capture(Path.Combine(path,"combate.png"));yield return new WaitForSecondsRealtime(.4f);
-                for(int mode=0;mode<3;mode++)
-                {
-                    game.PreviewChapter(0);yield return null;game.Progress.mp3Unlocked=true;game.Resonance.Select(mode);lab.Player.GetComponent<HealthSystem>().TakeDamage(25);game.TryActivatePower();
-                    yield return new WaitForSecondsRealtime(.45f);yield return new WaitForEndOfFrame();
-                    Capture(Path.Combine(path,"poder-"+mode+".png"));yield return new WaitForSecondsRealtime(.35f);
-                }
-                game.PreviewChapter(0);yield return null;game.Progress.mp3Unlocked=true;game.PreviewPanel("MP3");
-                yield return new WaitForSecondsRealtime(.25f);yield return new WaitForEndOfFrame();
-                Capture(Path.Combine(path,"mp3.png"));yield return new WaitForSecondsRealtime(.35f);
                 game.PreviewPanel("Options");yield return new WaitForSecondsRealtime(.25f);yield return new WaitForEndOfFrame();
                 Capture(Path.Combine(path,"opcoes.png"));yield return new WaitForSecondsRealtime(.35f);
                 // Export each existing screen for the artist, using only a disposable in-memory campaign.
                 game.NewGame();yield return new WaitForSecondsRealtime(.25f);yield return new WaitForEndOfFrame();
                 Capture(Path.Combine(path,"menu-Dialogue.png"));
-                game.Progress.mp3Unlocked=true;game.Progress.points=3;
-                foreach(string screen in new[]{"Main","ConfirmNew","Pause","Skills","Inventory","Journal","MP3","Options","Controls","BindingDevice","Death","Ending","ChapterSelect","Credits"})
+                game.Progress.points=3;
+                foreach(string screen in new[]{"Main","ConfirmNew","Pause","Skills","Inventory","Journal","Options","Controls","BindingDevice","Death","Ending","ChapterSelect","Credits"})
                 {
                     game.PreviewPanel(screen);yield return new WaitForSecondsRealtime(.25f);yield return new WaitForEndOfFrame();
                     Capture(Path.Combine(path,"menu-"+screen+".png"));
@@ -77,8 +68,6 @@ namespace Darklight
                     game.Progress.ending=ending;game.PreviewPanel("Victory");yield return new WaitForSecondsRealtime(.25f);yield return new WaitForEndOfFrame();
                     Capture(Path.Combine(path,"menu-Victory-"+ending+".png"));
                 }
-                game.Progress.mp3Unlocked=false;game.PreviewPanel("MP3");yield return new WaitForSecondsRealtime(.25f);yield return new WaitForEndOfFrame();
-                Capture(Path.Combine(path,"menu-MP3-bloqueado.png"));
             }
             File.WriteAllText(Path.Combine(path,"abertura.txt"),"Product="+Application.productName+"\nScene="+gameObject.scene.name+"\nHUD="+(DarklightCombatLab.Instance.PixelHUD!=null));Application.Quit();
         }

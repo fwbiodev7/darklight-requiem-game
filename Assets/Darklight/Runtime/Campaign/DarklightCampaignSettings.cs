@@ -56,7 +56,7 @@ namespace Darklight
                 skinDescription.text=preview switch
                 {
                     0=>"Cavaleiro das Jornadas\n\n<color=#E99B89>FORMAS</color>\nRuptura Arcana\nSerafim Carmesim\n\n<color=#E99B89>ALIADA</color>\nLady Arqueira",
-                    1=>"Manto verde e magia temporal\n\n<color=#E99B89>FORMA</color>\nUltimate Loki\n\n<color=#E99B89>ALIADA</color>\nUltimate Sylvie",
+                    1=>"Manto verde e magia temporal\n\n<color=#E99B89>FORMA</color>\nSoberano dos Fios\n\n<color=#E99B89>ALIADA</color>\nLysara",
                     _=>"Visual em desenvolvimento."
                 };
                 bool equipped=available&&cosmeticSkin==preview;
@@ -66,7 +66,7 @@ namespace Darklight
             foreach(var row in settingsSliders.Values)if(row.slider!=null){int percent=VolumePercent(row.read());row.slider.SetValueWithoutNotify(percent);row.percent.text=percent+"%";}
             if(audioPreferencesDirty&&Time.unscaledTime>=audioSaveAt&&(Mouse.current==null||!Mouse.current.leftButton.isPressed))FlushAudioPreferences();
         }
-        static readonly string[] SkinNames={"FABIUS ORIGINAL","DEUS DAS HISTÓRIAS","SOBERANO DA RUÍNA","FABIUS TROVÃO"};
+        static readonly string[] SkinNames={"FABIUS ORIGINAL","TECELÃO DO VÉU","SOBERANO DA RUÍNA","FABIUS TROVÃO"};
         void BuildVisualPicker()
         {
             heading.text="SKINS ESPECIAIS";bodyText.text="";

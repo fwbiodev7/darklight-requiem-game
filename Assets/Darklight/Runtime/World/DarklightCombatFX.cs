@@ -222,7 +222,7 @@ namespace Darklight
         public static void Echo(SpriteRenderer source,float duration)
         {
             if(source==null||DarklightCampaign.Instance?.ReducedFlashes==true)return;
-            var game=DarklightCampaign.Instance;Color tint=game!=null&&game.Resonance.Active>=0?DarklightResonance.Colors[game.Resonance.Active]:new Color(.8f,.2f,.35f);tint.a=.28f;
+            Color tint=new Color(.8f,.2f,.35f);tint.a=.28f;
             var fx=Create(source.sprite,source.sharedMaterial,source.transform.position,0,duration,tint);
             fx.transform.localScale=source.transform.lossyScale;fx.art.flipX=source.flipX;fx.art.sortingOrder=source.sortingOrder-1;
             source.GetPropertyBlock(echoBlock);echoBlock.SetFloat("_ResonanceTint",1);fx.art.SetPropertyBlock(echoBlock);

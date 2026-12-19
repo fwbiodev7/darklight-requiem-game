@@ -12,7 +12,10 @@ namespace Darklight
         public float Remaining { get; private set; }
         public float Energy { get; private set; } = 100;
         public readonly float[] Recovery = new float[3];
-        public bool Ready => Active < 0 && Recovery[Selected] <= 0 && Energy >= Costs[Selected];
+        readonly bool allowActivation;
+        public DarklightResonance() : this(true) { }
+        internal DarklightResonance(bool allowActivation) => this.allowActivation=allowActivation;
+        public bool Ready => allowActivation && Active < 0 && Recovery[Selected] <= 0 && Energy >= Costs[Selected];
         public float Damage => Active == 1 ? 1.45f : 1;
         public float Speed => Active == 2 ? 1.4f : 1;
         public float Agility => Active == 2 ? 1.2f : 1;

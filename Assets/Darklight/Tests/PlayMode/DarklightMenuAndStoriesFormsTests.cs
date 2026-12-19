@@ -162,7 +162,7 @@ namespace Darklight.Tests
             Assert.That(CurrentPanel(game), Is.EqualTo("TrainingForms"));
             var formBtns = GetButtons(game);
             Assert.That(formBtns.Exists(b => b.text.text == "RUPTURA"), Is.False);
-            Assert.That(formBtns.Exists(b => b.text.text == "ULTIMATE LOKI"), Is.True);
+            Assert.That(formBtns.Exists(b => b.text.text == "SOBERANO DOS FIOS"), Is.True);
             ClickButton(game, "VOLTAR");
             yield return null;
             Assert.That(CurrentPanel(game), Is.EqualTo("Training"));
@@ -203,7 +203,7 @@ namespace Darklight.Tests
             Assert.That(CurrentPanel(game), Is.EqualTo("Transformations"));
             var charFormBtns = GetButtons(game);
             Assert.That(charFormBtns.Exists(b => b.text.text.Contains("RUPTURA")), Is.False);
-            Assert.That(charFormBtns.Exists(b => b.text.text.Contains("ULTIMATE LOKI")), Is.True);
+            Assert.That(charFormBtns.Exists(b => b.text.text.Contains("SOBERANO DOS FIOS")), Is.True);
             Capture("transformations_stories.png");
             yield return null;
             ClickButton(game, "VOLTAR");

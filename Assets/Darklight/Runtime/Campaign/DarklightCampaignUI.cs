@@ -12,9 +12,9 @@ namespace Darklight
         int menuDismissFrame=-1;public bool MenuDismissedThisFrame=>menuDismissFrame==Time.frameCount;
         readonly Dictionary<string,int> focusMemory=new();
         Text weaponText;Image weaponIcon;
-        Text powerText,menuFooter;Image powerFill,powerFrame;int selection;float nextNav;int settingsDirection=1;
-        RectTransform uiRoot,overlay,menuRoot;Text heading,bodyText,chapterText,energyText,objectiveText,messageText,statusText;
-        Image energyFill,portrait,menuBackdrop;Font font;
+        Text menuFooter;int selection;float nextNav;int settingsDirection=1;
+        RectTransform uiRoot,overlay,menuRoot;Text heading,bodyText,chapterText,objectiveText,messageText,statusText;
+        Image portrait,menuBackdrop;Font font;
         RectTransform featuredBossFrame;
         Image featuredBossFill,featuredBossEcho;
         Text featuredBossTitle,featuredBossPhase;
@@ -37,18 +37,12 @@ namespace Darklight
             PolishHUD();
             weaponIcon=ImageAt(uiRoot,"ArmaEquipada",12,310,24,24,WeaponIcon(weaponDefinitions[0]));weaponIcon.preserveAspect=true;weaponText=TextAt(uiRoot,"Arma",42,310,196,26,5);
             chapterText=TextAt(uiRoot,"Capitulo",264,31,112,10,5);chapterText.alignment=TextAnchor.MiddleCenter;
-            energyText=TextAt(uiRoot,"Energia",12,78,168,10,5);energyText.alignment=TextAnchor.MiddleCenter;
-            energyFill=ImageAt(uiRoot,"EnergiaBarra",12,90,132,2,null);energyFill.color=new Color(.45f,.15f,.75f);
             objectiveText=TextAt(uiRoot,"Objetivo",208,10,292,18,5);objectiveText.alignment=TextAnchor.UpperCenter;objectiveText.horizontalOverflow=HorizontalWrapMode.Wrap;
             statusText=TextAt(uiRoot,"Progresso",12,64,188,10,5);statusText.alignment=TextAnchor.UpperLeft;
             CreateFeaturedBossBar();
             messageText=TextAt(uiRoot,"Aviso",140,278,360,18,6);messageText.alignment=TextAnchor.MiddleCenter;
             var mode=uiRoot.Find("Modo");if(mode!=null)mode.GetComponent<Text>().text="";
             overlay=RectAt(uiRoot,"Menus",0,0,640,360);menuBackdrop=overlay.gameObject.AddComponent<Image>();menuBackdrop.color=new Color(.02f,.02f,.04f,.88f);menuBackdrop.raycastTarget=false;
-            powerFrame=ImageAt(uiRoot,"MP3Compacto",432,302,196,46,HUDArt(2,extras[7]));powerFrame.type=Image.Type.Sliced;powerFrame.pixelsPerUnitMultiplier=8.333333f;
-            ImageAt(powerFrame.transform,"MP3",7,7,22,28,extras[2]).preserveAspect=true;
-            powerText=TextAt(powerFrame.transform,"Modo",36,7,151,30,6);powerText.horizontalOverflow=HorizontalWrapMode.Wrap;
-            powerFill=ImageAt(powerFrame.transform,"Energia",36,37,145,3,null);
             menuRoot=RectAt(overlay,"Painel",24,16,592,328);
             var frame=ImageAt(menuRoot,"Moldura",0,0,592,328,UIArt(0,extras[6]));
             frame.color=Color.white;frame.type=Image.Type.Sliced;frame.pixelsPerUnitMultiplier=8.333333f;
@@ -64,13 +58,9 @@ namespace Darklight
             TickMenuPolish();TickGameOverArtwork();UpdateEnemyBars();
             if(Weapons?.Equipped!=null){weaponIcon.sprite=WeaponIcon(Weapons.Equipped);weaponText.text=Weapons.Equipped.displayName+"  "+lab.Input.BindingLabel("WeaponNext")+"\n"+(Weapons.Equipped.id==DarklightWeaponId.Katana?lab.Input.BindingLabel("Skill")+": ONDA":lab.Player.Model.WeaponSpecialRemaining>0?"ESPECIAL: "+lab.Player.Model.WeaponSpecialRemaining.ToString("0.0")+"s":lab.Input.BindingLabel("WeaponSpecial")+": ESPECIAL");}
             chapterText.text=(ExploringNewRegion?"REGIÃO "+(RegionChapter+1):"CAP. "+(Progress.chapter+1))+"  "+Rank;
-            energyText.text=(Form>0?PresentedFormName(Form)+" "+FormTime.ToString("0"):"SANGUE "+Energy.ToString("0"));
             Vector2 goal=ExploringNewRegion?RegionGoal:CampaignPortalVisible?CampaignPortalPoint:Map.Arenas[encounter];Vector2 delta=goal-(Vector2)lab.Player.transform.position;
             string compass=new[]{"S","SO","O","NO","N","NE","L","SE"}[DarklightCharacterView.DirectionIndex(delta)];
             objectiveText.text=ExploringNewRegion?"MEMÓRIAS "+VisitedRegionAreas+"/"+Map.Art.areas.Length+"  "+compass+"  "+delta.magnitude.ToString("0")+"m":encounterStarted?Objective:(chapterCleared?"PORTAL":encounter==3?DarklightCampaignRoute.GateTitle(Progress.chapter):"SELO "+(encounter+1)+"/3")+"  "+compass+"  "+delta.magnitude.ToString("0")+"m";statusText.text="NV "+Progress.level+"  XP "+Progress.xp+"/"+Progress.NeededXP+"  "+lab.Input.BindingLabel("Potion")+":"+Progress.potions;
-            int selected=Resonance.Selected;float cooldown=Resonance.Recovery[selected];
-            powerFrame.gameObject.SetActive(Active&&Progress.mp3Unlocked);powerFill.color=DarklightResonance.Colors[selected];powerFill.rectTransform.sizeDelta=new Vector2(145*Resonance.Energy/100,3);
-            powerText.text=DarklightResonance.Names[selected]+"\n"+(Resonance.Active==selected?Resonance.Remaining.ToString("0.0")+"s ATIVO":cooldown>0?cooldown.ToString("0")+"s RECARGA":lab.Input.BindingLabel("Power")+": ATIVAR")+"   "+Resonance.Energy.ToString("0")+"%\n1/2 OU DIRECIONAL: MODO";
             messageText.text=noticeTime>0?notice:"";
             var boss=CurrentBoss;
             PresentFeaturedBossBar(boss);
@@ -145,10 +135,10 @@ namespace Darklight
             if(value=="LoadGames")returnPanel=panel=="Death"?"Death":"Main";
             if(value=="Credits"){creditsReturnPanel=panel;showLicenses=false;}
             if(value=="Options"&&(panel=="Main"||panel=="Pause"||panel=="Victory"))returnPanel=panel;
-            else if(value=="VampireSkills"||value=="Skills"||value=="Inventory"||value=="Weapons"||value=="WeaponCombos"||value=="StageResults"||value=="AbyssHelp"||value=="Journal"||value=="MP3")returnPanel="Pause";
+            else if(value=="VampireSkills"||value=="Skills"||value=="Inventory"||value=="Weapons"||value=="WeaponCombos"||value=="StageResults"||value=="AbyssHelp"||value=="Journal")returnPanel="Pause";
             focusMemory[panel]=selection;panel=value;selection=focusMemory.TryGetValue(value,out var savedFocus)?savedFocus:0;nextNav=Time.unscaledTime+.15f;lab.SetPaused(true);AudioDirector?.StopCombat();music.Pause();ambient.Pause();RefreshPanel();
         }
-        void Close(){menuDismissFrame=Time.frameCount;StopMenuMusic();panel="";SetHUDVisible(true);overlay.gameObject.SetActive(false);lab.SetPaused(screenTransitionBusy);if(!screenTransitionBusy&&!DarklightAutomation.Silent&&(resonance>=0||HasFirstAwakeningMusic))music.UnPause();}
+        void Close(){menuDismissFrame=Time.frameCount;StopMenuMusic();panel="";SetHUDVisible(true);overlay.gameObject.SetActive(false);lab.SetPaused(screenTransitionBusy);if(!screenTransitionBusy&&!DarklightAutomation.Silent&&HasFirstAwakeningMusic)music.UnPause();}
         void SetHUDVisible(bool value){foreach(Transform child in uiRoot)if(child.name!="Mundo640x360"&&child.name!="Menus"&&child.name!="PassagemDeFase"&&child.name!="TransicaoAprovada"&&child.name!="ApresentacaoAprovada")child.gameObject.SetActive(value);if(loadingRoot!=null)loadingRoot.gameObject.SetActive(phaseLoading);if(value)PolishHUD();overlay.SetAsLastSibling();}
         void ClearButtons(){foreach(var b in buttons)Destroy(b.rect.gameObject);buttons.Clear();menuBorders.Clear();menuHalos.Clear();}
         void Button(string label,Action action,bool enabled=true,Sprite icon=null)
@@ -205,16 +195,11 @@ namespace Darklight
                 case "Weapons":BuildWeaponGuides();break;
                 case "AbyssHelp":BuildAbyssHelp();break;
                 case "Inventory":
-                    heading.text="INVENTARIO";bodyText.text="V / LS: trocar Katana e Punhos/Grevas\nELIXIRES: "+Progress.potions+" | MEMORIAS: "+Progress.shards+"/10\nMP3: "+(Progress.mp3Unlocked?"DESBLOQUEADO":"MISSAO FREQUENCIA DO VEU");
+                    heading.text="INVENTARIO";bodyText.text="V / LS: trocar Katana e Punhos/Grevas\nELIXIRES: "+Progress.potions+" | MEMORIAS: "+Progress.shards+"/10";
                     Button("USAR ELIXIR (+45% VIDA)",()=>{UsePotion();RefreshPanel();},Progress.potions>0&&health.HealthPercent<1&&!health.IsDead);for(int i=0;i<weaponDefinitions.Length;i++){if(i!=0&&i!=2)continue;int index=i;Button((i==0?"KATANA":"PUNHOS / GREVAS")+(Weapons.Equipped==weaponDefinitions[i]?" - EQUIPADA":""),()=>{Weapons.Request(index);Close();},Weapons.Unlocked(i),WeaponIcon(weaponDefinitions[i]));}Button("VOLTAR",()=>Open("Pause"));break;
                 case "Journal":
-                    heading.text="DIARIO";bodyText.text=Objective+"\n\n"+(Progress.mp3Unlocked?"Frequencia do Veu concluida.":Progress.mp3Quest>0?"Frequencia do Veu: "+Mathf.Min(3,Progress.mp3Quest-1)+"/3 componentes. Volte a Icaro.":"Icaro Nox espera no distrito do vinil (cap. 2).")+"\nMemorias opcionais: aproxime-se dos fragmentos e use E / A.";
+                    heading.text="DIARIO";bodyText.text=Objective+"\n\nMemorias opcionais: aproxime-se dos fragmentos e use E / A.";
                     Button("VOLTAR",()=>Open("Pause"));break;
-                case "MP3":
-                    heading.text="DARK RESONANCE";bodyText.text=!Progress.mp3Unlocked?"Recupere tres componentes para Icaro Nox\nno capitulo 2. A campanha funciona sem o MP3.":resonance>=0?"Modo ativo - "+resonanceTime.ToString("0")+"s restantes":resonanceCooldown>0?"RECARGA: "+resonanceCooldown.ToString("0")+"s":"LOVE: cura 1.4%/s, 18s\nFORCA: dano +45%, 12s\nFOCO: ataque +40%, 14s\nRecargas: 32/28/30s\nB / segure RS para ativar; 1/2 escolhe";
-                    portrait.gameObject.SetActive(true);portrait.sprite=extras[2];portrait.rectTransform.anchoredPosition=new Vector2(367,-62);
-                    string[] names={"LOVE - JOIN ME IN DEATH","LOVE - WINGS OF A BUTTERFLY","THRASH - SEEK & DESTROY","THRASH - CREEPING DEATH","HEAVY - ENTER SANDMAN"};
-                    for(int i=0;i<5;i++){int index=i;Button(names[i],()=>SelectSong(index),Progress.mp3Unlocked&&resonance<0&&phonesTime<=0&&Resonance.Recovery[index<2?0:index<4?2:1]<=0&&Resonance.Energy>=DarklightResonance.Costs[index<2?0:index<4?2:1]);}Button("VOLTAR",()=>Open("Pause"));break;
                 case "Options":BuildSettings();break;
                 case "Controls":BuildControls();break;
                 case "BindingDevice":BuildControls();break;
@@ -331,7 +316,7 @@ namespace Darklight
             Open("Victory");
             Sound(3);
         }
-        string ActionLabel(string name)=>name switch{"AbyssHeavy"=>"CAVALEIRO: PESADO","AbyssSaw"=>"CAVALEIRO: SERRAS","AbyssBike"=>"CAVALEIRO: MOTO / FINAL","AbyssDrift"=>"CAVALEIRO: DERRAPAGEM","Move"=>"MOVER","Potion"=>"ELIXIR","Journal"=>"DIARIO","Pause"=>"PAUSAR","MapPan"=>"MOVER MAPA","MapCursor"=>"CURSOR DO MAPA","MapZoomIn"=>"APROXIMAR MAPA","MapZoomOut"=>"AFASTAR MAPA","MapCenter"=>"CENTRALIZAR MAPA","MapMark"=>"MARCAR MAPA","MapClear"=>"APAGAR MARCA","MapObjective"=>"OBJETIVO","MapView"=>"ESTILO DO MAPA","Interact"=>"INTERAGIR","Light"=>"LEVE","Heavy"=>"PESADO","Dodge"=>"ESQUIVA","Parry"=>"PARRY","Skill"=>"ONDA","LadyAssist"=>"CHAMAR LADY","Transform"=>"TRANSFORMAR","MP3"=>"MP3","Map"=>"MAPA DA FASE","Power"=>"ATIVAR PODER","PowerNext"=>"PROXIMO PODER","PowerPrevious"=>"PODER ANTERIOR","WeaponNext"=>"TROCAR ARMA","Aerial"=>"ATAQUE AEREO","WeaponSpecial"=>"ESPECIAL DA ARMA","Vampire"=>"PODER DE SANGUE","VampireNext"=>"PROXIMO PODER DE SANGUE",_=>name};
+        string ActionLabel(string name)=>name switch{"AbyssHeavy"=>"CAVALEIRO: PESADO","AbyssSaw"=>"CAVALEIRO: SERRAS","AbyssBike"=>"CAVALEIRO: MOTO / FINAL","AbyssDrift"=>"CAVALEIRO: DERRAPAGEM","Move"=>"MOVER","Potion"=>"ELIXIR","Journal"=>"DIARIO","Pause"=>"PAUSAR","MapPan"=>"MOVER MAPA","MapCursor"=>"CURSOR DO MAPA","MapZoomIn"=>"APROXIMAR MAPA","MapZoomOut"=>"AFASTAR MAPA","MapCenter"=>"CENTRALIZAR MAPA","MapMark"=>"MARCAR MAPA","MapClear"=>"APAGAR MARCA","MapObjective"=>"OBJETIVO","MapView"=>"ESTILO DO MAPA","Interact"=>"INTERAGIR","Light"=>"LEVE","Heavy"=>"PESADO","Dodge"=>"ESQUIVA","Parry"=>"PARRY","Skill"=>"ONDA","LadyAssist"=>"CHAMAR LADY","Transform"=>"TRANSFORMAR","Map"=>"MAPA DA FASE","WeaponNext"=>"TROCAR ARMA","Aerial"=>"ATAQUE AEREO","WeaponSpecial"=>"ESPECIAL DA ARMA","Vampire"=>"PODER DE SANGUE","VampireNext"=>"PROXIMO PODER DE SANGUE",_=>name};
         RectTransform RectAt(Transform parent,string name,float x,float y,float w,float h)
         {var rect=new GameObject(name,typeof(RectTransform)).GetComponent<RectTransform>();rect.SetParent(parent,false);rect.anchorMin=rect.anchorMax=rect.pivot=new Vector2(0,1);rect.anchoredPosition=new Vector2(x,-y);rect.sizeDelta=new Vector2(w,h);return rect;}
         Image ImageAt(Transform parent,string name,float x,float y,float w,float h,Sprite sprite)

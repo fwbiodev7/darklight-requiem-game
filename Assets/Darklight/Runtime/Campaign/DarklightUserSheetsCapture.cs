@@ -27,7 +27,7 @@ namespace Darklight
             Directory.CreateDirectory(folder);DarklightAutomation.Silent=true;AudioListener.pause=true;
             while(!UnityEngine.Rendering.SplashScreen.isFinished||DarklightCampaign.Instance?.PlaytestSession!=true)yield return null;
             yield return new WaitForSecondsRealtime(.6f);
-            var game=DarklightCampaign.Instance;game.PreviewChapter(0);yield return null;game.Progress.mp3Unlocked=true;game.Progress.weaponUnlocks=7;var lab=DarklightCombatLab.Instance;var fighter=lab.Player;
+            var game=DarklightCampaign.Instance;game.PreviewChapter(0);yield return null;game.Progress.weaponUnlocks=7;var lab=DarklightCombatLab.Instance;var fighter=lab.Player;
             game.FreezeUserSheetsWorld();fighter.enabled=false;
             var view=fighter.GetComponent<DarklightCharacterView>();var body=fighter.GetComponent<Rigidbody2D>();var display=fighter.transform.Find("FabioVisual").GetComponent<SpriteRenderer>();
             body.position=game.Map.SafeSpawn(game.Map.Arenas[0]+Vector2.down*2.5f);body.linearVelocity=Vector2.zero;Physics2D.SyncTransforms();

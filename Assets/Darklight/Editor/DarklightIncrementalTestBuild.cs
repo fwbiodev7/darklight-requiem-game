@@ -12,6 +12,7 @@ namespace Darklight.Editor
     {
         public static void BuildBundleAndScripts()
         {
+            DarklightDistributionAudioGuard.ValidateAssetTree();
             string[] args = Environment.GetCommandLineArgs();
             int outputArg = Array.IndexOf(args, "-darklightIncrementalOutput");
             string stage = Path.GetFullPath(outputArg >= 0 && outputArg + 1 < args.Length

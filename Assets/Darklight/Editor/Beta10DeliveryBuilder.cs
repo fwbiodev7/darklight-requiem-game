@@ -10,16 +10,6 @@ namespace Darklight.Editor
         public static void Build()
         {
             PlayerSettings.bundleVersion="1.0.0";
-            for(int form=1;form<=3;form++)
-            {
-                var path="Assets/Darklight/Resources/Darklight/Music/"+TodayTransformationMusic.ResourceForForm(form)+".mp3";
-                var importer=AssetImporter.GetAtPath(path) as AudioImporter;
-                if(importer==null)throw new InvalidOperationException("Missing transformation theme: "+form);
-                var settings=importer.defaultSampleSettings;settings.loadType=AudioClipLoadType.Streaming;
-                importer.defaultSampleSettings=settings;importer.loadInBackground=true;importer.SaveAndReimport();
-                var clip=AssetDatabase.LoadAssetAtPath<AudioClip>(path);
-                if(clip==null||clip.loadType!=AudioClipLoadType.Streaming)throw new InvalidOperationException("Supplied themes must use streaming audio");
-            }
             if(!File.ReadAllText("Assets/Darklight/Runtime/Campaign/DarklightCampaignMenu.cs").Contains("BETA 1.0"))throw new InvalidOperationException("Beta version label missing");
             AssetDatabase.SaveAssets();Directory.CreateDirectory(Work+"Windows");
             File.WriteAllText(Work+"map4-validation.txt",Beta10MapValidation.Validate());

@@ -53,14 +53,9 @@ namespace Darklight.Editor
                 var settings=new TextureImporterSettings();importer.ReadTextureSettings(settings);settings.spriteMeshType=SpriteMeshType.FullRect;importer.SetTextureSettings(settings);
                 importer.SaveAndReimport();
             }
-            const string menuPath="Assets/Darklight/Audio/Music/metal-in-the-night-def-lev.mp3";
-            var audio=AssetImporter.GetAtPath(menuPath) as AudioImporter;
-            if(audio==null)throw new InvalidOperationException("Missing supplied menu track");
-            var samples=audio.defaultSampleSettings;samples.loadType=AudioClipLoadType.Streaming;samples.compressionFormat=AudioCompressionFormat.Vorbis;samples.quality=.7f;samples.preloadAudioData=false;
-            audio.defaultSampleSettings=samples;audio.forceToMono=false;audio.loadInBackground=true;audio.SaveAndReimport();
             EditorSceneManager.OpenScene("Assets/Darklight/Scenes/DarklightCampaign.unity");
             var game=UnityEngine.Object.FindAnyObjectByType<DarklightCampaign>();
-            game.menuMusic=AssetDatabase.LoadAssetAtPath<AudioClip>(menuPath);
+            game.menuMusic=null;
             var player=UnityEngine.Object.FindAnyObjectByType<DarklightFighter>();
             DarklightAppearanceBuilder.Apply(game,player,true);
             EditorUtility.SetDirty(game);EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());
@@ -72,7 +67,7 @@ namespace Darklight.Editor
             EditorSceneManager.OpenScene("Assets/Darklight/Scenes/DarklightCampaign.unity");
             QualitySettings.antiAliasing=0;QualitySettings.anisotropicFiltering=AnisotropicFiltering.Disable;
             AssetDatabase.SaveAssets();
-            Debug.Log("Sprite repair: 16 separated atlases; original sprite IDs retained; menu track imported as streaming audio.");
+            Debug.Log("Sprite repair: 16 separated atlases; original sprite IDs retained.");
         }
     }
 }

@@ -36,22 +36,9 @@ namespace Darklight.Editor
             game.pixelMaterial=AssetDatabase.LoadAssetAtPath<Material>(Root+"Art/PixelSprite.mat");
             game.floorTiles=Slice("FloorTilesV2",false);game.architecture=Slice("ArchitectureV2",true);game.enemyFrames=Slice("Enemies",true);game.bossFrames=Slice("Bosses",true);game.extras=Slice("Extras",true);game.formFrames=Slice("Forms",true);game.enemyAttacks=Slice("EnemyAttacks",true);game.bossAttacks=Slice("BossAttacks",true);lab.Player.GetComponent<DarklightCharacterView>().motion=Slice("FabioMotion",true);lab.Player.GetComponent<DarklightCharacterView>().actions=Slice("Actions",true);
             DarklightUserArtImporter.Apply(game);
-            string[] names={"him-join-me-in-death","him-wings-of-a-butterfly","metallica-seek-and-destroy-remastered","metallica-creeping-death","metallica-enter-sandman"};
+            // Keep all five Dark Resonance selections available without private tracks.
             game.tracks=new AudioClip[5];
-            for(int i=0;i<5;i++)
-            {
-                string path=Root+"Audio/Music/"+names[i]+".mp3";
-                var importer=AssetImporter.GetAtPath(path) as AudioImporter;
-                // Public source snapshots may omit optional, locally supplied music.
-                if(importer==null){game.tracks[i]=null;continue;}
-                var settings=importer.defaultSampleSettings;settings.loadType=AudioClipLoadType.Streaming;settings.compressionFormat=AudioCompressionFormat.Vorbis;settings.quality=.7f;settings.preloadAudioData=false;settings.sampleRateSetting=AudioSampleRateSetting.PreserveSampleRate;
-                importer.defaultSampleSettings=settings;importer.forceToMono=false;importer.loadInBackground=true;importer.SaveAndReimport();
-                game.tracks[i]=AssetDatabase.LoadAssetAtPath<AudioClip>(path);
-                if(game.tracks[i]==null||game.tracks[i].loadType!=AudioClipLoadType.Streaming)throw new InvalidOperationException("Music import failed: "+path);
-            }
-            game.menuMusic=AssetDatabase.LoadAssetAtPath<AudioClip>(Root+"Audio/Music/metal-in-the-night-def-lev.mp3");
-            var menuImporter=AssetImporter.GetAtPath(Root+"Audio/Music/metal-in-the-night-def-lev.mp3") as AudioImporter;
-            if(menuImporter!=null){var settings=menuImporter.defaultSampleSettings;settings.loadType=AudioClipLoadType.Streaming;settings.compressionFormat=AudioCompressionFormat.Vorbis;settings.quality=.7f;settings.preloadAudioData=false;menuImporter.defaultSampleSettings=settings;menuImporter.forceToMono=false;menuImporter.loadInBackground=true;menuImporter.SaveAndReimport();}
+            game.menuMusic=null;
             // Retiming uses Unity assets, preserving their GUIDs and references.
             string[] attackNames={"Leve1","Leve2","Leve3","Pesado","Carregado","ContraAtaque","OndaDoVeu"};
             float[] startups={.055f,.065f,.08f,.10f,.15f,.035f,.085f},actives={.075f,.08f,.10f,.11f,.14f,.09f,.12f},recoveries={.14f,.15f,.18f,.20f,.23f,.13f,.18f};
@@ -106,6 +93,63 @@ namespace Darklight.Editor
             EditorSceneManager.OpenScene(Root+"Scenes/DarklightCampaign.unity");EditorSceneManager.playModeStartScene=AssetDatabase.LoadAssetAtPath<SceneAsset>(Root+"Scenes/DarklightCampaign.unity");
             EditorApplication.ExecuteMenuItem("Window/General/Game");
             // Open for manual inspection. Entering Play (and starting the soundtrack) belongs to the user.
+        }
+    }
+
+    internal sealed class DarklightDistributionAudioGuard : UnityEditor.Build.IPreprocessBuildWithReport
+    {
+        static readonly System.Collections.Generic.Dictionary<string,long> PrivateTracks =
+            new(System.StringComparer.OrdinalIgnoreCase)
+            {
+                ["him-join-me-in-death.mp3"] = 3491290L,
+                ["him-wings-of-a-butterfly.mp3"] = 8469987L,
+                ["metal-in-the-night-def-lev.mp3"] = 5270630L,
+                ["metallica-creeping-death.mp3"] = 15933469L,
+                ["metallica-enter-sandman.mp3"] = 5305363L,
+                ["metallica-seek-and-destroy-remastered.mp3"] = 14036348L,
+                ["FirstVampireAwakening.mp3"] = 1317407L,
+                ["RequiemTheme.mp3"] = 3811787L,
+                ["RockTheme.mp3"] = 4133616L,
+                ["VioletTransformation.mp3"] = 7169280L,
+                ["WhiteTransformation.mp3"] = 6115578L,
+            };
+        static readonly System.Collections.Generic.HashSet<long> PrivateTrackSizes = new(PrivateTracks.Values);
+        static readonly System.Collections.Generic.HashSet<string> PrivateTrackHashes = new()
+        {
+            "a49482dda6158527e626b22d6e8a24cc3aa57c6c2391d35490b8d12e8c8aadef",
+            "d9c0a1d57963b56a00576e3dffe5f05b3d371b04dff0403d835c1605365d29b9",
+            "97c9e683334650b4f468b74c6424f7c8d6973c74789f395000c73102646bb467",
+            "e89a731c71f48403224dd116a82c89aa19fbf3f999289b5b85007ab134d479ae",
+            "e30ebfe36b7c177a1bd4bfbe1e6c0515b74a656f88d5370b9b88c00bdc6a028d",
+            "2e98c982f2c2325be284c0677bf24cea4aaa5532a9891f3dd917e18dcd558488",
+            "ab38103dd8fbc2e3fd3134ca7db1c719f6941370d6c54c763f90a89832725788",
+            "712147fea9ea2fbb1798a1237b26a1979587103c2e0905954d0dfbdafca3f528",
+            "fb8dacdf452f923ec776982ff4bda903a6b5b468642b5cd1ac19b6d0ce517af5",
+            "1ee5c52d6a01fb22dfbc358c44c8553a3cd1d387ba040bbafef20a341800ba74",
+            "0e78c784689f83f3113e4554d77f1dce74939a90bac3774aea9aaf58d8395f25",
+        };
+
+        public int callbackOrder => -1000;
+        public void OnPreprocessBuild(BuildReport report) => ValidateAssetTree();
+
+        internal static void ValidateAssetTree()
+        {
+            using var sha256 = System.Security.Cryptography.SHA256.Create();
+            foreach (string path in Directory.EnumerateFiles(Application.dataPath, "*", SearchOption.AllDirectories))
+            {
+                if (path.EndsWith(".meta", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                bool isPrivate = PrivateTracks.ContainsKey(Path.GetFileName(path));
+                if (!isPrivate && PrivateTrackSizes.Contains(new FileInfo(path).Length))
+                {
+                    using var stream = File.OpenRead(path);
+                    var hash = BitConverter.ToString(sha256.ComputeHash(stream)).Replace("-", "").ToLowerInvariant();
+                    isPrivate = PrivateTrackHashes.Contains(hash);
+                }
+                if (isPrivate)
+                    throw new UnityEditor.Build.BuildFailedException(
+                        "Private music in Assets. Move this file outside the Unity project before building: " + path);
+            }
         }
     }
 }

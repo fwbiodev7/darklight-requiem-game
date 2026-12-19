@@ -84,3 +84,11 @@ h2{font-size:40px}.block,.feature{padding-block:50px}
 dialog img{max-height:none}
 }
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}}
+
+.downloads,.download-info{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin:26px 0}
+.downloads .cta{justify-content:space-between;max-width:100%;min-width:min(240px,100%)}
+.downloads small{display:block;font-size:13px;font-weight:500;color:#ffe1ce;margin-top:3px}
+.downloads b{font-size:22px;line-height:1}
+.download-info{column-gap:24px}
+#jogar strong{color:#fff1dd;overflow-wrap:anywhere}
+@media(max-width:560px){.downloads .cta{width:100%}.downloads{gap:10px}.download-info{gap:14px}}

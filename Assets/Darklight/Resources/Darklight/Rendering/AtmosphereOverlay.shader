@@ -2,6 +2,7 @@ Shader "Darklight/AtmosphereOverlay"
 {
     Properties {
         [PerRendererData] _MainTex ("Soft sprite", 2D) = "white" {}
+        _RainVeil ("Lunar rain",Float)=0
         _Mirror ("Reflection",Float)=0
         _FootY ("Contact",Float)=0
         _GroundFilter ("Ground filter only", Float) = 0
@@ -29,7 +30,7 @@ Shader "Darklight/AtmosphereOverlay"
         struct A { float4 vertex:POSITION; float2 uv:TEXCOORD0; fixed4 color:COLOR; };
         struct V { float4 vertex:SV_POSITION; float2 uv:TEXCOORD0; float2 world:TEXCOORD1; fixed4 color:COLOR; };
         sampler2D _MainTex,_LutTexA,_LutTexB; float4 _MainTex_TexelSize;
-        float _Mirror,_FootY,_DLSurfaceLevel; float4 _DLWetLamp, _DLWetTint, _DLWetLamp2, _DLWetTint2;
+        float4 _SkyView; float _RainVeil; float _Mirror,_FootY,_DLSurfaceLevel; float4 _DLWetLamp, _DLWetTint, _DLWetLamp2, _DLWetTint2;
         float _GroundFilter,_Strength,_Wetness,_LampReflection,_SurfaceClock,_ClimatePalette; fixed4 _FilterColor;
         float _LutContribA,_LutContribB,_LutTransition,_LutSaturation,_LutContrast,_LutExposureEV;
         float3 SampleLutStrip(sampler2D lut, float3 c) {
@@ -43,15 +44,50 @@ Shader "Darklight/AtmosphereOverlay"
             return lerp(tex2D(lut, uv0).rgb, tex2D(lut, uv1).rgb, frac(q.b));
         }
         V vert(A a) { V v; v.vertex=UnityObjectToClipPos(a.vertex); v.world=mul(unity_ObjectToWorld,a.vertex).xy; v.uv=a.uv; v.color=a.color; return v; }
+        float rainLine(float2 p,float time,float seed)
+        {
+            float2 g=float2((p.x-p.y*.27)*6.8+seed,(p.y+time*5.9)*.82);
+            float2 id=floor(g);
+            float rnd=frac(52.982*frac(dot(id,float2(.06711,.005837))));
+            float2 local=frac(g);
+            float dx=abs(local.x-(.09+.82*frac(rnd*19.73)));
+            float dy=abs(local.y-(.19+.62*frac(rnd*5.29)));
+            return (1-smoothstep(.01,.061,dx))*(1-smoothstep(.012,.145,dy))*smoothstep(.45,1,rnd);
+        }
         fixed4 frag(V v):SV_Target {
+            if(_RainVeil>.5) {
+                float2 uv=(v.world-_SkyView.xy)*_SkyView.zw+.5;
+                float2 p=floor(v.world*64)/64;
+                float time=_SurfaceClock;
+                float h=1-uv.y;
+                float wisps=.5+.24*sin(p.x*2.1+p.y*3.4+time*.31)+.16*sin(p.x*.8-p.y*5.6+time*.19)+.10*sin(p.y*8.7+sin(p.x*3.2));
+                float mist=saturate(.37+wisps);
+                float beam=uv.x-.49*h-.082;
+                float width=.038+.086*h;
+                float stria=.62+.2*sin(beam*99+sin(beam*73))+.18*sin(beam*181+time*.15);
+                float shafts=(1-smoothstep(.002,width,abs(beam)))*stria;
+                shafts+=.48*(1-smoothstep(.001,width*.42,abs(beam-.103)));
+                shafts+=.35*(1-smoothstep(.001,width*.31,abs(beam+.082)));
+                shafts*=saturate(1-h*1.58)*.38*mist;
+                float drift=p.x*.92-time*.21;
+                float veil=.075*(1-smoothstep(.01,.105,abs(uv.y-.25-.044*sin(drift)-.012*sin(drift*3))))*smoothstep(.08,.42,abs(uv.x-.5));
+                veil+=.044*(1-smoothstep(.01,.084,abs(uv.y-.66-.047*sin(drift*.72+time*.34))));
+                float rain=rainLine(v.world,time,3.14)*.42+rainLine(v.world*1.48,time*1.22,9.8)*.21;
+                float focus=smoothstep(.06,.27,length((uv-.5)*float2(1.6,1)));
+                float amount=(shafts+veil*mist*mist*.75+rain*(.5+.72*focus))*_DLSurfaceLevel;
+                return float4(.31,.54,.87,saturate(amount));
+            }
             if(_Mirror>.5) {
+                // The south stair flight breaks the wet surface of the landing.
+                float2 steps=abs(v.world-float2(0,-23.48));
+                float risers=(1-smoothstep(3.86,4.12,steps.x))*(1-smoothstep(1.10,1.22,steps.y));
                 float row=floor(v.world.y*36);
                 float ripple=sin(row*.91+_SurfaceClock*2.8+sin(row*.33));
-                float depth=saturate((_FootY-v.world.y)*.85);
+                float depth=saturate((_FootY-v.world.y)*.57);
                 float2 uv=v.uv+float2(floor(ripple*(2+depth*6))*_MainTex_TexelSize.x,0);
                 float4 image=tex2D(_MainTex,uv);
-                image.rgb=image.rgb*float3(.53,.69,.92)+float3(.012,.022,.043);
-                image.a*=.59*(1-depth)*(.66+.34*ripple)*_DLSurfaceLevel;
+                image.rgb=image.rgb*float3(.72,.73,.92)+float3(.002,.004,.009);
+                image.a*=(1-risers)*.90*(1-depth)*(.82+.18*ripple)*_DLSurfaceLevel;
                 return image;
             }
             fixed4 c=tex2D(_MainTex,v.uv)*v.color;
@@ -114,7 +150,7 @@ Shader "Darklight/AtmosphereOverlay"
                     float2 slope=float2(tex2D(_MainTex,uv+float2(t.x,0)).g,tex2D(_MainTex,uv+float2(0,t.y)).g)-tex2D(_MainTex,uv).gg;
                     float3 n=normalize(float3(-slope*4,1));
                     float pools=saturate(1-length(slope)*18);
-                    float water=.16*pools*smoothstep(.01,.06,luma);
+                    float water=.11*pools*smoothstep(.01,.06,luma);
                     float wave=sin(p.y*38+sin(p.x*3.2+_SurfaceClock*.73)*1.9+_SurfaceClock*1.2);
                     float ridge=smoothstep(.30,.94,wave);
                     float stone=smoothstep(.002,.031,luma)*(1-smoothstep(.12,.25,luma))*(1-warm);
@@ -133,7 +169,7 @@ Shader "Darklight/AtmosphereOverlay"
                     float shafts=pow(saturate(.5+.5*sin(p.x*3.3-p.y*1.1+sin(p.x*.9))),8);
                     float cavity=saturate((slope.x+slope.y)*6);
                     c.rgb*=1-.40*cavity*_DLSurfaceLevel;
-                    c.rgb+=floor((sky*.7+lamp*2+float3(.1,.2,.35)*(water*ring+.23*shafts))*48+.5)/48*stone*_Wetness*_DLSurfaceLevel;
+                    c.rgb+=floor((sky*.57+lamp*2.5+float3(.1,.2,.35)*(water*ring+.035*shafts))*48+.5)/48*stone*_Wetness*_DLSurfaceLevel;
                 }
                 c.a*=_Strength*(1-emissive*.88);
             } else if (_LampReflection>.5) {

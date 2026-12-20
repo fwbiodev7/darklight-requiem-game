@@ -160,26 +160,44 @@ namespace Darklight
                     if(game.Progress.chapter!=0 || (strength>0)==legacy)result.exception+="Surface state mismatch";
                 }
                 DarklightAtmosphereController.CompareLegacy=false;
-                var hud=lab.PixelHUD.transform.Find("HUD640x360").gameObject;
-                var hidden=new List<CanvasGroup>(); foreach(Transform item in hud.transform){if(lab.PixelHUD.worldImage!=null && lab.PixelHUD.worldImage.transform.IsChildOf(item))continue;if(item.GetComponent<CanvasGroup>()!=null){item.gameObject.SetActive(false);continue;}var group=item.gameObject.AddComponent<CanvasGroup>();group.alpha=0;hidden.Add(group);}
                 yield return new WaitForSecondsRealtime(.6f);
                 yield return new WaitForEndOfFrame();
-                Capture("sem-hud");
+                // The HUD canvas also displays the world. Read its input directly.
+                var source=lab.WorldCamera.targetTexture;
+                File.WriteAllText(Path.Combine(output,"camera.txt"),lab.WorldCamera.transform.position.ToString("F4")+" "+lab.WorldCamera.orthographicSize);
+                var full=RenderTexture.GetTemporary(1920,1080,0,RenderTextureFormat.ARGB32);
+                var pixels=new Texture2D(1920,1080,TextureFormat.RGB24,false);
                 var keyboard=InputSystem.AddDevice<Keyboard>();
+                int savedRate=Time.captureFramerate;
                 try
                 {
                     Time.captureFramerate=24;
-                    for(int i=0;i<84;i++)
+                    using(var positions=new StreamWriter(Path.Combine(output,"motion.csv")))
+                    for(int i=0;i<144;i++)
                     {
-                        var key=i<20?Key.D:i<57?Key.A:Key.D;
-                        InputSystem.QueueStateEvent(keyboard,new UnityEngine.InputSystem.LowLevel.KeyboardState(key));
+                        var old=RenderTexture.active;
+                        try
+                        {
+                            Graphics.Blit(source,full);
+                            RenderTexture.active=full;
+                            pixels.ReadPixels(new Rect(0,0,1920,1080),0,0,false);
+                        }
+                        finally{RenderTexture.active=old;}
+                        if(i==0) File.WriteAllBytes(Path.Combine(output,"sem-hud.png"),pixels.EncodeToPNG());
+                        File.WriteAllBytes(Path.Combine(output,"frame"+i.ToString("D3")+".jpg"),pixels.EncodeToJPG(96));
+                        positions.WriteLine(i+";"+lab.Player.transform.position.ToString("F3"));
+                        var key=i<16?Key.D:i<50?Key.A:i<72?Key.D:i<97?Key.S:i<122?Key.W:Key.None;
+                        InputSystem.QueueStateEvent(keyboard,key==Key.None?new UnityEngine.InputSystem.LowLevel.KeyboardState():new UnityEngine.InputSystem.LowLevel.KeyboardState(key));
                         yield return new WaitForEndOfFrame();
-                        var frame=ScreenCapture.CaptureScreenshotAsTexture();
-                        File.WriteAllBytes(Path.Combine(output,"frame"+i.ToString("D3")+".jpg"),frame.EncodeToJPG(94));
-                        Destroy(frame);
                     }
                 }
-                finally{Time.captureFramerate=0;InputSystem.RemoveDevice(keyboard);foreach(var group in hidden)Destroy(group);}
+                finally
+                {
+                    Time.captureFramerate=savedRate;
+                    InputSystem.RemoveDevice(keyboard);
+                    RenderTexture.ReleaseTemporary(full);
+                    Destroy(pixels);
+                }
                 result.savesPreserved=saves.All(p=>File.Exists(p.Key)&&File.ReadAllBytes(p.Key).SequenceEqual(p.Value));
                 result.preferencesPreserved=preferences==PrefFingerprint();
                 result.success=result.samples.All(s=>s.width==1920&&s.height==1080)&&result.savesPreserved&&result.preferencesPreserved&&string.IsNullOrEmpty(result.exception);

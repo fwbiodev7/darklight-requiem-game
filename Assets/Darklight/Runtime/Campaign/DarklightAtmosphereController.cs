@@ -640,25 +640,49 @@ namespace Darklight
             mirror.sortingLayerID=reflected.sortingLayerID;
             mirror.sortingOrder=reflected.sortingOrder-2;
             Vector3 size=reflected.transform.lossyScale;
-            size.y*=.66f;
+            size.y*=.82f;
             mirror.transform.localScale=size;
             var feet=reflected.bounds.min.y;
             var at=reflected.transform.position;
-            at.y=feet-(at.y-feet)*.66f;
+            at.y=feet-(at.y-feet)*.82f;
             mirror.transform.position=at;
             mirrorInk.SetFloat("_SurfaceClock",reduced?0:clock);
             mirrorInk.SetFloat("_FootY",feet);
+        }
+        Material rainVeil;
+        SpriteRenderer air;
+        Sprite airQuad;
+        void UpdateRainVeil()
+        {
+            if(air==null)
+            {
+                airQuad=Sprite.Create(texture,new Rect(0,0,64,64),Vector2.one*.5f,64,0,SpriteMeshType.FullRect);
+                rainVeil=new Material(filterMaterial.shader){name="Rua das Cinzas — luar e chuva"};
+                rainVeil.SetFloat("_RainVeil",1);
+                air=Create("Luar e chuva",airQuad,31000);
+                air.sharedMaterial=rainVeil;
+            }
+            float height=2*view.orthographicSize;
+            float width=height*view.aspect;
+            var center=view.transform.position;
+            air.enabled=true;
+            air.transform.position=new Vector3(center.x,center.y,0);
+            Fit(air,width*1.005f,height*1.005f);
+            rainVeil.SetFloat(SurfaceClock,reduced?0:clock);
+            rainVeil.SetVector("_SkyView",new Vector4(center.x,center.y,1/width,1/height));
         }
         void UpdateSurfaces()
         {
             if (!visible || PresetIndex!=0 || quality<2 || CompareLegacy)
             {
+                if(air!=null)air.enabled=false;
                 if(mirror!=null)mirror.enabled=false;
                 if(surfaceOwner==this){ Shader.SetGlobalFloat(SurfaceLevel,0); surfaceOwner=null; }
                 return;
             }
             surfaceOwner=this;
             ReflectPlayer();
+            UpdateRainVeil();
             Shader.SetGlobalFloat(SurfaceLevel,intensity*(quality>=3?1f:.60f));
             SetWetLamp(0,WetLamp,WetTint);
             SetWetLamp(1,WetLamp2,WetTint2);
@@ -991,6 +1015,8 @@ namespace Darklight
             foreach(var sprite in mistArt) if(sprite!=null) Destroy(sprite);
             if(weatherTexture!=null) Destroy(weatherTexture);
             if(texture!=null) Destroy(texture); if(material!=null) Destroy(material);
+            if(airQuad!=null)Destroy(airQuad);
+            if(rainVeil!=null)Destroy(rainVeil);
             if(mirrorInk!=null)Destroy(mirrorInk);
             if(filterMaterial!=null) Destroy(filterMaterial);
             if(reflectionMaterial!=null) Destroy(reflectionMaterial);

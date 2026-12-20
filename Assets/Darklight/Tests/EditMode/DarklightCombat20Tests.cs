@@ -13,6 +13,27 @@ namespace Darklight.Tests
             model.Tick(attack.startup+(attack.active+attack.recovery)/.94f+.001f,default);
             Assert.That(model.State,Is.EqualTo(CombatState.Neutral));
         }
+        [TestCase(0,30)][TestCase(0,60)][TestCase(0,120)]
+        [TestCase(2,30)][TestCase(2,60)][TestCase(2,120)]
+        public void LightContactAndExitRespectRealTimeAtDifferentFrameRates(int weapon,int fps)
+        {
+            var model=new CombatModel(weapons[weapon].loadout);
+            float dt=1f/fps;
+            model.Tick(dt,new CombatInput{lightPressed=true});
+            var attack=model.Attack;
+            float expected=attack.startup+(attack.active+attack.recovery)/.94f;
+            int ticks=0,firstContact=0;
+            while(model.State==CombatState.Attack && ticks<fps*2)
+            {
+                model.Tick(dt,default);
+                ticks++;
+                if(model.ActiveThisTick && firstContact==0)firstContact=ticks;
+            }
+            Assert.That(firstContact,Is.Positive);
+            Assert.That(firstContact*dt,Is.InRange(attack.startup-.0001f,attack.startup+dt+.0001f));
+            Assert.That(model.State,Is.EqualTo(CombatState.Neutral));
+            Assert.That(ticks*dt,Is.InRange(expected-.0001f,expected+dt+.0001f));
+        }
         [SetUp]public void Profiles()
         {
             var originals=new[]{"Requiem","PresasDoVeu","LacoDaRuptura"};var source=new WeaponDefinition[3];

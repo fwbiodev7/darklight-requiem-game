@@ -2,6 +2,8 @@ Shader "Darklight/AtmosphereOverlay"
 {
     Properties {
         [PerRendererData] _MainTex ("Soft sprite", 2D) = "white" {}
+        _Mirror ("Reflection",Float)=0
+        _FootY ("Contact",Float)=0
         _GroundFilter ("Ground filter only", Float) = 0
         _FilterColor ("Cold mineral palette", Color) = (.76,.85,.91,1)
         _Strength ("Filter opacity", Range(0,1)) = .6
@@ -27,7 +29,7 @@ Shader "Darklight/AtmosphereOverlay"
         struct A { float4 vertex:POSITION; float2 uv:TEXCOORD0; fixed4 color:COLOR; };
         struct V { float4 vertex:SV_POSITION; float2 uv:TEXCOORD0; float2 world:TEXCOORD1; fixed4 color:COLOR; };
         sampler2D _MainTex,_LutTexA,_LutTexB; float4 _MainTex_TexelSize;
-        float _DLSurfaceLevel; float4 _DLWetLamp, _DLWetTint, _DLWetLamp2, _DLWetTint2;
+        float _Mirror,_FootY,_DLSurfaceLevel; float4 _DLWetLamp, _DLWetTint, _DLWetLamp2, _DLWetTint2;
         float _GroundFilter,_Strength,_Wetness,_LampReflection,_SurfaceClock,_ClimatePalette; fixed4 _FilterColor;
         float _LutContribA,_LutContribB,_LutTransition,_LutSaturation,_LutContrast,_LutExposureEV;
         float3 SampleLutStrip(sampler2D lut, float3 c) {
@@ -42,6 +44,16 @@ Shader "Darklight/AtmosphereOverlay"
         }
         V vert(A a) { V v; v.vertex=UnityObjectToClipPos(a.vertex); v.world=mul(unity_ObjectToWorld,a.vertex).xy; v.uv=a.uv; v.color=a.color; return v; }
         fixed4 frag(V v):SV_Target {
+            if(_Mirror>.5) {
+                float row=floor(v.world.y*36);
+                float ripple=sin(row*.91+_SurfaceClock*2.8+sin(row*.33));
+                float depth=saturate((_FootY-v.world.y)*.85);
+                float2 uv=v.uv+float2(floor(ripple*(2+depth*6))*_MainTex_TexelSize.x,0);
+                float4 image=tex2D(_MainTex,uv);
+                image.rgb=image.rgb*float3(.53,.69,.92)+float3(.012,.022,.043);
+                image.a*=.59*(1-depth)*(.66+.34*ripple)*_DLSurfaceLevel;
+                return image;
+            }
             fixed4 c=tex2D(_MainTex,v.uv)*v.color;
             if(_GroundFilter>.5) {
                 float luma=dot(c.rgb,float3(.2126,.7152,.0722));
@@ -101,8 +113,8 @@ Shader "Darklight/AtmosphereOverlay"
                     float2 uv=clamp(v.uv,t,1-t);
                     float2 slope=float2(tex2D(_MainTex,uv+float2(t.x,0)).g,tex2D(_MainTex,uv+float2(0,t.y)).g)-tex2D(_MainTex,uv).gg;
                     float3 n=normalize(float3(-slope*4,1));
-                    float pools=sin(p.x*2.3+sin(p.y*3.1))+sin(p.y*5.4+p.x*.81);
-                    float water=smoothstep(.44,1.48,pools);
+                    float pools=saturate(1-length(slope)*18);
+                    float water=.16*pools*smoothstep(.01,.06,luma);
                     float wave=sin(p.y*38+sin(p.x*3.2+_SurfaceClock*.73)*1.9+_SurfaceClock*1.2);
                     float ridge=smoothstep(.30,.94,wave);
                     float stone=smoothstep(.002,.031,luma)*(1-smoothstep(.12,.25,luma))*(1-warm);
@@ -115,7 +127,13 @@ Shader "Darklight/AtmosphereOverlay"
                     d2.x+=wave*.052;
                     float trace2=saturate(1-abs(d2.x)*1.58)*saturate(1-abs(d2.y+1.1)*.72);
                     float3 lamp=(_DLWetTint.rgb*trace*trace*_DLWetLamp.z+_DLWetTint2.rgb*trace2*trace2*_DLWetLamp2.z)*(.22+1.15*ridge);
-                    c.rgb+=floor((sky+lamp)*48+.5)/48*stone*_Wetness*_DLSurfaceLevel;
+                    float2 q=p*float2(1.1,2.1);
+                    float age=frac(_SurfaceClock*.84+dot(floor(q),float2(.312,.723)));
+                    float ring=(1-smoothstep(.012,.067,abs(length(frac(q)-.5)-age*.43)))*(1-age);
+                    float shafts=pow(saturate(.5+.5*sin(p.x*3.3-p.y*1.1+sin(p.x*.9))),8);
+                    float cavity=saturate((slope.x+slope.y)*6);
+                    c.rgb*=1-.40*cavity*_DLSurfaceLevel;
+                    c.rgb+=floor((sky*.7+lamp*2+float3(.1,.2,.35)*(water*ring+.23*shafts))*48+.5)/48*stone*_Wetness*_DLSurfaceLevel;
                 }
                 c.a*=_Strength*(1-emissive*.88);
             } else if (_LampReflection>.5) {

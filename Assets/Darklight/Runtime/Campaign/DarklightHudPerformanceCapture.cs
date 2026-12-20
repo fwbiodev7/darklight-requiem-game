@@ -160,6 +160,26 @@ namespace Darklight
                     if(game.Progress.chapter!=0 || (strength>0)==legacy)result.exception+="Surface state mismatch";
                 }
                 DarklightAtmosphereController.CompareLegacy=false;
+                var hud=lab.PixelHUD.transform.Find("HUD640x360").gameObject;
+                var hidden=new List<CanvasGroup>(); foreach(Transform item in hud.transform){if(lab.PixelHUD.worldImage!=null && lab.PixelHUD.worldImage.transform.IsChildOf(item))continue;if(item.GetComponent<CanvasGroup>()!=null){item.gameObject.SetActive(false);continue;}var group=item.gameObject.AddComponent<CanvasGroup>();group.alpha=0;hidden.Add(group);}
+                yield return new WaitForSecondsRealtime(.6f);
+                yield return new WaitForEndOfFrame();
+                Capture("sem-hud");
+                var keyboard=InputSystem.AddDevice<Keyboard>();
+                try
+                {
+                    Time.captureFramerate=24;
+                    for(int i=0;i<84;i++)
+                    {
+                        var key=i<20?Key.D:i<57?Key.A:Key.D;
+                        InputSystem.QueueStateEvent(keyboard,new UnityEngine.InputSystem.LowLevel.KeyboardState(key));
+                        yield return new WaitForEndOfFrame();
+                        var frame=ScreenCapture.CaptureScreenshotAsTexture();
+                        File.WriteAllBytes(Path.Combine(output,"frame"+i.ToString("D3")+".jpg"),frame.EncodeToJPG(94));
+                        Destroy(frame);
+                    }
+                }
+                finally{Time.captureFramerate=0;InputSystem.RemoveDevice(keyboard);foreach(var group in hidden)Destroy(group);}
                 result.savesPreserved=saves.All(p=>File.Exists(p.Key)&&File.ReadAllBytes(p.Key).SequenceEqual(p.Value));
                 result.preferencesPreserved=preferences==PrefFingerprint();
                 result.success=result.samples.All(s=>s.width==1920&&s.height==1080)&&result.savesPreserved&&result.preferencesPreserved&&string.IsNullOrEmpty(result.exception);

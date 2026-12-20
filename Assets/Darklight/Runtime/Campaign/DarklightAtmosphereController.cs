@@ -619,14 +619,46 @@ namespace Darklight
         static readonly int WetTint2 = Shader.PropertyToID("_DLWetTint2");
         static DarklightAtmosphereController surfaceOwner;
         internal static bool CompareLegacy;
+        SpriteRenderer mirror, reflected;
+        Material mirrorInk;
+        void ReflectPlayer()
+        {
+            if(reflected==null && DarklightCombatLab.Instance?.Player!=null)
+                reflected=DarklightCombatLab.Instance.Player.GetComponentInChildren<SpriteRenderer>();
+            if(reflected==null || filterMaterial==null)return;
+            if(mirror==null)
+            {
+                mirrorInk=new Material(filterMaterial.shader);
+                mirrorInk.SetFloat("_Mirror",1);
+                mirror=new GameObject("ReflexoChuva").AddComponent<SpriteRenderer>();
+                mirror.transform.SetParent(transform,false);
+                mirror.sharedMaterial=mirrorInk;
+            }
+            mirror.enabled=reflected.isVisible && reflected.enabled;
+            mirror.sprite=reflected.sprite;
+            mirror.flipX=reflected.flipX;mirror.flipY=!reflected.flipY;
+            mirror.sortingLayerID=reflected.sortingLayerID;
+            mirror.sortingOrder=reflected.sortingOrder-2;
+            Vector3 size=reflected.transform.lossyScale;
+            size.y*=.66f;
+            mirror.transform.localScale=size;
+            var feet=reflected.bounds.min.y;
+            var at=reflected.transform.position;
+            at.y=feet-(at.y-feet)*.66f;
+            mirror.transform.position=at;
+            mirrorInk.SetFloat("_SurfaceClock",reduced?0:clock);
+            mirrorInk.SetFloat("_FootY",feet);
+        }
         void UpdateSurfaces()
         {
             if (!visible || PresetIndex!=0 || quality<2 || CompareLegacy)
             {
+                if(mirror!=null)mirror.enabled=false;
                 if(surfaceOwner==this){ Shader.SetGlobalFloat(SurfaceLevel,0); surfaceOwner=null; }
                 return;
             }
             surfaceOwner=this;
+            ReflectPlayer();
             Shader.SetGlobalFloat(SurfaceLevel,intensity*(quality>=3?1f:.60f));
             SetWetLamp(0,WetLamp,WetTint);
             SetWetLamp(1,WetLamp2,WetTint2);
@@ -959,6 +991,7 @@ namespace Darklight
             foreach(var sprite in mistArt) if(sprite!=null) Destroy(sprite);
             if(weatherTexture!=null) Destroy(weatherTexture);
             if(texture!=null) Destroy(texture); if(material!=null) Destroy(material);
+            if(mirrorInk!=null)Destroy(mirrorInk);
             if(filterMaterial!=null) Destroy(filterMaterial);
             if(reflectionMaterial!=null) Destroy(reflectionMaterial);
             foreach(var sprite in atlasSlices) if(sprite!=null) Destroy(sprite);

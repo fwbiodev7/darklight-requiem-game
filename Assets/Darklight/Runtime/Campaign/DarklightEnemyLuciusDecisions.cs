@@ -77,6 +77,10 @@ namespace Darklight
         void FinishLuciusExchange(DarklightCampaign game)
         {
             float opening = CombatModel.AttackConnected ? .10f : LuciusFinalExchange ? .22f : phaseTwo ? .25f : .30f;
+            // A missed committed thrust leaves time to step inside the blade.
+            if(!CombatModel.AttackConnected && CombatModel.Attack!=null &&
+                CombatModel.Attack.animationKey==DarklightLuciusCombatProfile.SwordThrust)
+                opening+=.08f;
             luciusPunishUntil = clock + opening;
             float cadence = LuciusFinalExchange ? (luciusAttackStep == 0 ? .75f : .15f) : phaseTwo ? .35f : .55f;
             timer = Mathf.Max(opening, cadence * (game?.DifficultyProfile.cooldown ?? 1f));

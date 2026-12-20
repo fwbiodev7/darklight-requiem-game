@@ -33,6 +33,56 @@ namespace Darklight.Tests
             game.PreviewChapter(chapter); game.Progress.checkpoint = checkpoint;
             Invoke(game, "LoadMap", chapter); Invoke(game, "Close");
         }
+        [UnityTest] public IEnumerator ReunionOpensTheFrameAndCleansTheStage()
+        {
+            Resume(9,4);
+            yield return null;
+            var original=game.ReducedFlashes;
+            try
+            {
+                game.ReducedFlashes=false;
+                bool finished=false;
+                var foot=(Vector2)lab.Player.transform.position+Vector2.up*1.8f;
+                Invoke(game,"SpeakLuciusCinematic",new[]{"LUCIUS|Um.","FABIUS|Dois.","LUCIUS|Três."},
+                    foot,true,(System.Action)(()=>finished=true));
+                var args=new object[]{Vector2.zero,0f};
+                Assert.That(Invoke(game,"TryLuciusCinematicFrame",args),Is.True);
+                float opening=(float)args[1];
+                Invoke(game,"NextDialogue");
+                Invoke(game,"NextDialogue");
+                Assert.That(Invoke(game,"TryLuciusCinematicFrame",args),Is.True);
+                Assert.That((float)args[1],Is.GreaterThanOrEqualTo(opening));
+                Assert.That(((Vector2)args[0]).y,Is.EqualTo(foot.y-.9f+.49f).Within(.01f));
+                Invoke(game,"NextDialogue");
+                Assert.That(finished,Is.True);
+                Assert.That(Field<GameObject>(game,"luciusDialogueStage"),Is.Null);
+                Assert.That(Invoke(game,"TryLuciusCinematicFrame",args),Is.False);
+            }
+            finally {game.ReducedFlashes=original;}
+        }
+
+        [UnityTest] public IEnumerator LegacyRevealSurvivesOpeningOptionsBeforeImpact()
+        {
+            string path=System.IO.Path.Combine(Application.dataPath,"../work/final-legacy",System.Guid.NewGuid()+".json");
+            using(DarklightProgress.IsolateStorageForTests(path))
+            {
+                var progress=new DarklightProgress{chapter=9,checkpoint=4,completed=true,ending=1};
+                progress.Save();
+                var backdrop=Field<DarklightMenuBackdrop>(game,"cinematicBackdrop");
+                backdrop.QueueLegacyReveal();
+                backdrop.ShowPanel("Main");
+                Assert.That(Field<float>(backdrop,"revealStart"),Is.GreaterThanOrEqualTo(0f));
+                backdrop.ShowPanel("Options");
+                backdrop.ShowPanel("Main");
+                Assert.That(Field<float>(backdrop,"revealStart"),Is.GreaterThanOrEqualTo(0f));
+                yield return new WaitForSecondsRealtime(1.8f);
+                backdrop.ShowPanel("Main");
+                Assert.That(Field<float>(backdrop,"revealStart"),Is.LessThan(0f));
+                Assert.That(DarklightProgress.LegacyTitleUnlocked,Is.True);
+                System.IO.File.Delete(path);
+            }
+        }
+
         [UnityTest] public IEnumerator EndingButtonsCompleteAllThreeOutcomesAndKeepUnlocks()
         {
             for (int ending = 1; ending <= 3; ending++)

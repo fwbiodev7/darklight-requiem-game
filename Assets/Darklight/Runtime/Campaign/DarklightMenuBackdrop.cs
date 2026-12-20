@@ -45,6 +45,8 @@ namespace Darklight
         {
             if (panel != "Main")
             {
+                // A quick visit to options must not consume the reveal before the first fracture.
+                if(revealStart>=0f && Time.unscaledTime-revealStart<.48f)revealPending=true;
                 revealStart = -1f;
                 crackStage = 0;
                 SetFractureVisible(false);

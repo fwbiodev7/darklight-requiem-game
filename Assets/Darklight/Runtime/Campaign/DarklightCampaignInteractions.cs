@@ -90,8 +90,11 @@ namespace Darklight
             if(NeroTruceActive)lines.Add("NERO|Eu seguro a passagem. Você veio até aqui para encarar Lucius.");
             lines.Add("LUCIUS|Você ainda aperta o punho antes de erguer a espada. Eu dizia para respirar primeiro.");
             lines.Add("FABIUS|E eu sempre esperava você contar até três.");
-            lines.Add("LUCIUS|O selo caiu. A promessa que fizemos quando meninos ainda está de pé.");
-            lines.Add("FABIUS|Então olha para mim quando erguer a espada, irmão.");
+            lines.Add("LUCIUS|Um.");
+            lines.Add("FABIUS|Dois.");
+            lines.Add("LUCIUS|A gente prometeu que nunca ia chegar ao três de lados opostos.");
+            lines.Add("FABIUS|Ainda dá tempo de baixar a espada, Lucius.");
+            lines.Add("LUCIUS|Olha pra mim, irmão. Três.");
             SpeakLuciusCinematic(lines.ToArray(), Map.SafeSpawn(Map.Arenas[3], .32f), true, ()=>
             {
                 Vector2 origin=Map.Arenas[3];

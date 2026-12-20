@@ -21,7 +21,7 @@ namespace Darklight.Tests.EndToEnd
             public string status, exception, unity, startedUtc, completedUtc, driverContract;
             public double elapsedSeconds;
             public int events, lastChapter, lastCheckpoint, runtimeErrors;
-            public string lastStep;
+            public string lastStep, interruption;
         }
         static bool installed;
         readonly Receipt receipt = new Receipt();
@@ -212,7 +212,7 @@ namespace Darklight.Tests.EndToEnd
             finally
             {
                 Application.logMessageReceived -= OnLog;
-                Application.Quit(receipt.success ? 0 : 2);
+                if(receipt.interruption!="application-quit")Application.Quit(receipt.success ? 0 : 2);
             }
         }
         void WriteReceipt()
@@ -224,10 +224,21 @@ namespace Darklight.Tests.EndToEnd
             if (File.Exists(final)) File.Delete(final);
             File.Move(temporary, final);
         }
+        void OnApplicationQuit()
+        {
+            if(finished || output==null)return;
+            // Record shutdown before scene teardown. Never mark an interrupted run as passed.
+            receipt.interruption="application-quit";
+            Finish(new OperationCanceledException($"Player quit before campaign completion at chapter {receipt.lastChapter+1}, checkpoint {receipt.lastCheckpoint}, step {receipt.lastStep}."));
+        }
         void OnDestroy()
         {
             Application.logMessageReceived -= OnLog;
-            if (!finished && output != null) Finish(new InvalidOperationException("E2E adapter destroyed before completion."));
+            if (!finished && output != null)
+            {
+                receipt.interruption="adapter-destroyed";
+                Finish(new InvalidOperationException("E2E adapter destroyed before completion."));
+            }
         }
     }
 }

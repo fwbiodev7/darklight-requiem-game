@@ -36,6 +36,7 @@ namespace Darklight
 
         public void TransformTo(FormKind targetForm, float duration = 12f)
         {
+            if (!isActiveAndEnabled) return;
             // Serialized legacy indices outside the two authored transformations stay inert.
             if ((int)targetForm < 0 || (int)targetForm > 2 || float.IsNaN(duration) || float.IsInfinity(duration)) return;
             if (targetForm != FormKind.Normal && duration <= 0) return;

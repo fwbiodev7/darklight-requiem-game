@@ -36,7 +36,7 @@ namespace Darklight
 
         public bool TryTransformPlayer()
         {
-            if(!Active||MenuDismissedThisFrame||health.IsDead||Transforming||VampireCasting||WearingHeadphones||Weapons.Swapping||lab.Player.Model.State!=CombatState.Neutral)return false;
+            if(!isActiveAndEnabled||!Active||MenuDismissedThisFrame||health.IsDead||Transforming||VampireCasting||WearingHeadphones||Weapons.Swapping||lab.Player.Model.State!=CombatState.Neutral)return false;
             if(Form>0){EndForm();return true;}
             int unlocked=Progress.FormUnlocked;
             if(unlocked==0){Notice(OnlyUltimateLokiForm?"SOBERANO DOS FIOS DESPERTA NA CAMPANHA":"RUPTURA DESPERTA NA CAMPANHA");return false;}
@@ -60,8 +60,8 @@ namespace Darklight
         void TickFormPresentation(float dt)
         {
             if(!Transforming||dt<=0)return;
-            if(health.IsDead){EndForm(false);return;}
             formPresentationTime=Mathf.Max(0,formPresentationTime-dt);
+            if(!Transforming){ClearFormPresentation();return;}
             if(!formReleased&&TransformationProgress>=.52f)
             {
                 formReleased=true;
@@ -69,6 +69,8 @@ namespace Darklight
         }
         void TickFormState(float dt)
         {
+            // Training can revive Fabius without running the campaign game-over path.
+            if(health.IsDead&&(Form>0||Transforming)){EndForm(false);return;}
             if(dt<=0)return;
             // The entry cinematic does not consume the player's three minutes of control.
             float activeDelta=Transforming&&enteringForm?Mathf.Max(0,dt-formPresentationTime):dt;
@@ -77,13 +79,14 @@ namespace Darklight
         }
         void ClearFormPresentation()
         {
-            formPresentationTime=0;presentationForm=0;formReleased=false;officialFormPresentation=false;
+            formPresentationTime=0;formPresentationDuration=0;presentationForm=0;
+            enteringForm=false;formReleased=false;officialFormPresentation=false;
             if(lab!=null&&lab.Player!=null)
                 lab.Player.GetComponent<DarklightTransformationPresentation>()?.ResetPresentation();
         }
         void OnDisable()
         {
-            ClearFormPresentation();Form=0;FormTime=0;
+            EndForm(false);
             if(lab!=null&&lab.Player!=null)
             {
                 lab.Player.Model.SuspendInput();

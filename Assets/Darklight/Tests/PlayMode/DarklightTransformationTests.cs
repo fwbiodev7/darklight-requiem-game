@@ -35,6 +35,8 @@ namespace Darklight.Tests
             Assert.That(game.TransformationProgress,Is.EqualTo(progress));Assert.That(game.FormTime,Is.EqualTo(time));
             Invoke(game,"Close");yield return new WaitForSeconds(DarklightCampaign.TransformationEnterDuration+.15f);
             Assert.That(game.Transforming,Is.False);Assert.That(game.PresentedForm,Is.EqualTo(2));
+            Assert.That(game.EnteringTransformation, Is.False);
+            Assert.That(game.TransformationForm, Is.Zero);
             Assert.That(game.TryTransformPlayer(),Is.True);Assert.That(game.Form,Is.Zero);Assert.That(game.PresentedForm,Is.EqualTo(2));
             yield return new WaitForSeconds(DarklightCampaign.TransformationExitDuration+.15f);Assert.That(game.Transforming,Is.False);Assert.That(game.PresentedForm,Is.Zero);
             Assert.That(game.Energy,Is.EqualTo(40));
@@ -88,6 +90,60 @@ namespace Darklight.Tests
             Assert.That(game.Form,Is.Zero);Assert.That(game.Transforming,Is.False);
             game.enabled=true;yield return null;
         }
+        [UnityTest]public IEnumerator DisablingCampaignClearsFormAbilitySlowdown()
+        {
+            ActivateSerafimAndSlowEnemies();
+
+            game.enabled = false;
+            AssertNormalFormAndModifiers();
+            game.Blood.Set(100);
+            Assert.That(game.TryTransformPlayer(), Is.False);
+            Assert.That(game.Energy, Is.EqualTo(100f));
+            game.enabled = true;
+            yield return null;
+        }
+
+        [UnityTest]public IEnumerator TrainingDeathAfterEntryClearsFormAndSlowdown()
+        {
+            game.EnterTraining();
+            Invoke(game, "Close");
+            yield return null;
+            ActivateSerafimAndSlowEnemies();
+
+            lab.Player.GetComponent<HealthSystem>().InstantKill();
+            Invoke(game, "TickFormState", .02f);
+            AssertNormalFormAndModifiers();
+            yield return null;
+        }
+
+        void ActivateSerafimAndSlowEnemies()
+        {
+            game.SelectSkin(0, false);
+            game.Progress.preferredForm = 2;
+            game.Blood.Set(100);
+            Assert.That(game.TryTransformPlayer(), Is.True);
+            Invoke(game, "TickFormState", DarklightCampaign.TransformationEntryDuration(2));
+            Assert.That(game.Transforming, Is.False);
+            Assert.That(game.Form, Is.EqualTo(2));
+            Invoke(game, "FormAbility");
+            Assert.That(game.EnemyTimeScale, Is.EqualTo(.55f));
+        }
+
+        void AssertNormalFormAndModifiers()
+        {
+            Assert.That(game.Form, Is.Zero);
+            Assert.That(game.FormTime, Is.Zero);
+            Assert.That(game.Transforming, Is.False);
+            Assert.That(game.EnteringTransformation, Is.False);
+            Assert.That(game.TransformationForm, Is.Zero);
+            Assert.That(game.PresentedForm, Is.Zero);
+            Assert.That(game.MovementSpeed, Is.EqualTo(1f));
+            Assert.That(game.AttackSpeed, Is.EqualTo(1f));
+            Assert.That(game.IncomingMultiplier, Is.EqualTo(1f));
+            Assert.That(game.DamageMultiplier, Is.EqualTo(game.Progress.Damage));
+            Assert.That(game.EnemyTimeScale, Is.EqualTo(1f));
+        }
+
         [UnityTest]public IEnumerator DamageDeathAndReloadCannotLeaveTransformationInputLocked()
         {
             game.Blood.Set(100);lab.Player.Model.Hurt();Assert.That(game.TryTransformPlayer(),Is.False);Assert.That(game.Energy,Is.EqualTo(100));

@@ -54,6 +54,25 @@ namespace Darklight.Tests
             Assert.That(DarklightFabiusFormsBank.TryTransformationPose(1,0,0,.5f,out _),Is.False,"Dodge art is not an awakening");
         }
         [Test]
+        public void DisabledLegacyControllerCannotRetainAFormOnReenable()
+        {
+            var actor = new GameObject("isolated disabled form controller");
+            try
+            {
+                var forms = actor.AddComponent<DarklightFormController>();
+                forms.enabled = false;
+                forms.TransformTo(DarklightFormController.FormKind.Ruptura);
+                forms.enabled = true;
+
+                Assert.That(forms.CurrentForm, Is.EqualTo(DarklightFormController.FormKind.Normal));
+                Assert.That(forms.FormDurationRemaining, Is.Zero);
+                Assert.That(forms.DamageMultiplier, Is.EqualTo(1f));
+                Assert.That(forms.SpeedMultiplier, Is.EqualTo(1f));
+            }
+            finally { Object.DestroyImmediate(actor); }
+        }
+
+        [Test]
         public void LegacyControllerRejectsInvalidIndicesAndNonfiniteDuration()
         {
             var actor=new GameObject("isolated legacy controller");

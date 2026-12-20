@@ -152,6 +152,11 @@ namespace Darklight
         {
             Vector2 movement = position - lastPosition;
             lastPosition = position;
+            if (movement.sqrMagnitude >= DarklightLivingPresentation.RelocationDistanceSquared)
+            {
+                movement = walkHeading = Vector2.zero;
+                stride = motionGrace = 0;
+            }
             if (delta > 0) idleClock += delta;
             if (model.State == CombatState.Hurt)
             {
@@ -208,7 +213,7 @@ namespace Darklight
                 if (motionGrace <= 0 || model.State != CombatState.Neutral) PresentIdle();
             }
             bool resting = model.State == CombatState.Neutral && !model.ActiveThisTick
-                && motionGrace <= 0 && dodgeClock >= CombatModel.DodgeDuration && velocity.sqrMagnitude <= .01f;
+                && motionGrace <= 0 && dodgeClock >= CombatModel.DodgeDuration;
             idleMotion.Present(art, resting, delta, sheet.prefix == "Sylvie"
                 ? DarklightIdleMotion.Profile.Sylvie : DarklightIdleMotion.Profile.Archer);
             dodgeClock += Mathf.Max(0, delta);

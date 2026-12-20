@@ -51,8 +51,11 @@ namespace Darklight
             {
                 // Pursuit aim can differ from travel. Committed sword strokes keep their aim.
                 direction=DarklightCharacterView.DirectionIndex(movement);
-                if(!walking)walkTime=0;
-                else if(hasPosition)walkTime+=Vector2.Distance(position,previousPosition)/WalkReferenceSpeed;
+                Vector2 displacement = position - previousPosition;
+                if (!walking || displacement.sqrMagnitude >= DarklightLivingPresentation.RelocationDistanceSquared)
+                    walkTime = 0;
+                else if (hasPosition)
+                    walkTime += displacement.magnitude / WalkReferenceSpeed;
                 time=walkTime;
             }
             walking=action=="Walk";previousPosition=position;hasPosition=true;

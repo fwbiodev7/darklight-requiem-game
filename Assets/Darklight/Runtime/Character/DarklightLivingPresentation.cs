@@ -5,6 +5,8 @@ namespace Darklight
     // Presentation only. Never changes CombatModel, damage, movement or input.
     public sealed class DarklightLivingPresentation
     {
+        // Match the Stories gait: a one-unit jump between render samples is a relocation.
+        internal const float RelocationDistanceSquared = 1f;
         public string Clip { get; private set; } = "Idle";
         public float BreathClock { get; private set; }
         public float ClipTime { get; private set; }

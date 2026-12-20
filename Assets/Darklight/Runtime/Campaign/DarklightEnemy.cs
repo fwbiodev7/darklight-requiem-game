@@ -213,8 +213,11 @@ namespace Darklight
                     RequiemEnemyKind.Kael or RequiemEnemyKind.KaelFractured => .36f,
                     _ => .28f
                 };
-                if (presentingWalk)
-                    walkedDistance = Mathf.Repeat(walkedDistance + Vector2.Distance(position, walkSample), stepLength * 2f);
+                Vector2 displacement = position - walkSample;
+                if (displacement.sqrMagnitude >= DarklightLivingPresentation.RelocationDistanceSquared)
+                    walkedDistance = 0;
+                else if (presentingWalk)
+                    walkedDistance = Mathf.Repeat(walkedDistance + displacement.magnitude, stepLength * 2f);
                 walkSample = position;
                 presentingWalk = true;
                 Show(walkedDistance < stepLength ? 1 : 2);

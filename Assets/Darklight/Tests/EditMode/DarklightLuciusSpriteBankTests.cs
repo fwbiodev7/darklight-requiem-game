@@ -258,6 +258,27 @@ namespace Darklight.Tests
             Assert.That(model.Facing, Is.EqualTo(Vector2.right));
         }
 
+        [Test]
+        public void WalkingRestartsAtFirstPoseAfterRelocation()
+        {
+            var page = Page("Walk", 0);
+            Install(page);
+            var view = View();
+            var model = new CombatModel(Loadout());
+            Vector2 movement = Vector2.down;
+
+            Expect(view, model, page, 0, movement);
+            view.transform.position += Vector3.down * .35f;
+            Expect(view, model, page, 1, movement);
+
+            view.transform.position += Vector3.down * 1.6f;
+            Expect(view, model, page, 0, movement);
+            Expect(view, model, page, 0, movement);
+
+            view.transform.position += Vector3.down * .35f;
+            Expect(view, model, page, 1, movement);
+        }
+
         [TestCase("Idle")][TestCase("Walk")][TestCase("Dodge")][TestCase("Parry")]
         [TestCase("Charging")][TestCase("Hurt")][TestCase("Dead")]
         public void EssentialStatesUseExistingClockAndNeverAdvanceItFromRendering(string action)

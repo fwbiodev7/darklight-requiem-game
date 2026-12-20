@@ -117,6 +117,61 @@ namespace Darklight.Tests
             }
         }
 
+        [UnityTest,Timeout(240000)]
+        public IEnumerator TenMapsRestoreWeatherWithoutChangingActors()
+        {
+            DarklightAutomation.Silent=true;
+            AudioListener.volume=0;
+            string output=Environment.GetEnvironmentVariable("DARKLIGHT_WEATHER_EVIDENCE");
+            if(!string.IsNullOrEmpty(output))Directory.CreateDirectory(output);
+            string save=Path.Combine(Application.dataPath,"../work/weather-tests",Guid.NewGuid()+".json");
+            using(DarklightProgress.IsolateStorageForTests(save))
+            {
+                yield return SceneManager.LoadSceneAsync("Assets/Darklight/Scenes/DarklightCampaign.unity");
+                yield return null;
+                var game=DarklightCampaign.Instance;
+                var lab=DarklightCombatLab.Instance;
+                var remaster=game.GetComponent<DarklightRemaster>();
+                int quality=DarklightRemaster.QualityLevel;
+                try
+                {
+                    remaster.SetQuality(2,false);
+                    for(int i=0;i<10;i++)
+                    {
+                        game.PreviewChapter(i);
+                        yield return null;
+                        yield return null;
+                        var sky=DarklightAtmosphereController.Current;
+                        lab.SetPaused(true);
+                        var actor=lab.Player.GetComponentInChildren<SpriteRenderer>();
+                        var original=actor.color;
+                        var layers=sky.transform.Find("AtmosferaFriaSemColisao").GetComponentsInChildren<SpriteRenderer>(true);
+                        sky.SetEffectsEnabled(false);
+                        yield return null;
+                        Assert.That(layers.Any(x=>x.enabled),Is.False,"off "+i);
+                        if(!string.IsNullOrEmpty(output)) Capture1080(lab,Path.Combine(output,$"map-{i+1:00}-off.png"));
+                        sky.SetIntensity(DarklightAtmosphereController.DefaultIntensity,false);
+                        sky.SetEffectsEnabled(true);
+                        yield return null;
+                        yield return null;
+                        Assert.That(layers.Any(x=>x.enabled),Is.True,"on "+i);
+                        Assert.That(actor.color,Is.EqualTo(original),"actor "+i);
+                        if(!string.IsNullOrEmpty(output)) Capture1080(lab,Path.Combine(output,$"map-{i+1:00}-on.png"));
+                        sky.SetIntensity(0,false);
+                        yield return null;
+                        Assert.That(layers.Any(x=>x.enabled),Is.False,"zero "+i);
+                        sky.SetIntensity(DarklightAtmosphereController.DefaultIntensity,false);
+                        lab.SetPaused(false);
+                    }
+                }
+                finally
+                {
+                    if(remaster!=null)remaster.SetQuality(quality,false);
+                    lab.SetPaused(false);
+                }
+            }
+        }
+
         static void Capture1080(DarklightCombatLab lab, string path, string phase = null,
             bool enabled = false, StringBuilder timings = null)
         {

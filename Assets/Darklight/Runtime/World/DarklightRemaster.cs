@@ -402,17 +402,22 @@ namespace Darklight
             foreach(var light in localSources)
             {
                 if(light==null)continue;
-                light.enabled=false;
-                if(!light.gameObject.activeInHierarchy||light.intensity<=0)continue;
+                if(!light.gameObject.activeInHierarchy||light.intensity<=0){light.enabled=false;continue;}
                 float radius=Mathf.Max(.1f,light.pointLightOuterRadius);
                 float distance=Vector2.Distance(focus,light.transform.position);
                 float halfHeight=camera!=null?camera.orthographicSize:5;
                 float halfWidth=camera!=null?halfHeight*camera.aspect:9;
                 Vector2 offset=(Vector2)light.transform.position-focus;
-                if(Mathf.Abs(offset.x)>halfWidth+radius||Mathf.Abs(offset.y)>halfHeight+radius)continue;
+                if(Mathf.Abs(offset.x)>halfWidth+radius||Mathf.Abs(offset.y)>halfHeight+radius){light.enabled=false;continue;}
                 float score=light.intensity/(1+Mathf.Max(0,distance-radius)*Mathf.Max(0,distance-radius));
                 int slot=count-1;
-                if(selectedSources[slot]!=null&&score<=selectedScores[slot])continue;
+                if(selectedSources[slot]!=null)
+                {
+                    // Only toggle a light when it falls out of the selected set. Disabling and
+                    // enabling the winners on every scan re-registers every Light2D with URP.
+                    if(score<=selectedScores[slot]){light.enabled=false;continue;}
+                    selectedSources[slot].enabled=false;
+                }
                 while(slot>0&&(selectedSources[slot-1]==null||score>selectedScores[slot-1]))
                 {
                     selectedSources[slot]=selectedSources[slot-1];

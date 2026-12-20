@@ -636,11 +636,19 @@ namespace Darklight
             var preset=Presets[PresetIndex];
             bool deepCold=PresetIndex==8;
             // Dynamic atmosphere: smooth transition between exploration, combat, boss and open portal.
-            bool hasEnemies = game?.MapEnemies != null && game.MapEnemies.Count > 0;
-            bool bossActive = false;
-            if (hasEnemies)
-                foreach (var enemy in game.MapEnemies)
-                    if (enemy != null && enemy.Boss) { bossActive = true; break; }
+            // Do not carry the combat grade through a corpse, a resolved duel or a disabled actor.
+            bool hasEnemies=false, bossActive=false;
+            var enemies=game?.MapEnemies;
+            if(enemies!=null)
+            {
+                for(int i=0;i<enemies.Count;i++)
+                {
+                    var enemy=enemies[i];
+                    if(!enemy || !enemy.isActiveAndEnabled || enemy.Resolved || enemy.Health==null || enemy.Health.IsDead)continue;
+                    hasEnemies=true;
+                    if(enemy.Boss || enemy.IsLucius){bossActive=true;break;}
+                }
+            }
             float targetTension = bossActive ? 1f : hasEnemies ? .55f : 0f;
             float targetPortal = game != null && game.CampaignPortalVisible ? 1f : 0f;
             dynamicTension = reduced ? targetTension : Mathf.MoveTowards(dynamicTension, targetTension, dt * .45f);
@@ -703,6 +711,14 @@ namespace Darklight
                 if (sceneryDepth)
                 {
                     var layer = DepthPlanes[i];
+                    // Give the distant silhouettes a cooler veil and clear the ground during fights.
+                    // The three existing planes stay below actors. No additional texture or renderer.
+                    float depth=i*.5f;
+                    float dispersion=Mathf.Lerp(1f,.64f,dynamicTension*(1f-depth));
+                    Color mist=Color.Lerp(preset.Fog,preset.Light,.12f*depth);
+                    mist.a=layer.Alpha*regionDepth.Density*preset.FogStrength*intensity
+                        *Mathf.Lerp(.76f,1.18f,depth)*dispersion;
+                    fog[i].color=mist;
                     float sway = reduced ? 0f : Mathf.Sin(clock * (.245f - i * .055f) + i * 1.8f)
                         * (.033f - i * .009f) * regionDepth.Parallax;
                     float parallax = layer.Parallax * regionDepth.Parallax;

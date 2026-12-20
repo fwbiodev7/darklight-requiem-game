@@ -16,7 +16,7 @@ namespace Darklight
         [Serializable]sealed class Sample
         {
             public string scene;public int requestedWidth,requestedHeight,width,height,frames,enemies;
-            public float seconds,averageFps,p95FrameMs,focusedRatio,activeGameplayRatio;public bool healthInsideScreen,mapInsideScreen,fullMapInsideScreen;
+            public float onePercentLow,seconds,averageFps,p95FrameMs,focusedRatio,activeGameplayRatio;public bool healthInsideScreen,mapInsideScreen,fullMapInsideScreen;
         }
         [Serializable]sealed class Result
         {
@@ -156,6 +156,10 @@ namespace Darklight
                     File.WriteAllText(Path.Combine(output,"interval.txt"),"idle");
                     sample.seconds=previous-start;sample.frames=times.Count;sample.averageFps=times.Count/sample.seconds;
                     times.Sort();sample.p95FrameMs=times[Mathf.CeilToInt(times.Count*.95f)-1];
+                    int slowCount=Mathf.Max(1,Mathf.CeilToInt(times.Count*.01f));
+                    float slowSum=0;
+                    for(int k=times.Count-slowCount;k<times.Count;k++)slowSum+=times[k];
+                    sample.onePercentLow=1000*slowCount/slowSum;
                     result.samples.Add(sample);
                     if(game.Progress.chapter!=0 || (strength>0)==legacy)result.exception+="Surface state mismatch";
                 }
@@ -168,12 +172,13 @@ namespace Darklight
                 var full=RenderTexture.GetTemporary(1920,1080,0,RenderTextureFormat.ARGB32);
                 var pixels=new Texture2D(1920,1080,TextureFormat.RGB24,false);
                 var keyboard=InputSystem.AddDevice<Keyboard>();
+                var pad=InputSystem.AddDevice<Gamepad>();
                 int savedRate=Time.captureFramerate;
                 try
                 {
                     Time.captureFramerate=24;
                     using(var positions=new StreamWriter(Path.Combine(output,"motion.csv")))
-                    for(int i=0;i<144;i++)
+                    for(int i=0;i<192;i++)
                     {
                         var old=RenderTexture.active;
                         try
@@ -188,11 +193,18 @@ namespace Darklight
                         positions.WriteLine(i+";"+lab.Player.transform.position.ToString("F3"));
                         var key=i<16?Key.D:i<50?Key.A:i<72?Key.D:i<97?Key.S:i<122?Key.W:Key.None;
                         InputSystem.QueueStateEvent(keyboard,key==Key.None?new UnityEngine.InputSystem.LowLevel.KeyboardState():new UnityEngine.InputSystem.LowLevel.KeyboardState(key));
+                        if(i>=123)
+                        {
+                            var state=new UnityEngine.InputSystem.LowLevel.GamepadState();
+                            if(i==125||i==141||i==162) state=state.WithButton(UnityEngine.InputSystem.LowLevel.GamepadButton.West);
+                            InputSystem.QueueStateEvent(pad,state);
+                        }
                         yield return new WaitForEndOfFrame();
                     }
                 }
                 finally
                 {
+                    InputSystem.RemoveDevice(pad);
                     Time.captureFramerate=savedRate;
                     InputSystem.RemoveDevice(keyboard);
                     RenderTexture.ReleaseTemporary(full);

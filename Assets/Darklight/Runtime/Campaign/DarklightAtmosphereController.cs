@@ -649,6 +649,45 @@ namespace Darklight
             mirrorInk.SetFloat("_SurfaceClock",reduced?0:clock);
             mirrorInk.SetFloat("_FootY",feet);
         }
+        // Painted architecture on the original footprint. No colliders or scene edits.
+        Transform reliquaries;
+        readonly SpriteRenderer[] ashProps=new SpriteRenderer[4];
+        bool ShowReliquaries => visible && PresetIndex==0 && game!=null && !game.Training && mapRoot!=null && built && !CompareLegacy;
+        readonly Sprite[] ashSprites=new Sprite[4];
+        Material ashStone,ashLeaves;
+        void DressAshStreet()
+        {
+            bool show=ShowReliquaries;
+            if (reliquaries!=null) { foreach(var item in ashProps) if(item!=null)item.enabled=show; return; }
+            if(!show || filterMaterial==null)return;
+            var atlas=DarklightDeliveryAssets.Load<Texture2D>("Darklight/Rendering/Cinzas06");
+            if(atlas==null)return;
+            reliquaries=new GameObject("Cinzas 06 | relicários").transform;
+            reliquaries.SetParent(effectsRoot,false);
+            ashStone=new Material(filterMaterial.shader){name="Bronze sobre basalto"};
+            ashLeaves=new Material(filterMaterial.shader){name="Folhas e jade"};
+            ashStone.SetFloat("_AshProp",1);
+            ashLeaves.SetFloat("_AshProp",2);
+            int cell=atlas.width/2;
+            // Coordinates use the upper-left origin of the supplied square sheet.
+            void Place(int id,string label,float x,float y,float height,int order)
+            {
+                int row=id/2;
+                var rect=new Rect((id%2)*cell,atlas.height-(row+1)*cell,cell,cell);
+                var sprite=Sprite.Create(atlas,rect,new Vector2(.5f,.5f),cell,0,SpriteMeshType.FullRect);
+                ashSprites[id]=sprite;
+                var prop=ashProps[id]=Create(label,sprite,order);
+                prop.transform.SetParent(reliquaries,false);
+                prop.sharedMaterial=id<2?ashStone:ashLeaves;
+                prop.transform.position=new Vector3(x,y,0);
+                prop.transform.localScale=Vector3.one*height;
+                prop.enabled=true;
+            }
+            Place(0,"Vigília de hera",-4.86f,-21.99f,5.25f,DarklightSorting.OrderForY(-24.55f)+5);
+            Place(1,"Vigília rubra",5.94f,-21.99f,5.25f,DarklightSorting.OrderForY(-24.55f)+5);
+            Place(2,"Ácer das cinzas",-8.70f,-22.70f,5.15f,-159);
+            Place(3,"Relicário quebrado",8.04f,-22.74f,4.65f,-159);
+        }
         Material rainVeil;
         SpriteRenderer air;
         Sprite airQuad;
@@ -657,7 +696,7 @@ namespace Darklight
             if(air==null)
             {
                 airQuad=Sprite.Create(texture,new Rect(0,0,64,64),Vector2.one*.5f,64,0,SpriteMeshType.FullRect);
-                rainVeil=new Material(filterMaterial.shader){name="Rua das Cinzas � luar e chuva"};
+                rainVeil=new Material(filterMaterial.shader){name="Rua das Cinzas - luar e chuva"};
                 rainVeil.SetFloat("_RainVeil",1);
                 air=Create("Luar e chuva",airQuad,31000);
                 air.sharedMaterial=rainVeil;
@@ -673,7 +712,8 @@ namespace Darklight
         }
         void UpdateSurfaces()
         {
-            if (!visible || PresetIndex!=0 || quality<2 || CompareLegacy)
+            if(reliquaries==null || ashProps[0].enabled!=ShowReliquaries) DressAshStreet();
+            if (!visible || PresetIndex!=0 || quality<2 || CompareLegacy || game==null || game.Training)
             {
                 if(air!=null)air.enabled=false;
                 if(mirror!=null)mirror.enabled=false;
@@ -683,6 +723,7 @@ namespace Darklight
             surfaceOwner=this;
             ReflectPlayer();
             UpdateRainVeil();
+            if(ashLeaves!=null)ashLeaves.SetFloat(SurfaceClock,reduced?0:clock);
             Shader.SetGlobalFloat(SurfaceLevel,intensity*(quality>=3?1f:.60f));
             SetWetLamp(0,WetLamp,WetTint);
             SetWetLamp(1,WetLamp2,WetTint2);
@@ -1015,6 +1056,9 @@ namespace Darklight
             foreach(var sprite in mistArt) if(sprite!=null) Destroy(sprite);
             if(weatherTexture!=null) Destroy(weatherTexture);
             if(texture!=null) Destroy(texture); if(material!=null) Destroy(material);
+            foreach(var sprite in ashSprites)if(sprite!=null) Destroy(sprite);
+            if(ashLeaves!=null)Destroy(ashLeaves);
+            if(ashStone!=null)Destroy(ashStone);
             if(airQuad!=null)Destroy(airQuad);
             if(rainVeil!=null)Destroy(rainVeil);
             if(mirrorInk!=null)Destroy(mirrorInk);

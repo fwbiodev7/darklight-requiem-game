@@ -52,8 +52,16 @@ namespace Darklight
             float target=Mathf.Clamp01(amount/100f);
             return shown<0?target:Mathf.MoveTowards(shown,target,Time.unscaledDeltaTime*5);
         }
+        GameObject ashTrim;
         void TickGauges()
         {
+            bool showTrim=Progress!=null && Progress.chapter==0 && !Training && !DarklightAtmosphereController.CompareLegacy;
+            if(ashTrim!=null && ashTrim.activeSelf!=showTrim)ashTrim.SetActive(showTrim);
+            if(hudAttackName!=null && AbyssRider?.Active!=true && Weapons?.Equipped!=null)
+            {
+                string caption=Weapons.Equipped.id==DarklightWeaponId.Chain?"Golpe":"Corte";
+                if(hudAttackName.text!=caption)hudAttackName.text=caption;
+            }
             float hp=health.HealthPercent;
             if(lastLife<0||!Active)echoLife=hp;
             else if(hp!=lastLife)lifePulse=hp>lastLife?.28f:-.28f;
@@ -88,6 +96,19 @@ namespace Darklight
             var life=uiRoot.Find("VidaMoldura") as RectTransform;
             HUDPlace(life,30,10,140,44);
             DarklightHUDTheme.Frame(life,Bronze);
+            var trim=RectAt(life,"Lancetas de cinza",0,0,140,44);
+            ashTrim=trim.gameObject;
+            var lightGold=new Color(.97f,.77f,.43f,.86f);
+            for(int side=0;side<2;side++)
+            {
+                int y=side==0?1:42;
+                PixelLine(trim,"Bronze",27,y,102,1,new Color(.47f,.31f,.17f,.7f));
+                PixelLine(trim,"Luz",105,y,21,1,lightGold);
+                for(int j=0;j<5;j++)
+                    PixelLine(trim,"Lanceta",128+j*2,y+(side==0?j:-j),2,1,lightGold);
+            }
+            var jewel=RectAt(trim,"Rubi",134,19,5,5).gameObject.AddComponent<DarklightHUDDiamond>();
+            jewel.color=new Color(.9f,.17f,.16f);jewel.raycastTarget=false;
             life.GetComponent<UnityEngine.UI.Image>().color=new Color(.024f,.014f,.029f,.85f);
             HUDPlace(uiRoot.Find("Nome"),55,13,57,9,6);
             var name=uiRoot.Find("Nome").GetComponent<UnityEngine.UI.Text>();

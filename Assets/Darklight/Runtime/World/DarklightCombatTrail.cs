@@ -27,11 +27,15 @@ namespace Darklight
             float angle=Mathf.Atan2(model.Facing.y,model.Facing.x),head=angle+Mathf.Lerp(-1.3f,1.3f,phase),radius=weapon==2?2.35f:weapon==1?1.1f:1.7f;
             Color color=form==3?new Color(.83f,.88f,.94f):form==2?new Color(.74f,.21f,1):new Color(1,.065f,.12f);
             Color hot=form==3?new Color(1.12f,1.16f,1.2f):form==2?new Color(1.3f,.8f,1.3f):new Color(1.5f,1.2f,.7f);
-            float fade=Mathf.Lerp(1,.45f,phase);if(DarklightCampaign.Instance?.ReducedFlashes==true)fade*=.4f;color.a=hot.a=fade;
+            // Keep the authored contact window. A narrow crest follows the existing blade arc.
+            var scene=DarklightCampaign.Instance;
+            bool ash=scene!=null && scene.Progress!=null && scene.Progress.chapter==0 && !scene.Training && !DarklightAtmosphereController.CompareLegacy;
+            float crest=ash?Mathf.Sin(Mathf.PI*Mathf.Clamp01(phase)):1f;
+            float fade=Mathf.Lerp(1,.45f,phase)*(.72f+.28f*crest);if(DarklightCampaign.Instance?.ReducedFlashes==true)fade*=.4f;color.a=hot.a=fade;
             for(int a=0;a<(weapon==1?2:1);a++)
             {
                 Vector3 offset=weapon==1?Vector3.up*(a==0?.32f:-.25f):Vector3.zero;float side=a==1?-.35f:0;
-                Ribbon(offset,radius,head-1.6f+side,head+side,.22f,color);Ribbon(offset,radius+.025f,head-1.25f+side,head+side,.032f,hot);
+                Ribbon(offset,radius,head-1.6f+side,head+side,.12f+.10f*crest,color);Ribbon(offset,radius+.025f,head-1.25f+side,head+side,.032f,hot);
                 if(DarklightRemaster.QualityLevel>0)Ribbon(offset,radius-.17f,head-1.65f+side,head-.18f+side,.025f,color);
             }
             if(weapon==2)for(int i=0;i<18;i++)

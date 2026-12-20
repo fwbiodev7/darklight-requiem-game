@@ -2,6 +2,7 @@ Shader "Darklight/AtmosphereOverlay"
 {
     Properties {
         [PerRendererData] _MainTex ("Soft sprite", 2D) = "white" {}
+        _AshProp ("Ash Street material", Float)=0
         _RainVeil ("Lunar rain",Float)=0
         _Mirror ("Reflection",Float)=0
         _FootY ("Contact",Float)=0
@@ -30,7 +31,7 @@ Shader "Darklight/AtmosphereOverlay"
         struct A { float4 vertex:POSITION; float2 uv:TEXCOORD0; fixed4 color:COLOR; };
         struct V { float4 vertex:SV_POSITION; float2 uv:TEXCOORD0; float2 world:TEXCOORD1; fixed4 color:COLOR; };
         sampler2D _MainTex,_LutTexA,_LutTexB; float4 _MainTex_TexelSize;
-        float4 _SkyView; float _RainVeil; float _Mirror,_FootY,_DLSurfaceLevel; float4 _DLWetLamp, _DLWetTint, _DLWetLamp2, _DLWetTint2;
+        float _AshProp; float4 _SkyView; float _RainVeil; float _Mirror,_FootY,_DLSurfaceLevel; float4 _DLWetLamp, _DLWetTint, _DLWetLamp2, _DLWetTint2;
         float _GroundFilter,_Strength,_Wetness,_LampReflection,_SurfaceClock,_ClimatePalette; fixed4 _FilterColor;
         float _LutContribA,_LutContribB,_LutTransition,_LutSaturation,_LutContrast,_LutExposureEV;
         float3 SampleLutStrip(sampler2D lut, float3 c) {
@@ -55,6 +56,36 @@ Shader "Darklight/AtmosphereOverlay"
             return (1-smoothstep(.01,.061,dx))*(1-smoothstep(.012,.145,dy))*smoothstep(.45,1,rnd);
         }
         fixed4 frag(V v):SV_Target {
+            if(_AshProp>.5) {
+                float2 local=frac(v.uv*2);
+                float2 uv=v.uv;
+                if(_AshProp>1.5 && uv.x<.5)
+                    uv.x+=floor(sin(_SurfaceClock*1.32+local.y*3)*local.y*local.y*5)*_MainTex_TexelSize.x;
+                float4 paint=tex2D(_MainTex,uv);
+                clip(paint.a-.52);
+                float3 pigment=paint.rgb;
+                float top=smoothstep(.37,.98,local.y);
+                float2 texel=abs(_MainTex_TexelSize.xy)*3;
+                float height=paint.g;
+                float2 normal=float2(height-tex2D(_MainTex,uv+float2(texel.x,0)).g,
+                                     height-tex2D(_MainTex,uv+float2(0,texel.y)).g);
+                float gold=saturate((pigment.r-pigment.b)*4)*smoothstep(.04,.25,pigment.g);
+                float sheen=saturate(dot(normal,float2(1.8,3.5)));
+                float jade=smoothstep(.21,.61,pigment.g-pigment.r);
+                float3 stone=pigment*float3(.40,.49,.70);
+                if(_AshProp<1.5) {
+                    float torch=top*top*(.55+.45*_DLSurfaceLevel);
+                    stone+=pigment*float3(1.5,.69,.16)*torch;
+                    stone+=float3(1,.53,.13)*gold*(.16+.29*top);
+                    stone+=sheen*(.24+gold)*lerp(float3(.22,.33,.49),float3(1,.53,.18),top);
+                } else {
+                    float pulse=.8+.2*sin(_SurfaceClock*2);
+                    stone+=float3(.1,.77,.47)*jade*pulse;
+                    stone+=sheen*float3(.09,.19,.23)*top;
+                    stone+=pigment*top*float3(.36,.28,.18);
+                }
+                return float4(stone,1);
+            }
             if(_RainVeil>.5) {
                 float2 uv=(v.world-_SkyView.xy)*_SkyView.zw+.5;
                 float2 p=floor(v.world*64)/64;
@@ -74,7 +105,7 @@ Shader "Darklight/AtmosphereOverlay"
                 veil+=.044*(1-smoothstep(.01,.084,abs(uv.y-.66-.047*sin(drift*.72+time*.34))));
                 float rain=rainLine(v.world,time,3.14)*.42+rainLine(v.world*1.48,time*1.22,9.8)*.21;
                 float focus=smoothstep(.06,.27,length((uv-.5)*float2(1.6,1)));
-                float amount=(shafts+veil*mist*mist*.75+rain*(.5+.72*focus))*_DLSurfaceLevel;
+                float amount=(shafts*.76+veil*mist*mist*.28+rain*(.5+.72*focus))*_DLSurfaceLevel;
                 return float4(.31,.54,.87,saturate(amount));
             }
             if(_Mirror>.5) {
@@ -158,7 +189,7 @@ Shader "Darklight/AtmosphereOverlay"
                     d.x+=wave*.052;
                     float trace=saturate(1-abs(d.x)*1.58)*saturate(1-abs(d.y+1.1)*.72);
                     float cool=saturate(dot(n,normalize(float3(.28,.46,.85))));
-                    float3 sky=float3(.052,.125,.224)*(.07+water*(.28+1.28*ridge))*cool*cool;
+                    float3 sky=float3(.055,.138,.245)*(.07+water*(.28+1.28*ridge))*cool*cool;
                     float2 d2=p-_DLWetLamp2.xy;
                     d2.x+=wave*.052;
                     float trace2=saturate(1-abs(d2.x)*1.58)*saturate(1-abs(d2.y+1.1)*.72);
@@ -167,7 +198,13 @@ Shader "Darklight/AtmosphereOverlay"
                     float age=frac(_SurfaceClock*.84+dot(floor(q),float2(.312,.723)));
                     float ring=(1-smoothstep(.012,.067,abs(length(frac(q)-.5)-age*.43)))*(1-age);
                     float shafts=pow(saturate(.5+.5*sin(p.x*3.3-p.y*1.1+sin(p.x*.9))),8);
-                    float cavity=saturate((slope.x+slope.y)*6);
+                    float cavity=saturate((slope.x+slope.y)*8);
+                    float chip=smoothstep(.018,.115,-slope.y-.38*slope.x);
+                    float tear=frac(dot(floor(p*float2(12,26)),float2(.389,.723)));
+                    sky+=float3(.09,.18,.31)*chip*smoothstep(.38,.88,tear);
+                    float2 dl=float2(min(abs(p.x+4.86),abs(p.x-5.94)),p.y+19.4);
+                    float amber=saturate(1-length(dl*float2(.43,.36)));
+                    lamp+=float3(.9,.31,.045)*amber*amber*(.08+.42*chip+.1*ridge);
                     c.rgb*=1-.40*cavity*_DLSurfaceLevel;
                     c.rgb+=floor((sky*.57+lamp*2.5+float3(.1,.2,.35)*(water*ring+.035*shafts))*48+.5)/48*stone*_Wetness*_DLSurfaceLevel;
                 }

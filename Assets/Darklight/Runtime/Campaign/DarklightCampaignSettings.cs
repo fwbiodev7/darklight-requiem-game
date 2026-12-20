@@ -180,6 +180,7 @@ namespace Darklight
             Button("Voltar",()=>Open(returnPanel));
         }
         static readonly string[] ShadowQualityLabels = { "DESLIGADAS", "CONTATO", "DINÂMICAS", "DETALHADAS" };
+        static readonly string[] ParticleDensityLabels = { "DESATIVADA", "BAIXA", "MÉDIA", "ALTA" };
 
         void BuildVideoSettings()
         {
@@ -227,9 +228,16 @@ namespace Darklight
                 DarklightAtmosphereController.Current?.SetEffectsEnabled(!atmosphere);
                 RefreshPanel();
             });
+            Button("DENSIDADE DAS PARTÍCULAS: " + ParticleDensityLabels[DarklightParticleSettings.Density], () =>
+            {
+                int count = ParticleDensityLabels.Length;
+                DarklightParticleSettings.Density = (DarklightParticleSettings.Density + settingsDirection + count) % count;
+                RefreshPanel();
+            });
             Button("RESTAURAR PADRÕES GRÁFICOS", () =>
             {
                 remaster.ApplyGraphicsPreset(2);
+                DarklightParticleSettings.Density = DarklightParticleSettings.DefaultDensity;
                 RefreshPanel();
             }, remaster != null);
             Button("AJUSTES DE TELA", () => OpenVideoSettingsPage(true));

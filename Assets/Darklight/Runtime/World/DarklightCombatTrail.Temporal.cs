@@ -27,6 +27,8 @@ namespace Darklight
         Vector3 parryPoint;
         Vector3? lastBladeTip;
         bool bladeStarted;
+        int bladeForm = -1;
+        int bladeDirection = -1;
         Sprite lastBladeArt;
         bool authoredBlade;
         bool AuthoredBlade(Sprite art)
@@ -52,11 +54,11 @@ namespace Darklight
         {
             if (storiesMagic != null) storiesMagic.Hide();
             temporalModel = null;
-            bladeCount = dodgeCount = 0;
+            dodgeCount = 0;
             temporalSerial = -1;
             arcaneSerial = -1;
             arcaneReleasedAt = float.NegativeInfinity;
-            bladeStarted=false;lastBladeTip=null;
+            ClearBladeTrace();
             parryAt = float.NegativeInfinity;
         }
 
@@ -79,8 +81,7 @@ namespace Darklight
             if (temporalSerial != model.AttackSerial)
             {
                 temporalSerial = model.AttackSerial;
-                bladeCount = 0;
-                bladeStarted=false;lastBladeTip=null;
+                ClearBladeTrace();
             }
             temporalState = model.State;
             priorStateTime = model.StateTime;
@@ -94,37 +95,7 @@ namespace Darklight
 
             bool reduced = DarklightCampaign.Instance?.ReducedFlashes == true;
             float intensity = (reduced ? .38f : 1f) * (form == 1 ? 1.16f : form == 2 ? 1.08f : 1f);
-            bool authored = weapon == 0 && AuthoredBlade(body.sprite);
-            if (authored || weapon != 0 || (model.State != CombatState.Attack && !model.ActiveThisTick))
-            {
-                bladeCount=0;
-                bladeStarted=false;
-                lastBladeTip=null;
-            }
-            Vector3? bladeTip = weapon == 0 && !authored ? anchor : null;
-            if (weapon == 0 && model.State == CombatState.Attack && bladeTip.HasValue && !model.ActiveThisTick && !bladeStarted)
-                lastBladeTip=bladeTip;
-            if (weapon == 0 && model.ActiveThisTick && bladeTip.HasValue)
-            {
-                if (!bladeStarted && lastBladeTip.HasValue)
-                {
-                    Vector3 start = lastBladeTip.Value, end = bladeTip.Value;
-                    Vector3 difference=end-start;
-                    if (difference.sqrMagnitude>.015f && difference.sqrMagnitude<14f)
-                    {
-                        Vector3 bend=Vector3.ClampMagnitude(new Vector3(-difference.y,difference.x)*.15f,.24f);
-                        for (int i=0;i<6;i++)
-                        {
-                            float t=i/6f;
-                            AddSample(bladeTrace,ref bladeCount,Vector3.Lerp(start,end,t)+bend*(4*t*(1-t)));
-                        }
-                    }
-                }
-                bladeStarted=true;
-                AddSample(bladeTrace, ref bladeCount, bladeTip.Value);
-                Vector3 localTip = bladeTip.Value - transform.position;
-                Thread(localTip - (Vector3)model.Facing*.09f, localTip, .009f, intensity*.75f);
-            }
+            PresentBlade(body.sprite, weapon, model, form, anchor, intensity);
             if (model.State == CombatState.Dodge)
             {
                 Vector3 dodgePoint = body.transform.position + Vector3.up * .63f;
@@ -135,7 +106,6 @@ namespace Darklight
                 }
                 AddSample(dodgeTrace, ref dodgeCount, dodgePoint);
             }
-            PresentBladeTrace(intensity);
             PresentDodgeParticles(intensity * .28f);
 
             if (model.State == CombatState.Parry)
@@ -152,12 +122,68 @@ namespace Darklight
             PresentStoriesMagic(body, model, weapon, form, intensity, impactAge, anchor);
 
             display.enabled = quads > 0;
-            if (!display.enabled) return;
+            if (!display.enabled)
+            {
+                if (mesh.vertexCount > 0) mesh.Clear();
+                return;
+            }
             mesh.Clear();
             mesh.SetVertices(vertices, 0, quads*4);
             mesh.SetColors(colors, 0, quads*4);
             mesh.SetTriangles(indices, 0, quads*6, 0, false);
             mesh.RecalculateBounds();
+        }
+
+        void ClearBladeTrace()
+        {
+            bladeCount = 0;
+            bladeStarted = false;
+            lastBladeTip = null;
+        }
+
+        void PresentBlade(Sprite art, int weapon, CombatModel model, int form, Vector3? bladeTip, float intensity)
+        {
+            bool contact = model.ActiveThisTick;
+            bool windup = model.State == CombatState.Attack && model.Attack != null &&
+                model.StateTime < model.Attack.startup;
+            if (weapon != 0 || AuthoredBlade(art) || !bladeTip.HasValue || (!contact && !windup))
+            {
+                ClearBladeTrace();
+                return;
+            }
+
+            int direction = DarklightCharacterView.DirectionIndex(model.Facing);
+            if (bladeForm != form || bladeDirection != direction)
+                ClearBladeTrace();
+            bladeForm = form;
+            bladeDirection = direction;
+
+            Vector3 tip = bladeTip.Value;
+            if (!contact)
+            {
+                lastBladeTip = tip;
+                return;
+            }
+
+            if (!bladeStarted && lastBladeTip.HasValue)
+            {
+                Vector3 start = lastBladeTip.Value;
+                Vector3 difference = tip - start;
+                if (difference.sqrMagnitude > .015f && difference.sqrMagnitude < 14f)
+                {
+                    Vector3 bend = Vector3.ClampMagnitude(new Vector3(-difference.y, difference.x) * .15f, .24f);
+                    for (int i = 0; i < 6; i++)
+                    {
+                        float t = i / 6f;
+                        AddSample(bladeTrace, ref bladeCount, Vector3.Lerp(start, tip, t) + bend * (4 * t * (1 - t)));
+                    }
+                }
+            }
+            bladeStarted = true;
+            AddSample(bladeTrace, ref bladeCount, tip);
+            Vector3 localTip = tip - transform.position;
+            Thread(localTip - (Vector3)model.Facing * .09f, localTip, .009f, intensity * .75f);
+            PresentBladeTrace(intensity);
         }
 
         void AddSample(Sample[] trace, ref int count, Vector3 point)

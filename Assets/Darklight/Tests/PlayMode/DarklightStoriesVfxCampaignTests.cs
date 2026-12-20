@@ -19,7 +19,7 @@ namespace Darklight.Tests
         const int SequenceCaptureSpacingFrames = 1;
 
         [UnityTest]
-        public IEnumerator RealCampaignAttackAndDodgeShowTemporalTrailsWithNativeCaptures()
+        public IEnumerator RealCampaignShowsAuthoredSwordCutAndTemporalDodgeWithNativeCaptures()
         {
             if (SystemInfo.graphicsDeviceType != GraphicsDeviceType.Direct3D11)
                 Assert.Ignore("Native campaign VFX captures require the D3D11 QA runner.");
@@ -98,31 +98,40 @@ namespace Darklight.Tests
                     var mesh = trail.GetComponent<MeshFilter>()?.sharedMesh;
                     if (renderer == null || mesh == null) return;
                     bool visibleTrail = renderer.enabled && mesh.vertexCount > 60;
-                    bool contact = !attackCaptured && visibleTrail && player.Model.State == CombatState.Attack && player.Model.ActiveThisTick &&
+                    bool contact = !attackCaptured && player.Model.State == CombatState.Attack && player.Model.ActiveThisTick &&
                                    player.Model.StateTime >= player.Model.Attack.startup + player.Model.Attack.active * .5f;
                     bool dodge = !dodgeCaptured && visibleTrail && player.Model.State == CombatState.Dodge && player.Model.StateTime > .12f;
                     if (contact || dodge)
                     {
                         Assert.That(art.sprite.name, Does.StartWith(contact ? "FabiusStoriesV3_Leve1_S_" : "FabiusStoriesV3_Dodge_S_"));
                         Assert.That(art.color, Is.EqualTo(Color.white), "The green effect must not tint the figure.");
-                        Assert.That(mesh.vertexCount, Is.LessThanOrEqualTo(2048));
-                        Assert.That(renderer.sharedMaterial, Is.Not.Null);
-                        Assert.That(renderer.sortingOrder, Is.EqualTo(art.sortingOrder + 1));
-                        bool core = false;
-                        foreach (Color color in mesh.colors)
+                        if (contact)
                         {
-                            Assert.That(color.g, Is.GreaterThanOrEqualTo(color.r));
-                            Assert.That(color.g, Is.GreaterThanOrEqualTo(color.b));
-                            core |= color.r > .85f && color.g > .95f;
+                            Assert.That(art.sprite.texture.name, Is.EqualTo("FabiusStoriesV3_NormalLight_S"));
+                            Assert.That(renderer.enabled, Is.False, "The sword atlas already contains the cut.");
+                            Assert.That(Array.Exists(ActivePngLayers(trail), layer =>
+                                layer.gameObject.name is "StoriesCut" or "StoriesUltimateCut"), Is.False);
                         }
-                        Assert.That(core, Is.True);
-                        if (dodge)
+                        else
+                        {
+                            Assert.That(mesh.vertexCount, Is.LessThanOrEqualTo(2048));
+                            Assert.That(renderer.sharedMaterial, Is.Not.Null);
+                            Assert.That(renderer.sortingOrder, Is.EqualTo(art.sortingOrder + 1));
+                            bool core = false;
+                            foreach (Color color in mesh.colors)
+                            {
+                                Assert.That(color.g, Is.GreaterThanOrEqualTo(color.r));
+                                Assert.That(color.g, Is.GreaterThanOrEqualTo(color.b));
+                                core |= color.r > .85f && color.g > .95f;
+                            }
+                            Assert.That(core, Is.True);
                             Assert.That(Vector2.Dot(body.position - dodgeStart, Vector2.down), Is.GreaterThan(.2f));
+                            AssertPngLayerIfAvailable(trail, "StoriesWake");
+                        }
                         string path = Path.Combine(output, contact ? "attack-contact.png" : "dodge-travel.png");
                         DarklightNativeCapture.Screen(path, true);
                         Assert.That(new FileInfo(path).Length, Is.GreaterThan(1024));
                         WriteCaptureBounds(path, lab.WorldCamera, trail, renderer, art, player.Model, mesh);
-                        AssertPngLayerIfAvailable(trail, contact ? "StoriesCut" : "StoriesWake");
                         if (contact)
                         {
                             attackCaptured = attackSequenceActive = true;
@@ -159,8 +168,8 @@ namespace Darklight.Tests
                     InputSystem.QueueStateEvent(pad, state);
                     yield return null;
                 }
-                Assert.That(attackCaptured, Is.True, "Expected an active blade trail through the campaign presenter.");
-                Assert.That(attackSequenceCount, Is.EqualTo(SequenceCaptureCount), "Expected 12 native attack frames through part of the trail dissipation.");
+                Assert.That(attackCaptured, Is.True, "Expected the authored Normal cut during the confirmed contact.");
+                Assert.That(attackSequenceCount, Is.EqualTo(SequenceCaptureCount), "Expected 12 native attack frames through the cut and follow-through.");
                 Assert.That(player.Model.State, Is.EqualTo(CombatState.Neutral));
                 dodgeStart = body.position;
                 for (int frame = 0; frame < 24; frame++)

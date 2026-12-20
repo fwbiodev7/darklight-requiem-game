@@ -154,7 +154,7 @@ namespace Darklight
             foreach(var source in art.lights??Array.Empty<DarklightMapLight>())
             {
                 bool crystal=source.kind=="crystal";
-                if(!crystal&&source.kind is not ("lantern" or "torch" or "candle" or "forge" or "flame"))continue;
+                if(!crystal&&source.kind is not ("lantern" or "torch" or "candle" or "forge" or "flame" or "fire" or "brazier"))continue;
                 var emitter=lights.Find(source.name)?.GetComponent<Light2D>();
                 // The authored data is the authority on where a map is lit. A source the room prefab
                 // does not carry yet (a lamp added to light a dark entrance) must still exist, or the

@@ -4,6 +4,7 @@ Shader "Darklight/AtmosphereOverlay"
         [PerRendererData] _MainTex ("Soft sprite", 2D) = "white" {}
         _AshProp ("Ash Street material", Float)=0
         _RainVeil ("Lunar rain",Float)=0
+        _DropDensity ("Rain density",Float)=1
         _Mirror ("Reflection",Float)=0
         _FootY ("Contact",Float)=0
         _GroundFilter ("Ground filter only", Float) = 0
@@ -31,7 +32,7 @@ Shader "Darklight/AtmosphereOverlay"
         struct A { float4 vertex:POSITION; float2 uv:TEXCOORD0; fixed4 color:COLOR; };
         struct V { float4 vertex:SV_POSITION; float2 uv:TEXCOORD0; float2 world:TEXCOORD1; fixed4 color:COLOR; };
         sampler2D _MainTex,_LutTexA,_LutTexB; float4 _MainTex_TexelSize;
-        float _AshProp; float4 _SkyView; float _RainVeil; float _Mirror,_FootY,_DLSurfaceLevel; float4 _DLWetLamp, _DLWetTint, _DLWetLamp2, _DLWetTint2;
+        float4 _Relief; float _DropDensity; float _AshProp; float4 _SkyView; float _RainVeil; float _Mirror,_FootY,_DLSurfaceLevel; float4 _DLWetLamp, _DLWetTint, _DLWetLamp2, _DLWetTint2;
         float _GroundFilter,_Strength,_Wetness,_LampReflection,_SurfaceClock,_ClimatePalette; fixed4 _FilterColor;
         float _LutContribA,_LutContribB,_LutTransition,_LutSaturation,_LutContrast,_LutExposureEV;
         float3 SampleLutStrip(sampler2D lut, float3 c) {
@@ -94,7 +95,7 @@ Shader "Darklight/AtmosphereOverlay"
                 float wisps=.5+.24*sin(p.x*2.1+p.y*3.4+time*.31)+.16*sin(p.x*.8-p.y*5.6+time*.19)+.10*sin(p.y*8.7+sin(p.x*3.2));
                 float mist=saturate(.37+wisps);
                 float beam=uv.x-.49*h-.082;
-                float width=.038+.086*h;
+                float width=.033+.083*h+.008*sin(beam*57+h*4+time*.15);
                 float stria=.62+.2*sin(beam*99+sin(beam*73))+.18*sin(beam*181+time*.15);
                 float shafts=(1-smoothstep(.002,width,abs(beam)))*stria;
                 shafts+=.48*(1-smoothstep(.001,width*.42,abs(beam-.103)));
@@ -105,7 +106,7 @@ Shader "Darklight/AtmosphereOverlay"
                 veil+=.044*(1-smoothstep(.01,.084,abs(uv.y-.66-.047*sin(drift*.72+time*.34))));
                 float rain=rainLine(v.world,time,3.14)*.42+rainLine(v.world*1.48,time*1.22,9.8)*.21;
                 float focus=smoothstep(.06,.27,length((uv-.5)*float2(1.6,1)));
-                float amount=(shafts*.76+veil*mist*mist*.28+rain*(.5+.72*focus))*_DLSurfaceLevel;
+                float amount=(shafts*.76+veil*mist*mist*.28+rain*_DropDensity*(.5+.72*focus))*_DLSurfaceLevel;
                 return float4(.31,.54,.87,saturate(amount));
             }
             if(_Mirror>.5) {
@@ -164,6 +165,21 @@ Shader "Darklight/AtmosphereOverlay"
                 } else {
                     c.rgb=lerp(saturate(cold),c.rgb,warm);
                 }
+                if(_Relief.w>0) {
+                    // Preserve authored hues. Pick up bevels on the north face, shadow the lower joint.
+                    float2 edge=abs(_MainTex_TexelSize.xy);
+                    float2 tap=clamp(v.uv,edge,1-edge);
+                    float3 top=tex2D(_MainTex,tap+float2(0,edge.y)).rgb;
+                    float3 west=tex2D(_MainTex,tap-float2(edge.x,0)).rgb;
+                    float contrast=luma-dot(top*.72+west*.28,float3(.2126,.7152,.0722));
+                    float facing=saturate(contrast*6);
+                    float crack=saturate(-contrast*8);
+                    float2 block=floor(v.world*24);
+                    float rough=frac(dot(block,float2(.219,.773))+dot(floor(block/7),float2(.31,.53)));
+                    float granite=_Relief.w*(1-warm)*smoothstep(.025,.14,luma);
+                    c.rgb*=1-granite*crack*.39;
+                    c.rgb+=granite*facing*(.044+.121*rough)*lerp(float3(.79,.84,.97),_Relief.rgb,.48);
+                }
                 if (_Wetness>0) {
                     // Elongated glints in the stone, stable while the camera pans.
                     float2 pixel=floor(v.world*48);
@@ -206,7 +222,7 @@ Shader "Darklight/AtmosphereOverlay"
                     float amber=saturate(1-length(dl*float2(.43,.36)));
                     lamp+=float3(.9,.31,.045)*amber*amber*(.08+.42*chip+.1*ridge);
                     c.rgb*=1-.40*cavity*_DLSurfaceLevel;
-                    c.rgb+=floor((sky*.57+lamp*2.5+float3(.1,.2,.35)*(water*ring+.035*shafts))*48+.5)/48*stone*_Wetness*_DLSurfaceLevel;
+                    c.rgb+=floor((sky*.57+lamp*2.5+float3(.1,.2,.35)*(water*ring*_DropDensity+.035*shafts))*48+.5)/48*stone*_Wetness*_DLSurfaceLevel;
                 }
                 c.a*=_Strength*(1-emissive*.88);
             } else if (_LampReflection>.5) {

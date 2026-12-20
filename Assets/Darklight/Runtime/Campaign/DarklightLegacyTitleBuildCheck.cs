@@ -251,7 +251,7 @@ namespace Darklight
         static readonly string[] ProbedGraphicsKeys =
         {
             "Darklight.ShadowQuality", "Darklight.ShadowStrength", "Darklight.ActorLighting",
-            "Darklight.VisualQuality", "Darklight.Atmosphere"
+            "Darklight.VisualQuality", "Darklight.Atmosphere", DarklightParticleSettings.PreferenceKey
         };
 
         System.Collections.Generic.IEnumerator<object> RunGraphicsProbe(LegacyTitleReceipt receipt)
@@ -312,6 +312,13 @@ namespace Darklight
                 TitleProbeRequire(DarklightRemaster.ActorLighting != lighting, "Character lighting did not change.");
                 Activate(FindTitleProbeButtonByPrefix("ATMOSFERA:"));
                 TitleProbeRequire(PlayerPrefs.GetInt("Darklight.Atmosphere", 1) != atmosphere, "Atmosphere toggle did not change.");
+                int previousDensity = DarklightParticleSettings.Density;
+                AdjustGraphicsWithDirection("DENSIDADE DAS PARTÍCULAS:", -1);
+                int density = (previousDensity + 3) % 4;
+                TitleProbeRequire(DarklightParticleSettings.Density == density &&
+                    PlayerPrefs.GetInt(DarklightParticleSettings.PreferenceKey, -1) == density,
+                    "Particle density did not change and save.");
+
                 receipt.customShadowQuality = DarklightRemaster.ShadowQuality;
                 receipt.customShadowStrength = DarklightRemaster.ShadowStrength;
                 receipt.customActorLighting = DarklightRemaster.ActorLighting;
@@ -331,7 +338,8 @@ namespace Darklight
                 receipt.displayPagePassed = DarklightRemaster.CustomGraphics &&
                     DarklightRemaster.ShadowQuality == receipt.customShadowQuality &&
                     DarklightRemaster.ShadowStrength == receipt.customShadowStrength &&
-                    DarklightRemaster.ActorLighting == receipt.customActorLighting;
+                    DarklightRemaster.ActorLighting == receipt.customActorLighting &&
+                    DarklightParticleSettings.Density == density;
                 TitleProbeRequire(receipt.displayPagePassed, "Navigating to display settings lost custom graphics settings.");
 
                 Activate(FindTitleProbeButton("RESTAURAR PADRÕES GRÁFICOS"));
@@ -339,6 +347,7 @@ namespace Darklight
                     DarklightRemaster.QualityLevel == 2 && DarklightRemaster.ShadowQuality == DarklightRemaster.QualityLevel &&
                     DarklightRemaster.ShadowStrength == 100 && DarklightRemaster.ActorLighting == 100 &&
                     PlayerPrefs.GetInt("Darklight.Atmosphere", 1) == 1 &&
+                    DarklightParticleSettings.Density == DarklightParticleSettings.DefaultDensity &&
                     !buttons[FindTitleProbeButtonByPrefix("PERFIL GRÁFICO:")].text.text.Contains("PERSONALIZADO"),
                     "Reset did not restore preset graphics settings.");
                 receipt.graphicsReset = true;

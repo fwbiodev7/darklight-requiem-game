@@ -15,6 +15,19 @@ namespace Darklight
         public string ActivePresetName => Presets[PresetIndex].Name;
         public int ActiveParticleCount { get; private set; }
         public int MaxParticles => 88;
+        DarklightLivingParticles living;
+        int density;
+        public int LivingCount => living?.Count ?? 0;
+        public int LivingSources => living?.Sources ?? 0;
+        internal void EnemyFoot(Vector2 p)
+        {
+            if(visible && density>0 && game!=null && game.Active && !game.Training && !CompareLegacy)
+                living?.EnemyFoot(p,HasSurfaceRain);
+        }
+        internal void LuciusStrike(Vector2 p,Vector2 dir,bool arconte,bool parry)
+        {
+            if(visible && density>0 && !CompareLegacy)living?.LuciusStrike(p,dir,arconte,parry);
+        }
         public const string IntensityPreferenceKey = "Darklight.AtmosphereIntensity";
         public const float DefaultIntensity = .85f;
         public float Intensity { get => intensity; set => SetIntensity(value, false); }
@@ -321,6 +334,7 @@ namespace Darklight
         public void ApplyRegion(int region)
         {
             PresetIndex=Mathf.Clamp(region,0,Presets.Length-1);
+            living?.Configure(PresetIndex,game?.Map?.Art,mapRoot!=null?mapRoot.Find(DarklightApprovedMaps.Scenery):null);
             clock=0;
             lutPrev = lutCurr ?? DarklightGraphicEvolution.IdentityLut;
             lutContribPrev = lutContribCurr;
@@ -383,6 +397,7 @@ namespace Darklight
             BuildWeatherSprites();
             effectsRoot=new GameObject("AtmosferaFriaSemColisao").transform;
             effectsRoot.SetParent(transform,false);
+            living=new DarklightLivingParticles(effectsRoot,shader);
             LoadAtlas();
             for(int i=0;i<fog.Length;i++) fog[i]=Create("NevoaBaixa"+i,soft,-195+i);
             for(int i=0;i<boundaryFog.Length;i++) boundaryFog[i]=Create("NevoaSombriaDaBorda"+i,soft,-180);
@@ -503,6 +518,8 @@ namespace Darklight
             reduced=game!=null && game.ReducedFlashes;
             // Pausing freezes the world clock, but must preserve its lighting and fog.
             visible=Allowed;
+            density=DarklightParticleSettings.Density;
+            if(!visible || density==0) living?.Clear();
             UpdateSurfaces();
             weatherOpacityStep=-1;
             var preset=Presets[PresetIndex];
@@ -514,6 +531,14 @@ namespace Darklight
                 filterMaterial.SetFloat("_Strength",preset.FilterStrength*intensity*.85f);
                 filterMaterial.SetFloat(Wetness,quality>0 ? Mathf.Clamp01(preset.Wetness*1.12f) : 0);
                 filterMaterial.SetFloat(Palette,ClimatePalette);
+                // Chromatic response of existing floor modules. No new light objects.
+                var hue=preset.MoteB;
+                filterMaterial.SetVector("_Relief",quality<2 || CompareLegacy || game==null || game.Training
+                    ?Vector4.zero:new Vector4(hue.r,hue.g,hue.b,PresetIndex switch
+                    {
+                        0=>.95f,1=>.72f,2=>.65f,3=>.86f,4=>.48f,5=>.68f,6=>.74f,
+                        7=>.81f,8=>.57f,_=>.87f
+                    }));
                 var ct = activeGe3Profile?.colorTransform;
                 filterMaterial.SetTexture(LutTexAId, lutPrev != null ? lutPrev : DarklightGraphicEvolution.IdentityLut);
                 filterMaterial.SetTexture(LutTexBId, lutCurr != null ? lutCurr : DarklightGraphicEvolution.IdentityLut);
@@ -542,6 +567,9 @@ namespace Darklight
             }
             int rain=quality==0 ? 0 : quality==1 ? preset.Rain/2 : preset.Rain;
             int motes=quality==0 ? 0 : quality==1 ? Mathf.Max(6,preset.Motes/2) : preset.Motes;
+            float ratio=density==0?0:density==1?.35f:density==2?.68f:1;
+            rain=Mathf.RoundToInt(rain*ratio);
+            motes=Mathf.RoundToInt(motes*ratio);
             int ge3Budget = quality == 1 ? (activeGe3Profile?.quality?.economic?.particleBudget ?? 24)
                 : quality == 2 ? (activeGe3Profile?.quality?.balanced?.particleBudget ?? 64)
                 : (activeGe3Profile?.quality?.ultra?.particleBudget ?? 88);
@@ -708,6 +736,8 @@ namespace Darklight
             air.transform.position=new Vector3(center.x,center.y,0);
             Fit(air,width*1.005f,height*1.005f);
             rainVeil.SetFloat(SurfaceClock,reduced?0:clock);
+            rainVeil.SetFloat("_DropDensity",density/3f);
+            filterMaterial.SetFloat("_DropDensity",density/3f);
             rainVeil.SetVector("_SkyView",new Vector4(center.x,center.y,1/width,1/height));
         }
         void UpdateSurfaces()
@@ -738,7 +768,7 @@ namespace Darklight
         void LateUpdate()
         {
             bool active=Allowed;
-            if(active!=visible || quality!=DarklightRemaster.QualityLevel || reduced!=(game!=null && game.ReducedFlashes)) Refresh();
+            if(active!=visible || density!=DarklightParticleSettings.Density || quality!=DarklightRemaster.QualityLevel || reduced!=(game!=null && game.ReducedFlashes)) Refresh();
             if(!visible) return;
             float dt=DarklightCombatLab.Instance!=null ? DarklightCombatLab.Instance.CombatDelta : Time.deltaTime;
             AdvanceAtmosphere(dt);
@@ -823,6 +853,9 @@ namespace Darklight
                 ? (Vector2)DarklightCombatLab.Instance.Player.transform.position : (Vector2)center;
             UpdateBoundaryFog();
             UpdateSourceReflections(preset,lightStrength);
+            if(!CompareLegacy) living?.Tick(game,center,new Vector2(width,height)*.5f,nearOrder+1,
+                Mathf.Min(quality,density),dt,intensity*ambientStateMultiplier,HasSurfaceRain,player);
+            else if(LivingCount>0)living.Clear();
             UpdateSurfaces();
             bool sceneryDepth = useSceneryDepth;
             var regionDepth = RegionDepth[PresetIndex];
@@ -1046,6 +1079,7 @@ namespace Darklight
         void OnDestroy()
         {
             RestoreGround();
+            living?.Dispose();
             if(Current==this) Current=null;
             if(effectsRoot!=null) Destroy(effectsRoot.gameObject);
             if(soft!=null) Destroy(soft);

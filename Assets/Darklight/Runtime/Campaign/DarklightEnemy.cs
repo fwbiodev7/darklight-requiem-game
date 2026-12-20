@@ -217,7 +217,12 @@ namespace Darklight
                 if (displacement.sqrMagnitude >= DarklightLivingPresentation.RelocationDistanceSquared)
                     walkedDistance = 0;
                 else if (presentingWalk)
+                {
+                    bool first=walkedDistance<stepLength;
                     walkedDistance = Mathf.Repeat(walkedDistance + displacement.magnitude, stepLength * 2f);
+                    if(first!=(walkedDistance<stepLength) && kind!=RequiemEnemyKind.Spectral)
+                        DarklightAtmosphereController.Current?.EnemyFoot(position);
+                }
                 walkSample = position;
                 presentingWalk = true;
                 Show(walkedDistance < stepLength ? 1 : 2);

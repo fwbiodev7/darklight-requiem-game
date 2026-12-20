@@ -1,0 +1,353 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+
+namespace Darklight
+{
+    // One world-space mesh per atmosphere controller. All short-lived particles are value types.
+    internal sealed class DarklightLivingParticles
+    {
+        enum Shape { Ember, Smoke, Leaf, Petal, Dust, Drop, Splash, Ring, Shard, Spark, Rune, Star, Flake, Coal, Thread, Moth }
+        struct Source
+        {
+            public Vector2 point;
+            public Light2D light;
+            public Shape shape;
+            public float next, rate;
+            public Color color;
+        }
+        struct Grain
+        {
+            public Shape shape;
+            public Vector2 origin, velocity;
+            public float age, life, size, seed, gravity;
+            public Color tint;
+        }
+        const int Capacity = 96;
+        static readonly Shape[] Air = { Shape.Dust, Shape.Thread, Shape.Dust, Shape.Spark, Shape.Moth,
+            Shape.Star, Shape.Coal, Shape.Ember, Shape.Flake, Shape.Rune };
+        static readonly Color32[] Tints = {
+            new(177,205,255,175), new(95,222,255,138), new(255,203,139,185), new(121,244,236,195),
+            new(224,255,119,215), new(255,228,154,202), new(112,157,142,172), new(243,115,66,186),
+            new(174,214,255,199), new(228,98,161,172) };
+        readonly Grain[] pool = new Grain[Capacity];
+        readonly List<Source> sources = new(64);
+        readonly Vector3[] vertices = new Vector3[Capacity*4];
+        readonly Vector2[] uv = new Vector2[Capacity*4];
+        readonly Color32[] colors = new Color32[Capacity*4];
+        readonly Mesh mesh;
+        readonly Material ink;
+        readonly Texture2D atlas;
+        readonly MeshRenderer renderer;
+        readonly TodayStepContacts steps = new();
+        readonly Transform root;
+        readonly int[] indices = new int[Capacity*6];
+        uint seed=17839;
+        int region,limit,count,serial=-1,form=-1;
+        float nextAir,nextRain,time,nextScan,nextAura;
+        Vector2 camera,extent,lastPlayer;
+        CombatState lastState;
+        bool moving,contact,tracked;
+        public int Count => count;
+        public int Sources => sources.Count;
+        public DarklightLivingParticles(Transform parent, Shader shader)
+        {
+            root=new GameObject("Partículas vivas").transform;
+            root.SetParent(parent,false);
+            atlas=Paint();
+            ink=new Material(shader){name="Gothic Pixel Fantasy • partículas",mainTexture=atlas};
+            mesh=new Mesh{name="Partículas agrupadas"};
+            mesh.MarkDynamic();
+            root.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
+            renderer=root.gameObject.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial=ink;
+            renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows=false;
+            renderer.enabled=false;
+            for(int i=0;i<Capacity;i++)
+            {
+                int j=i*6,v=i*4;
+                indices[j]=v;indices[j+1]=v+2;indices[j+2]=v+1;
+                indices[j+3]=v;indices[j+4]=v+3;indices[j+5]=v+2;
+            }
+        }
+        // 16 hand-authored eight-pixel stamps. Dots are transparent, + is a half-tone.
+        static Texture2D Paint()
+        {
+            string[] stamps={
+                ".....+../....#.../...##.../..###.../..##+.../...+..../......../........",
+                "......../...+++../..+###+./.+####+./.+####+./..+##+../...++.../........",
+                "......#./....###./..####../.##.##../.####.../..##..../.#....../........",
+                "......../....##../..####../.####.../..##..../...+..../......../........",
+                "......../......../...+..../..##+.../..+##.../...+..../......../........",
+                ".....+../....#+../....#.../...##.../...#..../..##..../..+...../........",
+                "......../......../.#....#./..#...../....##../...##.../.+....+./........",
+                "......../......../..+##+../##....##/..+##+../......../......../........",
+                "......../...##.../..####../..###.../..##..../..+...../......../........",
+                ".......+/......#./.....#../....##../...##.../..#...../.+....../........",
+                "...#..../..#.#.../.#.#.#../..#.#.../...#..../..##..../...#..../........",
+                "......../...+..../...#..../.+###+../...#..../...+..../......../........",
+                "......../.#.#.#../..###.../.#####../..###.../.#.#.#../......../........",
+                "......../......../..+##.../.#####../..###.../....+.../......../........",
+                ".....+../....#.../....#.../...#..../..#...../..#...../.+....../........",
+                "......../......../.+...+../.##.##../..###.../...#..../......../........"
+            };
+            var pixels=new Color32[32*32];
+            for(int i=0;i<16;i++)
+                for(int y=0;y<8;y++)for(int x=0;x<8;x++)
+                {
+                    char c=stamps[i][9*y+x];
+                    pixels[(i/4*8+7-y)*32+i%4*8+x]=new Color32(255,255,255,(byte)(c=='#'?255:c=='+'?122:0));
+                }
+            var tex=new Texture2D(32,32,TextureFormat.RGBA32,false){name="Atlas de partículas 06",filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
+            tex.SetPixels32(pixels);tex.Apply(false,true);return tex;
+        }
+        float Rand(){seed=seed*1664525u+1013904223u;return (seed>>8)*(1f/16777216f);}
+        float Signed()=>2*Rand()-1;
+        public void Clear()
+        {
+            renderer.enabled=false;
+            map=null;limit=0;count=0;steps.Reset();tracked=moving=contact=false;
+            serial=form=-1;nextRain=nextAir=nextScan=nextAura=time=0;
+        }
+        public void Configure(int index,DarklightMapArt art,Transform scenery)
+        {
+            Clear();sources.Clear();region=index;
+            if(art==null || scenery==null)return;
+            Transform lights=scenery.Find("LuzesModulares");
+            if(art.lights!=null)foreach(var point in art.lights)
+            {
+                var lamp=lights?.Find(point.name)?.GetComponent<Light2D>();
+                var at=lamp!=null?(Vector2)lamp.transform.position:(Vector2)scenery.TransformPoint(art.World(point.point));
+                switch(point.kind)
+                {
+                    case "flame": case "torch": case "fire": case "brazier": case "forge":
+                    case "candle": case "lantern":
+                        Add(at,Shape.Ember,Color.white,point.kind switch {"lantern"=>.76f,"candle"=>.55f,_=>.115f},lamp);break;
+                    case "crystal": case "ritual": case "relic": case "neon":
+                        Add(at,point.kind=="crystal"?Shape.Shard:Air[index],Tints[index],.54f,lamp);break;
+                }
+            }
+            if(art.foreground!=null)foreach(var item in art.foreground)
+            {
+                var at=(Vector2)scenery.TransformPoint(art.World(new Vector2(item.x+item.width*.5f,item.y+item.height*.3f)));
+                string label=item.name.ToLowerInvariant();
+                if(label.Contains("arvore")||label.Contains("árvore"))
+                    Add(at,Shape.Leaf,label.Contains("carmes")||index==0?new Color(1,.14f,.21f):new Color(.66f,.84f,.28f),.64f);
+                else if(index==0 && (label.Contains("casa")||label.Contains("barraca")))
+                    Add(at,Shape.Drop,new Color(.62f,.8f,1,.68f),.55f);
+            }
+            if(index==0)Add(new Vector2(-8.7f,-21.2f),Shape.Leaf,new Color(1,.11f,.2f),.43f);
+        }
+        void Add(Vector2 p,Shape s,Color color,float delay,Light2D light=null)
+            =>sources.Add(new Source{point=p,shape=s,color=color,rate=delay,light=light,next=Rand()*delay});
+        bool Near(Vector2 p,float pad=0)=>Mathf.Abs(p.x-camera.x)<extent.x+pad && Mathf.Abs(p.y-camera.y)<extent.y+pad;
+        void Emit(Shape shape,Vector2 p,Vector2 v,float size,float life,Color tint,float gravity=0)
+        {
+            if(count>=limit || !Near(p,1.4f))return;
+            pool[count++]=new Grain{shape=shape,origin=p,velocity=v,life=life*(.84f+Rand()*.32f),size=size*(.78f+Rand()*.44f),seed=Signed(),gravity=gravity,tint=tint};
+        }
+        void Environment(float scale,bool wet)
+        {
+            if(time>=nextScan)
+            {
+                nextScan=time+.045f;
+                for(int i=0;i<sources.Count;i++)
+                {
+                    var s=sources[i];
+                    if(time<s.next || !Near(s.point,1.2f))continue;
+                    float rate=s.light!=null?Mathf.Clamp(s.light.intensity*2.5f,.55f,1.25f):1;
+                    s.next=time+s.rate*(.62f+.78f*Rand())/(rate*scale);
+                    sources[i]=s;
+                    var p=s.point;
+                    if(s.shape==Shape.Ember)
+                    {
+                        p.x+=Signed()*.082f;
+                        float k=Rand();
+                        if(k<.2f)
+                            Emit(Shape.Smoke,p+Vector2.up*.13f,new Vector2(.13f*Signed(),.57f),.27f,1.52f,new Color(.61f,.61f,.68f,.43f));
+                        else
+                            Emit(k>.91f?Shape.Spark:Shape.Ember,p,new Vector2(Signed()*.29f,.61f+Rand()*.8f),k>.91f?.138f:.093f,1.03f,new Color(1,.83f,.32f),.64f);
+                    }
+                    else if(s.shape==Shape.Leaf)
+                    {
+                        p.x+=Signed()*1.32f;p.y+=Signed()*.46f;
+                        Emit(region==4&&Rand()<.3f?Shape.Petal:Shape.Leaf,p,new Vector2(.39f+Signed()*.32f,-.74f-Rand()*.46f),.18f,3.46f,s.color,.07f);
+                    }
+                    else if(s.shape==Shape.Drop)
+                        Emit(Shape.Drop,p+Vector2.right*Signed(),Vector2.down*1.8f,.12f,.52f,s.color,7);
+                    else
+                        Emit(s.shape,p+Vector2.right*Signed()*.35f,new Vector2(Signed()*.24f,.55f),.13f,1.21f,s.color);
+                }
+            }
+            if(time>=nextAir)
+            {
+                nextAir=time+.175f/scale;
+                Vector2 p=camera+Vector2.Scale(extent,new Vector2(Signed(),Signed()));
+                if(region==0)
+                {
+                    float h=Rand()*.61f;
+                    p=camera+Vector2.Scale(extent,new Vector2(-.84f+.98f*h+Signed()*.14f,1-2*h));
+                }
+                Emit(Air[region],p,new Vector2(.14f*Signed(),region==8?-.38f:.11f),region==0?.082f:.132f,2.54f,Tints[region]);
+            }
+            if(wet && time>=nextRain)
+            {
+                nextRain=time+.082f/scale;
+                var p=camera+Vector2.Scale(extent,new Vector2(Signed(),Signed()*.55f-.43f));
+                if(map.Art.Contains(p))
+                {
+                    Emit(Shape.Splash,p,Vector2.up*.38f,.17f,.16f,new Color(.72f,.86f,1,.8f),3);
+                    if(Rand()<.43f)Emit(Shape.Ring,p,Vector2.zero,.27f,.39f,new Color(.61f,.78f,1,.54f));
+                }
+            }
+        }
+        DarklightMapDefinition map;
+        void Foot(Vector2 p,bool wet,int force)
+        {
+            var surface=TodaySurfaces.Resolve(region,p,map.Spawn,map);
+            bool water=surface==TodayFootstepSurface.Water || (wet&&surface==TodayFootstepSurface.Stone);
+            bool grass=surface==TodayFootstepSurface.Grass;
+            Color color=water?new Color(.62f,.81f,1,.86f):grass?new Color(.6f,.83f,.21f):
+                surface==TodayFootstepSurface.Wood?new Color(.74f,.53f,.31f):
+                surface is TodayFootstepSurface.Mud or TodayFootstepSurface.Dirt?new Color(.56f,.4f,.3f):
+                region==8?new Color(.62f,.81f,1):new Color(.67f,.63f,.6f,.7f);
+            if(water)Emit(Shape.Ring,p,Vector2.zero,.28f*force,.32f,color);
+            for(int k=0;k<force+1;k++)
+                Emit(water?Shape.Splash:grass?Shape.Leaf:region==8?Shape.Shard:Shape.Dust,p,
+                    new Vector2(Signed()*.67f*force,.42f+Rand()*.65f),.134f,.32f,color,4);
+        }
+        public void EnemyFoot(Vector2 p,bool wet)
+        {
+            if(map!=null && time>0 && Near(p) && count<limit*.72f)Foot(p,wet,1);
+        }
+        public void LuciusStrike(Vector2 p,Vector2 dir,bool arconte,bool parry)
+        {
+            if(time<=0 || !Near(p))return;
+            Color hue=parry?new Color(1,.82f,.36f):arconte?DarklightRemaster.ArconteLight:new Color(.65f,.78f,1);
+            Vector2 side=new Vector2(-dir.y,dir.x);
+            for(int i=0;i<(arconte?6:3);i++)
+                Emit(arconte&&!parry?Shape.Shard:Shape.Spark,p+Vector2.up*.67f,
+                    dir*(Rand()+.5f)*(parry?-1:1)+side*Signed()*1.5f,.165f,.34f,hue,2);
+        }
+        void Observe(DarklightCampaign game,Vector2 p,bool wet)
+        {
+            var player=DarklightCombatLab.Instance?.Player;
+            if(player==null || !game.Active)return;
+            var m=player.Model;
+            if(m==null)return;
+            bool walk=m.State==CombatState.Neutral && !m.ActiveThisTick && m.Motion.sqrMagnitude>.01f &&
+                !game.Transforming && !game.VampireCasting && !game.Weapons.Swapping;
+            bool grounded=!(player.AirCombo?.Height>.025f) && game.AbyssRider?.Active!=true;
+            bool step=steps.Tick(m.Clock,walk&&grounded,p);
+            float displacement=(p-lastPlayer).sqrMagnitude;
+            bool moved=tracked && displacement>.000025f && displacement<2.25f;
+            bool dodge=m.State==CombatState.Dodge && lastState!=CombatState.Dodge;
+            if(grounded && (step || (moved&&walk&&!moving) || dodge || (moving&&!walk&&m.State==CombatState.Neutral&&displacement<1)))
+                Foot(p,wet,dodge?2:1);
+            moving=walk && moved;
+            lastPlayer=p;tracked=true;
+            bool stories=m.StoriesSkin;
+            Color accent=stories?new Color(.19f,1,.65f):game.Form==1?new Color(.72f,.34f,1):
+                game.Form==2?new Color(1,.16f,.24f):new Color(1,.78f,.48f);
+            Shape motif=stories?(game.Form==2?Shape.Rune:Shape.Shard):game.Form==2?Shape.Ember:game.Form==1?Shape.Thread:Shape.Spark;
+            if(form!=game.Form && form>=0)
+                for(int i=0;i<9;i++)Emit(motif,p+Vector2.up*.6f,new Vector2(Signed()*1.6f,.5f+Rand()*2),.185f,.74f,accent,1);
+            form=game.Form;
+            if((form==2||game.Transforming) && time>=nextAura)
+            {
+                nextAura=time+.27f;
+                Emit(motif,p+new Vector2(Signed()*.53f,.35f),new Vector2(Signed()*.16f,.82f),.139f,.93f,stories&&Rand()>.5f?new Color(1,.79f,.27f):accent);
+            }
+            if(m.ActiveThisTick && serial!=m.AttackSerial)
+            {
+                serial=m.AttackSerial;
+                bool heavy=m.Attack.kind==StrikeKind.Heavy;
+                var dir=m.Facing.normalized;
+                var side=new Vector2(-dir.y,dir.x);
+                if(heavy && grounded)Foot(p,wet,2);
+                for(int i=0;i<(heavy?6:3);i++)
+                    Emit(motif,p+dir*.74f+Vector2.up*.81f,dir*(1.3f+Rand()*2)+side*Signed()*1.5f,.15f,.24f,accent,2);
+            }
+            if(m.AttackConnected && !contact)
+                for(int i=0;i<4;i++)
+                    Emit(Shape.Spark,p+m.Facing*1.05f+Vector2.up*.7f,new Vector2(Signed()*2.5f,Signed()*2),.161f,.22f,accent,3);
+            contact=m.AttackConnected;lastState=m.State;
+        }
+        public void Tick(DarklightCampaign game,Vector2 center,Vector2 halfSize,int order,int level,float dt,float opacity,bool wet,Vector2 player)
+        {
+            if(level<=0 || game?.Map?.Art==null || game.Training)
+            {
+                if(tracked||count>0)Clear();
+                return;
+            }
+            if(dt<=0)return;
+            map=game.Map;camera=center;extent=halfSize;
+            limit=level==1?24:level==2?54:Capacity;
+            count=Mathf.Min(count,limit);
+            time+=dt;
+            Observe(game,player,wet);
+            Environment(level==1?.35f:level==2?.67f:1,wet);
+            int drawn=0;
+            for(int i=0;i<count;)
+            {
+                ref Grain g=ref pool[i];
+                g.age+=dt;
+                if(g.age>=g.life){pool[i]=pool[--count];continue;}
+                i++;
+                float t=g.age/g.life;
+                float angle=g.seed*5+time*3.9f;
+                Vector2 p=g.origin+g.velocity*g.age+Vector2.down*(g.gravity*.5f*g.age*g.age);
+                float x=g.size,y=x;
+                Color tint=g.tint;
+                switch(g.shape)
+                {
+                    case Shape.Ember:
+                        tint=Color.Lerp(tint,new Color(.96f,.21f,.07f),t*1.6f);
+                        tint=Color.Lerp(tint,new Color(.42f,.38f,.36f),Mathf.Max(0,t-.7f)*3);
+                        p.x+=Mathf.Sin(angle)*.14f*t;break;
+                    case Shape.Smoke:
+                        x=y=x*(.45f+t);p.x+=.27f*t*Mathf.Sin(angle*.51f);break;
+                    case Shape.Petal:case Shape.Leaf:
+                        p.x+=.35f*Mathf.Sin(angle)+.2f*g.age*Mathf.Sin(time*.82f);
+                        x*=Mathf.Cos(angle);p.y+=Mathf.Sin(angle*2)*.075f;break;
+                    case Shape.Ring:x*=1+1.45f*t;y*=.63f+.65f*t;break;
+                    case Shape.Moth:p.x+=Mathf.Sin(angle)*.24f;p.y+=Mathf.Cos(angle*1.4f)*.13f;break;
+                    case Shape.Spark:x*=g.velocity.x<0?-1:1;break;
+                    case Shape.Rune:case Shape.Star:tint.a*=.78f+.22f*Mathf.Sin(angle);break;
+                }
+                if(!Near(p,.5f))continue;
+                if(g.life>1 && (player+Vector2.up-p).sqrMagnitude<.69f)tint.a*=.18f;
+                tint.a*=opacity*Mathf.Clamp01((1-t)*2.25f)*Mathf.Min(1,t*15);
+                Quad(drawn++,p,x,y,(int)g.shape,tint);
+            }
+            // Keep simulation testable without submitting geometry to Unity's null graphics device.
+            if(SystemInfo.graphicsDeviceType==UnityEngine.Rendering.GraphicsDeviceType.Null)return;
+            renderer.enabled=drawn>0;
+            if(drawn==0)return;
+            renderer.sortingOrder=order;
+            mesh.SetVertices(vertices);
+            mesh.SetUVs(0,uv);
+            mesh.SetColors(colors);
+            mesh.SetTriangles(indices,0,drawn*6,0,false);
+            mesh.bounds=new Bounds(root.InverseTransformPoint(center),halfSize*2+Vector2.one*3);
+        }
+        void Quad(int n,Vector2 p,float w,float h,int k,Color32 c)
+        {
+            int j=n*4;
+            Vector3 q=root.InverseTransformPoint(new Vector3(Mathf.Round(p.x*96)/96,Mathf.Round(p.y*96)/96));
+            float x=Mathf.Abs(w)*.5f,y=h*.5f;
+            vertices[j]=q+new Vector3(-x,-y);vertices[j+1]=q+new Vector3(x,-y);
+            vertices[j+2]=q+new Vector3(x,y);vertices[j+3]=q+new Vector3(-x,y);
+            float a=(k%4*8+.1f)/32,b=(k/4*8+.1f)/32,r=7.8f/32;
+            if(w<0){a+=r;r=-r;}
+            uv[j]=new Vector2(a,b);uv[j+1]=new Vector2(a+r,b);
+            uv[j+2]=new Vector2(a+r,b+7.8f/32);uv[j+3]=new Vector2(a,b+7.8f/32);
+            colors[j]=colors[j+1]=colors[j+2]=colors[j+3]=c;
+        }
+        public void Dispose()
+        {
+            Object.Destroy(mesh);Object.Destroy(ink);Object.Destroy(atlas);
+        }
+    }
+}

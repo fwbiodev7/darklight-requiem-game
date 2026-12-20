@@ -39,11 +39,20 @@ namespace Darklight.Tests
             for(int n=0;n<10;n++)
             {
                 game.PreviewChapter(n);yield return null;lab.SetPaused(true);atlas.RefreshNow();
-                Assert.That(atlas.StructureRevealed,Is.True,"Missing phase "+(n+1));Assert.That(atlas.MicroartTexture.name,Is.EqualTo("Map"+(n+1)));
+                Assert.That(atlas.StructureRevealed,Is.True,"Missing phase "+(n+1));
+                // All approved files share the name Atlas. Check the actual chapter resource.
+                var expected=Resources.Load<Texture2D>($"Darklight/ApprovedMaps/{n+1:00}/Atlas");
+                Assert.That(expected,Is.Not.Null);
+                Assert.That(atlas.MicroartTexture,Is.SameAs(expected));
                 if(previous!=null)Assert.That(previous,Is.Not.SameAs(atlas.MicroartTexture));
-                var grid=game.Map.GridBounds;var size=new Vector2(grid.width,grid.height)*game.Map.CellSize;
+                var size=game.Map.Bounds.size;
                 Assert.That((float)atlas.MicroartTexture.width/atlas.MicroartTexture.height,Is.EqualTo(size.x/size.y).Within(.003f));
                 var player=(Vector2)lab.Player.transform.position;var mini=Field<RectTransform>(atlas,"miniViewport");
+                var art=mini.Find("Microarte") as RectTransform;
+                Assert.That(art.rect.width/art.rect.height,Is.EqualTo(size.x/size.y).Within(.0001f));
+                var bounds=game.Map.Bounds;
+                var topLeft=atlas.WorldToMini(new Vector2(bounds.xMin,bounds.yMax));
+                Assert.That(Vector2.Distance(art.anchoredPosition,new Vector2(topLeft.x,-topLeft.y)),Is.LessThan(.001f));
                 Assert.That(Vector2.Distance(atlas.WorldToMini(player),mini.rect.size*.5f),Is.LessThan(.001f));
                 foreach(var p in new[]{player,game.Map.Spawn,game.Map.Relic,game.Map.Portal})Assert.That(Vector2.Distance(atlas.MiniToWorld(atlas.WorldToMini(p)),p),Is.LessThan(.001f));
                 long bytes=UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(atlas.MicroartTexture);Assert.That(bytes,Is.LessThan(8*1024*1024));

@@ -433,20 +433,38 @@ namespace Darklight
         public Vector2 MiniToWorld(Vector2 p){Vector2 player=lab.Player.transform.position;return player+new Vector2(p.x-miniViewport.rect.width*.5f,miniViewport.rect.height*.5f-p.y)/MiniScale;}
         public void SetMiniZoom(float value){miniZoom=Mathf.Clamp(value,.65f,3);}
         public void SetZoom(float value){zoom=Mathf.Clamp(value,.65f,4);SetMiniZoom(value);}
+        void AlignIllustration(RectTransform target,Vector2 origin,float scale)
+        {
+            // The collision grid rounds outwards. The painted map covers the exact art bounds.
+            var bounds=game.Map.Approved?game.Map.Bounds:geometry.bounds;
+            target.anchoredPosition=origin+new Vector2(bounds.xMin-geometry.bounds.xMin,bounds.yMax-geometry.bounds.yMax)*scale;
+            target.sizeDelta=bounds.size*scale;
+        }
         void Draw()
         {
             if(geometry==null)return;
-            float scale=MapScale,w=geometry.bounds.width*scale,h=geometry.bounds.height*scale;
-            var fullPosition=new Vector2(198+(geometry.bounds.xMin-center.x)*scale,-(112-(geometry.bounds.yMax-center.y)*scale));
-            fullTerrain.rectTransform.anchoredPosition=fullArt.rectTransform.anchoredPosition=fullPosition;fullTerrain.rectTransform.sizeDelta=fullArt.rectTransform.sizeDelta=new Vector2(w,h);
+            // TryOpen draws again after activating the full panel. Do not rebuild hidden UI.
+            if(IsOpen)
+            {
+                float scale=MapScale,w=geometry.bounds.width*scale,h=geometry.bounds.height*scale;
+                var fullPosition=new Vector2(198+(geometry.bounds.xMin-center.x)*scale,-(112-(geometry.bounds.yMax-center.y)*scale));
+                fullTerrain.rectTransform.anchoredPosition=fullPosition;AlignIllustration(fullArt.rectTransform,fullPosition,scale);fullTerrain.rectTransform.sizeDelta=new Vector2(w,h);
+            }
             Vector2 player=lab.Player.transform.position;float miniScale=MiniScale;
             var miniPosition=new Vector2(miniViewport.rect.width*.5f+(geometry.bounds.xMin-player.x)*miniScale,-(miniViewport.rect.height*.5f-(geometry.bounds.yMax-player.y)*miniScale));
-            miniTerrain.rectTransform.anchoredPosition=miniArt.rectTransform.anchoredPosition=miniPosition;miniTerrain.rectTransform.sizeDelta=miniArt.rectTransform.sizeDelta=geometry.bounds.size*miniScale;
+            miniTerrain.rectTransform.anchoredPosition=miniPosition;AlignIllustration(miniArt.rectTransform,miniPosition,miniScale);miniTerrain.rectTransform.sizeDelta=geometry.bounds.size*miniScale;
             int count=0;
             foreach(var p in visiblePoints){if(count>=miniIcons.Length-1)break;PlaceIcon(count++,p.position,p.symbol,p.completed);}
             PlaceIcon(count++,lab.Player.transform.position,DarklightMapSymbol.Player,false);
-            miniIcons[count-1].transform.SetAsLastSibling();fullIcons[count-1].transform.SetAsLastSibling();
-            for(int i=count;i<miniIcons.Length;i++){miniIcons[i].gameObject.SetActive(false);fullIcons[i].gameObject.SetActive(false);}
+            var miniPlayer=miniIcons[count-1].transform;
+            if(miniPlayer.GetSiblingIndex()!=miniPlayer.parent.childCount-1)miniPlayer.SetAsLastSibling();
+            for(int i=count;i<miniIcons.Length;i++)
+                if(miniIcons[i].gameObject.activeSelf)miniIcons[i].gameObject.SetActive(false);
+            if(!IsOpen)return;
+            var fullPlayer=fullIcons[count-1].transform;
+            if(fullPlayer.GetSiblingIndex()!=fullPlayer.parent.childCount-1)fullPlayer.SetAsLastSibling();
+            for(int i=count;i<fullIcons.Length;i++)
+                if(fullIcons[i].gameObject.activeSelf)fullIcons[i].gameObject.SetActive(false);
             cursor.rectTransform.anchoredPosition=new Vector2(padCursor.x-4,-(padCursor.y-4));cursor.gameObject.SetActive(IsOpen&&lab.Input.UsingGamepad);
             if(IsOpen)representationLabel.text=lab.Input.BindingLabel("MapView")+"  "+(schematic?"ILUSTRAÇÃO":"TRAÇADO");
             status.text=schematic?
@@ -463,7 +481,8 @@ namespace Darklight
                 icon.rectTransform.anchoredPosition=new Vector2(Mathf.Round(point.x),-Mathf.Round(point.y));
                 icon.rectTransform.localRotation=symbol==DarklightMapSymbol.Player?Quaternion.Euler(0,0,Mathf.Atan2(lab.Player.Model.Facing.y,lab.Player.Model.Facing.x)*Mathf.Rad2Deg-90):Quaternion.identity;
             }
-            Place(miniIcons[i],WorldToMini(p),4,false);Place(fullIcons[i],WorldToFull(p),8,true);
+            Place(miniIcons[i],WorldToMini(p),4,false);
+            if(IsOpen)Place(fullIcons[i],WorldToFull(p),8,true);
         }
         public string Snapshot()
         {

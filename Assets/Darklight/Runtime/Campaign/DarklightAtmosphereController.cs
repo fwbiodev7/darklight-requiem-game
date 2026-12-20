@@ -363,7 +363,7 @@ namespace Darklight
         void Build()
         {
             // Resources shader is deliberately retained in standalone builds; no Shader.Find stripping risk.
-            var shader=Resources.Load<Shader>("Darklight/Rendering/AtmosphereOverlay");
+            var shader=DarklightDeliveryAssets.Load<Shader>("Darklight/Rendering/AtmosphereOverlay");
             if(shader==null) return;
             material=new Material(shader) { name="RuntimeAtmosphereOnly" };
             filterMaterial=new Material(shader) { name="DarkFantasyFilter_MapGroundOnly" };
@@ -503,6 +503,7 @@ namespace Darklight
             reduced=game!=null && game.ReducedFlashes;
             // Pausing freezes the world clock, but must preserve its lighting and fog.
             visible=Allowed;
+            UpdateSurfaces();
             weatherOpacityStep=-1;
             var preset=Presets[PresetIndex];
             foreach(var item in originals)
@@ -611,6 +612,32 @@ namespace Darklight
                 moon[i].color=light;
             }
         }
+        static readonly int SurfaceLevel = Shader.PropertyToID("_DLSurfaceLevel");
+        static readonly int WetLamp = Shader.PropertyToID("_DLWetLamp");
+        static readonly int WetTint = Shader.PropertyToID("_DLWetTint");
+        static readonly int WetLamp2 = Shader.PropertyToID("_DLWetLamp2");
+        static readonly int WetTint2 = Shader.PropertyToID("_DLWetTint2");
+        static DarklightAtmosphereController surfaceOwner;
+        internal static bool CompareLegacy;
+        void UpdateSurfaces()
+        {
+            if (!visible || PresetIndex!=0 || quality<2 || CompareLegacy)
+            {
+                if(surfaceOwner==this){ Shader.SetGlobalFloat(SurfaceLevel,0); surfaceOwner=null; }
+                return;
+            }
+            surfaceOwner=this;
+            Shader.SetGlobalFloat(SurfaceLevel,intensity*(quality>=3?1f:.60f));
+            SetWetLamp(0,WetLamp,WetTint);
+            SetWetLamp(1,WetLamp2,WetTint2);
+        }
+        void SetWetLamp(int index,int positionId,int colorId)
+        {
+            var light=reflectionLights[index];
+            var foot=reflectionPoints[index];
+            Shader.SetGlobalVector(positionId,new Vector4(foot.x,foot.y,light!=null?Mathf.Clamp01(light.intensity*2):0,0));
+            if(light!=null)Shader.SetGlobalColor(colorId,light.color);
+        }
         void LateUpdate()
         {
             bool active=Allowed;
@@ -699,6 +726,7 @@ namespace Darklight
                 ? (Vector2)DarklightCombatLab.Instance.Player.transform.position : (Vector2)center;
             UpdateBoundaryFog();
             UpdateSourceReflections(preset,lightStrength);
+            UpdateSurfaces();
             bool sceneryDepth = useSceneryDepth;
             var regionDepth = RegionDepth[PresetIndex];
             Vector2 fromMapCenter = (Vector2)center - depthOrigin;

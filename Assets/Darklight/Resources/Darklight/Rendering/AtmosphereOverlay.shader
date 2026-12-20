@@ -27,6 +27,7 @@ Shader "Darklight/AtmosphereOverlay"
         struct A { float4 vertex:POSITION; float2 uv:TEXCOORD0; fixed4 color:COLOR; };
         struct V { float4 vertex:SV_POSITION; float2 uv:TEXCOORD0; float2 world:TEXCOORD1; fixed4 color:COLOR; };
         sampler2D _MainTex,_LutTexA,_LutTexB; float4 _MainTex_TexelSize;
+        float _DLSurfaceLevel; float4 _DLWetLamp, _DLWetTint, _DLWetLamp2, _DLWetTint2;
         float _GroundFilter,_Strength,_Wetness,_LampReflection,_SurfaceClock,_ClimatePalette; fixed4 _FilterColor;
         float _LutContribA,_LutContribB,_LutTransition,_LutSaturation,_LutContrast,_LutExposureEV;
         float3 SampleLutStrip(sampler2D lut, float3 c) {
@@ -92,6 +93,29 @@ Shader "Darklight/AtmosphereOverlay"
                     float glint=frac((pixel.y+floor(pixel.x/6)+floor(_SurfaceClock*3))*.173);
                     float streak=smoothstep(.81,.98,glint);
                     c.rgb+=float3(.025,.04,.055)*basin*streak*_Wetness*(1-warm);
+                }
+                if (_DLSurfaceLevel>.01 && _Wetness>0) {
+                    // Stable world pixels. Height comes from the painted stone, never the HUD.
+                    float2 p=floor(v.world*32)/32;
+                    float2 t=abs(_MainTex_TexelSize.xy);
+                    float2 uv=clamp(v.uv,t,1-t);
+                    float2 slope=float2(tex2D(_MainTex,uv+float2(t.x,0)).g,tex2D(_MainTex,uv+float2(0,t.y)).g)-tex2D(_MainTex,uv).gg;
+                    float3 n=normalize(float3(-slope*4,1));
+                    float pools=sin(p.x*2.3+sin(p.y*3.1))+sin(p.y*5.4+p.x*.81);
+                    float water=smoothstep(.44,1.48,pools);
+                    float wave=sin(p.y*38+sin(p.x*3.2+_SurfaceClock*.73)*1.9+_SurfaceClock*1.2);
+                    float ridge=smoothstep(.30,.94,wave);
+                    float stone=smoothstep(.002,.031,luma)*(1-smoothstep(.12,.25,luma))*(1-warm);
+                    float2 d=p-_DLWetLamp.xy;
+                    d.x+=wave*.052;
+                    float trace=saturate(1-abs(d.x)*1.58)*saturate(1-abs(d.y+1.1)*.72);
+                    float cool=saturate(dot(n,normalize(float3(.28,.46,.85))));
+                    float3 sky=float3(.052,.125,.224)*(.07+water*(.28+1.28*ridge))*cool*cool;
+                    float2 d2=p-_DLWetLamp2.xy;
+                    d2.x+=wave*.052;
+                    float trace2=saturate(1-abs(d2.x)*1.58)*saturate(1-abs(d2.y+1.1)*.72);
+                    float3 lamp=(_DLWetTint.rgb*trace*trace*_DLWetLamp.z+_DLWetTint2.rgb*trace2*trace2*_DLWetLamp2.z)*(.22+1.15*ridge);
+                    c.rgb+=floor((sky+lamp)*48+.5)/48*stone*_Wetness*_DLSurfaceLevel;
                 }
                 c.a*=_Strength*(1-emissive*.88);
             } else if (_LampReflection>.5) {

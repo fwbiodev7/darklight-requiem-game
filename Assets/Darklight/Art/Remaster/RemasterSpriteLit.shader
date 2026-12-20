@@ -32,6 +32,7 @@ Shader "Darklight/Remaster/SpriteLit"
             #include "../Includes/PlayerIrisPalette.hlsl"
             #pragma vertex LitVertex
             #pragma fragment LitFragment
+            float _DLSurfaceLevel;
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/ShapeLightShared.hlsl"
             #pragma multi_compile_instancing
             #pragma multi_compile _ DEBUG_DISPLAY
@@ -121,6 +122,12 @@ Shader "Darklight/Remaster/SpriteLit"
                     float2 relative=(input.bridgeWorld-_ActorLightBounds.xy)/_ActorLightBounds.zw;
                     float facing=saturate(dot(relative,_ActorLightDirection.xy));
                     float amount=(edge*.48+facing*facing*.12)*_ActorLightStrength;
+                    if (_DLSurfaceLevel>.01) {
+                        // Narrow neutral glints on polished edges, broader dimmer response on cloth.
+                        float chroma=max(main.r,max(main.g,main.b))-min(main.r,min(main.g,main.b));
+                        float metal=smoothstep(.23,.72,main.g)*(1-smoothstep(.08,.28,chroma));
+                        amount*=lerp(1,.82+metal*(.45+.7*edge),_DLSurfaceLevel);
+                    }
                     main.rgb+=_ActorLightColor.rgb*amount;
                 }
                 main*=input.color;SurfaceData2D surfaceData;InputData2D inputData;

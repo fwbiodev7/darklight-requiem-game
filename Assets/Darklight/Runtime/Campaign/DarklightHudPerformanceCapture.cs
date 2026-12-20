@@ -124,6 +124,49 @@ namespace Darklight
                 yield return ReviewHUD();
                 yield break;
             }
+            if (Environment.GetCommandLineArgs().Contains("--requiem-surface-review") && DarklightProgress.HasIsolatedTestStorage)
+            {
+                QualitySettings.vSyncCount=0;
+                Application.targetFrameRate=120;
+                game.GetComponent<DarklightRemaster>().SetQuality(3,false);
+                Screen.SetResolution(1920,1080,FullScreenMode.Windowed);
+                game.PreviewChapter(0);
+                yield return new WaitForSecondsRealtime(9);
+                result.measurementConditions="Rua das Cinzas, 1080p, preset 3, 120 FPS cap, ABBA, 8 seconds each";
+                for (int run=0;run<4;run++)
+                {
+                    bool legacy=run==0 || run==3;
+                    DarklightAtmosphereController.CompareLegacy=legacy;
+                    yield return new WaitForSecondsRealtime(2);
+                    yield return new WaitForEndOfFrame();
+                    var sample=new Sample{scene=(legacy?"antes":"depois")+run,width=Screen.width,height=Screen.height};
+                    float strength=Shader.GetGlobalFloat("_DLSurfaceLevel");
+                    File.AppendAllText(Path.Combine(output,"surface.txt"),sample.scene+" "+strength+" "+game.Progress.chapter+"\n");
+                    Capture(sample.scene);
+                    yield return new WaitForSecondsRealtime(1);
+                    File.WriteAllText(Path.Combine(output,"interval.txt"),sample.scene);
+                    var times=new System.Collections.Generic.List<float>(1300);
+                    float start=Time.realtimeSinceStartup,previous=start;
+                    while(previous-start<8)
+                    {
+                        yield return new WaitForEndOfFrame();
+                        float now=Time.realtimeSinceStartup;
+                        times.Add((now-previous)*1000); previous=now;
+                    }
+                    File.WriteAllText(Path.Combine(output,"interval.txt"),"idle");
+                    sample.seconds=previous-start;sample.frames=times.Count;sample.averageFps=times.Count/sample.seconds;
+                    times.Sort();sample.p95FrameMs=times[Mathf.CeilToInt(times.Count*.95f)-1];
+                    result.samples.Add(sample);
+                    if(game.Progress.chapter!=0 || (strength>0)==legacy)result.exception+="Surface state mismatch";
+                }
+                DarklightAtmosphereController.CompareLegacy=false;
+                result.savesPreserved=saves.All(p=>File.Exists(p.Key)&&File.ReadAllBytes(p.Key).SequenceEqual(p.Value));
+                result.preferencesPreserved=preferences==PrefFingerprint();
+                result.success=result.samples.All(s=>s.width==1920&&s.height==1080)&&result.savesPreserved&&result.preferencesPreserved&&string.IsNullOrEmpty(result.exception);
+                File.WriteAllText(Path.Combine(output,"result.json"),JsonUtility.ToJson(result,true));
+                Application.Quit(result.success?0:2);
+                yield break;
+            }
             var root=lab.PixelHUD.transform.Find("HUD640x360");
             QualitySettings.vSyncCount=0;Application.targetFrameRate=120;game.GetComponent<DarklightRemaster>().SetQuality(3,false);
             result.measurementConditions="Standalone Windows Player, preset 3, VSync off, 120 FPS cap, real framebuffer, 5 seconds per sample after 6.3 second warmup; screenshot encoding excluded; automatic gameplay, not human evaluation";

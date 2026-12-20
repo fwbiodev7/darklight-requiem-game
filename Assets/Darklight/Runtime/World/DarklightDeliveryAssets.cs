@@ -8,7 +8,7 @@ namespace Darklight
     {
         const string ContentFile = "darklight-requiem-content";
         static AssetBundle content;
-        static AssetBundle mysticAlpha;
+        static AssetBundle mysticAlpha, surfacePack;
         static bool lookedUp;
 
         static AssetBundle Content()
@@ -16,6 +16,8 @@ namespace Darklight
             if (!lookedUp)
             {
                 lookedUp = true;
+                var surfaces = Path.Combine(Application.streamingAssetsPath, "darklight-surfaces");
+                if (File.Exists(surfaces)) surfacePack = AssetBundle.LoadFromFile(surfaces);
                 var file = Path.Combine(Application.streamingAssetsPath, ContentFile);
                 if (File.Exists(file)) content = AssetBundle.LoadFromFile(file);
                 var correction = Path.Combine(Application.streamingAssetsPath, "darklight-mystic-alpha");
@@ -50,6 +52,9 @@ namespace Darklight
         internal static T Load<T>(string key) where T : UnityEngine.Object
         {
             Content();
+            if (surfacePack != null && key.StartsWith("Darklight/Rendering/", StringComparison.Ordinal)
+                && surfacePack.Contains(key.ToLowerInvariant()))
+                return surfacePack.LoadAsset<T>(key.ToLowerInvariant());
             string address = key.ToLowerInvariant();
             var bundle = mysticAlpha != null && mysticAlpha.Contains(address) ? mysticAlpha : content;
             if (bundle != null && bundle.Contains(address))

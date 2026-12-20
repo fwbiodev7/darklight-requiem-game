@@ -11,6 +11,7 @@ Shader "Darklight/Remaster/WholeShadow"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            float _DLSurfaceLevel;
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             struct A{float3 positionOS:POSITION;float2 uv:TEXCOORD0;};struct V{float4 positionCS:SV_POSITION;float2 uv:TEXCOORD0;};
             TEXTURE2D(_MainTex);SAMPLER(sampler_MainTex);TEXTURE2D(_VampireMask);SAMPLER(sampler_VampireMask);
@@ -29,6 +30,7 @@ Shader "Darklight/Remaster/WholeShadow"
                 {
                     float2 p = cell + float2(2,0);
                     float opacity = saturate(1-dot(p,p));
+                    opacity=saturate(opacity+_DLSurfaceLevel*.12*opacity*(1-abs(p.x)));
                     return half4(_ShadowColor.rgb,floor(opacity * opacity * 4 + .5) * .27 * _ShadowColor.a);
                 }
                 clip(_ProjectionMode - 1.5); float alpha=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,cell).a;clip(alpha-.65);

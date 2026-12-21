@@ -29,7 +29,7 @@ namespace Darklight.Tests
         UnityEngine.UI.Text Label(int i)=>lab.PixelHUD.transform.Find("HUD640x360/Menus/Painel/Botao"+i+"/Rotulo").GetComponent<UnityEngine.UI.Text>();
         [UnityTest] public IEnumerator MainUsesApprovedOrderValidSaveAndSeparatedScenery()
         {
-            string[] expected={"CONTINUAR","NOVO JOGO","CARREGAR JOGO","ARENA DE TREINAMENTO","CONFIGURAÇÕES","SKINS ESPECIAIS","CRÉDITOS","SAIR"};
+            string[] expected={"CONTINUAR","NOVO JOGO","CARREGAR JOGO","ARENA DE TREINAMENTO","CONFIGURAÇÕES","SKINS ESPECIAIS","CONQUISTAS","CRÉDITOS","SAIR"};
             for(int i=0;i<expected.Length;i++)Assert.That(Label(i).text,Is.EqualTo(expected[i]));
             var hud=lab.PixelHUD.transform.Find("HUD640x360/Menus");
             Assert.That(hud.Find("Painel/Moldura").gameObject.activeSelf,Is.False);

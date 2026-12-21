@@ -240,18 +240,7 @@ namespace Darklight
             if(selected==null&&!currentOnly){selected=TodayCharacterBank.StablePose(skin,0,weapon,direction);UsesPoseFallback=selected!=null;}
             if(selected==null&&!currentOnly){selected=DarklightUserSpriteBank.Resolve(skin,0,weapon,model,movement);UsesUserWholeSprite=selected!=null;}
             int activeForm = previewing ? previewForm : game?.PresentedForm ?? 0;
-            Sprite redesigned=null;
-            UsesWeaponRedesignSprite=(!riding||game?.AbyssRider?.MountedPresentation!=true)&&DarklightWeaponRedesignBank.TryResolve(skin,weapon,previewing?previewForm:game?.PresentedForm??0,
-                direction,model,movement,selected,out redesigned,previewing?null:living.Clip,
-                previewing?-1:living.Clip=="Idle"?living.BreathClock:living.ClipTime);
-            if(UsesWeaponRedesignSprite){selected=redesigned;UsesPoseFallback=UsesUserWholeSprite=false;}
-            // Resolve reviewed form art last, retaining the existing directional
-            // pose when this form has no authored clip. Mounted art owns riding.
-            if(skin == 0 && activeForm > 0 && (!riding || game?.AbyssRider?.MountedPresentation != true) && DarklightFabiusFormsBank.TryResolveFormPose(activeForm, weapon, direction, model, movement, out var formSprite))
-            {
-                selected = formSprite;
-                UsesWeaponRedesignSprite = UsesPoseFallback = UsesUserWholeSprite = false;
-            }
+            int fallbackDirection = direction;
             pendingBladeTip=null;
             Sprite stories=null;
             bool useStories = !previewing && !riding && skin == 0 && (weapon == 0 || weapon == 2) &&
@@ -289,6 +278,28 @@ namespace Darklight
             {
                 selected=stories;
                 UsesWeaponRedesignSprite=true;
+                UsesPoseFallback=UsesUserWholeSprite=false;
+            }
+            else
+            {
+                // These banks can synchronously load whole sheets. Only ask them
+                // for poses when the equipped Stories bank has no pose to render.
+                bool useGroundArt = !riding || game?.AbyssRider?.MountedPresentation != true;
+                Sprite redesigned = null;
+                UsesWeaponRedesignSprite = useGroundArt && DarklightWeaponRedesignBank.TryResolve(skin, weapon, activeForm,
+                    fallbackDirection, model, movement, selected, out redesigned, previewing ? null : living.Clip,
+                    previewing ? -1 : living.Clip == "Idle" ? living.BreathClock : living.ClipTime);
+                if (UsesWeaponRedesignSprite)
+                {
+                    selected = redesigned;
+                    UsesPoseFallback = UsesUserWholeSprite = false;
+                }
+                if (skin == 0 && activeForm > 0 && useGroundArt &&
+                    DarklightFabiusFormsBank.TryResolveFormPose(activeForm, weapon, fallbackDirection, model, movement, out var formSprite))
+                {
+                    selected = formSprite;
+                    UsesWeaponRedesignSprite = UsesPoseFallback = UsesUserWholeSprite = false;
+                }
             }
             if(!previewing)temporalPresentation=storiesEffects;
             if(selected!=null||currentOnly)display.sprite=selected;

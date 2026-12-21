@@ -54,6 +54,7 @@ namespace Darklight
             Button("ARENA DE TREINAMENTO",EnterTraining);
             Button("CONFIGURAÇÕES",()=>Open("Options"));
             Button("SKINS ESPECIAIS",()=>Open("Skins"));
+            Button("CONQUISTAS",ShowAwards);
             Button("CRÉDITOS",()=>Open("Credits"));
             Button("SAIR",()=>Application.Quit());
         }
@@ -102,6 +103,7 @@ namespace Darklight
             bool scenic = front || panel=="Pause" || panel=="Training" || panel=="TrainingForms" || panel=="TrainingEnemies" ||
                 panel=="Weapons" || panel=="Transformations" || panel=="Options" || panel=="Credits";
             cinematicRoot.gameObject.SetActive(scenic);menuBackdrop.enabled=!scenic;
+            PrepareObsidian(panel);
             if(scenic)cinematicBackdrop.ShowPanel(panel);
             if(paused){menuBackdrop.sprite=null;menuBackdrop.color=new Color(.015f,.012f,.025f,.55f);}
             menuRoot.Find("Moldura").gameObject.SetActive(!themed);
@@ -154,9 +156,9 @@ namespace Darklight
             {
                 case "Main":
                     x=focused?233:246;width=focused?174:148;h=focused?23:17;
-                    y=(i==0?133:159+(i-1)*20)-(focused&&i>0?3:0);textX=4;textSize=focused?15:12;break;
+                    y=(i==0?133:157+(i-1)*19)-(focused&&i>0?3:0);textX=4;textSize=focused?15:12;break;
                 case "Pause":
-                    x=205;width=230;h=23;y=116+i*25;textX=32;rowFont=font;textSize=9;break;
+                    x=205;width=230;h=23;y=108+i*25;textX=32;rowFont=font;textSize=9;break;
                 case "LoadGames":
                     x=88;width=206;h=saveSummary?37:30;y=119+i*48;textX=30;textSize=14;break;
                 case "Credits":
@@ -206,8 +208,21 @@ namespace Darklight
                 cursor.color=focused?new Color(1f,.82f,.68f):new Color(.68f,.55f,.55f);
                 cursor.rectTransform.sizeDelta=new Vector2(10,h);cursor.rectTransform.anchoredPosition=new Vector2(panel=="Main"?17:6,0);
             }
+            if(panel=="Main" && titleTheme==2 && goldButtons!=null)
+            {
+                if(halo!=null)halo.enabled=false;
+                if(cursor!=null)cursor.gameObject.SetActive(false);
+                b.image.sprite=goldButtons[!b.enabled?3:!focused?0:GoldPressed()?2:1];
+                b.image.type=UnityEngine.UI.Image.Type.Simple;
+                b.image.color=Color.white;
+                b.text.color=b.enabled?new Color(1,.87f,.6f):Color.gray;
+                b.text.fontSize=focused?13:11;
+                b.rect.sizeDelta=new Vector2(width,focused?27:22);
+                b.rect.anchoredPosition=new Vector2(x,-y+2);
+                b.text.rectTransform.anchoredPosition=new Vector2(textX,-2);
+            }
         }
-        void TickCinematicMenu(){if(CinematicFront||CinematicPause)menuFade.alpha=Mathf.MoveTowards(menuFade.alpha,1,Time.unscaledDeltaTime*3);UpdateGothicArsenal();UpdateGothicForm();if(font.material.mainTexture!=null)font.material.mainTexture.filterMode=FilterMode.Point;}
+        void TickCinematicMenu(){if(CinematicFront||CinematicPause)menuFade.alpha=Mathf.MoveTowards(menuFade.alpha,1,Time.unscaledDeltaTime*3);UpdateGothicArsenal();UpdateGothicForm();TickObsidian();if(font.material.mainTexture!=null)font.material.mainTexture.filterMode=FilterMode.Point;}
         void MenuSound()
         {
             if(DarklightAutomation.Silent||tones==null||InterfaceVolume<=0||Time.unscaledTime<menuSoundAt)return;

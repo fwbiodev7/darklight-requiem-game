@@ -10,6 +10,23 @@ namespace Darklight
         public int luciusStance, luciusFate;
         public int difficulty; public bool extremeUnlocked;
         [SerializeField] bool legacyTitleUnlocked;
+        [SerializeField] bool obsidianUnlocked,obsidianSeen;
+        public bool ObsidianSeen => obsidianSeen;
+        public bool ObsidianAvailable
+        {
+            get
+            {
+                if(obsidianUnlocked)return true;
+                return AchievementMask==0xFFFFFF;
+            }
+        }
+        internal static void RecordObsidianReveal()
+        {
+            var profile=Load();
+            if(profile==null || !profile.ObsidianAvailable || profile.obsidianSeen)return;
+            profile.obsidianSeen=true;
+            profile.Save();
+        }
         public int version=2, chapter, checkpoint, level=1, xp, points, attack, vitality, mastery, potions=3, shards;
         public int mp3Quest, ending, formsUnlocked; public int preferredForm=1; public bool mp3Unlocked, completed;
         public float resonanceCooldown;
@@ -68,6 +85,9 @@ namespace Darklight
             var primary = ReadSaveFile(Path);
             legacyTitleUnlocked = HasCompletedCampaign(this) || HasCompletedCampaign(primary)
                 || HasCompletedCampaign(ReadSaveFile(Path + ".bak"));
+            var recovery=ReadSaveFile(Path+".bak");
+            obsidianUnlocked=ObsidianAvailable || primary?.ObsidianAvailable==true || recovery?.ObsidianAvailable==true;
+            obsidianSeen=obsidianUnlocked && (obsidianSeen || primary?.obsidianSeen==true || recovery?.obsidianSeen==true);
             // An unreadable primary must never replace a working recovery copy.
             // Preserve unknown formats separately instead of losing their bytes.
             string backup = primary != null ? Path + ".bak" : Path + ".unreadable";

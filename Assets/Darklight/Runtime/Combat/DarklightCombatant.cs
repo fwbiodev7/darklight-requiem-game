@@ -27,7 +27,8 @@ namespace Darklight
             if(enemy!=null&&(!enemy.AcceptDamage||enemy.TryGuardHit(force)||enemy.EvadeStrike()))return false;
             var combatModel=fighter?.Model??enemy?.CombatModel;
             if (combatModel != null && combatModel.Defend(-force, unblockable))
-            { DarklightCombatLab.Instance?.Feedback(transform.position + Vector3.up, true);DarklightCombatLab.Instance?.Coach?.Record(combatModel.Invulnerable?DarklightLesson.Dodge:DarklightLesson.Parry); if(player&&combatModel.Invulnerable)DarklightCampaign.Instance?.Evaded(combatModel.Clock-combatModel.StateTime);else if(player&&combatModel.PerfectParry&&!unblockable){GetComponent<DarklightCharacterView>()?.PresentTemporalContact(force.sqrMagnitude>.0001f?-force.normalized:combatModel.Facing,contact);DarklightCampaign.Instance?.Defended();} return false; }
+            { DarklightCombatLab.Instance?.Feedback(transform.position + Vector3.up, true);DarklightCombatLab.Instance?.Coach?.Record(combatModel.Invulnerable?DarklightLesson.Dodge:DarklightLesson.Parry); if(player&&combatModel.Invulnerable)DarklightCampaign.Instance?.Evaded(combatModel.Clock-combatModel.StateTime);else if(player&&combatModel.PerfectParry&&!unblockable){DarklightAtmosphereController.Current?.Strike(contact??((Vector2)transform.position+Vector2.up*.65f),-force,false,false,false,0,true);
+                GetComponent<DarklightCharacterView>()?.PresentTemporalContact(force.sqrMagnitude>.0001f?-force.normalized:combatModel.Facing,contact);DarklightCampaign.Instance?.Defended();} return false; }
             if(player)damage *= DarklightCampaign.Instance?.IncomingMultiplier ?? 1;
             if(player && (Health.IsInvincible||DarklightCampaign.Instance?.ShadowInvulnerable==true))return false;
             if(player&&DarklightCampaign.Instance?.Training==true&&!DarklightCampaign.Instance.TrainingDamage)return false;

@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
@@ -11,21 +12,50 @@ namespace Darklight.Tests
 {
     public sealed class DarklightFinalCampaignTests
     {
+        [Test]
+        public void ObsidianProgressRecognizesEveryRequirementOnce()
+        {
+            var p=new DarklightProgress();
+            Assert.AreEqual(0,p.Earned);
+            for(int i=0;i<24;i++)
+            {
+                Assert.False(p.ObsidianAvailable);
+                for(int j=0;j<2;j++)
+                {
+                    if(i<10)p.StageResult(i).completed=true;
+                    else if(i<20)p.relics[i-10]=true;
+                    else p.expansionFlags|=1<<(i-20);
+                    Assert.AreEqual(i+1,p.Earned);
+                }
+            }
+            Assert.True(p.ObsidianAvailable);
+            var migrated=JsonUtility.FromJson<DarklightProgress>(JsonUtility.ToJson(p));
+            Assert.True(migrated.ObsidianAvailable);
+            Assert.False(migrated.ObsidianSeen);
+            migrated.stageResults[0].completed=false;
+            Assert.False(migrated.ObsidianAvailable);
+        }
         DarklightCampaign game;
         DarklightCombatLab lab;
         float listener;
+        IDisposable storage;
+        string savePath;
         const BindingFlags Private = BindingFlags.NonPublic | BindingFlags.Instance;
         static object Invoke(object o, string method, params object[] args) => o.GetType().GetMethod(method, Private).Invoke(o, args);
         static T Field<T>(object o, string field) => (T)o.GetType().GetField(field, Private).GetValue(o);
         [UnitySetUp] public IEnumerator Setup()
         {
             listener = AudioListener.volume; AudioListener.volume = 0; DarklightAutomation.Silent = true;
+            savePath = Path.Combine(Application.dataPath, "../work/final-campaign", Guid.NewGuid() + ".json");
+            storage = DarklightProgress.IsolateStorageForTests(savePath);
             yield return SceneManager.LoadSceneAsync("Assets/Darklight/Scenes/DarklightCampaign.unity");
             yield return null; yield return null;
             game = DarklightCampaign.Instance; lab = DarklightCombatLab.Instance;
         }
         [UnityTearDown] public IEnumerator Restore()
         {
+            storage?.Dispose();
+            foreach (string suffix in new[] { "", ".bak", ".tmp", ".unreadable" }) File.Delete(savePath + suffix);
             DarklightAutomation.Silent = true; AudioListener.volume = listener; yield return null;
         }
         void Resume(int chapter, int checkpoint)
@@ -59,6 +89,72 @@ namespace Darklight.Tests
                 Assert.That(Invoke(game,"TryLuciusCinematicFrame",args),Is.False);
             }
             finally {game.ReducedFlashes=original;}
+        }
+
+        [UnityTest] public IEnumerator LegacyRevealResumesAfterOptionsAndBackdropDeactivation()
+        {
+            var progress = new DarklightProgress { chapter = 9, checkpoint = 4, completed = true, ending = 1 };
+            progress.Save();
+            var backdrop = Field<DarklightMenuBackdrop>(game, "cinematicBackdrop");
+            backdrop.QueueLegacyReveal();
+            backdrop.ShowPanel("Main");
+            Assert.That(Field<float>(backdrop, "revealStart"), Is.GreaterThanOrEqualTo(0f));
+
+            var shards = Field<DarklightTitleFracture>(backdrop, "shards");
+            var start = typeof(DarklightMenuBackdrop).GetField("revealStart", Private);
+            start.SetValue(backdrop, Time.unscaledTime - .2f);
+            backdrop.ShowPanel("Options");
+            Assert.That(shards.enabled, Is.False);
+            yield return new WaitForSecondsRealtime(.55f);
+            backdrop.ShowPanel("Main");
+            Assert.That(shards.enabled, Is.True);
+            Assert.That(Time.unscaledTime - (float)start.GetValue(backdrop), Is.EqualTo(.2f).Within(.001f));
+
+            start.SetValue(backdrop, Time.unscaledTime - .8f);
+            backdrop.gameObject.SetActive(false);
+            yield return new WaitForSecondsRealtime(1f);
+            backdrop.gameObject.SetActive(true);
+            backdrop.ShowPanel("Main");
+            Assert.That(shards.enabled, Is.True);
+            Assert.That(Time.unscaledTime - (float)start.GetValue(backdrop), Is.EqualTo(.8f).Within(.001f));
+
+            yield return new WaitForSecondsRealtime(1.8f);
+            backdrop.ShowPanel("Main");
+            Assert.That(shards.enabled, Is.False);
+            Assert.That(Field<float>(backdrop, "revealStart"), Is.LessThan(0f));
+            Assert.That(DarklightProgress.LegacyTitleUnlocked, Is.True);
+        }
+
+        [UnityTest] public IEnumerator LegacyMotesFollowDensityAndStayStillWithReducedFlashes()
+        {
+            var progress = new DarklightProgress { chapter = 9, checkpoint = 4, completed = true, ending = 1 };
+            progress.Save();
+            var backdrop = Field<DarklightMenuBackdrop>(game, "cinematicBackdrop");
+            var density = typeof(DarklightParticleSettings).GetField("ReviewDensity", BindingFlags.Static | BindingFlags.NonPublic);
+            var originalDensity = density.GetValue(null);
+            bool originalFlashes = game.ReducedFlashes;
+            try
+            {
+                game.ReducedFlashes = true;
+                for (int level = 0; level <= 3; level++)
+                {
+                    density.SetValue(null, level);
+                    backdrop.ShowPanel("Main");
+                    var motes = Field<UnityEngine.UI.Image[]>(backdrop, "motes");
+                    Assert.That(motes.Count(mote => mote.enabled), Is.EqualTo(level * 6));
+                }
+                var firstMote = Field<UnityEngine.UI.Image[]>(backdrop, "motes")[0];
+                Vector2 position = firstMote.rectTransform.anchoredPosition;
+                Color tint = firstMote.color;
+                yield return new WaitForSecondsRealtime(.1f);
+                Assert.That(firstMote.rectTransform.anchoredPosition, Is.EqualTo(position));
+                Assert.That(firstMote.color, Is.EqualTo(tint));
+            }
+            finally
+            {
+                density.SetValue(null, originalDensity);
+                game.ReducedFlashes = originalFlashes;
+            }
         }
 
         [UnityTest] public IEnumerator LegacyRevealSurvivesOpeningOptionsBeforeImpact()

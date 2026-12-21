@@ -68,6 +68,7 @@ namespace Darklight
         }
         void TickUI()
         {
+            if(awardsOpen){NavigateAwards();return;}
             if(uiRoot==null)return;
             if(phaseLoading){TickLoadingScreen();return;}
             if(screenTransitionBusy)return;
@@ -81,6 +82,7 @@ namespace Darklight
             if(Active)return;
             if(panel=="Dialogue"){TickDialogueInput();return;}
             Vector2 nav=input.Menu("Navigate").ReadValue<Vector2>();
+            if(panel=="Main" && SelectTitleTheme(nav.x))return;
             if(nav.sqrMagnitude<.15f)nextNav=0;
             else if(Time.unscaledTime>=nextNav)
             {
@@ -124,7 +126,7 @@ namespace Darklight
             foreach(string name in new[]{"Katana","Leve","LeveBotao","Parry","Defesa","ParryBotao","Esquiva","EsquivaNome","EsquivaBotao","HabilidadeBotao","Modo"}){var item=uiRoot.Find(name);if(item!=null)item.gameObject.SetActive(false);}
             Place("Ajuda",12,338,408,10,6);
         }
-        void Activate(int i){if(i<0||i>=buttons.Count||!buttons[i].enabled)return;MenuSound();buttons[i].action();}
+        void Activate(int i){if(panel=="Main" && goldPlaying)return;if(i<0||i>=buttons.Count||!buttons[i].enabled)return;MenuSound();buttons[i].action();}
         void Open(string value)
         {
             if(!DarklightPlayableScope.WeaponActive(3)&&(value=="AbyssHelp"||value=="MotorcycleExpansion"))value="Weapons";
@@ -184,9 +186,9 @@ namespace Darklight
                 case "Skins":BuildVisualPicker();break;
                 case "ConfirmNew":heading.text="NOVO JOGO";bodyText.text="Iniciar uma nova campanha substitui o save atual.\nA copia anterior fica no arquivo .bak.";Button("INICIAR CAMPANHA",NewGame);Button("VOLTAR",()=>Open("Main"));break;
                 case "Pause":
-                    if(ExploringNewRegion){heading.text="EXPLORAÇÃO";bodyText.text=Map.Art.title;Button("RETOMAR",Close);Button("ESCOLHER REGIÃO",()=>Open("Regions"));Button("MAPA DA FASE",()=>atlas.TryOpen());Button("OPÇÕES",()=>Open("Options"));Button("MENU PRINCIPAL",()=>Open("Main"));break;}
+                    if(ExploringNewRegion){heading.text="EXPLORAÇÃO";bodyText.text=Map.Art.title;Button("RETOMAR",Close);Button("ESCOLHER REGIÃO",()=>Open("Regions"));Button("MAPA DA FASE",()=>atlas.TryOpen());Button("CONQUISTAS",ShowAwards);Button("OPÇÕES",()=>Open("Options"));Button("MENU PRINCIPAL",()=>Open("Main"));break;}
                     heading.text="PAUSA";bodyText.text=DarklightStory.Chapters[Progress.chapter]+"\n"+DarklightStory.Places[Progress.chapter];
-                    Button("CONTINUAR",Close);Button("PERSONAGEM",()=>Open("Character"));Button("SKINS ESPECIAIS",()=>Open("Skins"));Button("ARSENAL",()=>Open("Weapons"));Button("MAPA",()=>atlas.TryOpen());Button("CONFIGURAÇÕES",()=>Open("Options"));Button("MENU PRINCIPAL",()=>{if(Training){trainingFromMain=true;ExitTraining();}else{StopPower();SaveCheckpoint();Open("Main");}});if(PlaytestSession)Button("FERRAMENTAS DE TESTE",()=>Open("Playtest"));break;
+                    Button("CONTINUAR",Close);Button("PERSONAGEM",()=>Open("Character"));Button("SKINS ESPECIAIS",()=>Open("Skins"));Button("ARSENAL",()=>Open("Weapons"));Button("MAPA",()=>atlas.TryOpen());Button("CONQUISTAS",ShowAwards);Button("CONFIGURAÇÕES",()=>Open("Options"));Button("MENU PRINCIPAL",()=>{if(Training){trainingFromMain=true;ExitTraining();}else{StopPower();SaveCheckpoint();Open("Main");}});if(PlaytestSession)Button("FERRAMENTAS DE TESTE",()=>Open("Playtest"));break;
                 case "StageResults":BuildStageResults();break;
                 case "WeaponCombos":BuildWeaponComboGuide();break;
                 case "Playtest":BuildPlaytestTools();break;

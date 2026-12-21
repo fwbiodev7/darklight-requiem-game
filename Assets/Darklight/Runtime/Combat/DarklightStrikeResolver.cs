@@ -155,6 +155,8 @@ namespace Darklight
                 _ => null
             };
             Vector3 impactPos = (Vector3)point + Vector3.up * (enemy?.AirHeight ?? 0);
+            DarklightAtmosphereController.Current?.Strike(impactPos,dir,attack.kind!=StrikeKind.Light,
+                model.Loadout.weapon==DarklightRuinFistsProfile.WeaponIndex,model.StoriesSkin || game?.EquippedCosmetic==1,game?.Form??0);
             DarklightCombatFX.Impact(impactPos,
                 attack.kind!=StrikeKind.Light, contactTint, storiesArcane
                     ? DarklightCombatFX.ImpactStyle.Normal

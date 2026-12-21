@@ -9,6 +9,7 @@ namespace Darklight
         bool animatedScenery;
         bool revealPending;
         float revealStart = -1f;
+        float revealPausedAt = -1f;
         DarklightTitleFracture fracture, shards;
         int crackStage;
 
@@ -45,11 +46,7 @@ namespace Darklight
         {
             if (panel != "Main")
             {
-                // A quick visit to options must not consume the reveal before the first fracture.
-                if(revealStart>=0f && Time.unscaledTime-revealStart<.48f)revealPending=true;
-                revealStart = -1f;
-                crackStage = 0;
-                SetFractureVisible(false);
+                SuspendFracture();
                 return;
             }
 
@@ -66,7 +63,16 @@ namespace Darklight
                 return;
             }
 
-            if (revealStart >= 0f) return;
+            if (revealStart >= 0f)
+            {
+                if (revealPausedAt >= 0f)
+                {
+                    revealStart += Time.unscaledTime - revealPausedAt;
+                    revealPausedAt = -1f;
+                }
+                UpdateFracture();
+                return;
+            }
             crackStage = unlocked ? 0 : CrackStage(DarklightProgress.Load());
             if (crackStage == 0)
             {
@@ -75,6 +81,13 @@ namespace Darklight
             }
             PrepareFracture();
             UpdateFracture();
+        }
+
+        void SuspendFracture()
+        {
+            if (revealStart >= 0f && revealPausedAt < 0f) revealPausedAt = Time.unscaledTime;
+            crackStage = 0;
+            SetFractureVisible(false);
         }
 
         void SetFractureVisible(bool visible)
@@ -108,10 +121,11 @@ namespace Darklight
                     DarklightAudioCategory.Interface, .23f, pitch: .76f);
             SetFractureVisible(true);
             shards.Draw(0, elapsed, reduced);
-            fracture.Draw(10, elapsed, reduced);
+            fracture.Draw(10, elapsed, reduced, DarklightParticleSettings.Density);
         }
         UnityEngine.UI.Image legacy, guardian;
         readonly UnityEngine.UI.Image[] motes=new UnityEngine.UI.Image[18];
+        int moteDensity;
 
         static Sprite Illustration(Texture2D texture)
         {
@@ -130,34 +144,37 @@ namespace Darklight
             guardian.transform.SetParent(legacy.transform,false);
             for(int i=0;i<motes.Length;i++)
             {
-                int size=i%4==0?2:1;
-                motes[i]=Layer("Lume "+i,0,0,size,size,null);
+                int width=i%6==2?2:1;
+                int height=i%6==5?2:1;
+                motes[i]=Layer("Lume "+i,0,0,width,height,null);
                 motes[i].transform.SetParent(legacy.transform,false);
             }
             return true;
         }
 
-        void Illuminate(float time)
+        void Illuminate(float time, bool reduced, int density)
         {
-            float wave=.5f+.5f*Mathf.Sin(time*.91f);
+            float wave=reduced?.5f:.5f+.5f*Mathf.Sin(time*.91f);
             guardian.color=new Color(.88f+.1f*wave,1,.94f+.06f*wave);
             legacy.color=new Color(.96f,.93f+.07f*wave,.97f);
+            int count=density*6;
             for(int i=0;i<motes.Length;i++)
             {
-                float phase=Mathf.Repeat(time*(.043f+.009f*(i%5))+i*.618f,1);
-                float x=(i<7?63+i*21:435+(i*53)%178)+Mathf.Sin(phase*6+i)*9;
-                float y=(i<7?279:235)-phase*(105+i%6*18);
+                motes[i].enabled=i<count;
+                if(i>=count)continue;
+
+                bool byTree=i%3!=0;
+                bool pollen=i%3==1;
+                float phase=Mathf.Repeat((reduced?0:time)*(.032f+.006f*(i%5))+.14f+i*.618f,1);
+                float x=(byTree?444+(i*53)%171:32+(i*37)%147)+Mathf.Sin(phase*6+i)*7;
+                float y=byTree?103+(i*23)%102+phase*60:285-(i*29)%55-phase*67;
                 motes[i].rectTransform.anchoredPosition=new Vector2(Mathf.Round(x),-Mathf.Round(y));
-                motes[i].color=new Color(1,.84f,.4f,.76f*Mathf.Sin(phase*Mathf.PI));
+                float alpha=(reduced?.35f:.56f)*Mathf.Sin(phase*Mathf.PI);
+                motes[i].color=pollen?new Color(1,.83f,.44f,alpha):new Color(.38f,.89f,.66f,alpha);
             }
         }
 
-        void OnDisable()
-        {
-            revealStart = -1f;
-            crackStage = 0;
-            SetFractureVisible(false);
-        }
+        void OnDisable() => SuspendFracture();
 
         void OnDestroy()
         {
@@ -176,9 +193,10 @@ namespace Darklight
             for(int i=0;i<embers.Length;i++)
                 embers[i]=Layer("Brasa "+i,0,0,1,1,null);
         }
+        public bool ForceOriginal {get;set;}
         public void ShowPanel(string panel)
         {
-            bool unlocked=panel=="Main"&&DarklightProgress.LegacyTitleUnlocked&&PrepareLegacy();
+            bool unlocked=panel=="Main"&&!ForceOriginal&&DarklightProgress.LegacyTitleUnlocked&&PrepareLegacy();
             PresentFracture(panel, unlocked);
             if(legacy!=null)legacy.gameObject.SetActive(unlocked);
             scenery.enabled=!unlocked;
@@ -186,7 +204,8 @@ namespace Darklight
             {
                 animatedScenery=false;
                 foreach(var ember in embers)ember.enabled=false;
-                Illuminate(0);
+                moteDensity=DarklightParticleSettings.Density;
+                Illuminate(Time.unscaledTime, DarklightCampaign.Instance?.ReducedFlashes==true, moteDensity);
                 return;
             }
             string key=panel switch
@@ -203,10 +222,10 @@ namespace Darklight
         }
         void Update()
         {
-            if (revealStart >= 0 || crackStage > 0) UpdateFracture();
+            if (revealPausedAt < 0f && (revealStart >= 0 || crackStage > 0)) UpdateFracture();
             if(legacy!=null&&legacy.gameObject.activeSelf)
             {
-                if(DarklightCampaign.Instance?.ReducedFlashes!=true)Illuminate(Time.unscaledTime);
+                if(DarklightCampaign.Instance?.ReducedFlashes!=true)Illuminate(Time.unscaledTime, false, moteDensity);
                 return;
             }
             if(!animatedScenery)return;

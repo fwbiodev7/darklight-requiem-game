@@ -24,7 +24,7 @@ namespace Darklight
         Sprite scene;
         Vector4 sceneUV;
         bool fragments, reduced;
-        int stage;
+        int stage, particleDensity;
         internal float elapsed { get; private set; } = -1f;
 
         public override Texture mainTexture => scene != null ? scene.texture : base.mainTexture;
@@ -38,12 +38,13 @@ namespace Darklight
             SetMaterialDirty();
         }
 
-        internal void Draw(int chapter, float time, bool gentle)
+        internal void Draw(int chapter, float time, bool gentle, int density = 0)
         {
             if (reduced && gentle && elapsed < 0 && time < 0 && stage == chapter) return;
             stage = chapter;
             elapsed = time;
             reduced = gentle;
+            particleDensity = density;
             SetVerticesDirty();
         }
 
@@ -83,7 +84,8 @@ namespace Darklight
 
             if (!revealing || elapsed < .48f) return;
             float j = Mathf.Clamp01((elapsed-.48f)/1.15f);
-            int sparkCount = reduced ? 12 : 32;
+            int sparkCount = reduced ? 4*particleDensity : Mathf.RoundToInt(32*particleDensity/3f);
+            float sparkOpacity = (1-j)*(reduced?.38f*Mathf.SmoothStep(0,1,j*8):.84f);
             for (int i = 0; i < sparkCount; i++)
             {
                 var point = Vector2.Lerp(center, Rim[i % Rim.Length], Hash(i+17)*.64f) +
@@ -92,7 +94,7 @@ namespace Darklight
                 point = new Vector2(Mathf.Round(point.x), Mathf.Round(point.y));
                 float size = i % 5 == 0 ? 3 : 1;
                 Line(mesh, point, point + Vector2.right*size,size,
-                    new Color(1f,.39f+Hash(i+1)*.45f,.16f,(1-j)*.84f));
+                    new Color(1f,.39f+Hash(i+1)*.45f,.16f,sparkOpacity));
             }
         }
 

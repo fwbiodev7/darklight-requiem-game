@@ -162,11 +162,29 @@ namespace Darklight
             {
                 int direction=(facing+i/2)%8;
                 if (!actions.TryGetValue(((i&1)==0 ? light : heavy, direction),out var clip) || clip.attempted) continue;
-                var first=clip.frames[0];
-                if (first==null || first.atlas<0 || first.atlas>=clip.pages.Length || string.IsNullOrEmpty(clip.pages[first.atlas])) continue;
-                yield return DarklightDeliveryAssets.PreloadTexture(ResourceRoot+clip.pages[first.atlas]);
-                EnsurePoses(clip);
+                yield return PreparePoses(clip);
             }
+        }
+
+        static System.Collections.IEnumerator PreparePoses(ActionClip clip)
+        {
+            var textures = new Texture2D[clip.pages.Length];
+            foreach (var frame in clip.frames)
+            {
+                if (frame == null || frame.atlas < 0 || frame.atlas >= textures.Length) yield break;
+                if (textures[frame.atlas] != null) continue;
+                var page = clip.pages[frame.atlas];
+                if (string.IsNullOrEmpty(page)) yield break;
+                var request = DarklightDeliveryAssets.PreloadTexture(ResourceRoot + page);
+                yield return request;
+                // An attack can resolve the clip while the request is in flight.
+                if (clip.attempted) yield break;
+                var texture = request is AssetBundleRequest bundle ? bundle.asset as Texture2D :
+                    (request as ResourceRequest)?.asset as Texture2D;
+                if (texture == null) yield break;
+                textures[frame.atlas] = texture;
+            }
+            EnsurePoses(clip, textures);
         }
 
         internal static Sprite GuardPose(int form, int direction, bool fists, int frame, Sprite fallback)
@@ -177,7 +195,7 @@ namespace Darklight
             return clip.poses[frame].Sprite ?? fallback;
         }
 
-        static bool EnsurePoses(ActionClip clip)
+        static bool EnsurePoses(ActionClip clip, Texture2D[] preparedTextures = null)
         {
             if (clip.attempted) return clip.poses != null;
             clip.attempted = true;
@@ -190,7 +208,8 @@ namespace Darklight
                 if (textures[frame.atlas] != null) continue;
                 var page = clip.pages[frame.atlas];
                 if (string.IsNullOrEmpty(page)) return false;
-                var texture = DarklightDeliveryAssets.Load<Texture2D>(ResourceRoot + page);
+                var texture = preparedTextures == null ? DarklightDeliveryAssets.Load<Texture2D>(ResourceRoot + page) :
+                    preparedTextures[frame.atlas];
                 if (texture == null || texture.filterMode != FilterMode.Point || texture.mipmapCount != 1 ||
                     texture.width != V3Columns * cell || texture.height % cell != 0) return false;
                 textures[frame.atlas] = texture;

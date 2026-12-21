@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -15,6 +16,63 @@ namespace Darklight.Tests
             Vector2.down, new(-1, -1), Vector2.left, new(-1, 1),
             Vector2.up, new(1, 1), Vector2.right, new(1, -1)
         };
+
+#if UNITY_EDITOR
+        [UnityTest]
+        public IEnumerator UltimateAttacksDoNotLoadTheDiscardedSerafimSheet()
+        {
+            using var saves = DarklightProgress.IsolateStorageForTests(System.IO.Path.Combine(
+                Application.dataPath, "../work/stories-tests", "ultimate-" + System.Guid.NewGuid() + ".json"));
+            bool priorSilent = DarklightAutomation.Silent;
+            const BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
+            try
+            {
+                DarklightAutomation.Silent = true;
+                yield return SceneManager.LoadSceneAsync("Assets/Darklight/Scenes/DarklightCampaign.unity");
+                yield return null;
+                var game = DarklightCampaign.Instance;
+                game.EnterTraining();
+                Assert.That(game.TryEquipCosmetic(1), Is.True);
+                game.Progress.equippedWeapon = 0;
+                game.Weapons.Restore();
+                typeof(DarklightCampaign).GetMethod("PrepareTrainingForm", privateInstance).Invoke(game, new object[] { 2 });
+                typeof(DarklightCampaign).GetMethod("TickFormPresentation", privateInstance)
+                    .Invoke(game, new object[] { DarklightCampaign.TransformationEnterDuration });
+                Assert.That(game.PresentedForm, Is.EqualTo(2));
+
+                DarklightFabiusFormsBank.ClearCache();
+                var formSheets = (IDictionary)typeof(DarklightFabiusFormsBank)
+                    .GetField("loadedSheets", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
+                const string replacedSheet = "Session14SerafimKatanaFront";
+                var player = DarklightCombatLab.Instance.Player;
+                var view = player.GetComponent<DarklightCharacterView>();
+                var renderer = player.transform.Find("FabioVisual").GetComponent<SpriteRenderer>();
+                foreach (bool light in new[] { true, false })
+                {
+                    player.ResetModel();
+                    var model = player.Model;
+                    model.FormStyle = 2;
+                    model.StoriesSkin = true;
+                    model.Tick(.016f, new CombatInput { aim = Vector2.down, lightPressed = light,
+                        heavyPressed = !light, heavyReleased = !light });
+                    view.Present(model, Vector2.zero);
+                    Assert.That(renderer.sprite.texture.name, Is.EqualTo(light ?
+                        "FabiusStoriesV3_UltimateLoki_SwordLight_S" : "FabiusStoriesV3_UltimateLoki_TimeSeverance_S"));
+                    Assert.That(formSheets.Contains(replacedSheet), Is.False);
+                }
+                // The same cold bank is still usable when it owns the displayed pose.
+                Assert.That(DarklightFabiusFormsBank.TryResolveFormPose(2, 0, 0, player.Model, Vector2.zero, out var fallback), Is.True);
+                Assert.That(fallback.texture.name, Is.EqualTo(replacedSheet));
+                Assert.That(formSheets.Contains(replacedSheet), Is.True);
+            }
+            finally
+            {
+                DarklightFabiusFormsBank.ClearCache();
+                DarklightTestCleanup.ResetCampaignAndStorage();
+                DarklightAutomation.Silent = priorSilent;
+            }
+        }
+#endif
 
         [UnityTest]
         public IEnumerator ArcaneFistsPlayDirectionalReactionsAndKeepTheirOwnParry()

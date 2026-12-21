@@ -15,10 +15,20 @@ namespace Darklight
         public string ActivePresetName => Presets[PresetIndex].Name;
         public int ActiveParticleCount { get; private set; }
         public int MaxParticles => 88;
+        DarklightRegionalOrnaments ornaments;
         DarklightLivingParticles living;
         int density;
         public int LivingCount => living?.Count ?? 0;
         public int LivingSources => living?.Sources ?? 0;
+        bool AcceptParticles => visible && density>0 && game!=null && game.Active && !CompareLegacy;
+        internal void Strike(Vector2 p,Vector2 direction,bool heavy,bool fists,bool stories,int form,bool block=false)
+        {
+            if(AcceptParticles)living?.Strike(p,direction,heavy,fists,stories,form,block);
+        }
+        internal void ProjectileEnd(Vector2 p,Vector2 dir,Color tint)
+        {
+            if(AcceptParticles)living?.Dissipate(p,dir,tint);
+        }
         internal void EnemyFoot(Vector2 p)
         {
             if(visible && density>0 && game!=null && game.Active && !game.Training && !CompareLegacy)
@@ -334,6 +344,7 @@ namespace Darklight
         public void ApplyRegion(int region)
         {
             PresetIndex=Mathf.Clamp(region,0,Presets.Length-1);
+            ornaments?.Configure(PresetIndex,game?.Map?.Art,mapRoot!=null?mapRoot.Find(DarklightApprovedMaps.Scenery):null);
             living?.Configure(PresetIndex,game?.Map?.Art,mapRoot!=null?mapRoot.Find(DarklightApprovedMaps.Scenery):null);
             clock=0;
             lutPrev = lutCurr ?? DarklightGraphicEvolution.IdentityLut;
@@ -397,6 +408,7 @@ namespace Darklight
             BuildWeatherSprites();
             effectsRoot=new GameObject("AtmosferaFriaSemColisao").transform;
             effectsRoot.SetParent(transform,false);
+            ornaments=new DarklightRegionalOrnaments(effectsRoot,shader);
             living=new DarklightLivingParticles(effectsRoot,shader);
             LoadAtlas();
             for(int i=0;i<fog.Length;i++) fog[i]=Create("NevoaBaixa"+i,soft,-195+i);
@@ -1079,6 +1091,7 @@ namespace Darklight
         void OnDestroy()
         {
             RestoreGround();
+            ornaments?.Dispose();
             living?.Dispose();
             if(Current==this) Current=null;
             if(effectsRoot!=null) Destroy(effectsRoot.gameObject);

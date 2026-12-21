@@ -90,7 +90,12 @@ namespace Darklight
         void OnDisable()
         {
             Hide();
-            if(source!=null)DarklightRemaster.ReleaseProjectileLight(source);
+            if(source!=null)
+            {
+                if(Application.isPlaying && heading.sqrMagnitude>.01f)
+                    DarklightAtmosphereController.Current?.ProjectileEnd(source.transform.position,heading,LightColor);
+                DarklightRemaster.ReleaseProjectileLight(source);
+            }
         }
 
         void LateUpdate()

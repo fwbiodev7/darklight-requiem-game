@@ -56,7 +56,42 @@ namespace Darklight
             yield return new WaitForSecondsRealtime(.8f);
             var game = DarklightCampaign.Instance;
             var lab = DarklightCombatLab.Instance;
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"--requiem-gold-review")>=0 && DarklightProgress.HasIsolatedTestStorage)
+            {
+                for(int i=0;i<14;i++)
+                {
+                    yield return new WaitForSecondsRealtime(.96f);
+                    yield return new WaitForEndOfFrame();
+                    DarklightNativeCapture.Screen(Path.Combine(directory,$"gold{i:D2}.png"),true);
+                }
+                game.ShowAwards();
+                yield return new WaitForSecondsRealtime(1.2f);
+                yield return new WaitForEndOfFrame();
+                DarklightNativeCapture.Screen(Path.Combine(directory,"conquistas.png"),true);
+                Application.Quit(DarklightProgress.Load()?.ObsidianSeen==true?0:1);
+                yield break;
+            }
             game.EnterTraining();
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"--requiem-impact-review")>=0)
+            {
+                game.PrepareTrainingForm(0);
+                yield return new WaitForSecondsRealtime(.8f);
+                var fx=new DarklightLivingParticles(null,DarklightDeliveryAssets.Load<Shader>("Darklight/Rendering/AtmosphereOverlay"));
+                var camera=lab.WorldCamera;
+                Vector2 center=camera.transform.position;
+                var end=new WaitForEndOfFrame();
+                for(int frame=0;frame<96;frame++)
+                {
+                    fx.Tick(game,center,Vector2.one*12,30000,3,1f/60,1,false,center);
+                    if(frame%32==0)
+                        for(int i=0;i<4;i++)fx.Strike(center+new Vector2(i%2==0?-2:2,i<2?1.1f:-1.1f),new Vector2(1,.35f),i%2==1,i>=2,frame>=32,frame>=64?2:0);
+                    yield return end;
+                    if(frame%32<20)DarklightNativeCapture.Screen(Path.Combine(directory,$"impact{frame:D3}.png"),true);
+                }
+                fx.Dispose();
+                Application.Quit(0);
+                yield break;
+            }
             yield return null;
             if (!game.TryEquipCosmetic(cosmetic)) throw new InvalidOperationException("Skin unavailable");
             game.Progress.equippedWeapon = weapon;

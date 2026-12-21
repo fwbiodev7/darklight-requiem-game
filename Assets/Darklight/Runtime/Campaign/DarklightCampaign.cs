@@ -72,7 +72,7 @@ namespace Darklight
             if(MenuMusicSource!=null)MenuMusicSource.volume=MusicVolume;
             if(TickGameOver())return;
             if(Active&&!Training&&health!=null&&health.IsDead){BeginGameOver();return;}
-            TickUI(); if(!Active||MenuDismissedThisFrame)return;
+            ObserveAwards();TickUI(); if(!Active||MenuDismissedThisFrame)return;
             float dt=lab.CombatDelta;if(dt<=0)return;
             TickFormState(dt);TickVampire(dt);noticeTime=Mathf.Max(0,noticeTime-dt); idleStyle+=dt;
             Style.Tick(dt);style=Style.Points;if(!Training&&!ExploringNewRegion&&!previewMode)StageStats.Tick(dt);
@@ -379,6 +379,6 @@ namespace Darklight
         public void Sound(int index){AudioDirector?.Play(index==1?"rpg-knifeSlice":index==2?"impact-impactPunch_heavy":"interface-confirmation_",index==1?DarklightAudioCategory.Combat:index==2?DarklightAudioCategory.Character:DarklightAudioCategory.Interface,index==3?.23f:.18f);}
         static AudioClip Tone(float frequency,float duration)
         {int count=(int)(22050*duration);var data=new float[count];for(int i=0;i<count;i++){float t=i/22050f;data[i]=Mathf.Sin(t*frequency*Mathf.PI*2)*Mathf.Pow(1-(float)i/count,2)*.3f;}var clip=AudioClip.Create("RequiemSFX",count,1,22050,false);clip.SetData(data,0);return clip;}
-        void OnDestroy(){combatProfiles?.Dispose();if(Instance==this)Instance=null;rebinding?.Dispose();foreach(var tone in tones)if(tone!=null)Destroy(tone);}
+        void OnDestroy(){if(awardBell)Destroy(awardBell);combatProfiles?.Dispose();if(Instance==this)Instance=null;rebinding?.Dispose();foreach(var tone in tones)if(tone!=null)Destroy(tone);}
     }
 }

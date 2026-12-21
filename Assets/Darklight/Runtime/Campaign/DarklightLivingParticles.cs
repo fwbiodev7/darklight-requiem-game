@@ -7,7 +7,7 @@ namespace Darklight
     // One world-space mesh per atmosphere controller. All short-lived particles are value types.
     internal sealed class DarklightLivingParticles
     {
-        enum Shape { Ember, Smoke, Leaf, Petal, Dust, Drop, Splash, Ring, Shard, Spark, Rune, Star, Flake, Coal, Thread, Moth }
+        enum Shape { Ember, Smoke, Leaf, Petal, Dust, Drop, Splash, Ring, Shard, Spark, Rune, Star, Flake, Coal, Thread, Moth, Pollen, Sprout, Stone, Guard, Edge, Wave, Burst, Rift, Ribbon, Sigil, Gem, Cinder, Wisp, Feather, Arc, Glimmer }
         struct Source
         {
             public Vector2 point;
@@ -47,7 +47,7 @@ namespace Darklight
         float nextAir,nextRain,time,nextScan,nextAura;
         Vector2 camera,extent,lastPlayer;
         CombatState lastState;
-        bool moving,contact,tracked;
+        bool moving,tracked;
         public int Count => count;
         public int Sources => sources.Count;
         public DarklightLivingParticles(Transform parent, Shader shader)
@@ -71,7 +71,7 @@ namespace Darklight
                 indices[j+3]=v;indices[j+4]=v+3;indices[j+5]=v+2;
             }
         }
-        // 16 hand-authored eight-pixel stamps. Dots are transparent, + is a half-tone.
+        // 32 hand-authored eight-pixel stamps. Dots are transparent, + is a half-tone.
         static Texture2D Paint()
         {
             string[] stamps={
@@ -90,16 +90,32 @@ namespace Darklight
                 "......../.#.#.#../..###.../.#####../..###.../.#.#.#../......../........",
                 "......../......../..+##.../.#####../..###.../....+.../......../........",
                 ".....+../....#.../....#.../...#..../..#...../..#...../.+....../........",
-                "......../......../.+...+../.##.##../..###.../...#..../......../........"
+                "......../......../.+...+../.##.##../..###.../...#..../......../........",
+                "......../...#..../...##.../..####../...##.../....#.../......../........",
+                "......../......../...#..../..#.#.../.#.#.#../..###.../...#..../........",
+                "......../...##.../..####../.######./..#####./...##.../......../........",
+                "......../...##.../..#..#../.#.##.#./..#..#../...##.../......../........",
+                ".......#/......#./.....#../....#.../...#..../..#...../.#....../#.......",
+                "......../......../...##.../..#..#../.##..##./.#....#./..#..#../........",
+                "...#..../..#.#.../.#...#../#.###.#./.#...#../..#.#.../...#..../........",
+                "......../#......#/.#....#./..#..#../...##.../.#....#./#......#/........",
+                "......../.....##./....##../...##.../..##..../.##...../.#....../........",
+                "....#.../...#..../..#..#../.#.##.#./..#..#../...#..../....#.../........",
+                "......../...##.../..####../..#..#../...##.../....#.../......../........",
+                "......../......../.....#../....#.../...##.../..####../...#..../........",
+                "....#.../...#..../..#..#../.#..#..#/#..#..#./..#..#../...#..../........",
+                ".....#../....#.../...##.../..####../.######./..##.#../...#..../........",
+                "......../......../..####../.#....#./#......#/#......#/......../........",
+                "......../....#.../...###../..#.#.#./....#.../...#..../......../........"
             };
-            var pixels=new Color32[32*32];
-            for(int i=0;i<16;i++)
+            var pixels=new Color32[32*64];
+            for(int i=0;i<stamps.Length;i++)
                 for(int y=0;y<8;y++)for(int x=0;x<8;x++)
                 {
                     char c=stamps[i][9*y+x];
                     pixels[(i/4*8+7-y)*32+i%4*8+x]=new Color32(255,255,255,(byte)(c=='#'?255:c=='+'?122:0));
                 }
-            var tex=new Texture2D(32,32,TextureFormat.RGBA32,false){name="Atlas de partículas 06",filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
+            var tex=new Texture2D(32,64,TextureFormat.RGBA32,false){name="Atlas de partículas 06",filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
             tex.SetPixels32(pixels);tex.Apply(false,true);return tex;
         }
         float Rand(){seed=seed*1664525u+1013904223u;return (seed>>8)*(1f/16777216f);}
@@ -107,7 +123,7 @@ namespace Darklight
         public void Clear()
         {
             renderer.enabled=false;
-            map=null;limit=0;count=0;steps.Reset();tracked=moving=contact=false;
+            map=null;limit=0;count=0;steps.Reset();tracked=moving=false;
             serial=form=-1;nextRain=nextAir=nextScan=nextAura=time=0;
         }
         public void Configure(int index,DarklightMapArt art,Transform scenery)
@@ -189,7 +205,7 @@ namespace Darklight
                     float h=Rand()*.61f;
                     p=camera+Vector2.Scale(extent,new Vector2(-.84f+.98f*h+Signed()*.14f,1-2*h));
                 }
-                Emit(Air[region],p,new Vector2(.14f*Signed(),region==8?-.38f:.11f),region==0?.082f:.132f,2.54f,Tints[region]);
+                Emit(region==4&&Rand()<.42f?Shape.Pollen:region==5&&Rand()<.4f?Shape.Glimmer:Air[region],p,new Vector2(.14f*Signed(),region==8?-.38f:.11f),region==0?.082f:.132f,2.54f,Tints[region]);
             }
             if(wet && time>=nextRain)
             {
@@ -214,7 +230,7 @@ namespace Darklight
                 region==8?new Color(.62f,.81f,1):new Color(.67f,.63f,.6f,.7f);
             if(water)Emit(Shape.Ring,p,Vector2.zero,.28f*force,.32f,color);
             for(int k=0;k<force+1;k++)
-                Emit(water?Shape.Splash:grass?Shape.Leaf:region==8?Shape.Shard:Shape.Dust,p,
+                Emit(water?Shape.Splash:grass?Shape.Sprout:region==8?Shape.Shard:Shape.Dust,p,
                     new Vector2(Signed()*.67f*force,.42f+Rand()*.65f),.134f,.32f,color,4);
         }
         public void EnemyFoot(Vector2 p,bool wet)
@@ -229,6 +245,37 @@ namespace Darklight
             for(int i=0;i<(arconte?6:3);i++)
                 Emit(arconte&&!parry?Shape.Shard:Shape.Spark,p+Vector2.up*.67f,
                     dir*(Rand()+.5f)*(parry?-1:1)+side*Signed()*1.5f,.165f,.34f,hue,2);
+        }
+        public void Strike(Vector2 point,Vector2 direction,bool heavy,bool fists,bool stories,int form,bool block=false)
+        {
+            if(time<=0 || !Near(point,.4f))return;
+            Vector2 dir=direction.sqrMagnitude>.001f?direction.normalized:Vector2.up;
+            Vector2 side=new Vector2(-dir.y,dir.x);
+            bool ultimate=stories&&form==2;
+            Color core=block?new Color(1,.9f,.55f):stories?new Color(.28f,1,.61f):
+                form==1?new Color(.77f,.25f,1):form==2?new Color(1,.14f,.22f):
+                fists?new Color(.98f,.39f,.12f):new Color(.82f,.91f,1);
+            Color accent=ultimate?new Color(1,.81f,.28f):stories?new Color(.06f,.79f,.47f):
+                form==1?new Color(.36f,.47f,1):new Color(1,.55f,.21f);
+            float power=heavy?1.35f:1;
+            Emit(block?Shape.Guard:fists?Shape.Burst:Shape.Edge,point,dir*.24f,.32f*power,.135f,core);
+            if(stories || heavy)Emit(stories?Shape.Wave:Shape.Ring,point,dir*.54f,.36f*power,.27f,accent);
+            int pieces=block?4:(heavy?7:4)+(ultimate?3:0);
+            for(int i=0;i<pieces;i++)
+            {
+                float fan=Signed();
+                Vector2 velocity=fists ? (dir*Mathf.Cos(i*2.4f)+side*Mathf.Sin(i*2.4f))*1.35f+dir*.65f :
+                    dir*(.7f+Rand()*1.7f)+side*fan*1.7f;
+                Shape shape=block?Shape.Spark:stories?(ultimate&&i%3==0?Shape.Sigil:i%2==0?Shape.Gem:Shape.Ribbon):
+                    form==1?Shape.Rift:form==2?Shape.Cinder:fists?Shape.Stone:Shape.Spark;
+                Emit(shape,point,velocity*power,shape==Shape.Sigil?.185f:.132f,(heavy?.32f:.21f)+Rand()*.14f,
+                    i%3==0?accent:core,stories?1:4);
+            }
+        }
+        public void Dissipate(Vector2 p,Vector2 heading,Color tint)
+        {
+            if(time<=0||!Near(p))return;
+            for(int i=0;i<3;i++)Emit(Shape.Wisp,p,heading.normalized*.42f+new Vector2(Signed(),Signed()),.12f,.25f,tint);
         }
         void Observe(DarklightCampaign game,Vector2 p,bool wet)
         {
@@ -245,6 +292,7 @@ namespace Darklight
             bool dodge=m.State==CombatState.Dodge && lastState!=CombatState.Dodge;
             if(grounded && (step || (moved&&walk&&!moving) || dodge || (moving&&!walk&&m.State==CombatState.Neutral&&displacement<1)))
                 Foot(p,wet,dodge?2:1);
+            if(dodge)Emit(Shape.Arc,p,(-m.DodgeDirection+Vector2.up)*.55f,.33f,.21f,Tints[region]);
             moving=walk && moved;
             lastPlayer=p;tracked=true;
             bool stories=m.StoriesSkin;
@@ -252,7 +300,7 @@ namespace Darklight
                 game.Form==2?new Color(1,.16f,.24f):new Color(1,.78f,.48f);
             Shape motif=stories?(game.Form==2?Shape.Rune:Shape.Shard):game.Form==2?Shape.Ember:game.Form==1?Shape.Thread:Shape.Spark;
             if(form!=game.Form && form>=0)
-                for(int i=0;i<9;i++)Emit(motif,p+Vector2.up*.6f,new Vector2(Signed()*1.6f,.5f+Rand()*2),.185f,.74f,accent,1);
+                for(int i=0;i<9;i++)Emit(form==2&&!stories?Shape.Feather:motif,p+Vector2.up*.6f,new Vector2(Signed()*1.6f,.5f+Rand()*2),.185f,.74f,accent,1);
             form=game.Form;
             if((form==2||game.Transforming) && time>=nextAura)
             {
@@ -269,14 +317,11 @@ namespace Darklight
                 for(int i=0;i<(heavy?6:3);i++)
                     Emit(motif,p+dir*.74f+Vector2.up*.81f,dir*(1.3f+Rand()*2)+side*Signed()*1.5f,.15f,.24f,accent,2);
             }
-            if(m.AttackConnected && !contact)
-                for(int i=0;i<4;i++)
-                    Emit(Shape.Spark,p+m.Facing*1.05f+Vector2.up*.7f,new Vector2(Signed()*2.5f,Signed()*2),.161f,.22f,accent,3);
-            contact=m.AttackConnected;lastState=m.State;
+            lastState=m.State;
         }
         public void Tick(DarklightCampaign game,Vector2 center,Vector2 halfSize,int order,int level,float dt,float opacity,bool wet,Vector2 player)
         {
-            if(level<=0 || game?.Map?.Art==null || game.Training)
+            if(level<=0 || game==null || (!game.Training && game.Map?.Art==null))
             {
                 if(tracked||count>0)Clear();
                 return;
@@ -286,8 +331,11 @@ namespace Darklight
             limit=level==1?24:level==2?54:Capacity;
             count=Mathf.Min(count,limit);
             time+=dt;
-            Observe(game,player,wet);
-            Environment(level==1?.35f:level==2?.67f:1,wet);
+            if(!game.Training)
+            {
+                Observe(game,player,wet);
+                Environment(level==1?.35f:level==2?.67f:1,wet);
+            }
             int drawn=0;
             for(int i=0;i<count;)
             {
@@ -311,15 +359,19 @@ namespace Darklight
                     case Shape.Petal:case Shape.Leaf:
                         p.x+=.35f*Mathf.Sin(angle)+.2f*g.age*Mathf.Sin(time*.82f);
                         x*=Mathf.Cos(angle);p.y+=Mathf.Sin(angle*2)*.075f;break;
-                    case Shape.Ring:x*=1+1.45f*t;y*=.63f+.65f*t;break;
+                    case Shape.Wave:case Shape.Arc:case Shape.Ring:x*=1+1.45f*t;y*=.63f+.65f*t;break;
                     case Shape.Moth:p.x+=Mathf.Sin(angle)*.24f;p.y+=Mathf.Cos(angle*1.4f)*.13f;break;
-                    case Shape.Spark:x*=g.velocity.x<0?-1:1;break;
+                    case Shape.Ribbon:case Shape.Wisp:case Shape.Edge:case Shape.Spark:x*=g.velocity.x<0?-1:1;break;
                     case Shape.Rune:case Shape.Star:tint.a*=.78f+.22f*Mathf.Sin(angle);break;
                 }
                 if(!Near(p,.5f))continue;
                 if(g.life>1 && (player+Vector2.up-p).sqrMagnitude<.69f)tint.a*=.18f;
                 tint.a*=opacity*Mathf.Clamp01((1-t)*2.25f)*Mathf.Min(1,t*15);
-                Quad(drawn++,p,x,y,(int)g.shape,tint);
+                float orientation=0;
+                if(g.shape is Shape.Edge or Shape.Ribbon or Shape.Spark or Shape.Wisp)
+                    orientation=Mathf.Atan2(g.velocity.y,g.velocity.x)-Mathf.PI*.25f;
+                if(g.shape is Shape.Gem or Shape.Stone or Shape.Rift)orientation=t*g.seed*4;
+                Quad(drawn++,p,Mathf.Abs(orientation)>.001f?Mathf.Abs(x):x,y,(int)g.shape,tint,orientation);
             }
             // Keep simulation testable without submitting geometry to Unity's null graphics device.
             if(SystemInfo.graphicsDeviceType==UnityEngine.Rendering.GraphicsDeviceType.Null)return;
@@ -332,17 +384,25 @@ namespace Darklight
             mesh.SetTriangles(indices,0,drawn*6,0,false);
             mesh.bounds=new Bounds(root.InverseTransformPoint(center),halfSize*2+Vector2.one*3);
         }
-        void Quad(int n,Vector2 p,float w,float h,int k,Color32 c)
+        void Quad(int n,Vector2 p,float w,float h,int k,Color32 c,float rotation)
         {
             int j=n*4;
             Vector3 q=root.InverseTransformPoint(new Vector3(Mathf.Round(p.x*96)/96,Mathf.Round(p.y*96)/96));
             float x=Mathf.Abs(w)*.5f,y=h*.5f;
             vertices[j]=q+new Vector3(-x,-y);vertices[j+1]=q+new Vector3(x,-y);
             vertices[j+2]=q+new Vector3(x,y);vertices[j+3]=q+new Vector3(-x,y);
-            float a=(k%4*8+.1f)/32,b=(k/4*8+.1f)/32,r=7.8f/32;
+            if(rotation!=0)
+            {
+                float co=Mathf.Cos(rotation),si=Mathf.Sin(rotation);
+                for(int m=j;m<j+4;m++){
+                    Vector3 delta=vertices[m]-q;
+                    vertices[m]=q+new Vector3(delta.x*co-delta.y*si,delta.x*si+delta.y*co);
+                }
+            }
+            float a=(k%4*8+.1f)/32,b=(k/4*8+.1f)/64,r=7.8f/32;
             if(w<0){a+=r;r=-r;}
             uv[j]=new Vector2(a,b);uv[j+1]=new Vector2(a+r,b);
-            uv[j+2]=new Vector2(a+r,b+7.8f/32);uv[j+3]=new Vector2(a,b+7.8f/32);
+            uv[j+2]=new Vector2(a+r,b+7.8f/64);uv[j+3]=new Vector2(a,b+7.8f/64);
             colors[j]=colors[j+1]=colors[j+2]=colors[j+3]=c;
         }
         public void Dispose()

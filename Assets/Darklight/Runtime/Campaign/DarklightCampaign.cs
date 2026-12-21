@@ -129,6 +129,7 @@ namespace Darklight
 
             SetLoadingProgress(.88f,"PREPARANDO OBJETIVOS E ATMOSFERA");yield return null;
             PrepareNarrativeMap();PrepareFinalRitual();MaterializeCampaignExit(true);Objective=Goal();music.Stop();ambient.clip=null;ambient.volume=0;AudioDirector?.Region(chapter);InitializeRemaster(chapter);InitializeRegionAtmosphere(chapter);
+            DarklightPixelFXBank.PlaceAmbientForMap(chapter,Map.Spawn,Map.Ally,Map.Relic);
             BuildMultiverse(chapter);
             RegroupLady();
             SetLoadingProgress(.99f,"CONCLUINDO A PASSAGEM");yield return null;
@@ -310,14 +311,14 @@ namespace Darklight
             if(RewardVisitor(enemy))return;
             if(Training)return;StageStats.Kill();int previous=Progress.level;Progress.Award(enemy.Boss?150:18+Progress.chapter*4);kills++;
             Energy=Mathf.Min(100,Energy+(enemy.Boss?30:8));
-            if(previous!=Progress.level){health.SetMaxHealth(Progress.MaxHealth);health.FullHeal();Notice("NIVEL "+Progress.level+" - +1 PONTO");Sound(3);}
+            if(previous!=Progress.level){health.SetMaxHealth(Progress.MaxHealth);health.FullHeal();DarklightPixelFXBank.PlayLevelUp(lab.Player.transform.position+Vector3.up*.8f);Notice("NIVEL "+Progress.level+" - +1 PONTO");Sound(3);}
         }
         public void Strike(StrikeKind kind)
         {if(!Blood.RewardStrike(kind,lab.Player.Model.AttackSerial))return;TechnicalStrike(kind);idleStyle=0;RecordWeaponTrial();}
         public void BossPhaseTwo(){AudioDirector?.EnemyWarning(true,lab.Player.transform.position);}
-        public void Defended(){if(!Blood.RewardParry())return;Style.Defense(true);if(!Training)StageStats.Parry();style=Style.Points;idleStyle=0;AudioDirector?.Play("dl-power-parry",DarklightAudioCategory.Combat,.38f);}
+        public void Defended(){if(!Blood.RewardParry())return;Style.Defense(true);if(!Training)StageStats.Parry();style=Style.Points;idleStyle=0;DarklightPixelFXBank.PlayStrike(lab.Player.transform.position+Vector3.up*.65f,lab.Player.Model.Facing,false,false,false,Form,true);AudioDirector?.Play("dl-power-parry",DarklightAudioCategory.Combat,.38f);}
         public void Damaged(float actualHealthLost=0){CancelVampireCast();if(!Training)StageStats.Damage(actualHealthLost);Style.Damage();style=Style.Points;AudioDirector?.PlayerPain();}
-        public void Evaded(float maneuverStart){if(!Training&&StageStats.Dodge(Mathf.RoundToInt(maneuverStart*10000))){Style.Defense(false);style=Style.Points;}}
+        public void Evaded(float maneuverStart){if(!Training&&StageStats.Dodge(Mathf.RoundToInt(maneuverStart*10000))){Style.Defense(false);style=Style.Points;DarklightPixelFXBank.PlayDodge(lab.Player.transform.position+Vector3.up*.45f,false);}}
         void TransformPlayer()=>TryTransformPlayer();
         void EndForm(bool present=true)
         {
@@ -347,9 +348,10 @@ namespace Darklight
                 foreach(var enemy in enemies)if(enemy!=null&&!enemy.Health.IsDead&&Vector2.Distance(enemy.transform.position,lab.Player.transform.position)<5)enemy.GetComponent<DarklightCombatant>().Receive(34*DamageMultiplier,Vector2.up);
                 Notice("JUIZO DO ECLIPSE");
             }
+            DarklightPixelFXBank.PlayFormAbility(lab.Player.transform.position+Vector3.up*.6f,Form);
             Sound(3);
         }
-        void UsePotion(){if(Progress.potions<=0){Notice("SEM ELIXIRES");AudioDirector?.ActionDenied();return;}if(health.IsDead||health.HealthPercent>=1)return;Progress.potions--;health.Heal(health.MaxHealth*.45f);AudioDirector?.Delivered("PC05");Notice("ELIXIR: +45% VIDA");SaveCheckpoint();}
+        void UsePotion(){if(Progress.potions<=0){Notice("SEM ELIXIRES");AudioDirector?.ActionDenied();return;}if(health.IsDead||health.HealthPercent>=1)return;Progress.potions--;health.Heal(health.MaxHealth*.45f);DarklightPixelFXBank.PlayHeal(lab.Player.transform.position+Vector3.up*.5f);AudioDirector?.Delivered("PC05");Notice("ELIXIR: +45% VIDA");SaveCheckpoint();}
         public bool TryActivatePower() => false;
         void StopPower()
         {

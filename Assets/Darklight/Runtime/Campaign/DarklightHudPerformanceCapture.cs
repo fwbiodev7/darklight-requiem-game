@@ -180,7 +180,10 @@ namespace Darklight
                         }
                         yield return new WaitForEndOfFrame();float now=Time.realtimeSinceStartup;frameTimes.Add((now-previous)*1000);previous=now;sample.frames++;if(Application.isFocused)focused++;if(game.Active&&(scenario<2||!lab.Paused))playing++;
                     }
-                    sample.seconds=Time.realtimeSinceStartup-start;sample.averageFps=sample.frames/sample.seconds;frameTimes.Sort();sample.p95FrameMs=frameTimes[Mathf.Min(frameTimes.Count-1,Mathf.CeilToInt(frameTimes.Count*.95f)-1)];sample.focusedRatio=focused/(float)sample.frames;sample.activeGameplayRatio=playing/(float)sample.frames;
+                    sample.seconds=Time.realtimeSinceStartup-start;sample.averageFps=sample.frames/sample.seconds;frameTimes.Sort();sample.p95FrameMs=frameTimes[Mathf.Min(frameTimes.Count-1,Mathf.CeilToInt(frameTimes.Count*.95f)-1)];
+                    int slowCount=Mathf.Max(1,Mathf.CeilToInt(frameTimes.Count*.01f));float slowSum=0;for(int k=frameTimes.Count-slowCount;k<frameTimes.Count;k++)slowSum+=frameTimes[k];
+                    sample.onePercentLow=slowSum>0?1000f*slowCount/slowSum:0;
+                    sample.focusedRatio=focused/(float)sample.frames;sample.activeGameplayRatio=playing/(float)sample.frames;
                     Capture(size.x+"x"+size.y+"-"+sample.scene);
                     sample.fullMapInsideScreen=true;
                     if(scenario<2&&game.Atlas.TryOpen())

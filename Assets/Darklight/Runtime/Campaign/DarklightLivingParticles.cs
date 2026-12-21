@@ -261,6 +261,16 @@ namespace Darklight
             if(time<=0 || !Near(p))return;
             Color hue=parry?new Color(1,.82f,.36f):arconte?DarklightRemaster.ArconteLight:new Color(.65f,.78f,1);
             Vector2 side=new Vector2(-dir.y,dir.x);
+            if(sparks[slot])
+            {
+                var s=sparks[slot];born[slot]=time;slot=(slot+1)%sparks.Length;
+                s.transform.position=p+Vector2.up*.67f;
+                s.transform.rotation=Quaternion.Euler(0,0,Mathf.Atan2(dir.y,dir.x)*Mathf.Rad2Deg);
+                s.transform.localScale=Vector3.one*(parry?.92f:arconte?1.1f:.78f);
+                s.color=hue;
+                s.sprite=metal[0];s.sortingOrder=renderer.sortingOrder;s.enabled=true;
+            }
+            DarklightPixelFXBank.PlayLuciusStrike(p+Vector2.up*.67f,dir,arconte,parry);
             for(int i=0;i<(arconte?6:3);i++)
                 Emit(arconte&&!parry?Shape.Shard:Shape.Spark,p+Vector2.up*.67f,
                     dir*(Rand()+.5f)*(parry?-1:1)+side*Signed()*1.5f,.165f,.34f,hue,2);
@@ -270,20 +280,24 @@ namespace Darklight
             if(time<=0 || !Near(point,.4f))return;
             Vector2 dir=direction.sqrMagnitude>.001f?direction.normalized:Vector2.up;
             Vector2 side=new Vector2(-dir.y,dir.x);
-            if(!stories && !fists && form==0 && sparks[slot])
-            {
-                var s=sparks[slot];born[slot]=time;slot=(slot+1)%sparks.Length;
-                s.transform.position=point;
-                s.transform.rotation=Quaternion.Euler(0,0,Mathf.Atan2(dir.y,dir.x)*Mathf.Rad2Deg);
-                s.transform.localScale=Vector3.one*(heavy?1:.74f);
-                s.sprite=metal[0];s.sortingOrder=renderer.sortingOrder;s.enabled=true;
-            }
             bool ultimate=stories&&form==2;
             Color core=block?new Color(1,.9f,.55f):stories?new Color(.28f,1,.61f):
                 form==1?new Color(.77f,.25f,1):form==2?new Color(1,.14f,.22f):
                 fists?new Color(.98f,.39f,.12f):new Color(.82f,.91f,1);
             Color accent=ultimate?new Color(1,.81f,.28f):stories?new Color(.06f,.79f,.47f):
                 form==1?new Color(.36f,.47f,1):new Color(1,.55f,.21f);
+            if(sparks[slot])
+            {
+                var s=sparks[slot];born[slot]=time;slot=(slot+1)%sparks.Length;
+                s.transform.position=point;
+                s.transform.rotation=Quaternion.Euler(0,0,Mathf.Atan2(dir.y,dir.x)*Mathf.Rad2Deg);
+                float scale=block?.82f:fists?(heavy?1.08f:.80f):(heavy?1.12f:.80f);
+                if(ultimate)scale*=1.12f;
+                s.transform.localScale=Vector3.one*scale;
+                s.color=!stories && !fists && form==0 && !block ? Color.white : Color.Lerp(core,Color.white,.22f);
+                s.sprite=metal[0];s.sortingOrder=renderer.sortingOrder;s.enabled=true;
+            }
+            DarklightPixelFXBank.PlayStrike(point,dir,heavy,fists,stories,form,block);
             float power=heavy?1.35f:1;
             Emit(block?Shape.Guard:fists?Shape.Burst:Shape.Edge,point,dir*.24f,.32f*power,.135f,core);
             if(stories || heavy)Emit(stories?Shape.Wave:Shape.Ring,point,dir*.54f,.36f*power,.27f,accent);

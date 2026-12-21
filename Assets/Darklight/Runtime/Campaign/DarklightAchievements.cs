@@ -36,7 +36,7 @@ namespace Darklight
         static readonly Color Jade=new(.24f,.87f,.68f);
         static readonly Color Ink=new(.03f,.05f,.066f);
         static readonly string[] Goals={"Memória ancestral","Sobreviventes","Purificação","Domínio das armas","Além da Eternidade"};
-        static readonly string[] Tasks={"Recupere a memória ancestral.","Salve os sobreviventes.","Purifique Kael.","Domine as armas no capítulo final.","Alcance 100% de conclusão em Darklight: Requiem."};
+        static readonly string[] Tasks={"Recupere a memória ancestral (capítulo 7).","Salve os sobreviventes (capítulo 8).","Purifique Nero no capítulo 9.","Domine Katana e Punhos no capítulo final.","Alcance 100% de conclusão em Darklight: Requiem."};
         static string AwardName(int n)=>n<10?DarklightStory.Chapters[n]:n<20?"Relíquia de "+DarklightStory.Places[n-10]:Goals[n-20];
         static string AwardTask(int n)=>n<10?"Conclua o capítulo "+(n+1)+".":n<20?"Encontre a relíquia do capítulo "+(n-9)+".":Tasks[n-20];
         RectTransform awards,awardToast;
@@ -135,9 +135,9 @@ namespace Darklight
             featuredMedal=RectAt(awards,"Insígnia",173,273,40,40).gameObject.AddComponent<RawImage>();
             featuredMedal.texture=medalSheet;featuredMedal.enabled=medalSheet!=null;
             Plate(awards,224,273,1,41,Brass);
-            awardStatus=Inscription(awards,235,288,264,12,6,"",Jade);
-            awardName=Inscription(awards,235,270,264,16,8,"",Brass);
-            awardInfo=Inscription(awards,235,302,264,14,6,"",Color.white);
+            awardStatus=Inscription(awards,238,288,268,12,6,"",Jade);
+            awardName=Inscription(awards,238,270,268,16,8,"",Brass);
+            awardInfo=Inscription(awards,238,302,268,14,5,"",Color.white);
             backAward=Plate(awards,258,321,124,22,new Color(.16f,.022f,.048f)).rectTransform;
             Plate(backAward,0,0,124,1,Brass);Plate(backAward,0,21,124,1,Brass);
             Inscription(backAward,0,0,124,22,7,"VOLTAR",Brass);
@@ -204,7 +204,9 @@ namespace Darklight
             }
             if(Progress==null || Training || previewMode)return;
             int current=Progress.AchievementMask;
-            queued|=current&~observed;
+            int newlyUnlocked=current&~observed;
+            if(current==0xffffff && observed!=0xffffff)newlyUnlocked|=1<<24;
+            queued|=newlyUnlocked;
             observed|=current;
             if(!Active)
             {
@@ -229,6 +231,7 @@ namespace Darklight
                 toastDesc.text=AwardTask(toastIndex);
                 toastIcon.Assign(toastIndex,Brass);
                 toastTime=3;
+                if(lab?.Player!=null)DarklightPixelFXBank.Play("achievement",lab.Player.transform.position+Vector3.up*1.5f,Brass,.85f,0,910);
                 if(!DarklightAutomation.Silent)
                 {
                     if(!awardBell)
@@ -284,7 +287,7 @@ namespace Darklight
                 for(int layer=0;layer<3;layer++)
                 {
                     Color c=layer==0?new Color(.028f,.018f,.035f):layer==1?new Color(.37f,.23f,.12f):
-                        i==24||(mask&(1<<i))!=0?new Color(1,.76f,.35f):new Color(.45f,.49f,.46f);
+                        i==24||(mask&(1<<i))!=0?new Color(1,.76f,.35f):new Color(.38f,.42f,.45f);
                     for(int j=0;j<=36;j++)
                     {
                         float t=j/36f;
@@ -296,6 +299,18 @@ namespace Darklight
                         m.AddVert(v,shade,Vector2.zero);m.AddVert(v+Vector2.up*r*2,shade,Vector2.zero);
                         m.AddVert(v+Vector2.one*r*2,shade,Vector2.zero);m.AddVert(v+Vector2.right*r*2,shade,Vector2.zero);
                         m.AddTriangle(k,k+1,k+2);m.AddTriangle(k,k+2,k+3);
+                        // Small gothic leaf buds on side branches for silhouette hierarchy.
+                        if(layer==2 && i<20 && (j==12 || j==24))
+                        {
+                            bool lit=(mask&(1<<i))!=0;
+                            float side=(j==12?1:-1)*4.5f;
+                            var leafPos=v+new Vector2(side*(i<10?-1:1),3.5f);
+                            Color leafCol=lit?new Color(.24f,.72f,.56f,.85f):new Color(.16f,.22f,.24f,.72f);
+                            int lk=m.currentVertCount;
+                            m.AddVert(leafPos,leafCol,Vector2.zero);m.AddVert(leafPos+Vector2.up*2.5f,leafCol,Vector2.zero);
+                            m.AddVert(leafPos+Vector2.one*2.5f,leafCol,Vector2.zero);m.AddVert(leafPos+Vector2.right*2.5f,leafCol,Vector2.zero);
+                            m.AddTriangle(lk,lk+1,lk+2);m.AddTriangle(lk,lk+2,lk+3);
+                        }
                     }
                 }
             }

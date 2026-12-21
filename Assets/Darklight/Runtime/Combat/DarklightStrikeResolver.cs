@@ -164,6 +164,9 @@ namespace Darklight
             float height=art && art.sprite?art.bounds.max.y-floor:bounds.size.y;
             height=Mathf.Max(height,bounds.extents.y);
             var box=new Rect(bounds.min.x,floor+height*.09f,bounds.size.x,height*.82f);
+            var attackerArt=fighter.GetComponentInChildren<SpriteRenderer>();
+            float attackerFloor=fighter.transform.position.y;
+            float attackerHeight=attackerArt && attackerArt.sprite?Mathf.Max(.8f,attackerArt.bounds.max.y-attackerFloor):height;
             Vector2 origin=body.position;
             if(blade)
             {
@@ -173,22 +176,28 @@ namespace Darklight
             else
             {
                 Vector2 axis=storiesArcane?dir:model.Facing.normalized;
+                if(axis.sqrMagnitude<.001f)axis=Vector2.right;
                 float reach=attack.range+(game?.StrikeRangeBonus??0);
+                // Side-facing attacks sweep across the depth plane; using an unscaled 2D
+                // perpendicular drops the start of a horizontal slash below the floor.
+                Vector2 sweepPerp=new Vector2(-axis.y,axis.x);
+                if(Mathf.Abs(axis.x)>=Mathf.Abs(axis.y))sweepPerp*=Mathf.Sign(axis.x)*.2f;
                 Vector2 Pose(float t,float radius)
                 {
                     bool thrust=storiesArcane || attack.hitShape==HitShape.Thrust || attack.ruinStrike==DarklightRuinStrike.Punch;
                     float turn=thrust?0:(t-.5f)*attack.angle*Mathf.Deg2Rad;
                     float h=attack.ruinStrike switch
                     {
-                        DarklightRuinStrike.Punch=>.64f,
-                        DarklightRuinStrike.SideKick=>.36f+.23f*Mathf.Sin(t*Mathf.PI),
-                        DarklightRuinStrike.SpinKick or DarklightRuinStrike.Cyclone=>.31f+.12f*t,
-                        DarklightRuinStrike.Uppercut=>Mathf.Lerp(.25f,.89f,t),
-                        DarklightRuinStrike.GroundSlam or DarklightRuinStrike.AerialSlam=>Mathf.Lerp(.83f,.1f,t),
-                        _=>thrust?.56f:attack.kind==StrikeKind.Heavy?.87f-.69f*t:.61f-.18f*t
+                        DarklightRuinStrike.Punch=>.62f,
+                        DarklightRuinStrike.SideKick=>.40f+.20f*Mathf.Sin(t*Mathf.PI),
+                        DarklightRuinStrike.SpinKick or DarklightRuinStrike.Cyclone=>.38f+.12f*t,
+                        DarklightRuinStrike.Uppercut=>Mathf.Lerp(.30f,.86f,t),
+                        DarklightRuinStrike.GroundSlam or DarklightRuinStrike.AerialSlam=>Mathf.Lerp(.82f,.14f,t),
+                        _=>thrust?.56f:attack.kind==StrikeKind.Heavy?Mathf.Lerp(.78f,.32f,t):Mathf.Lerp(.60f,.46f,t)
                     };
-                    return origin+(axis*Mathf.Cos(turn)+Vector2.Perpendicular(axis)*Mathf.Sin(turn))*radius+
-                        Vector2.up*(height*h);
+                    Vector2 lateral=axis*Mathf.Cos(turn)+sweepPerp*Mathf.Sin(turn);
+                    return new Vector2(origin.x,attackerFloor)+lateral*radius+
+                        Vector2.up*(attackerHeight*h);
                 }
                 float start=storiesArcane?0:model.ContactStartProgress,end=storiesArcane?1:model.ContactProgress;
                 a=Pose(start,0);b=Pose(start,reach);c=Pose(end,0);d=Pose(end,reach);

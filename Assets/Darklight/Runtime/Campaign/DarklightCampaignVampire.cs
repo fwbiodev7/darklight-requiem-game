@@ -90,7 +90,7 @@ namespace Darklight
             bool legacyTraining=Training&&CurrentBoss?.kind==RequiemEnemyKind.Kael;
             if(Progress.chapter!=0||Progress.awakeningState!=0||(!facingRitualGuard&&!legacyTraining)||health.CurrentHealth-damage>health.MaxHealth*.25f)return damage;
             Progress.awakeningState=1;Progress.CompleteMilestone(0,1);Progress.vampireSkills|=1;Progress.formsUnlocked=Mathf.Max(Progress.formsUnlocked,1);
-            Form=1;FormTime=TransformationDuration(Progress.mastery);BeginFormPresentation(1,true);Blood.Set(Mathf.Max(Blood.Amount,40));health.Heal(health.MaxHealth*.18f);Notice("SANGUE DESPERTO — H / RS CIMA: GARRAS");AudioDirector?.Awakening();SaveCheckpoint();
+            Form=1;FormTime=TransformationDuration(Progress.mastery);BeginFormPresentation(1,true);DarklightPixelFXBank.PlayTransform(lab.Player.transform.position+Vector3.up*.5f,1);Blood.Set(Mathf.Max(Blood.Amount,40));health.Heal(health.MaxHealth*.18f);DarklightPixelFXBank.PlayHeal(lab.Player.transform.position+Vector3.up*.5f,true);Notice("SANGUE DESPERTO — H / RS CIMA: GARRAS");AudioDirector?.Awakening();SaveCheckpoint();
             return Mathf.Min(damage,Mathf.Max(0,health.CurrentHealth-health.MaxHealth*.15f));
         }
         void VampireChapterReward()

@@ -54,7 +54,7 @@ namespace Darklight
         {
             root=new GameObject("Partículas vivas").transform;
             root.SetParent(parent,false);
-            atlas=Paint();
+            atlas=Paint();PrepareMetal();
             ink=new Material(shader){name="Gothic Pixel Fantasy • partículas",mainTexture=atlas};
             mesh=new Mesh{name="Partículas agrupadas"};
             mesh.MarkDynamic();
@@ -120,8 +120,27 @@ namespace Darklight
         }
         float Rand(){seed=seed*1664525u+1013904223u;return (seed>>8)*(1f/16777216f);}
         float Signed()=>2*Rand()-1;
+        readonly Sprite[] metal=new Sprite[16];
+        readonly SpriteRenderer[] sparks=new SpriteRenderer[6];
+        readonly float[] born=new float[6];
+        int slot;
+        void PrepareMetal()
+        {
+            var tex=DarklightDeliveryAssets.Load<Texture2D>("Darklight/Rendering/Metal06");
+            if(!tex||tex.width!=544||tex.height!=320)return;
+            tex.filterMode=FilterMode.Point;
+            for(int i=0;i<16;i++)
+                metal[i]=Sprite.Create(tex,new Rect(i%4*136,240-i/4*80,136,80),new Vector2(44/136f,.5f),105,0,SpriteMeshType.FullRect);
+            for(int i=0;i<sparks.Length;i++)
+            {
+                var s=new GameObject("Centelha").AddComponent<SpriteRenderer>();
+                s.transform.SetParent(root,false);
+                sparks[i]=s;s.enabled=false;
+            }
+        }
         public void Clear()
         {
+            foreach(var s in sparks)if(s)s.enabled=false;
             renderer.enabled=false;
             map=null;limit=0;count=0;steps.Reset();tracked=moving=false;
             serial=form=-1;nextRain=nextAir=nextScan=nextAura=time=0;
@@ -251,6 +270,14 @@ namespace Darklight
             if(time<=0 || !Near(point,.4f))return;
             Vector2 dir=direction.sqrMagnitude>.001f?direction.normalized:Vector2.up;
             Vector2 side=new Vector2(-dir.y,dir.x);
+            if(!stories && !fists && form==0 && sparks[slot])
+            {
+                var s=sparks[slot];born[slot]=time;slot=(slot+1)%sparks.Length;
+                s.transform.position=point;
+                s.transform.rotation=Quaternion.Euler(0,0,Mathf.Atan2(dir.y,dir.x)*Mathf.Rad2Deg);
+                s.transform.localScale=Vector3.one*(heavy?1:.74f);
+                s.sprite=metal[0];s.sortingOrder=renderer.sortingOrder;s.enabled=true;
+            }
             bool ultimate=stories&&form==2;
             Color core=block?new Color(1,.9f,.55f):stories?new Color(.28f,1,.61f):
                 form==1?new Color(.77f,.25f,1):form==2?new Color(1,.14f,.22f):
@@ -331,6 +358,14 @@ namespace Darklight
             limit=level==1?24:level==2?54:Capacity;
             count=Mathf.Min(count,limit);
             time+=dt;
+            for(int n=0;n<sparks.Length;n++)
+            {
+                var s=sparks[n];
+                if(!s||!s.enabled)continue;
+                int frame=(int)((time-born[n])/.033f);
+                if(frame<0||frame>=16){s.enabled=false;continue;}
+                s.sprite=metal[frame];s.sortingOrder=order;
+            }
             if(!game.Training)
             {
                 Observe(game,player,wet);
@@ -407,6 +442,7 @@ namespace Darklight
         }
         public void Dispose()
         {
+            foreach(var frame in metal)if(frame)Object.Destroy(frame);
             Object.Destroy(mesh);Object.Destroy(ink);Object.Destroy(atlas);
         }
     }

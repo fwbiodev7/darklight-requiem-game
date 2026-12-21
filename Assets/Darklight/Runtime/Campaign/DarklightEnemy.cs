@@ -4,6 +4,7 @@ namespace Darklight
 {
     public sealed partial class DarklightEnemy : MonoBehaviour
     {
+        internal SpriteRenderer ContactRenderer=>art;
         public RequiemEnemyKind kind; public Sprite[] poses,attackFrames; public bool elite;
         HealthSystem _health;
         public HealthSystem Health => _health != null ? _health : (_health = GetComponent<HealthSystem>());

@@ -23,25 +23,25 @@ namespace Darklight
         public static void Impact(Vector3 position,bool heavy,Color? contactTint=null) =>
             Impact(position,heavy,contactTint,ImpactStyle.Normal);
 
-        internal static void Impact(Vector3 position,bool heavy,Color? contactTint,ImpactStyle style)
+        internal static void Impact(Vector3 position,bool heavy,Color? contactTint,ImpactStyle style,bool projected=false)
         {
             var game=DarklightCampaign.Instance;if(game==null)return;
-            DarklightPixelContactBurst.TryEmit(position,heavy);
-            DarklightCombatImpacts.Emit(position,heavy,style);
+            DarklightPixelContactBurst.TryEmit(position,heavy,projected);
+            DarklightCombatImpacts.Emit(position,heavy,style,projected);
             if(style==ImpactStyle.Normal)
             {
                 if(contactTint.HasValue)
-                    DarklightRemaster.ContactLight(position+Vector3.up*.55f,contactTint.Value,
+                    DarklightRemaster.ContactLight(position+Vector3.up*(projected?0:.55f),contactTint.Value,
                         heavy?.93f:.62f,heavy?2.9f:2.1f,heavy?.20f:.13f);
             }
             else
             {
                 var color=DarklightCombatImpacts.StyleColor(style);
                 float strength=heavy?(style==ImpactStyle.Serafim?1.12f:.92f):.46f;
-                DarklightRemaster.ContactLight(position+Vector3.up*.28f,color,strength,
+                DarklightRemaster.ContactLight(position+Vector3.up*(projected?0:.28f),color,strength,
                     heavy?(style==ImpactStyle.Serafim?3.15f:2.45f):1.55f,heavy?.18f:.10f);
                 if(heavy&&style==ImpactStyle.Arconte)
-                    DarklightRemaster.ContactLight(position+Vector3.up*.75f,DarklightRemaster.ArconteViolet,.40f,1.65f,.13f);
+                    DarklightRemaster.ContactLight(position+Vector3.up*(projected?0:.75f),DarklightRemaster.ArconteViolet,.40f,1.65f,.13f);
             }
             DarklightCombatLab.Instance.WorldCamera.GetComponent<DarklightLabCamera>().Impulse(heavy?2:1);
         }

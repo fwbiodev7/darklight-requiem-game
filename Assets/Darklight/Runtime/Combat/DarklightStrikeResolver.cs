@@ -53,7 +53,7 @@ namespace Darklight
                 for(int pulse=0;pulse<Mathf.Clamp(attack.hitPulses,1,6);pulse++)
                 {
                     if(!model.RegisterPulseHit(target,pulse))continue;
-                    float h=ApplyConfirmedHit(fighter,body,model,attack,game,target,enemy,point,delta,pulse,false);
+                    float h=ApplyConfirmedHit(fighter,body,model,attack,game,target,enemy,point,delta,pulse,false,contacts[i],hasBladeSegment,prevBase,prevTip,currBase,currTip);
                     if(h>0){hitTargets++;hitstop=Mathf.Max(hitstop,h);}
                 }
             }
@@ -88,7 +88,7 @@ namespace Darklight
                 for(int pulse=0;pulse<maxPulses;pulse++)
                 {
                     if((releasedPulses&(1u<<pulse))==0||!hitRegistry.Add((serial,pulse,target)))continue;
-                    hitstop=Mathf.Max(hitstop,ApplyConfirmedHit(fighter,body,model,attack,game,target,enemy,point,delta,pulse,true));
+                    hitstop=Mathf.Max(hitstop,ApplyConfirmedHit(fighter,body,model,attack,game,target,enemy,point,delta,pulse,true,contacts[i]));
                 }
             }
             if(hitstop>0)DarklightCombatLab.Instance.Hitstop(Mathf.Min(.085f,hitstop));
@@ -112,8 +112,42 @@ namespace Darklight
             return false;
         }
 
+        // Damage has already passed the gameplay geometry. When the art stops
+        // short, use the nearest pair on the projected hurtbox and swept segment.
+        public static Vector2 SweepContact(Rect box,Vector2 a,Vector2 b,Vector2 c,Vector2 d)
+        {
+            Vector2 best=default;
+            float distance=float.PositiveInfinity;
+            int steps=Mathf.Clamp(Mathf.CeilToInt(Mathf.Max((c-a).magnitude,(d-b).magnitude)/
+                Mathf.Max(.025f,Mathf.Min(box.width,box.height)*.25f)),1,48);
+            for(int i=0;i<=steps;i++)
+            {
+                float t=i/(float)steps;
+                Vector2 p=Vector2.Lerp(a,c,t),v=Vector2.Lerp(b,d,t)-p;
+                float lo=0,hi=1;
+                bool Clip(float x,float dx,float min,float max)
+                {
+                    if(Mathf.Abs(dx)<.000001f)return x>=min && x<=max;
+                    float u=(min-x)/dx,w=(max-x)/dx;
+                    lo=Mathf.Max(lo,Mathf.Min(u,w));hi=Mathf.Min(hi,Mathf.Max(u,w));
+                    return lo<=hi;
+                }
+                if(Clip(p.x,v.x,box.xMin,box.xMax)&&Clip(p.y,v.y,box.yMin,box.yMax))return p+v*lo;
+                for(int k=0;k<6;k++)
+                {
+                    Vector2 corner=new((k&1)==0?box.xMin:box.xMax,(k&2)==0?box.yMin:box.yMax);
+                    float u=k<2?k:Mathf.Clamp01(Vector2.Dot(corner-p,v)/Mathf.Max(.000001f,v.sqrMagnitude));
+                    Vector2 q=p+v*u,hit=new(Mathf.Clamp(q.x,box.xMin,box.xMax),Mathf.Clamp(q.y,box.yMin,box.yMax));
+                    float ds=(hit-q).sqrMagnitude;
+                    if(ds<distance){best=hit;distance=ds;}
+                }
+            }
+            return best;
+        }
+
         static float ApplyConfirmedHit(DarklightFighter fighter,Rigidbody2D body,CombatModel model,AttackDefinition attack,
-            DarklightCampaign game,DarklightCombatant target,DarklightEnemy enemy,Vector2 point,Vector2 delta,int pulse,bool storiesArcane)
+            DarklightCampaign game,DarklightCombatant target,DarklightEnemy enemy,Vector2 point,Vector2 delta,int pulse,bool storiesArcane,
+            Collider2D hurt,bool blade=false,Vector2 a=default,Vector2 b=default,Vector2 c=default,Vector2 d=default)
         {
             bool finalPulse=pulse==Mathf.Clamp(attack.hitPulses,1,6)-1;
             bool ultimateLokiStrike = game?.OnlyUltimateLokiForm == true && game.Form == 2 &&
@@ -124,7 +158,56 @@ namespace Darklight
             float baseDamage=model.Attack==attack?model.AttackDamage:attack.damage;
             float damage=baseDamage*(game?.AbyssRider?.Damage??1)*(game?.DamageMultiplier??1)*(game?.VampireDamage(attack.kind)??1);
             Vector2 dir=delta.sqrMagnitude>1e-6f?delta.normalized:model.Facing;
+            var bounds=hurt.bounds;
+            var art=enemy!=null?enemy.ContactRenderer:target.GetComponentInChildren<SpriteRenderer>();
+            float floor=target.transform.position.y+(enemy?.AirHeight??0);
+            float height=art && art.sprite?art.bounds.max.y-floor:bounds.size.y;
+            height=Mathf.Max(height,bounds.extents.y);
+            var box=new Rect(bounds.min.x,floor+height*.09f,bounds.size.x,height*.82f);
+            Vector2 origin=body.position;
+            if(blade)
+            {
+                // The Stories combat plane halves sprite-local Y. Undo only for presentation.
+                a.y+=a.y-origin.y;b.y+=b.y-origin.y;c.y+=c.y-origin.y;d.y+=d.y-origin.y;
+            }
+            else
+            {
+                Vector2 axis=storiesArcane?dir:model.Facing.normalized;
+                float reach=attack.range+(game?.StrikeRangeBonus??0);
+                Vector2 Pose(float t,float radius)
+                {
+                    bool thrust=storiesArcane || attack.hitShape==HitShape.Thrust || attack.ruinStrike==DarklightRuinStrike.Punch;
+                    float turn=thrust?0:(t-.5f)*attack.angle*Mathf.Deg2Rad;
+                    float h=attack.ruinStrike switch
+                    {
+                        DarklightRuinStrike.Punch=>.64f,
+                        DarklightRuinStrike.SideKick=>.36f+.23f*Mathf.Sin(t*Mathf.PI),
+                        DarklightRuinStrike.SpinKick or DarklightRuinStrike.Cyclone=>.31f+.12f*t,
+                        DarklightRuinStrike.Uppercut=>Mathf.Lerp(.25f,.89f,t),
+                        DarklightRuinStrike.GroundSlam or DarklightRuinStrike.AerialSlam=>Mathf.Lerp(.83f,.1f,t),
+                        _=>thrust?.56f:attack.kind==StrikeKind.Heavy?.87f-.69f*t:.61f-.18f*t
+                    };
+                    return origin+(axis*Mathf.Cos(turn)+Vector2.Perpendicular(axis)*Mathf.Sin(turn))*radius+
+                        Vector2.up*(height*h);
+                }
+                float start=storiesArcane?0:model.ContactStartProgress,end=storiesArcane?1:model.ContactProgress;
+                a=Pose(start,0);b=Pose(start,reach);c=Pose(end,0);d=Pose(end,reach);
+            }
+            var contact=SweepContact(box,a,b,c,d);
+            Vector2 velocity=d-b;
+            var effectDir=velocity.sqrMagnitude>.00001f?velocity.normalized:dir;
             if(!target.Receive(damage,dir*force))return 0;
+#if UNITY_EDITOR
+            Debug.DrawLine(a,b,Color.cyan,.25f);
+            Debug.DrawLine(c,d,Color.yellow,.25f);
+            Debug.DrawLine(b,d,Color.white,.25f);
+            for(int i=0;i<4;i++)
+            {
+                Vector2 Corner(int j)=>new((j&2)==0?box.xMin:box.xMax,((j+1)&2)==0?box.yMin:box.yMax);
+                Debug.DrawLine(Corner(i),Corner((i+1)%4),Color.green,.25f);
+            }
+            Debug.DrawLine(contact-Vector2.up*.12f,contact+Vector2.up*.12f,Color.red,.25f);
+#endif
             model.ConfirmHit();
             fighter.GetComponent<DarklightCharacterView>()?.ConfirmContactPose(model.Facing);
             DarklightCombatLab.Instance?.WorldCamera.GetComponent<DarklightLabCamera>()?.ConfirmContact(point);
@@ -154,16 +237,16 @@ namespace Darklight
                 DarklightRuinFistsProfile.WeaponIndex => new Color(1f,.34f,.16f),
                 _ => null
             };
-            Vector3 impactPos = (Vector3)point + Vector3.up * (enemy?.AirHeight ?? 0);
-            DarklightAtmosphereController.Current?.Strike(impactPos,dir,attack.kind!=StrikeKind.Light,
+            Vector3 impactPos = contact;
+            DarklightAtmosphereController.Current?.Strike(impactPos,effectDir,attack.kind!=StrikeKind.Light,
                 model.Loadout.weapon==DarklightRuinFistsProfile.WeaponIndex,model.StoriesSkin || game?.EquippedCosmetic==1,game?.Form??0);
             DarklightCombatFX.Impact(impactPos,
                 attack.kind!=StrikeKind.Light, contactTint, storiesArcane
                     ? DarklightCombatFX.ImpactStyle.Normal
-                    : DarklightCombatFX.StyleForForm(game?.PresentedForm ?? 0));
+                    : DarklightCombatFX.StyleForForm(game?.PresentedForm ?? 0),true);
             if (ultimateLokiHeavy)
             {
-                DarklightRemaster.ContactLight(impactPos + Vector3.up * .45f,
+                DarklightRemaster.ContactLight(impactPos,
                     new Color(.38f, .98f, .52f), 1.15f, 3.2f, .22f);
             }
             return hitstop;

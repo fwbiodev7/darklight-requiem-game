@@ -218,6 +218,14 @@ namespace Darklight
     internal sealed class AwardTree:MaskableGraphic
     {
         public int mask;
+        int lastBeat;
+        void Update()
+        {
+            int beat=(int)(Time.unscaledTime*8);
+            if(beat==lastBeat||DarklightCampaign.Instance?.ReducedFlashes==true)return;
+            lastBeat=beat;
+            if(mask!=0)SetVerticesDirty();
+        }
         static readonly Vector2[] branch={new(236,212),new(175,232),new(108,214),new(51,186),new(191,166),new(128,152),new(77,109),new(241,120),new(185,96),new(138,90)};
         static readonly int[] parents={20,0,1,2,0,4,5,4,7,8};
         public static Vector2 Point(int i)
@@ -236,7 +244,7 @@ namespace Darklight
                 var b=Point(i);
                 for(int layer=0;layer<3;layer++)
                 {
-                    Color c=layer==0?new Color(.03f,.02f,.04f):layer==1?new Color(.37f,.23f,.12f):
+                    Color c=layer==0?new Color(.028f,.018f,.035f):layer==1?new Color(.37f,.23f,.12f):
                         i==24||(mask&(1<<i))!=0?new Color(1,.76f,.35f):new Color(.45f,.49f,.46f);
                     for(int j=0;j<=36;j++)
                     {
@@ -245,8 +253,9 @@ namespace Darklight
                         float r=(layer==0?5:layer==1?3:1)*(i>=20?1.4f:1);
                         var v=rectTransform.rect.min+new Vector2(Mathf.Round(p.x),360-Mathf.Round(p.y))-Vector2.one*r;
                         int k=m.currentVertCount;
-                        m.AddVert(v,c,Vector2.zero);m.AddVert(v+Vector2.up*r*2,c,Vector2.zero);
-                        m.AddVert(v+Vector2.one*r*2,c,Vector2.zero);m.AddVert(v+Vector2.right*r*2,c,Vector2.zero);
+                        Color shade=layer==2 && (mask&(1<<i))!=0 && (lastBeat+j+i)%37<3?new Color(.55f,1,.8f):c;
+                        m.AddVert(v,shade,Vector2.zero);m.AddVert(v+Vector2.up*r*2,shade,Vector2.zero);
+                        m.AddVert(v+Vector2.one*r*2,shade,Vector2.zero);m.AddVert(v+Vector2.right*r*2,shade,Vector2.zero);
                         m.AddTriangle(k,k+1,k+2);m.AddTriangle(k,k+2,k+3);
                     }
                 }

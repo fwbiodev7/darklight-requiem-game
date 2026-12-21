@@ -9,10 +9,10 @@ namespace Darklight
         readonly Hit[] hits=new Hit[16];readonly Vector3[] vertices=new Vector3[8192];readonly Color[] colors=new Color[8192];readonly int[] indices=new int[12288];
         Mesh mesh;MeshRenderer display;int cursor,quads,serial;
         public static void Emit(Vector3 position,bool heavy) => Emit(position,heavy,DarklightCombatFX.ImpactStyle.Normal);
-        internal static void Emit(Vector3 position,bool heavy,DarklightCombatFX.ImpactStyle style)
+        internal static void Emit(Vector3 position,bool heavy,DarklightCombatFX.ImpactStyle style,bool projected=false)
         {
             var lab=DarklightCombatLab.Instance;var game=DarklightCampaign.Instance;if(lab==null||game==null)return;
-            if(instance==null||!instance.transform.IsChildOf(lab.transform)){var obj=new GameObject("ImpactosDeCombate");obj.transform.SetParent(lab.transform,false);instance=obj.AddComponent<DarklightCombatImpacts>();}instance.Add(position,heavy,game,lab,style:style);
+            if(instance==null||!instance.transform.IsChildOf(lab.transform)){var obj=new GameObject("ImpactosDeCombate");obj.transform.SetParent(lab.transform,false);instance=obj.AddComponent<DarklightCombatImpacts>();}instance.Add(position,heavy,game,lab,style:style,projected:projected);
         }
         public static void EmitMotorcycle(Vector3 position,Vector2 direction,DarklightMotorcycleImpact kind)
         {
@@ -29,7 +29,7 @@ namespace Darklight
             _ => new Color(1f,.49f,.19f)
         };
         void Add(Vector3 position,bool heavy,DarklightCampaign game,DarklightCombatLab lab,
-            int motorcycle=0,Vector2 heading=default,DarklightCombatFX.ImpactStyle style=default)
+            int motorcycle=0,Vector2 heading=default,DarklightCombatFX.ImpactStyle style=default,bool projected=false)
         {
             if(mesh==null)
             {
@@ -40,7 +40,7 @@ namespace Darklight
             int form=game.PresentedForm;Color color=form==3?new Color(.55f,.86f,1):form==2?new Color(.7f,.19f,1):form==1?new Color(1,.08f,.15f):new Color(1,.49f,.19f);
             if(style!=DarklightCombatFX.ImpactStyle.Normal)color=StyleColor(style);
             var direction=heading.sqrMagnitude>.001f?heading:(Vector2)(position-lab.Player.transform.position);if(direction.sqrMagnitude<.001f)direction=Vector2.right;
-            hits[cursor]=new Hit{p=position+Vector3.up*(motorcycle==(int)DarklightMotorcycleImpact.Guard?0:motorcycle==0?.65f:.04f),direction=direction.normalized,color=color,life=motorcycle==(int)DarklightMotorcycleImpact.Guard?.18f:motorcycle==5?1.25f:motorcycle==1?.5f:motorcycle!=0?.4f:heavy?.36f:.24f,form=form,weapon=(int)game.Weapons.Equipped.id,seed=serial++,motorcycle=motorcycle,style=style,heavy=heavy,active=true};cursor=(cursor+1)%hits.Length;
+            hits[cursor]=new Hit{p=position+Vector3.up*(motorcycle==(int)DarklightMotorcycleImpact.Guard?0:motorcycle==0?(projected?0:.65f):.04f),direction=direction.normalized,color=color,life=motorcycle==(int)DarklightMotorcycleImpact.Guard?.18f:motorcycle==5?1.25f:motorcycle==1?.5f:motorcycle!=0?.4f:heavy?.36f:.24f,form=form,weapon=(int)game.Weapons.Equipped.id,seed=serial++,motorcycle=motorcycle,style=style,heavy=heavy,active=true};cursor=(cursor+1)%hits.Length;
         }
         void LateUpdate()
         {

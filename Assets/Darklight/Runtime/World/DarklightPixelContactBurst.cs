@@ -50,15 +50,15 @@ namespace Darklight
             }
             return ready=true;
         }
-        public static bool TryEmit(Vector3 position,bool heavy)
+        public static bool TryEmit(Vector3 position,bool heavy,bool projected=false)
         {
             var lab=DarklightCombatLab.Instance;var game=DarklightCampaign.Instance;if(lab==null||game==null)return false;
             if(instance==null||!instance.transform.IsChildOf(lab.transform))
             {var obj=new GameObject("ContatosPixelArt");obj.transform.SetParent(lab.transform,false);instance=obj.AddComponent<DarklightPixelContactBurst>();}
             if(!instance.Load())return false;
             int clip=heavy?2:game.Weapons?.Equipped?.id==DarklightWeaponId.Katana?1:0;
-            instance.Begin(position+Vector3.up*.65f,clip,game);
-            DarklightCombatParticlesV2.TryEmitContact(position+Vector3.up*.65f,heavy,clip);
+            instance.Begin(position+Vector3.up*(projected?0:.65f),clip,game);
+            DarklightCombatParticlesV2.TryEmitContact(position+Vector3.up*(projected?0:.65f),heavy,clip);
             return true;
         }
         void Begin(Vector3 point,int clip,DarklightCampaign game)

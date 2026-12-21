@@ -79,7 +79,9 @@ namespace Darklight
             MeterWidth(bloodShine,shownBlood,1);
             Color accent=EquippedCosmetic==1?new Color(.12f,.84f,.52f):
                 Form==2?new Color(1,.31f,.18f):Form==1?new Color(.94f,.19f,.4f):new Color(.72f,.41f,1);
-            hudBloodFill.color=Blood.Amount>=60?accent:Color.Lerp(Color.black,accent,.72f);
+            var emerald=new Color(.035f,.81f,.51f);
+            hudBloodFill.color=Blood.Amount>=60?emerald:Color.Lerp(Color.black,emerald,.72f);
+            bloodShine.color=new Color(.77f,1,.83f,Blood.Amount>=60&&!ReducedFlashes?.57f+.18f*Mathf.Sin(Time.unscaledTime*3):.36f);
             portraitBorder.color=EquippedCosmetic==1?new Color(.97f,.79f,.39f):new Color(.86f,.69f,.43f);
             var trim=EquippedCosmetic==1?new Color(.04f,.46f,.27f):new Color(.53f,.32f,.18f);
             portraitTrim.color=Color.Lerp(portraitTrim.color,Form>0||Transforming?accent:trim,Mathf.Min(1,Time.unscaledDeltaTime*10));
@@ -116,13 +118,15 @@ namespace Darklight
             name.color=new Color(1,.85f,.61f);
             HUDPlace(lab.PixelHUD.healthText.transform,110,13,52,9,5);
             lab.PixelHUD.healthText.alignment=TextAnchor.MiddleRight;
+            PixelLine(life,"Ouro",24,12,GaugeWidth+2,1,Bronze);
+            PixelLine(life,"Base",24,27,GaugeWidth+2,1,Bronze);
             var back=PixelLine(life,"FundoVida",25,13,GaugeWidth,6,new Color(.21f,.045f,.09f));
             healthEcho=PixelLine(back.transform,"Impacto",0,0,0,7,new Color(.95f,.63f,.32f));
             var fill=lab.PixelHUD.healthFill;
             fill.type=UnityEngine.UI.Image.Type.Simple;
             HUDPlace(fill.transform,55,23,GaugeWidth,6);
             healthShine=PixelLine(fill.transform,"Fio",0,0,GaugeWidth,1,new Color(1,.62f,.44f,.72f));
-            var bloodBack=PixelLine(life,"FundoSangue",25,21,GaugeWidth,6,new Color(.17f,.095f,.24f));
+            var bloodBack=PixelLine(life,"FundoSangue",25,21,GaugeWidth,6,new Color(.018f,.14f,.12f));
             hudBloodFill=ImageAt(bloodBack.transform,"SangueTransformacao",0,0,GaugeWidth,6,null);
             bloodShine=PixelLine(hudBloodFill.transform,"Fio",0,0,GaugeWidth,1,new Color(1,1,1,.4f));
             PixelLine(bloodBack.transform,"LimiarTransformacao",65,-1,1,8,new Color(1,.84f,.46f));

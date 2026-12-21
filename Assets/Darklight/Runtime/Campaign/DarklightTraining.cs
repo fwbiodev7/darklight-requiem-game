@@ -62,7 +62,7 @@ namespace Darklight
                 }
                 else
                 {
-                    trainingReadout.text="TREINO · "+DifficultyName+"\nCOMBO "+lab.Player.Model.ComboCount+" · "+Style.Rank+"\nPAUSA: ALVOS / ARMAS / FORMAS";
+                    trainingReadout.text="TREINO  ·  "+DifficultyName+(lab.Player.Model.ComboCount>0?"\nCOMBO "+lab.Player.Model.ComboCount+"  ·  "+Style.Rank:"");
                 }
             }
             if(TrainingDamage&&health.IsDead)

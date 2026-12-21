@@ -55,7 +55,7 @@ namespace Darklight
         GameObject ashTrim;
         void TickGauges()
         {
-            bool showTrim=Progress!=null && Progress.chapter==0 && !Training && !DarklightAtmosphereController.CompareLegacy;
+            bool showTrim=Progress!=null && !DarklightAtmosphereController.CompareLegacy;
             if(ashTrim!=null && ashTrim.activeSelf!=showTrim)ashTrim.SetActive(showTrim);
             if(hudAttackName!=null && AbyssRider?.Active!=true && Weapons?.Equipped!=null)
             {
@@ -96,14 +96,14 @@ namespace Darklight
         void CreateMinimalHUD()
         {
             var life=uiRoot.Find("VidaMoldura") as RectTransform;
-            HUDPlace(life,30,10,140,44);
+            HUDPlace(life,30,10,144,56);
             DarklightHUDTheme.Frame(life,Bronze);
             var trim=RectAt(life,"Lancetas de cinza",0,0,140,44);
             ashTrim=trim.gameObject;
             var lightGold=new Color(.97f,.77f,.43f,.86f);
             for(int side=0;side<2;side++)
             {
-                int y=side==0?1:42;
+                int y=side==0?1:54;
                 PixelLine(trim,"Bronze",27,y,102,1,new Color(.47f,.31f,.17f,.7f));
                 PixelLine(trim,"Luz",105,y,21,1,lightGold);
                 for(int j=0;j<5;j++)
@@ -139,8 +139,8 @@ namespace Darklight
                 var gem=RectAt(life,"Cravo",133,14+i*8,3,3).gameObject.AddComponent<DarklightHUDDiamond>();
                 gem.color=Bronze;gem.raycastTarget=false;
             }
-            HUDPlace(statusText.transform,16,56,162,9,5);
-            hudResources=TextAt(uiRoot,"RecursosHUD",16,67,162,9,5);
+            HUDPlace(statusText.transform,55,54,116,9,4);
+            hudResources=TextAt(uiRoot,"RecursosHUD",14,69,162,9,5);
             hudLadyHint=TextAt(uiRoot,"ApoioLady",16,78,162,9,5);
             var border=RectAt(uiRoot,"RetratoHUD",8,8,46,46).gameObject.AddComponent<DarklightHUDDiamond>();
             portraitBorder=border;border.color=Bronze;border.raycastTarget=false;
@@ -162,17 +162,22 @@ namespace Darklight
             var waveBack=ImageAt(uiRoot,"FundoOnda",68,49,74,1,null);waveBack.color=new Color(.14f,.02f,.035f);waveBack.transform.SetSiblingIndex(uiRoot.Find("HabilidadeMoldura").GetSiblingIndex()+1);
             HUDPlace(lab.PixelHUD.skillFill.transform,68,49,74,1);HUDPlace(lab.PixelHUD.skillText.transform,119,41,28,8,4);lab.PixelHUD.skillText.alignment=TextAnchor.MiddleCenter;
             hudSkillKey=DarklightHUDTheme.Key(uiRoot,font,"TeclaOnda",148,39,15,12);
-            var weaponCard=RectAt(uiRoot,"ArmaHUD",8,318,111,34);DarklightHUDTheme.Frame(weaponCard,Bronze);weaponCard.GetComponent<UnityEngine.UI.Image>().color=new Color(.03f,.015f,.025f,.79f);
-            HUDPlace(weaponIcon.transform,12,321,19,19);HUDPlace(weaponText.transform,34,321,81,9,5);
+            var weaponCard=RectAt(uiRoot,"ArmaHUD",8,308,119,44);DarklightHUDTheme.Frame(weaponCard,Bronze);weaponCard.GetComponent<UnityEngine.UI.Image>().color=new Color(.03f,.015f,.025f,.79f);
+            HUDPlace(weaponIcon.transform,13,313,22,22);HUDPlace(weaponText.transform,38,314,86,9,5);
             weaponIcon.transform.SetAsLastSibling();weaponText.transform.SetAsLastSibling();
-            hudWeaponHint=TextAt(uiRoot,"ArmaDescricao",34,331,81,8,4);hudWeaponHint.horizontalOverflow=UnityEngine.HorizontalWrapMode.Wrap;hudWeaponHint.verticalOverflow=UnityEngine.VerticalWrapMode.Truncate;
-            hudCycleKey=TextAt(uiRoot,"TrocaArma",13,342,104,7,3);
-            hudAttackKey=DarklightHUDTheme.Key(uiRoot,font,"TeclaAtaque",123,317,24,11);hudAttackName=TextAt(uiRoot,"RotuloAtaque",150,319,54,9,4);hudAttackName.text="Corte";
-            hudParryKey=DarklightHUDTheme.Key(uiRoot,font,"TeclaParry",123,329,24,11);TextAt(uiRoot,"RotuloParry",150,331,54,9,4).text="Defesa";
-            hudDodgeKey=DarklightHUDTheme.Key(uiRoot,font,"TeclaEsquiva",123,341,24,11);TextAt(uiRoot,"RotuloEsquiva",150,343,54,9,4).text="Esquiva";
-            hudPotionKey=DarklightHUDTheme.Key(uiRoot,font,"TeclaElixir",226,323,21,16);
-            hudPotionCount=TextAt(uiRoot,"ElixiresHUD",252,327,56,10,5);
-            var pause=RectAt(uiRoot,"MenuHUD",566,337,66,15);DarklightHUDTheme.Frame(pause);hudPauseKey=DarklightHUDTheme.Key(pause,font,"Tecla",2,1,29,13);TextAt(pause,"Texto",35,4,27,9,4).text="Menu";
+            hudWeaponHint=TextAt(uiRoot,"ArmaDescricao",38,325,86,8,4);hudWeaponHint.horizontalOverflow=UnityEngine.HorizontalWrapMode.Wrap;hudWeaponHint.verticalOverflow=UnityEngine.VerticalWrapMode.Truncate;
+            hudCycleKey=TextAt(uiRoot,"TrocaArma",15,339,108,9,4);
+            PixelLine(weaponCard,"Filete",6,336-308,106,1,Bronze);
+            var shortcuts=RectAt(uiRoot,"Comandos31",126,308,77,44);
+            DarklightHUDTheme.Frame(shortcuts,Bronze);
+            hudAttackKey=DarklightHUDTheme.Key(uiRoot,font,"TeclaAtaque",131,311,23,11);hudAttackName=TextAt(uiRoot,"RotuloAtaque",157,313,43,9,4);hudAttackName.text="Corte";
+            hudParryKey=DarklightHUDTheme.Key(uiRoot,font,"TeclaParry",131,324,23,11);TextAt(uiRoot,"RotuloParry",157,326,43,9,4).text="Defesa";
+            hudDodgeKey=DarklightHUDTheme.Key(uiRoot,font,"TeclaEsquiva",131,337,23,11);TextAt(uiRoot,"RotuloEsquiva",157,339,43,9,4).text="Esquiva";
+            var pack=RectAt(uiRoot,"Consumiveis31",525,308,107,26);
+            DarklightHUDTheme.Frame(pack,Bronze);
+            hudPotionKey=DarklightHUDTheme.Key(uiRoot,font,"TeclaElixir",531,313,25,14);
+            hudPotionCount=TextAt(uiRoot,"ElixiresHUD",562,316,67,10,5);
+            var pause=RectAt(uiRoot,"MenuHUD",525,333,107,19);DarklightHUDTheme.Frame(pause,Bronze);hudPauseKey=DarklightHUDTheme.Key(pause,font,"Tecla",6,3,25,13);TextAt(pause,"Texto",37,6,61,9,5).text="Menu";
             // Current destination is displayed in the atlas card, with its real tracking data.
             objectiveText.gameObject.SetActive(false);chapterText.gameObject.SetActive(false);
             HUDPlace(messageText.transform,203,282,232,21,5);messageText.horizontalOverflow=HorizontalWrapMode.Wrap;
@@ -193,7 +198,7 @@ namespace Darklight
             UpdateLadyHint();
             if(hudLadyHint.gameObject.activeSelf)
             {
-                hudLadyHint.rectTransform.anchoredPosition=new Vector2(16,string.IsNullOrEmpty(hudResources.text)?-67:-78);
+                hudLadyHint.rectTransform.anchoredPosition=new Vector2(14,string.IsNullOrEmpty(hudResources.text)?-69:-80);
                 hudLadyHint.text=lab.Input.BindingLabel("LadyAssist")+(ladyFollowing?"  DISPENSAR LADY":"  CHAMAR LADY");
             }
             statusText.resizeTextForBestFit=true;statusText.resizeTextMinSize=4;statusText.resizeTextMaxSize=5;

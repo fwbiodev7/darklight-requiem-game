@@ -63,6 +63,25 @@ namespace Darklight
             a.text=label;a.color=tint;a.alignment=TextAnchor.MiddleCenter;
             return a;
         }
+        RawImage featuredMedal;
+        Texture2D medalSheet;
+        static Rect MedalUV(int i)=>new Rect(i%5*.2f+.003f,(4-i/5)*.2f+.003f,.194f,.194f);
+        void FrameAwards(float top,float bottom)
+        {
+            Color edge=new(.64f,.075f,.13f);
+            Plate(awards,9,top,622,1,edge);
+            Plate(awards,9,bottom,622,1,edge);
+            foreach(int x in new[]{9,630})
+            {
+                Plate(awards,x,top,1,bottom-top,edge);
+                foreach(float y in new[]{top,bottom})
+                {
+                    int sx=x==9?1:-1,sy=y==top?1:-1;
+                    for(int i=0;i<6;i++)Plate(awards,x+sx*(12-2*i),y+sy*2*i,2,2,edge);
+                    Plate(awards,x+sx*5-1,y+sy*5-1,3,3,Brass);
+                }
+            }
+        }
         internal void ShowAwards()
         {
             var data=panel=="Main"?DarklightProgress.Load():Progress;
@@ -81,8 +100,12 @@ namespace Darklight
             Plate(awards,0,0,640,53,new Color(.01f,.025f,.04f,.91f));
             Plate(awards,0,266,640,94,new Color(.01f,.025f,.04f,.93f));
             Plate(awards,0,265,640,1,Brass);
-            Inscription(awards,0,4,640,22,13,"CONQUISTAS",Brass);
-            Inscription(awards,0,26,640,14,7,awardCount==24?"100% — CONCLUÍDO":$"{awardCount} / 24    •    {awardCount*100/24}%",awardCount==24?Brass:Jade);
+            FrameAwards(5,354);
+            FrameAwards(265,348);
+            Inscription(awards,0,7,640,20,12,"CONQUISTAS",new Color(1,.94f,.8f));
+            medalSheet=DarklightDeliveryAssets.Load<Texture2D>("Darklight/Rendering/Medals31");
+            if(medalSheet)medalSheet.filterMode=FilterMode.Point;
+            Inscription(awards,0,26,640,14,7,awardCount==24?"100% — CONCLUÍDO   24/24":$"{awardCount} / 24    •    {awardCount*100/24}%",awardCount==24?Brass:Jade);
             Plate(awards,139,43,362,5,Brass);
             Plate(awards,140,44,360,3,Ink);
             awardFill=Plate(awards,140,44,0,3,Jade);
@@ -97,14 +120,27 @@ namespace Darklight
                 var rim=Plate(awards,pos.x-15,pos.y-15,30,30,Brass);
                 rim.enabled=false;
                 rims[i]=rim;nodes[i]=rim.rectTransform;
-                var glyph=RectAt(nodes[i],"Selo",0,0,30,30).gameObject.AddComponent<AchievementIcon>();
+                float size=i==24?42:i>=20?28:34;
+                var glyph=RectAt(nodes[i],"Selo",15-size/2,15-size/2,size,size).gameObject.AddComponent<AchievementIcon>();
+                if(medalSheet)
+                {
+                    var icon=glyph.gameObject.transform;
+                    var raw=RectAt(icon,"Medalhão",0,0,size,size).gameObject.AddComponent<RawImage>();
+                    raw.texture=medalSheet;raw.uvRect=MedalUV(i);raw.raycastTarget=false;
+                    raw.color=Unlocked(i)?Color.white:new Color(.44f,.49f,.56f);
+                    glyph.medallion=true;
+                }
                 glyph.Assign(i,Unlocked(i)?i==24?Brass:i<10?new Color(1,.52f,.31f):i<20?Jade:Brass:new Color(.36f,.42f,.49f));
             }
-            awardStatus=Inscription(awards,0,269,640,13,6,"",Jade);
-            awardName=Inscription(awards,0,283,640,16,9,"",Brass);
-            awardInfo=Inscription(awards,0,303,640,14,7,"",Color.white);
-            backAward=Plate(awards,266,326,108,22,new Color(.07f,.17f,.16f)).rectTransform;
-            Inscription(backAward,0,0,108,22,7,"VOLTAR",Brass);
+            featuredMedal=RectAt(awards,"Insígnia",173,273,40,40).gameObject.AddComponent<RawImage>();
+            featuredMedal.texture=medalSheet;featuredMedal.enabled=medalSheet!=null;
+            Plate(awards,224,273,1,41,Brass);
+            awardStatus=Inscription(awards,235,288,264,12,6,"",Jade);
+            awardName=Inscription(awards,235,270,264,16,8,"",Brass);
+            awardInfo=Inscription(awards,235,302,264,14,6,"",Color.white);
+            backAward=Plate(awards,258,321,124,22,new Color(.16f,.022f,.048f)).rectTransform;
+            Plate(backAward,0,0,124,1,Brass);Plate(backAward,0,21,124,1,Brass);
+            Inscription(backAward,0,0,124,22,7,"VOLTAR",Brass);
             UpdateAwardSelection();
         }
         bool Unlocked(int n)=>n==24?awardCount==24:(awardMask&(1<<n))!=0;
@@ -115,6 +151,9 @@ namespace Darklight
                 nodes[i].localScale=Vector3.one*(i==indexAward?1.17f:1);
                 nodes[i].GetComponentInChildren<AchievementIcon>().Focus(i==indexAward);
             }
+            featuredMedal.uvRect=MedalUV(indexAward);
+            featuredMedal.color=Unlocked(indexAward)?Color.white:Color.gray;
+            awardStatus.color=Unlocked(indexAward)?Jade:Brass;
             awardStatus.text=indexAward==24?"CONQUISTA SUPREMA":Unlocked(indexAward)?"DESBLOQUEADA":"BLOQUEADA";
             awardName.text=AwardName(indexAward);awardInfo.text=AwardTask(indexAward);
         }
@@ -226,11 +265,11 @@ namespace Darklight
             lastBeat=beat;
             if(mask!=0)SetVerticesDirty();
         }
-        static readonly Vector2[] branch={new(236,212),new(175,232),new(108,214),new(51,186),new(191,166),new(128,152),new(77,109),new(241,120),new(185,96),new(138,90)};
+        static readonly Vector2[] branch={new(235,205),new(171,232),new(99,211),new(46,175),new(184,160),new(113,146),new(64,106),new(236,116),new(183,94),new(126,91)};
         static readonly int[] parents={20,0,1,2,0,4,5,4,7,8};
         public static Vector2 Point(int i)
         {
-            if(i>=20)return new Vector2(320,226-(i-20)*38);
+            if(i>=20)return new Vector2(320,227-(i-20)*36);
             var p=branch[i%10];return i<10?p:new Vector2(640-p.x,p.y);
         }
         protected override void OnPopulateMesh(VertexHelper m)
@@ -249,8 +288,8 @@ namespace Darklight
                     for(int j=0;j<=36;j++)
                     {
                         float t=j/36f;
-                        var p=Vector2.Lerp(a,b,t)+Vector2.Perpendicular((b-a).normalized)*Mathf.Sin(t*6.28f)*4;
-                        float r=(layer==0?5:layer==1?3:1)*(i>=20?1.4f:1);
+                        var p=new Vector2(Mathf.Lerp(a.x,b.x,t),Mathf.SmoothStep(a.y,b.y,t));
+                        float r=(layer==0?4:layer==1?2:1)*(i>=20?1.4f:1);
                         var v=rectTransform.rect.min+new Vector2(Mathf.Round(p.x),360-Mathf.Round(p.y))-Vector2.one*r;
                         int k=m.currentVertCount;
                         Color shade=layer==2 && (mask&(1<<i))!=0 && (lastBeat+j+i)%37<3?new Color(.55f,1,.8f):c;
@@ -272,6 +311,7 @@ namespace Darklight
             0x7e7e3c1818183c00,0x3c18183c42667e00,0x665a3c183a581800,0x183c5aff5a3c1800,
             0x3c7e5a7e3c241800,0x18187e1818181800,0x183c7edb7e3c1800,0x66ffff7e3c180000,
             0x0066ffdbdbdb6600,0x66185a7e7e240000,0x81422418187e1800,0x814224182442a500,0x0099dbff7e007e00};
+        public bool medallion;
         bool focus;
         public void Focus(bool value){focus=value;SetVerticesDirty();}
         int id;
@@ -289,6 +329,16 @@ namespace Darklight
                 m.AddVert(p,c,Vector2.zero);m.AddVert(p+Vector2.up*s,c,Vector2.zero);
                 m.AddVert(p+Vector2.one*s,c,Vector2.zero);m.AddVert(p+Vector2.right*s,c,Vector2.zero);
                 m.AddTriangle(k,k+1,k+2);m.AddTriangle(k,k+2,k+3);
+            }
+            if(medallion)
+            {
+                if(focus)for(int i=0;i<48;i++)
+                {
+                    float angle=i*Mathf.PI/24;
+                    float radius=r.width*.54f;
+                    Dot(r.width*.5f+Mathf.Cos(angle)*radius-1,r.height*.5f+Mathf.Sin(angle)*radius-1,2,new Color(.32f,1,.77f));
+                }
+                return;
             }
             float u=r.width/18;
             for(int y=-10;y<=10;y++)

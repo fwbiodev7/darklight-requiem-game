@@ -72,6 +72,31 @@ namespace Darklight
                 yield break;
             }
             game.EnterTraining();
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"--requiem-contact31")>=0 && DarklightProgress.HasIsolatedTestStorage)
+            {
+                yield return null;
+                game.PrepareTrainingForm(0);
+                yield return new WaitForSecondsRealtime(.7f);
+                var dummy=game.MapEnemies[0];
+                var location=lab.Player.transform.position+Vector3.right*1.12f;
+                dummy.transform.position=location;
+                dummy.GetComponent<Rigidbody2D>().position=location;
+                Physics2D.SyncTransforms();
+                Time.captureDeltaTime=1f/60;
+                yield return new WaitForEndOfFrame();
+                float initial=dummy.Health.CurrentHealth;
+                var trace=new List<string>();
+                lab.Player.Model.Tick(.016f,new CombatInput{lightPressed=true,aim=Vector2.right},game.AttackSpeed);
+                for(int n=0;n<36;n++)
+                {
+                    yield return new WaitForEndOfFrame();
+                    trace.Add(FormattableString.Invariant($"{n},{dummy.Health.CurrentHealth},{lab.Player.Model.State}"));
+                    DarklightNativeCapture.Screen(Path.Combine(directory,$"hit{n:D2}.png"),true);
+                }
+                File.WriteAllLines(Path.Combine(directory,"contact.csv"),trace);
+                Application.Quit(dummy.Health.CurrentHealth<initial?0:2);
+                yield break;
+            }
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--requiem-impact-review")>=0)
             {
                 game.PrepareTrainingForm(0);

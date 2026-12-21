@@ -6,7 +6,7 @@ namespace Darklight
     {
         readonly Dictionary<string,CanvasGroup> focusedGroups=new();
         readonly string[] focusedWeapon={"ArmaHUD","ArmaEquipada","Arma","ArmaDescricao","TrocaArma"};
-        readonly string[] focusedControls={"TeclaAtaque","RotuloAtaque","TeclaParry","RotuloParry","TeclaEsquiva","RotuloEsquiva","MenuHUD"};
+        readonly string[] focusedControls={"Comandos31","TeclaAtaque","RotuloAtaque","TeclaParry","RotuloParry","TeclaEsquiva","RotuloEsquiva","MenuHUD"};
         readonly string[] focusedSkill={"HabilidadeMoldura","EmblemaOnda","HabilidadeNome","FundoOnda","HabilidadeBarra","HabilidadeTexto","TeclaOnda"};
         int focusedWeaponId=-1,focusedPotions=-1,focusedLevel=-1,focusedXP=-1;
         float focusedWeaponUntil,focusedPotionUntil,focusedProgressUntil,focusedControlsUntil;
@@ -32,7 +32,7 @@ namespace Darklight
             if(Progress.level!=focusedLevel||Progress.xp!=focusedXP)
             {if(focusedLevel>=0)focusedProgressUntil=now+3;focusedLevel=Progress.level;focusedXP=Progress.xp;}
             bool training=Active&&Training;
-            foreach(var name in focusedWeapon)FocusedElement(name,Active&&(training||now<focusedWeaponUntil));
+            foreach(var name in focusedWeapon)FocusedElement(name,Active&&(training||now<focusedWeaponUntil||now<focusedControlsUntil));
             bool controls=Active&&((training&&!PresentationThreat)||now<focusedControlsUntil||now<focusedWeaponUntil);
             foreach(var name in focusedControls)FocusedElement(name,controls&&!Transforming);
             bool skill=Active&&!Transforming;
@@ -40,7 +40,7 @@ namespace Darklight
             // These labels originate in the laboratory and retain their bindings/data.
             FocusedElement(lab.PixelHUD.skillFill.name,skill);FocusedElement(lab.PixelHUD.skillText.name,skill);
             bool potion=Active&&(training||health.HealthPercent<.45f||now<focusedPotionUntil);
-            FocusedElement("TeclaElixir",potion);FocusedElement("ElixiresHUD",potion);
+            FocusedElement("Consumiveis31",potion);FocusedElement("TeclaElixir",potion);FocusedElement("ElixiresHUD",potion);
             bool formUnlocked=Progress.FormUnlocked>0;
             if(Transforming)statusText.text=EnteringTransformation?"DESPERTANDO...":"RETORNANDO...";
             else if(Form>0)statusText.text=PresentedFormName(Form)+" "+Mathf.CeilToInt(FormTime)+"s";

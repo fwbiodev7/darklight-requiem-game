@@ -63,7 +63,7 @@ namespace Darklight
                 var frames=MultiverseFrames("Maelis");if(frames.Length!=8)return;
                 maelisPoint=Map.SafeSpawn(Map.Ally+Vector2.left*3);maelisPresent=true;
                 var npc=new GameObject("MaelisCartografaDasFendas");npc.transform.SetParent(levelRoot,false);npc.transform.position=maelisPoint;
-                var r=npc.AddComponent<SpriteRenderer>();r.sharedMaterial=pixelMaterial;r.sprite=frames[0];r.sortingOrder=100-Mathf.RoundToInt(maelisPoint.y*10);
+                var r=npc.AddComponent<SpriteRenderer>();r.sharedMaterial=pixelMaterial;r.sprite=frames[0];r.sortingOrder=DarklightSorting.OrderForY(maelisPoint.y);
                 npc.AddComponent<DarklightNPCView>().frames=frames;
             }
         }

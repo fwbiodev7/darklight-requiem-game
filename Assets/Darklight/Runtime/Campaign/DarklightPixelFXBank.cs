@@ -252,10 +252,25 @@ namespace Darklight
             return loaded;
         }
 
-        public static bool Play(string key, Vector3 position, Color tint, float scale = 1f, float angleDeg = 0f, int sortingOrder = 902, bool flipX = false)
+        public static void PrewarmCombat()
         {
             var bank = EnsureInstance();
-            return bank != null && bank.Spawn(bank.pool, ref bank.cursor, key, position, tint, scale, angleDeg, sortingOrder, flipX);
+            if (bank == null) return;
+            string[] core = {
+                "hit-spark", "hit-flash", "double-slash", "crit-hit", "spin-slash", "thrust",
+                "uppercut", "blunt-hit", "hammer-smash", "ground-slam", "parry", "shield-block",
+                "zap-hit", "dark-explosion", "shadow-flames", "heavy-cleave", "sword-slash",
+                "feather-burst", "mana-burst", "sunburst", "scythe-reap", "arcane-orb",
+                "chain-lightning", "heal", "blink-out"
+            };
+            for (int i = 0; i < core.Length; i++) bank.Load(core[i]);
+        }
+
+        public static bool Play(string key, Vector3 position, Color tint, float scale = 1f, float angleDeg = 0f, int sortingOrder = -1, bool flipX = false)
+        {
+            var bank = EnsureInstance();
+            int resolvedOrder = sortingOrder < 0 ? DarklightSorting.OrderForY(position.y) + 2 : sortingOrder;
+            return bank != null && bank.Spawn(bank.pool, ref bank.cursor, key, position, tint, scale, angleDeg, resolvedOrder, flipX);
         }
 
         public static bool PlayStrike(Vector3 position, Vector2 dir, bool heavy, bool fists, bool stories, int form, bool block = false)
@@ -273,30 +288,30 @@ namespace Darklight
             if (block)
             {
                 string gk = GuardSeq[bank.blockCounter++ % GuardSeq.Length];
-                return Play(gk, position, new Color(1f, 0.88f, 0.52f), 1f, angle, 902, false);
+                return Play(gk, position, new Color(1f, 0.88f, 0.52f), 1f, angle, -1, false);
             }
             if (stories)
             {
                 int idx = bank.storyCounter++;
                 string sk = heavy ? StoriesHeavy[idx % StoriesHeavy.Length] : StoriesLight[idx % StoriesLight.Length];
                 Color tint = idx % 2 == 0 ? new Color(0.32f, 1f, 0.58f) : new Color(0.95f, 0.84f, 0.38f);
-                return Play(sk, position, tint, heavy ? 1.05f : 0.92f, angle, 902, false);
+                return Play(sk, position, tint, heavy ? 1.05f : 0.92f, angle, -1, false);
             }
             int c = bank.strikeCounter++;
             if (fists)
             {
                 string fk = heavy ? FistsHeavy[c % FistsHeavy.Length] : FistsLight[c % FistsLight.Length];
                 Color tint = form == 1 ? new Color(0.84f, 0.36f, 1f) : form == 2 ? new Color(1f, 0.25f, 0.28f) : new Color(1f, 0.62f, 0.36f);
-                return Play(fk, position, tint, heavy ? 1.04f : 0.92f, angle, 902, flip);
+                return Play(fk, position, tint, heavy ? 1.04f : 0.92f, angle, -1, flip);
             }
             if (form == 1)
                 return Play(heavy ? RupturaHeavy[c % RupturaHeavy.Length] : RupturaLight[c % RupturaLight.Length],
-                    position, new Color(0.78f, 0.32f, 1f), heavy ? 1.02f : 0.94f, angle, 902, false);
+                    position, new Color(0.78f, 0.32f, 1f), heavy ? 1.02f : 0.94f, angle, -1, false);
             if (form == 2)
                 return Play(heavy ? SerafimHeavy[c % SerafimHeavy.Length] : SerafimLight[c % SerafimLight.Length],
-                    position, new Color(1f, 0.22f, 0.26f), heavy ? 1.04f : 0.92f, angle, 902, false);
+                    position, new Color(1f, 0.22f, 0.26f), heavy ? 1.04f : 0.92f, angle, -1, false);
             return Play(heavy ? KatanaHeavy[c % KatanaHeavy.Length] : KatanaLight[c % KatanaLight.Length],
-                position, Color.white, heavy ? 1.06f : 0.94f, angle, 902, false);
+                position, Color.white, heavy ? 1.06f : 0.94f, angle, -1, false);
         }
 
         public static bool PlayLuciusStrike(Vector3 position, Vector2 dir, bool arconte, bool parry)

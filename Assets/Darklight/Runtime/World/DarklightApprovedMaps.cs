@@ -29,6 +29,7 @@ namespace Darklight
 
             var ground = Sprite(container,"Composição aprovada",image,Vector2.zero,material,image.pixelsPerUnit/map.Art.pixelsPerUnit);
             ground.sortingOrder = -200;
+            DarklightMap08DepthPilot.Attach(container, chapter, map);
 
             foreach(var detail in map.Art.floorDetails ?? Array.Empty<DarklightFloorDetail>())
             {

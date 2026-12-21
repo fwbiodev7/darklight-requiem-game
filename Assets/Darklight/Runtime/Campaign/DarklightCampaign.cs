@@ -130,6 +130,7 @@ namespace Darklight
             SetLoadingProgress(.88f,"PREPARANDO OBJETIVOS E ATMOSFERA");yield return null;
             PrepareNarrativeMap();PrepareFinalRitual();MaterializeCampaignExit(true);Objective=Goal();music.Stop();ambient.clip=null;ambient.volume=0;AudioDirector?.Region(chapter);InitializeRemaster(chapter);InitializeRegionAtmosphere(chapter);
             DarklightPixelFXBank.PlaceAmbientForMap(chapter,Map.Spawn,Map.Ally,Map.Relic);
+            DarklightPixelFXBank.PrewarmCombat();
             BuildMultiverse(chapter);
             RegroupLady();
             SetLoadingProgress(.99f,"CONCLUINDO A PASSAGEM");yield return null;
@@ -155,7 +156,7 @@ namespace Darklight
             float officialScale=DarklightCharacterView.WorldVisualScale*(name=="LyraMoreau"?ladyHeightRatio:1f);
             obj.transform.localScale=Vector3.one*(officialActor!=null?officialScale:height/sprite.bounds.size.y);
             bool actor=officialActor!=null||name=="IcaroNox"||name=="LyraMoreau";
-            r.sortingOrder=actor?DarklightSorting.OrderForY(position.y):100-Mathf.RoundToInt(position.y*10);
+            r.sortingOrder=DarklightSorting.OrderForY(position.y);
             if(actor)DarklightRemaster.TrackVisibleActor(r);
             if(name=="IcaroNox"||(name=="LyraMoreau"&&officialActor==null))
             {

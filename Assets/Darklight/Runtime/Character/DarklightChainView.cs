@@ -19,7 +19,7 @@ namespace Darklight
             Vector2 facing=Quaternion.Euler(0,0,turn)*m.Facing;Vector2 start=(Vector2)transform.position+Vector2.up*(.9f*DarklightCharacterView.WorldVisualScale);
             Vector2 tip=start+facing*reach;foreach(var hit in Physics2D.RaycastAll(transform.position,facing,reach))if(!hit.collider.isTrigger&&hit.collider.GetComponentInParent<DarklightCombatant>()==null){tip=start+facing*Mathf.Min(reach,hit.distance);break;}
             Vector2 normal=new(-facing.y,facing.x);Color tint=Color.white;
-            for(int i=0;i<parts.Length;i++){float u=(i+1f)/parts.Length;Vector2 p=Vector2.Lerp(start,tip,u)+normal*Mathf.Sin(u*Mathf.PI)*Mathf.Sin(t*Mathf.PI*2)*.25f;p=new Vector2(Mathf.Round(p.x*48)/48,Mathf.Round(p.y*48)/48);parts[i].transform.position=p;parts[i].transform.rotation=Quaternion.Euler(0,0,Mathf.Atan2(facing.y,facing.x)*Mathf.Rad2Deg);parts[i].sortingOrder=101-Mathf.RoundToInt(transform.position.y*10);parts[i].color=tint;}
+            for(int i=0;i<parts.Length;i++){float u=(i+1f)/parts.Length;Vector2 p=Vector2.Lerp(start,tip,u)+normal*Mathf.Sin(u*Mathf.PI)*Mathf.Sin(t*Mathf.PI*2)*.25f;p=new Vector2(Mathf.Round(p.x*48)/48,Mathf.Round(p.y*48)/48);parts[i].transform.position=p;parts[i].transform.rotation=Quaternion.Euler(0,0,Mathf.Atan2(facing.y,facing.x)*Mathf.Rad2Deg);parts[i].sortingOrder=DarklightSorting.OrderForY(transform.position.y)+1;parts[i].color=tint;}
         }
     }
 }

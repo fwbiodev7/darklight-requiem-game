@@ -324,6 +324,19 @@ namespace Darklight
                     order=actor.Order-1;
             return order;
         }
+        // Returns true only when an actor whose feet are behind the structure (higher Y)
+        // is visually overlapped by the structure's sprite bounds. Keeps real occlusion intact.
+        internal static bool HasOccludedActorBehind(Bounds bounds,int layer,int structureOrder)
+        {
+            var lighting=activeLighting;
+            if(lighting==null)return false;
+            foreach(var actor in lighting.actorOcclusion)
+                if(actor.Layer==layer&&actor.Order<structureOrder&&
+                   bounds.min.x<actor.Bounds.max.x&&bounds.max.x>actor.Bounds.min.x&&
+                   bounds.min.y<actor.Bounds.max.y&&bounds.max.y>actor.Bounds.min.y)
+                    return true;
+            return false;
+        }
         void LateUpdate()
         {
             if(spriteTemplate==null||player==null)return;

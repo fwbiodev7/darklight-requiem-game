@@ -23,11 +23,21 @@ namespace Darklight
         public static void Impact(Vector3 position,bool heavy,Color? contactTint=null) =>
             Impact(position,heavy,contactTint,ImpactStyle.Normal);
 
-        internal static void Impact(Vector3 position,bool heavy,Color? contactTint,ImpactStyle style,bool projected=false)
+        internal static void Impact(Vector3 position,bool heavy,Color? contactTint,ImpactStyle style,bool projected=false,bool emitVisual=true)
         {
             var game=DarklightCampaign.Instance;if(game==null)return;
-            DarklightPixelContactBurst.TryEmit(position,heavy,projected);
-            DarklightCombatImpacts.Emit(position,heavy,style,projected);
+            if(emitVisual)
+            {
+                bool stories=game.EquippedCosmetic==1;
+                int form=game.PresentedForm;
+                bool fists=(int)(game.Weapons?.Equipped?.id??0)==DarklightRuinFistsProfile.WeaponIndex;
+                Vector2 dir=DarklightCombatLab.Instance?.Player?.Model?.Facing??Vector2.right;
+                if(!DarklightPixelFXBank.PlayStrike(position+Vector3.up*(projected?0:.65f),dir,heavy,fists,stories,form,false))
+                {
+                    DarklightPixelContactBurst.TryEmit(position,heavy,projected);
+                    DarklightCombatImpacts.Emit(position,heavy,style,projected);
+                }
+            }
             if(style==ImpactStyle.Normal)
             {
                 if(contactTint.HasValue)
@@ -251,7 +261,8 @@ namespace Darklight
                 transform.position=Vector3.Lerp(flightStart,flightEnd,Mathf.Clamp01(age/life));
                 if(age>=life)
                 {
-                    if(bulletImpact)DarklightPixelContactBurst.TryEmit(flightEnd,false);
+                    if(bulletImpact && !DarklightPixelFXBank.Play("hit-spark",flightEnd,new Color(1f,.86f,.58f),.72f,0f,902))
+                        DarklightPixelContactBurst.TryEmit(flightEnd,false);
                     gameObject.SetActive(false);
                 }
                 return;

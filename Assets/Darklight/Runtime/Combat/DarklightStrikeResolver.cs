@@ -252,7 +252,7 @@ namespace Darklight
             DarklightCombatFX.Impact(impactPos,
                 attack.kind!=StrikeKind.Light, contactTint, storiesArcane
                     ? DarklightCombatFX.ImpactStyle.Normal
-                    : DarklightCombatFX.StyleForForm(game?.PresentedForm ?? 0),true);
+                    : DarklightCombatFX.StyleForForm(game?.PresentedForm ?? 0),true,false);
             if (ultimateLokiHeavy)
             {
                 DarklightRemaster.ContactLight(impactPos,

@@ -259,6 +259,8 @@ namespace Darklight
         public void LuciusStrike(Vector2 p,Vector2 dir,bool arconte,bool parry)
         {
             if(time<=0 || !Near(p))return;
+            // Exclusively PixelFX for Lucius strike/parry when loaded; legacy fallback otherwise.
+            if(DarklightPixelFXBank.PlayLuciusStrike(p+Vector2.up*.67f,dir,arconte,parry))return;
             Color hue=parry?new Color(1,.82f,.36f):arconte?DarklightRemaster.ArconteLight:new Color(.65f,.78f,1);
             Vector2 side=new Vector2(-dir.y,dir.x);
             if(sparks[slot])
@@ -270,7 +272,6 @@ namespace Darklight
                 s.color=hue;
                 s.sprite=metal[0];s.sortingOrder=renderer.sortingOrder;s.enabled=true;
             }
-            DarklightPixelFXBank.PlayLuciusStrike(p+Vector2.up*.67f,dir,arconte,parry);
             for(int i=0;i<(arconte?6:3);i++)
                 Emit(arconte&&!parry?Shape.Shard:Shape.Spark,p+Vector2.up*.67f,
                     dir*(Rand()+.5f)*(parry?-1:1)+side*Signed()*1.5f,.165f,.34f,hue,2);
@@ -279,6 +280,8 @@ namespace Darklight
         {
             if(time<=0 || !Near(point,.4f))return;
             Vector2 dir=direction.sqrMagnitude>.001f?direction.normalized:Vector2.up;
+            // Exclusively PixelFX for combat impact, slash, and sparks when loaded; zero overlap with legacy emitters.
+            if(DarklightPixelFXBank.PlayStrike(point,dir,heavy,fists,stories,form,block))return;
             Vector2 side=new Vector2(-dir.y,dir.x);
             bool ultimate=stories&&form==2;
             Color core=block?new Color(1,.9f,.55f):stories?new Color(.28f,1,.61f):
@@ -297,7 +300,6 @@ namespace Darklight
                 s.color=!stories && !fists && form==0 && !block ? Color.white : Color.Lerp(core,Color.white,.22f);
                 s.sprite=metal[0];s.sortingOrder=renderer.sortingOrder;s.enabled=true;
             }
-            DarklightPixelFXBank.PlayStrike(point,dir,heavy,fists,stories,form,block);
             float power=heavy?1.35f:1;
             Emit(block?Shape.Guard:fists?Shape.Burst:Shape.Edge,point,dir*.24f,.32f*power,.135f,core);
             if(stories || heavy)Emit(stories?Shape.Wave:Shape.Ring,point,dir*.54f,.36f*power,.27f,accent);

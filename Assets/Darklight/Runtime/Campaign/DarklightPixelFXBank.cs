@@ -6,7 +6,8 @@ namespace Darklight
 {
     /// <summary>
     /// Bounded, pooled runtime player for all 48 curated patch-gg/pixelfx (MIT) sheets.
-    /// Slices sprite sheets lazily on first use so startup and idle VRAM stay minimal.
+    /// Exclusively handles combat impacts, slashes, and sparks with aspect-preserving uniform scale,
+    /// per-effect duration/speed tuning, and hit deduplication.
     /// </summary>
     public sealed class DarklightPixelFXBank : MonoBehaviour
     {
@@ -41,10 +42,27 @@ namespace Darklight
             public Entry[] effects;
         }
 
+        readonly struct EffectProfile
+        {
+            public readonly float worldSize;
+            public readonly float speed;
+            public readonly float maxLife;
+            public readonly bool orientToDir;
+
+            public EffectProfile(float worldSize, float speed, float maxLife, bool orientToDir = true)
+            {
+                this.worldSize = worldSize;
+                this.speed = speed;
+                this.maxLife = maxLife;
+                this.orientToDir = orientToDir;
+            }
+        }
+
         sealed class LoadedSheet
         {
             public Entry entry;
             public Sprite[] sprites;
+            public float ppu;
         }
 
         sealed class Slot
@@ -53,6 +71,7 @@ namespace Darklight
             public LoadedSheet sheet;
             public float age;
             public float life;
+            public float playbackFps;
             public bool loop;
             public bool active;
         }
@@ -66,6 +85,8 @@ namespace Darklight
         readonly Slot[] pool = new Slot[PoolCapacity];
         readonly Slot[] ambientPool = new Slot[AmbientCapacity];
         int cursor, strikeCounter, blockCounter, storyCounter, luciusCounter, transformCounter;
+        int lastStrikeFrame = -1;
+        Vector2 lastStrikePos;
 
         public static DarklightPixelFXBank Current => instance;
         public static int DistinctEffectCount
@@ -98,6 +119,74 @@ namespace Darklight
         static readonly string[] StoriesHeavy = { "mana-burst", "sunburst", "time-stop", "rune-circle", "magic-circle-cast", "divine-shield", "arcane-orb" };
         static readonly string[] LuciusSeq = { "thrust", "scythe-reap", "arcane-orb", "chain-lightning" };
         static readonly string[] AmbientByChapter = { "torch", "brazier", "candle", "spirit-flame" };
+
+        static EffectProfile GetProfile(string key) => key switch
+        {
+            // Light impacts & sparks: crisp, compact, fast.
+            "hit-spark"      => new(1.15f, 1.45f, 0.34f, true),
+            "hit-flash"      => new(0.95f, 1.60f, 0.24f, false),
+            "blunt-hit"      => new(1.15f, 1.45f, 0.36f, false),
+            "zap-hit"        => new(1.25f, 1.40f, 0.36f, true),
+
+            // Heavy impacts: noticeably larger and punchier, capped duration.
+            "crit-hit"       => new(1.85f, 1.35f, 0.52f, true),
+            "ground-slam"    => new(2.15f, 2.10f, 0.72f, false),
+            "heavy-landing"  => new(1.80f, 1.75f, 0.52f, false),
+
+            // Katana slashes: oriented along strike vector.
+            "sword-slash"    => new(1.55f, 1.45f, 0.38f, true),
+            "double-slash"   => new(1.65f, 1.55f, 0.40f, true),
+            "heavy-cleave"   => new(2.15f, 1.75f, 0.56f, true),
+            "spin-slash"     => new(1.90f, 1.50f, 0.42f, true),
+            "thrust"         => new(1.75f, 1.45f, 0.36f, true),
+            "scythe-reap"    => new(2.05f, 1.85f, 0.58f, true),
+
+            // Fists & Greaves.
+            "uppercut"       => new(1.45f, 1.40f, 0.38f, false),
+            "hammer-smash"   => new(1.95f, 1.80f, 0.58f, true),
+            "claw-swipe"     => new(1.40f, 1.45f, 0.38f, true),
+            "dagger-flurry"  => new(1.45f, 1.45f, 0.38f, true),
+
+            // Guard & Parry.
+            "parry"          => new(1.45f, 1.45f, 0.40f, true),
+            "shield-block"   => new(1.30f, 1.45f, 0.38f, false),
+            "ricochet"       => new(1.40f, 1.50f, 0.38f, true),
+
+            // Magic / Ruptura / Serafim / Stories (snappier on strikes so nothing lingers).
+            "arcane-orb"        => new(1.55f, 1.90f, 0.56f, false),
+            "magic-circle-cast" => new(2.30f, 2.50f, 0.92f, false),
+            "mana-burst"        => new(1.85f, 1.85f, 0.58f, false),
+            "rune-circle"       => new(1.90f, 2.40f, 0.72f, false),
+            "spell-charge"      => new(1.25f, 1.65f, 0.42f, false),
+            "time-stop"         => new(2.10f, 2.60f, 0.85f, false),
+            "chain-lightning"   => new(1.90f, 1.75f, 0.52f, true),
+            "eclipse"           => new(2.50f, 2.40f, 1.15f, false),
+            "dark-explosion"    => new(2.10f, 2.60f, 0.72f, false),
+            "shadow-flames"     => new(1.35f, 1.90f, 0.46f, false),
+            "shadow-tendrils"   => new(1.95f, 2.20f, 0.68f, false),
+            "blink-in"          => new(1.30f, 1.60f, 0.40f, false),
+            "blink-out"         => new(1.30f, 1.60f, 0.40f, false),
+            "feather-burst"     => new(1.65f, 2.00f, 0.56f, false),
+            "sunburst"          => new(1.95f, 2.30f, 0.68f, false),
+            "divine-shield"     => new(1.45f, 1.90f, 0.56f, false),
+            "curse"             => new(1.30f, 2.20f, 0.52f, false),
+            "hex-sigil"         => new(1.85f, 2.40f, 0.66f, false),
+            "life-steal"        => new(1.65f, 1.85f, 0.52f, true),
+            "void-orb"          => new(1.75f, 2.10f, 0.62f, false),
+
+            // Ambient loops: subtle, unrotated.
+            "brazier"        => new(0.95f, 1.00f, 0f, false),
+            "torch"          => new(0.90f, 1.00f, 0f, false),
+            "candle"         => new(0.68f, 1.00f, 0f, false),
+            "spirit-flame"   => new(0.82f, 1.00f, 0f, false),
+
+            // UI & progression.
+            "heal"           => new(1.45f, 1.35f, 0.72f, false),
+            "heal-aoe"       => new(2.10f, 1.45f, 0.85f, false),
+            "achievement"    => new(1.75f, 1.15f, 1.25f, false),
+            "level-up"       => new(2.00f, 1.35f, 1.05f, false),
+            _                => new(1.40f, 1.35f, 0.45f, true)
+        };
 
         static void EnsureCatalog()
         {
@@ -145,7 +234,8 @@ namespace Darklight
             tex.wrapMode = TextureWrapMode.Clamp;
 
             int rows = Mathf.CeilToInt(entry.frames / (float)entry.columns);
-            float ppu = Mathf.Max(48f, Mathf.Max(entry.frameWidth, entry.frameHeight) * 0.55f);
+            // Derive PPU from largest frame dimension so 1.0 localScale == 1.0 world unit while keeping exact aspect ratio.
+            float ppu = Mathf.Max(1f, Mathf.Max(entry.frameWidth, entry.frameHeight));
             var pivot = new Vector2(Mathf.Clamp01(entry.pivotX), Mathf.Clamp01(entry.pivotY));
             var sprites = new Sprite[entry.frames];
             for (int i = 0; i < entry.frames; i++)
@@ -157,7 +247,7 @@ namespace Darklight
                 if (x + entry.frameWidth > tex.width || y < 0 || y + entry.frameHeight > tex.height) continue;
                 sprites[i] = Sprite.Create(tex, new Rect(x, y, entry.frameWidth, entry.frameHeight), pivot, ppu, 0, SpriteMeshType.FullRect);
             }
-            var loaded = new LoadedSheet { entry = entry, sprites = sprites };
+            var loaded = new LoadedSheet { entry = entry, sprites = sprites, ppu = ppu };
             cache[key] = loaded;
             return loaded;
         }
@@ -172,34 +262,41 @@ namespace Darklight
         {
             var bank = EnsureInstance();
             if (bank == null) return false;
+            // Deduplicate redundant calls for the same hit in the same frame and location.
+            if (bank.lastStrikeFrame == Time.frameCount && ((Vector2)position - bank.lastStrikePos).sqrMagnitude < 0.04f)
+                return true;
+            bank.lastStrikeFrame = Time.frameCount;
+            bank.lastStrikePos = position;
+
             float angle = dir.sqrMagnitude > 0.001f ? Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg : 0f;
+            bool flip = dir.x < -0.05f && Mathf.Abs(dir.x) >= Mathf.Abs(dir.y);
             if (block)
             {
                 string gk = GuardSeq[bank.blockCounter++ % GuardSeq.Length];
-                return Play(gk, position, new Color(1f, 0.88f, 0.52f), 0.88f, angle);
+                return Play(gk, position, new Color(1f, 0.88f, 0.52f), 1f, angle, 902, false);
             }
             if (stories)
             {
                 int idx = bank.storyCounter++;
                 string sk = heavy ? StoriesHeavy[idx % StoriesHeavy.Length] : StoriesLight[idx % StoriesLight.Length];
                 Color tint = idx % 2 == 0 ? new Color(0.32f, 1f, 0.58f) : new Color(0.95f, 0.84f, 0.38f);
-                return Play(sk, position, tint, heavy ? 0.96f : 0.84f, angle);
+                return Play(sk, position, tint, heavy ? 1.05f : 0.92f, angle, 902, false);
             }
             int c = bank.strikeCounter++;
             if (fists)
             {
                 string fk = heavy ? FistsHeavy[c % FistsHeavy.Length] : FistsLight[c % FistsLight.Length];
                 Color tint = form == 1 ? new Color(0.84f, 0.36f, 1f) : form == 2 ? new Color(1f, 0.25f, 0.28f) : new Color(1f, 0.62f, 0.36f);
-                return Play(fk, position, tint, heavy ? 0.96f : 0.84f, angle);
+                return Play(fk, position, tint, heavy ? 1.04f : 0.92f, angle, 902, flip);
             }
             if (form == 1)
                 return Play(heavy ? RupturaHeavy[c % RupturaHeavy.Length] : RupturaLight[c % RupturaLight.Length],
-                    position, new Color(0.78f, 0.32f, 1f), heavy ? 0.82f : 0.88f, angle);
+                    position, new Color(0.78f, 0.32f, 1f), heavy ? 1.02f : 0.94f, angle, 902, false);
             if (form == 2)
                 return Play(heavy ? SerafimHeavy[c % SerafimHeavy.Length] : SerafimLight[c % SerafimLight.Length],
-                    position, new Color(1f, 0.22f, 0.26f), heavy ? 0.98f : 0.86f, angle);
+                    position, new Color(1f, 0.22f, 0.26f), heavy ? 1.04f : 0.92f, angle, 902, false);
             return Play(heavy ? KatanaHeavy[c % KatanaHeavy.Length] : KatanaLight[c % KatanaLight.Length],
-                position, Color.white, heavy ? 0.92f : 0.82f, angle);
+                position, Color.white, heavy ? 1.06f : 0.94f, angle, 902, false);
         }
 
         public static bool PlayLuciusStrike(Vector3 position, Vector2 dir, bool arconte, bool parry)
@@ -207,20 +304,20 @@ namespace Darklight
             var bank = EnsureInstance();
             if (bank == null) return false;
             float angle = dir.sqrMagnitude > 0.001f ? Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg : 0f;
-            if (parry) return Play("parry", position, new Color(1f, 0.84f, 0.38f), 0.92f, angle);
+            if (parry) return Play("parry", position, new Color(1f, 0.84f, 0.38f), 1.05f, angle);
             string key = LuciusSeq[bank.luciusCounter++ % LuciusSeq.Length];
             Color tint = arconte ? DarklightRemaster.ArconteLight : new Color(0.65f, 0.80f, 1f);
-            return Play(key, position, tint, arconte ? 1.02f : 0.86f, angle);
+            return Play(key, position, tint, arconte ? 1.08f : 0.92f, angle);
         }
 
         public static void PlayHeal(Vector3 position, bool aoe = false) =>
-            Play(aoe ? "heal-aoe" : "heal", position, new Color(0.40f, 1f, 0.68f), aoe ? 1.1f : 0.92f, 0f, 905);
+            Play(aoe ? "heal-aoe" : "heal", position, new Color(0.40f, 1f, 0.68f), 1f, 0f, 905);
 
         public static void PlayLevelUp(Vector3 position) =>
-            Play("level-up", position, new Color(1f, 0.84f, 0.36f), 1.05f, 0f, 908);
+            Play("level-up", position, new Color(1f, 0.84f, 0.36f), 1f, 0f, 908);
 
         public static void PlayDodge(Vector3 position, bool arriving) =>
-            Play(arriving ? "blink-in" : "blink-out", position, new Color(0.76f, 0.56f, 1f), 0.84f, 0f, 899);
+            Play(arriving ? "blink-in" : "blink-out", position, new Color(0.76f, 0.56f, 1f), 1f, 0f, 899);
 
         public static void PlayTransform(Vector3 position, int form)
         {
@@ -228,14 +325,14 @@ namespace Darklight
             if (bank == null) return;
             string key = form == 2 ? "eclipse" : (bank.transformCounter++ % 2 == 0 ? "magic-circle-cast" : "shadow-tendrils");
             Color tint = form == 2 ? new Color(1f, 0.28f, 0.30f) : new Color(0.76f, 0.34f, 1f);
-            Play(key, position, tint, 1.12f, 0f, 898);
+            Play(key, position, tint, 1f, 0f, 898);
         }
 
         public static void PlayFormAbility(Vector3 position, int form)
         {
             string key = form == 1 ? "chain-lightning" : form == 2 ? "dark-explosion" : "time-stop";
             Color tint = form == 1 ? new Color(0.80f, 0.34f, 1f) : form == 2 ? new Color(1f, 0.22f, 0.24f) : new Color(0.36f, 1f, 0.62f);
-            Play(key, position, tint, 1.08f, 0f, 904);
+            Play(key, position, tint, 1.05f, 0f, 904);
         }
 
         public static void ClearAmbient()
@@ -262,17 +359,18 @@ namespace Darklight
                 _ => Color.white
             };
             int c = 0;
-            bank.Spawn(bank.ambientPool, ref c, primary, new Vector3(spawn.x - 1.6f, spawn.y + 1.8f, 0), tint, 0.72f, 0f, 120, false);
-            bank.Spawn(bank.ambientPool, ref c, primary, new Vector3(spawn.x + 1.6f, spawn.y + 1.8f, 0), tint, 0.72f, 0f, 120, false);
-            bank.Spawn(bank.ambientPool, ref c, secondary, new Vector3(ally.x + 0.9f, ally.y + 0.2f, 0), tint, 0.62f, 0f, 118, false);
-            bank.Spawn(bank.ambientPool, ref c, "spirit-flame", new Vector3(relic.x, relic.y + 0.2f, 0), new Color(0.36f, 1f, 0.72f), 0.60f, 0f, 118, false);
+            bank.Spawn(bank.ambientPool, ref c, primary, new Vector3(spawn.x - 1.6f, spawn.y + 1.8f, 0), tint, 1f, 0f, 120, false);
+            bank.Spawn(bank.ambientPool, ref c, primary, new Vector3(spawn.x + 1.6f, spawn.y + 1.8f, 0), tint, 1f, 0f, 120, false);
+            bank.Spawn(bank.ambientPool, ref c, secondary, new Vector3(ally.x + 0.9f, ally.y + 0.2f, 0), tint, 0.9f, 0f, 118, false);
+            bank.Spawn(bank.ambientPool, ref c, "spirit-flame", new Vector3(relic.x, relic.y + 0.2f, 0), new Color(0.36f, 1f, 0.72f), 0.9f, 0f, 118, false);
         }
 
-        bool Spawn(Slot[] targetPool, ref int targetCursor, string key, Vector3 position, Color tint, float scale, float angleDeg, int sortingOrder, bool flipX)
+        bool Spawn(Slot[] targetPool, ref int targetCursor, string key, Vector3 position, Color tint, float scaleMul, float angleDeg, int sortingOrder, bool flipX)
         {
             var sheet = Load(key);
             if (sheet == null || sheet.sprites.Length == 0 || sheet.sprites[0] == null) return false;
 
+            var profile = GetProfile(key);
             var slot = targetPool[targetCursor];
             if (slot == null)
             {
@@ -284,18 +382,25 @@ namespace Darklight
             targetCursor = (targetCursor + 1) % targetPool.Length;
 
             bool reduced = DarklightCampaign.Instance?.ReducedFlashes == true;
-            float fps = Mathf.Max(6f, sheet.entry.fps);
+            float baseFps = Mathf.Max(6f, sheet.entry.fps);
+            float playbackFps = baseFps * profile.speed;
+            float rawLife = sheet.entry.frames / playbackFps;
+            float life = !sheet.entry.loop && profile.maxLife > 0f ? Mathf.Min(rawLife, profile.maxLife) : rawLife;
+
             slot.sheet = sheet;
             slot.age = 0f;
-            slot.life = sheet.entry.frames / fps;
+            slot.life = life;
+            slot.playbackFps = playbackFps;
             slot.loop = sheet.entry.loop;
             slot.active = true;
 
+            float uniformScale = profile.worldSize * scaleMul * (reduced ? 0.74f : 1f);
             var r = slot.renderer;
             r.sprite = sheet.sprites[0];
             r.transform.position = position;
-            r.transform.rotation = Quaternion.Euler(0, 0, angleDeg);
-            r.transform.localScale = Vector3.one * (scale * (reduced ? 0.72f : 1f));
+            r.transform.rotation = profile.orientToDir ? Quaternion.Euler(0, 0, angleDeg) : Quaternion.identity;
+            // Strictly uniform scaling preserves the exact aspect ratio of every spritesheet.
+            r.transform.localScale = new Vector3(uniformScale, uniformScale, 1f);
             r.flipX = flipX;
             r.color = reduced ? new Color(tint.r, tint.g, tint.b, tint.a * 0.45f) : tint;
             r.sortingOrder = sortingOrder;
@@ -321,7 +426,7 @@ namespace Darklight
                     continue;
                 }
                 float t = s.loop ? Mathf.Repeat(s.age, s.life) : s.age;
-                int idx = Mathf.Clamp((int)(t * Mathf.Max(6f, s.sheet.entry.fps)), 0, s.sheet.sprites.Length - 1);
+                int idx = Mathf.Clamp((int)(t * s.playbackFps), 0, s.sheet.sprites.Length - 1);
                 var sp = s.sheet.sprites[idx];
                 if (sp != null) s.renderer.sprite = sp;
             }

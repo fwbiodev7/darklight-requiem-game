@@ -72,33 +72,33 @@ namespace Darklight
             if(awards)Destroy(awards.gameObject);
             awards=Plate(overlay,0,0,640,360,new Color(.012f,.021f,.034f,.995f)).rectTransform;
             awards.gameObject.AddComponent<CanvasGroup>().alpha=0;
-            Inscription(awards,0,10,640,24,14,"CONQUISTAS",Brass);
-            Inscription(awards,0,35,640,14,7,awardCount==24?"100% — CONCLUÍDO":$"{awardCount} / 24    •    {awardCount*100/24}%",awardCount==24?Brass:Jade);
-            Plate(awards,99,54,442,6,new Color(.22f,.24f,.24f));
-            awardFill=Plate(awards,100,55,0,4,Jade);
-            for(int row=0;row<3;row++)
+            var art=DarklightDeliveryAssets.Load<Texture2D>("Darklight/Menu/Crimson/LegacyScene");
+            if(art)
             {
-                float y=86+row*57;
-                Inscription(awards,0,y-20,640,12,6,row==0?"CAPÍTULOS":row==1?"RELÍQUIAS":"OBJETIVOS",Brass);
-                int count=row==2?4:10;
-                for(int col=1;col<count;col++)
-                {
-                    int n=row*10+col;
-                    bool pair=(awardMask&(3<<(n-1)))==(3<<(n-1));
-                    Plate(awards,320+(col-1-(count-1)*.5f)*49,y+13,49,2,pair?Jade:new Color(.2f,.24f,.25f));
-                }
+                var bg=RectAt(awards,"Árvore das Histórias",0,0,640,360).gameObject.AddComponent<RawImage>();
+                bg.texture=art;bg.color=new Color(.34f,.42f,.45f);bg.raycastTarget=false;
             }
-            if(awardCount==24)Plate(awards,319,214,2,27,Brass);
+            Plate(awards,0,0,640,53,new Color(.01f,.025f,.04f,.91f));
+            Plate(awards,0,266,640,94,new Color(.01f,.025f,.04f,.93f));
+            Plate(awards,0,265,640,1,Brass);
+            Inscription(awards,0,4,640,22,13,"CONQUISTAS",Brass);
+            Inscription(awards,0,26,640,14,7,awardCount==24?"100% — CONCLUÍDO":$"{awardCount} / 24    •    {awardCount*100/24}%",awardCount==24?Brass:Jade);
+            Plate(awards,139,43,362,5,Brass);
+            Plate(awards,140,44,360,3,Ink);
+            awardFill=Plate(awards,140,44,0,3,Jade);
+            Inscription(awards,34,57,136,16,8,"CAPÍTULOS",Brass);
+            Inscription(awards,470,57,136,16,8,"RELÍQUIAS",Brass);
+            Inscription(awards,255,245,130,16,7,"OBJETIVOS",Brass);
+            var tree=RectAt(awards,"Ramos",0,0,640,360).gameObject.AddComponent<AwardTree>();
+            tree.mask=awardMask;tree.raycastTarget=false;
             for(int i=0;i<(awardCount==24?25:24);i++)
             {
-                int row=i/10;
-                float x=i==24?320:320+(i%10-(row==2?1.5f:4.5f))*49;
-                float y=i==24?239:86+row*57;
-                var rim=Plate(awards,x-14,y,28,28,Brass);
+                var pos=AwardTree.Point(i);
+                var rim=Plate(awards,pos.x-15,pos.y-15,30,30,Brass);
+                rim.enabled=false;
                 rims[i]=rim;nodes[i]=rim.rectTransform;
-                Plate(nodes[i],1,1,26,26,Ink);
-                var glyph=RectAt(nodes[i],"Selo",4,4,20,20).gameObject.AddComponent<AchievementIcon>();
-                glyph.Assign(i,Unlocked(i)?i==24?Brass:Jade:new Color(.34f,.37f,.41f));
+                var glyph=RectAt(nodes[i],"Selo",0,0,30,30).gameObject.AddComponent<AchievementIcon>();
+                glyph.Assign(i,Unlocked(i)?i==24?Brass:i<10?new Color(1,.52f,.31f):i<20?Jade:Brass:new Color(.36f,.42f,.49f));
             }
             awardStatus=Inscription(awards,0,269,640,13,6,"",Jade);
             awardName=Inscription(awards,0,283,640,16,9,"",Brass);
@@ -113,7 +113,7 @@ namespace Darklight
             for(int i=0;i<(awardCount==24?25:24);i++)
             {
                 nodes[i].localScale=Vector3.one*(i==indexAward?1.17f:1);
-                rims[i].color=i==indexAward?Brass:Unlocked(i)?Jade:new Color(.18f,.22f,.25f);
+                nodes[i].GetComponentInChildren<AchievementIcon>().Focus(i==indexAward);
             }
             awardStatus.text=indexAward==24?"CONQUISTA SUPREMA":Unlocked(indexAward)?"DESBLOQUEADA":"BLOQUEADA";
             awardName.text=AwardName(indexAward);awardInfo.text=AwardTask(indexAward);
@@ -123,7 +123,7 @@ namespace Darklight
             awardTime+=Time.unscaledDeltaTime;
             if(awardTime<.4f)awards.GetComponent<CanvasGroup>().alpha=Mathf.Clamp01(awardTime*6);
             else if(awards.GetComponent<CanvasGroup>().alpha<1)awards.GetComponent<CanvasGroup>().alpha=1;
-            awardFill.rectTransform.sizeDelta=new Vector2(440*awardCount/24f*Mathf.SmoothStep(0,1,awardTime*1.4f),4);
+            awardFill.rectTransform.sizeDelta=new Vector2(360*awardCount/24f*Mathf.SmoothStep(0,1,awardTime*1.4f),3);
             if(awardCount==24)awardFill.color=Color.Lerp(Brass,Color.white,.22f+.19f*Mathf.Sin(awardTime*3));
             var input=lab.Input;
             var nav=input.Menu("Navigate").ReadValue<Vector2>();
@@ -141,13 +141,16 @@ namespace Darklight
             else if(Time.unscaledTime>=repeatAward)
             {
                 repeatAward=Time.unscaledTime+.18f;
-                if(Mathf.Abs(nav.x)>Mathf.Abs(nav.y))
+                Vector2 axis=Mathf.Abs(nav.x)>Mathf.Abs(nav.y)?Vector2.right*Mathf.Sign(nav.x):Vector2.down*Mathf.Sign(nav.y);
+                float best=float.MaxValue;
+                for(int j=0;j<(awardCount==24?25:24);j++)
                 {
-                    int start=indexAward/10*10,len=start==20?4:10;
-                    if(indexAward!=24)indexAward=start+(indexAward-start+len+(nav.x>0?1:-1))%len;
+                    var delta=AwardTree.Point(j)-AwardTree.Point(old);
+                    float along=Vector2.Dot(delta,axis);
+                    if(along<8)continue;
+                    float score=delta.sqrMagnitude/along;
+                    if(score<best){indexAward=j;best=score;}
                 }
-                else if(nav.y<0)indexAward=indexAward<10?indexAward+10:indexAward<20?Mathf.Clamp(indexAward+7,20,23):awardCount==24?24:indexAward;
-                else indexAward=indexAward==24?21:indexAward>=20?indexAward-7:indexAward>=10?indexAward-10:indexAward;
             }
             if(old!=indexAward){MenuSound();UpdateAwardSelection();}
         }
@@ -212,15 +215,56 @@ namespace Darklight
         }
     }
 
+    internal sealed class AwardTree:MaskableGraphic
+    {
+        public int mask;
+        static readonly Vector2[] branch={new(236,212),new(175,232),new(108,214),new(51,186),new(191,166),new(128,152),new(77,109),new(241,120),new(185,96),new(138,90)};
+        static readonly int[] parents={20,0,1,2,0,4,5,4,7,8};
+        public static Vector2 Point(int i)
+        {
+            if(i>=20)return new Vector2(320,226-(i-20)*38);
+            var p=branch[i%10];return i<10?p:new Vector2(640-p.x,p.y);
+        }
+        protected override void OnPopulateMesh(VertexHelper m)
+        {
+            m.Clear();
+            for(int i=0;i<(mask==0xffffff?25:24);i++)
+            {
+                if(i==20)continue;
+                int parent=i>=20?i-1:parents[i%10];
+                var a=Point(parent+(i>=10 && i<20 && parent<10?10:0));
+                var b=Point(i);
+                for(int layer=0;layer<3;layer++)
+                {
+                    Color c=layer==0?new Color(.03f,.02f,.04f):layer==1?new Color(.37f,.23f,.12f):
+                        i==24||(mask&(1<<i))!=0?new Color(1,.76f,.35f):new Color(.45f,.49f,.46f);
+                    for(int j=0;j<=36;j++)
+                    {
+                        float t=j/36f;
+                        var p=Vector2.Lerp(a,b,t)+Vector2.Perpendicular((b-a).normalized)*Mathf.Sin(t*6.28f)*4;
+                        float r=(layer==0?5:layer==1?3:1)*(i>=20?1.4f:1);
+                        var v=rectTransform.rect.min+new Vector2(Mathf.Round(p.x),360-Mathf.Round(p.y))-Vector2.one*r;
+                        int k=m.currentVertCount;
+                        m.AddVert(v,c,Vector2.zero);m.AddVert(v+Vector2.up*r*2,c,Vector2.zero);
+                        m.AddVert(v+Vector2.one*r*2,c,Vector2.zero);m.AddVert(v+Vector2.right*r*2,c,Vector2.zero);
+                        m.AddTriangle(k,k+1,k+2);m.AddTriangle(k,k+2,k+3);
+                    }
+                }
+            }
+        }
+    }
+
     internal sealed class AchievementIcon:MaskableGraphic
     {
         static readonly ulong[] seals={
-            0x183c7e1818183c00,0x42427e5a5a7e4200,0x183c66c3663c1800,0x183c187e5a424200,
-            0x18187e183c666600,0x4224183c7e181800,0x6642247e24181800,0x187e5a7e3c181800,
-            0x3c667e5a42426600,0x81c3a55a7e423c00,0x183c7e5a7e3c1800,0x3c665a425a663c00,
-            0x183c5a997e3c1800,0x183c665a243c1800,0x3c18187e5a663c00,0x7e5a243c245a7e00,
-            0x18245a7e5a241800,0x7e665a3c24181800,0x183c66ff663c1800,0x18423c7e3c421800,
-            0x7e425a5a427e6000,0x6666007e5a424200,0x183c7edb7e181800,0x814224182442a500,0x99dbff7e3c7e0000};
+            0x1e386060703e0c00,0x814224183c7e1800,0x0818387cfeee7c00,0x3c42818181423c00,
+            0x183c7eff7e241800,0x183c66c3663c1800,0x081c3e7f3e1c0800,0x08492a6b7f6b6b00,
+            0x42427e7e427e4200,0x1818187e18183c18,0x18183c7e5a3c1800,0x3c7ec39981c37e3c,
+            0x7e7e3c1818183c00,0x3c18183c42667e00,0x665a3c183a581800,0x183c5aff5a3c1800,
+            0x3c7e5a7e3c241800,0x18187e1818181800,0x183c7edb7e3c1800,0x66ffff7e3c180000,
+            0x0066ffdbdbdb6600,0x66185a7e7e240000,0x81422418187e1800,0x814224182442a500,0x0099dbff7e007e00};
+        bool focus;
+        public void Focus(bool value){focus=value;SetVerticesDirty();}
         int id;
         float pulse;
         public void Assign(int n,Color tint){id=n;color=tint;raycastTarget=false;SetVerticesDirty();}
@@ -237,8 +281,20 @@ namespace Darklight
                 m.AddVert(p+Vector2.one*s,c,Vector2.zero);m.AddVert(p+Vector2.right*s,c,Vector2.zero);
                 m.AddTriangle(k,k+1,k+2);m.AddTriangle(k,k+2,k+3);
             }
-            float step=r.width/8;
-            for(int i=0;i<64;i++)if((seals[id]&(1UL<<i))!=0)Dot(i%8*step,i/8*step,step,color);
+            float u=r.width/18;
+            for(int y=-10;y<=10;y++)
+            for(int x=-10;x<=10;x++)
+            {
+                int d=x*x+y*y;
+                if(d>81 && !(focus && (x==0||y==0)))continue;
+                Color edge=focus?new Color(1,.84f,.38f):color.r<.4f && color.g<.5f?Color.gray:new Color(.76f,.51f,.23f);
+                Color c=d>=73?Color.black:d>=55?edge*(y>=0?1:.73f):new Color(.025f,.045f,.08f);
+                if(x==0 && Mathf.Abs(y)>=8 || y==0 && Mathf.Abs(x)>=8)c=edge;
+                Dot((x+8.5f)*u,(y+8.5f)*u,u,c);
+            }
+            float step=r.width/15;
+            for(int i=0;i<64;i++)if((seals[id]&(1UL<<i))!=0)
+                Dot((i%8+3.5f)*step,(i/8+3.5f)*step,step,Color.Lerp(color,Color.white,i/8*.055f));
             if(pulse>0)for(int i=0;i<7;i++)
             {
                 float t=Mathf.Repeat(i*.31f-pulse,1);

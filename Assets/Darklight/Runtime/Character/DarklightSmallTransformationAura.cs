@@ -45,6 +45,40 @@ namespace Darklight
                     Segment(start,end,h*.009f,new Color(.18f,.63f,1,.42f),ref quads);Segment(start,end,h*.003f,new Color(.85f,.98f,1,.75f),ref quads);
                 }
             }
+            else if(form==2 && DarklightCampaign.Instance?.EquippedCosmetic==1)
+            {
+                // Ultimate Loki (Deus das Histórias): crisp emerald weaving timeline strands & rune shards.
+                float time=reduced?0:clock;
+                Color jade=new Color(.08f,.62f,.36f,.44f);
+                Color mint=new Color(.42f,1f,.72f,.82f);
+                for(int strand=0;strand<6;strand++)
+                {
+                    float side=(strand&1)==0?-1f:1f;
+                    float phase=Mathf.Repeat(time*.38f+strand*.166f,1f);
+                    float y=bounds.min.y+h*(.06f+phase*.74f);
+                    float sway=Mathf.Sin(phase*Mathf.PI*2f+strand*1.3f)*h*.045f;
+                    Vector3 prev=new Vector3(side*(radius+.03f)+sway,y);
+                    for(int s=1;s<=4;s++)
+                    {
+                        float nextY=y+s*h*.055f;
+                        float nextSway=Mathf.Sin((phase+s*.09f)*Mathf.PI*2f+strand*1.3f)*h*.045f;
+                        Vector3 next=new Vector3(side*(radius+.03f)+nextSway,nextY);
+                        float fade=Mathf.Sin(phase*Mathf.PI);
+                        Segment(prev,next,h*.010f,new Color(jade.r,jade.g,jade.b,jade.a*fade),ref quads);
+                        Segment(prev,next,h*.0038f,new Color(mint.r,mint.g,mint.b,mint.a*fade),ref quads);
+                        prev=next;
+                    }
+                }
+                for(int i=0;i<7;i++)
+                {
+                    float t=Mathf.Repeat(time*.52f+i*.1428f,1f);
+                    float angle=t*Mathf.PI*2f+i*.9f;
+                    float x=Mathf.Cos(angle)*(radius*1.08f);
+                    float y=bounds.min.y+h*(.16f+.64f*t);
+                    float fade=Mathf.Sin(t*Mathf.PI);
+                    Shard(new Vector3(x,y),h*.009f*(.65f+.35f*fade),new Color(.24f,.98f,.62f,.72f*fade),ref quads);
+                }
+            }
             else
             {
                 // Fabius keeps a few drifting embers after release. No ground geometry.

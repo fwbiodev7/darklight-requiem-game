@@ -234,6 +234,21 @@ namespace Darklight
                 DarklightParticleSettings.Density = (DarklightParticleSettings.Density + settingsDirection + count) % count;
                 RefreshPanel();
             });
+            Button("NORMAL MAPS (HD PIXEL): " + (DarklightRemaster.NormalMapsEnabled ? "ATIVO" : "DESATIVADO"), () =>
+            {
+                remaster.SetNormalMaps(!DarklightRemaster.NormalMapsEnabled);
+                RefreshPanel();
+            }, remaster != null);
+            Button("FORÇA DO RELEVO: " + DarklightRemaster.NormalStrengthPercent + "%", () =>
+            {
+                remaster.SetNormalStrength(NextVideoPercent(DarklightRemaster.NormalStrengthPercent, 150));
+                RefreshPanel();
+            }, remaster != null);
+            Button("HD PIXEL (MAPA 08): " + (DarklightRemaster.HdPixelEnabled ? "ATIVO" : "DESATIVADO"), () =>
+            {
+                remaster.SetHdPixel(!DarklightRemaster.HdPixelEnabled);
+                RefreshPanel();
+            }, remaster != null);
             Button("RESTAURAR PADRÕES GRÁFICOS", () =>
             {
                 remaster.ApplyGraphicsPreset(2);

@@ -5,6 +5,9 @@ Shader "Darklight/Remaster/SpriteLit"
         [PerRendererData] _MainTex("Sprite",2D)="white"{}
         _MaskTex("Lighting mask",2D)="white"{}
         _NormalMap("Normal",2D)="bump"{}
+        [PerRendererData] _DLNormalMap("Sprite Fusion Normal",2D)="bump"{}
+        _UseNormalMap("Use Normal Map",Float)=0
+        _NormalStrength("Normal Strength",Range(0,2))=1.0
         _VampireMask("Original palette selectors",2D)="black"{}
         _Color("Tint",Color)=(1,1,1,1)
         _VampireForm("Form",Float)=0
@@ -40,10 +43,11 @@ Shader "Darklight/Remaster/SpriteLit"
             struct Varyings {COMMON_2D_LIT_OUTPUTS half4 color:COLOR;float2 bridgeWorld:TEXCOORD7;};
             #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Lit2DCommon.hlsl"
             TEXTURE2D(_VampireMask);SAMPLER(sampler_VampireMask);
+            TEXTURE2D(_DLNormalMap);SAMPLER(sampler_DLNormalMap);
             CBUFFER_START(UnityPerMaterial)
             half4 _Color;float _VampireForm,_WholeSprite,_AlphaClip,_WholeFrameId,_ResonanceTint,_BridgeForeground,_RuinFists;
             float4 _CanonicalSkinShift,_MantleMotion,_MantleOrigin,_UnarmedResponse,_IdleBreath;
-            float _ActorLightStrength;float4 _ActorLightDirection,_ActorLightColor,_ActorLightBounds,_ActorTexel;
+            float _ActorLightStrength,_UseNormalMap,_NormalStrength;float4 _ActorLightDirection,_ActorLightColor,_ActorLightBounds,_ActorTexel;
             CBUFFER_END
             float _BridgeActorVisible;float4 _BridgeActorBounds;
             Varyings LitVertex(Attributes input)
@@ -130,8 +134,19 @@ Shader "Darklight/Remaster/SpriteLit"
                     }
                     main.rgb+=_ActorLightColor.rgb*amount;
                 }
-                main*=input.color;SurfaceData2D surfaceData;InputData2D inputData;
-                InitializeSurfaceData(main.rgb,main.a,half4(1,1,1,1),half3(0,0,1),surfaceData);
+                main*=input.color;
+                half3 normalTS=half3(0,0,1);
+                if(_UseNormalMap>.5)
+                {
+                    half4 rawN=SAMPLE_TEXTURE2D(_DLNormalMap,sampler_DLNormalMap,input.uv);
+                    half2 nxy=(rawN.xy*2.0-1.0)*_NormalStrength;
+                    nxy.x*=unity_SpriteProps.x<0?-1.0:1.0;
+                    nxy.y*=unity_SpriteProps.y<0?-1.0:1.0;
+                    half nz=max(0.05,rawN.z*2.0-1.0);
+                    normalTS=normalize(half3(nxy,nz));
+                }
+                SurfaceData2D surfaceData;InputData2D inputData;
+                InitializeSurfaceData(main.rgb,main.a,half4(1,1,1,1),normalTS,surfaceData);
                 InitializeInputData(input.uv,input.lightingUV,inputData);
                 return CombinedShapeLightShared(surfaceData,inputData);
             }

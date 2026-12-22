@@ -11,13 +11,15 @@ namespace Darklight
     public sealed class DarklightMap08DepthPilot : MonoBehaviour
     {
         public static bool Enabled = true;
+        public static bool HdPixelEvolutionEnabled = true;
         public static readonly bool[] EnabledChapters = { true, true, true, true, true, true, true, true, true, true };
 
-        Transform farMist, nearMist, upperGlow;
-        Vector3 farOrigin, nearOrigin, glowOrigin;
-        Texture2D mistTex, aoTex;
-        Sprite mistSprite, aoSprite;
+        Transform farMist, midMist, nearMist, upperGlow, eclipseShaft, obsidianGlint;
+        Vector3 farOrigin, midOrigin, nearOrigin, glowOrigin, shaftOrigin;
+        Texture2D mistTex, aoTex, shaftTex, glintTex;
+        Sprite mistSprite, aoSprite, shaftSprite, glintSprite;
         float parallaxScale = 1f;
+        bool isHdLabMap;
 
         readonly struct ChapterDepthProfile
         {
@@ -102,6 +104,30 @@ namespace Darklight
                 SpawnQuad($"TierEdgeAO_{i}", aoSprite, new Vector3(bounds.center.x, y, 0),
                     new Vector3(bounds.width * 0.85f / 4f, 0.65f, 1f), p.edgeAO, -197);
             }
+
+            // HD Pixel Evolution 1.0 graphic laboratory: strictly scoped to Mapa 08 (chapter 7)
+            // until visual approval; all other maps preserve their exact 0.6.3 look.
+            isHdLabMap = chapter == 7 && HdPixelEvolutionEnabled && DarklightRemaster.HdPixelEnabled;
+            if (isHdLabMap)
+            {
+                midMist = SpawnQuad("AbyssMistMidHD", mistSprite, new Vector3(bounds.center.x, bounds.yMin + bounds.height * 0.31f, 0),
+                    new Vector3(bounds.width * 1.18f / 8f, bounds.height * 0.26f / 4f, 1f),
+                    new Color(0.20f, 0.09f, 0.30f, 0.17f), -198);
+                midOrigin = midMist.localPosition;
+
+                shaftTex = BuildDirectionalShaftTexture(96, 128);
+                shaftSprite = Sprite.Create(shaftTex, new Rect(0, 0, shaftTex.width, shaftTex.height), new Vector2(0.5f, 0.5f), 16f, 0, SpriteMeshType.FullRect);
+                eclipseShaft = SpawnQuad("GothicEclipseShaftHD", shaftSprite, new Vector3(bounds.center.x + bounds.width * 0.04f, bounds.center.y + bounds.height * 0.06f, 0),
+                    new Vector3(bounds.width * 0.52f / 6f, bounds.height * 0.96f / 8f, 1f),
+                    new Color(0.82f, 0.34f, 0.48f, 0.09f), -196);
+                shaftOrigin = eclipseShaft.localPosition;
+
+                glintTex = BuildObsidianGlintTexture(96, 48);
+                glintSprite = Sprite.Create(glintTex, new Rect(0, 0, glintTex.width, glintTex.height), new Vector2(0.5f, 0.5f), 16f, 0, SpriteMeshType.FullRect);
+                obsidianGlint = SpawnQuad("ObsidianReflectionHD", glintSprite, new Vector3(bounds.center.x, bounds.yMin + bounds.height * 0.52f, 0),
+                    new Vector3(bounds.width * 0.62f / 6f, bounds.height * 0.42f / 3f, 1f),
+                    new Color(0.68f, 0.56f, 0.88f, 0.075f), -196);
+            }
         }
 
         Transform SpawnQuad(string name, Sprite sprite, Vector3 pos, Vector3 scale, Color tint, int order)
@@ -160,26 +186,87 @@ namespace Darklight
             return tex;
         }
 
+        static Texture2D BuildDirectionalShaftTexture(int w, int h)
+        {
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+            {
+                float vy = y / (float)(h - 1);
+                float vertical = Mathf.Clamp01(vy * 1.15f) * Mathf.Clamp01((1f - vy) * 2.8f + 0.35f);
+                for (int x = 0; x < w; x++)
+                {
+                    float vx = x / (float)(w - 1);
+                    // Crisp diagonal eclipse rays with subtle pixel-art banding.
+                    float beam = vx - (1f - vy) * 0.32f;
+                    float primary = Mathf.Clamp01(1f - Mathf.Abs(beam - 0.34f) * 6.5f);
+                    float secondary = Mathf.Clamp01(1f - Mathf.Abs(beam - 0.58f) * 10.5f) * 0.62f;
+                    float edge = Mathf.Sin(vx * Mathf.PI);
+                    float raw = Mathf.Max(primary, secondary) * vertical * edge;
+                    float stepped = Mathf.Round(raw * 6f) / 6f;
+                    px[y * w + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(stepped) * 255f));
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            return tex;
+        }
+
+        static Texture2D BuildObsidianGlintTexture(int w, int h)
+        {
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+            {
+                float vy = y / (float)(h - 1);
+                float vf = Mathf.Sin(vy * Mathf.PI);
+                for (int x = 0; x < w; x++)
+                {
+                    float vx = x / (float)(w - 1);
+                    float ef = Mathf.Sin(vx * Mathf.PI);
+                    float band = Mathf.Sin(vy * 22f + Mathf.Sin(vx * 7f) * 1.4f);
+                    float glint = band > 0.45f ? (band - 0.45f) / 0.55f : 0f;
+                    float alpha = Mathf.Round(vf * ef * glint * 4f) / 4f;
+                    px[y * w + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(alpha) * 255f));
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            return tex;
+        }
+
         void LateUpdate()
         {
+            bool hdActive = isHdLabMap && HdPixelEvolutionEnabled && DarklightRemaster.HdPixelEnabled;
+            if (midMist != null) midMist.gameObject.SetActive(hdActive);
+            if (eclipseShaft != null) eclipseShaft.gameObject.SetActive(hdActive);
+            if (obsidianGlint != null) obsidianGlint.gameObject.SetActive(hdActive);
             if (DarklightCampaign.Instance?.ReducedFlashes == true) return;
             float t = Time.unscaledTime;
             var cam = DarklightCombatLab.Instance?.WorldCamera;
             float cx = cam != null ? cam.transform.position.x * 0.04f * parallaxScale : 0f;
             if (farMist != null)
                 farMist.localPosition = farOrigin + new Vector3(Mathf.Sin(t * 0.22f) * 0.95f * parallaxScale - cx, Mathf.Sin(t * 0.14f) * 0.16f, 0f);
+            if (midMist != null && hdActive)
+                midMist.localPosition = midOrigin + new Vector3(Mathf.Sin(t * 0.27f + 1.2f) * 1.12f * parallaxScale - cx * 1.25f, Mathf.Cos(t * 0.16f) * 0.10f, 0f);
             if (nearMist != null)
                 nearMist.localPosition = nearOrigin + new Vector3(Mathf.Cos(t * 0.31f) * 1.35f * parallaxScale - cx * 1.6f, Mathf.Cos(t * 0.18f) * 0.12f, 0f);
             if (upperGlow != null)
                 upperGlow.localPosition = glowOrigin + new Vector3(-cx * 0.5f, 0f, 0f);
+            if (eclipseShaft != null && hdActive)
+                eclipseShaft.localPosition = shaftOrigin + new Vector3(-cx * 0.35f + Mathf.Sin(t * 0.19f) * 0.24f, 0f, 0f);
         }
 
         void OnDestroy()
         {
             if (mistSprite != null) Destroy(mistSprite);
             if (aoSprite != null) Destroy(aoSprite);
+            if (shaftSprite != null) Destroy(shaftSprite);
+            if (glintSprite != null) Destroy(glintSprite);
             if (mistTex != null) Destroy(mistTex);
             if (aoTex != null) Destroy(aoTex);
+            if (shaftTex != null) Destroy(shaftTex);
+            if (glintTex != null) Destroy(glintTex);
         }
     }
 }

@@ -89,6 +89,8 @@ namespace Darklight
                 arcaneHeading = axis;
                 arcaneTwisted = DarklightStoriesBank.UsesBraidedArcanePulse(attack);
                 arcaneUltimate = form == 2;
+                if (arcaneUltimate)
+                    DarklightRemaster.ContactLight(palm, DarklightRemaster.UltimateLokiEmerald, .38f * intensity, 3.4f, .12f);
                 arcaneLift = attack.ruinStrike switch
                 {
                     DarklightRuinStrike.Uppercut => .30f,
@@ -151,7 +153,12 @@ namespace Darklight
             storiesMagic.Stamp(8, floor + Vector3.up * .935f, new Vector2(2.46f, 1.91f),
                 alive && auraForm == 2 ? pulse : 0, behind: true);
             if (revealing)
+            {
                 PresentRevealBand(body, intensity * .44f);
+                if (Reveal.To == 2)
+                    DarklightRemaster.ContactLight(body.transform.position + Vector3.up * 1.0f,
+                        DarklightRemaster.UltimateLokiEmerald, .42f * intensity, 4.2f, .10f);
+            }
             else
             {
                 storiesMagic.Hide(10);

@@ -31,6 +31,10 @@ namespace Darklight
         public static string AmbientPresetName(int chapter) => Presets[RegionPresets[Mathf.Clamp(chapter,0,9)]].Name;
         internal static readonly Color ArconteLight = new Color(.24f,1f,.38f);
         internal static readonly Color ArconteViolet = new Color(.64f,.24f,1f);
+        internal static readonly Color UltimateLokiEmerald = new Color(.14f,.96f,.56f);
+        internal static bool IsStoriesUltimate(DarklightCampaign game, int form) =>
+            game != null && game.EquippedCosmetic == 1 && form == 2;
+        int activeChapter = -1;
         const int ContactCapacity = 4;
         readonly Light2D[] contacts = new Light2D[ContactCapacity];
         readonly float[] contactStarts = new float[ContactCapacity];
@@ -56,6 +60,7 @@ namespace Darklight
         public void Initialize(Camera camera,Transform player,Transform mapRoot,int chapter)
         {
             textureBinding??=new MaterialPropertyBlock();
+            activeChapter=chapter;
             this.camera=camera;this.player=player;this.mapRoot=mapRoot;
             spriteTemplate??=DarklightDeliveryAssets.Load<Material>("Darklight/Rendering/SpriteLit");shadowMaterial??=DarklightDeliveryAssets.Load<Material>("Darklight/Rendering/WholeShadow");
             if(spriteTemplate==null||shadowMaterial==null)return;
@@ -178,20 +183,29 @@ namespace Darklight
             var renderer=go.GetComponent<ParticleSystemRenderer>();renderer.sharedMaterial=Resources.Load<Material>("Darklight/SmallTransformationAura");renderer.sortingOrder=500;embers.Play();
         }
         const string ShadowModeKey="Darklight.ShadowQuality", ShadowPowerKey="Darklight.ShadowStrength",
-            ActorLightKey="Darklight.ActorLighting";
+            ActorLightKey="Darklight.ActorLighting", NormalMapsKey="Darklight.NormalMaps",
+            HdPixelKey="Darklight.HdPixel", NormalStrengthKey="Darklight.NormalStrength";
         static int ReadGraphics(string key,int fallback,int max) =>
             previewQuality>=0 ? fallback : Mathf.Clamp(PlayerPrefs.GetInt(key,fallback),0,max);
         public static int ShadowQuality => ReadGraphics(ShadowModeKey,QualityLevel,3);
         public static int ShadowStrength => ReadGraphics(ShadowPowerKey,100,100);
         public static int ActorLighting => ReadGraphics(ActorLightKey,100,120);
+        public static bool NormalMapsEnabled => ReadGraphics(NormalMapsKey,QualityLevel>=2?1:0,1)==1;
+        public static bool HdPixelEnabled => ReadGraphics(HdPixelKey,QualityLevel>=1?1:0,1)==1;
+        public static int NormalStrengthPercent => ReadGraphics(NormalStrengthKey,100,150);
         public static bool CustomGraphics => ShadowQuality!=QualityLevel || ShadowStrength!=100 ||
-            ActorLighting!=100 || PlayerPrefs.GetInt("Darklight.Atmosphere",1)!=1;
+            ActorLighting!=100 || NormalMapsEnabled!=(QualityLevel>=2) ||
+            HdPixelEnabled!=(QualityLevel>=1) || NormalStrengthPercent!=100 ||
+            PlayerPrefs.GetInt("Darklight.Atmosphere",1)!=1;
 
         public void ApplyGraphicsPreset(int level)
         {
             PlayerPrefs.DeleteKey(ShadowModeKey);
             PlayerPrefs.DeleteKey(ShadowPowerKey);
             PlayerPrefs.DeleteKey(ActorLightKey);
+            PlayerPrefs.DeleteKey(NormalMapsKey);
+            PlayerPrefs.DeleteKey(HdPixelKey);
+            PlayerPrefs.DeleteKey(NormalStrengthKey);
             PlayerPrefs.SetInt("Darklight.Atmosphere",1);
             DarklightAtmosphereController.Current?.SetEffectsEnabled(true);
             SetQuality(level);
@@ -206,6 +220,9 @@ namespace Darklight
         public void SetShadowQuality(int mode)=>SetGraphicsValue(ShadowModeKey,mode,3);
         public void SetShadowStrength(int value)=>SetGraphicsValue(ShadowPowerKey,value,100);
         public void SetActorLighting(int value)=>SetGraphicsValue(ActorLightKey,value,120);
+        public void SetNormalMaps(bool enabled)=>SetGraphicsValue(NormalMapsKey,enabled?1:0,1);
+        public void SetHdPixel(bool enabled)=>SetGraphicsValue(HdPixelKey,enabled?1:0,1);
+        public void SetNormalStrength(int value)=>SetGraphicsValue(NormalStrengthKey,value,150);
         internal int ProjectionMode { get; private set; }
         internal float ProjectionPower { get; private set; }
 
@@ -269,8 +286,12 @@ namespace Darklight
         {
             if(renderer==null||renderer.sprite==null)return;
             renderer.GetPropertyBlock(textureBinding);
-            if(textureBinding.GetTexture(MainTexture)==renderer.sprite.texture)return;
-            textureBinding.SetTexture(MainTexture,renderer.sprite.texture);renderer.SetPropertyBlock(textureBinding);
+            bool texChanged=textureBinding.GetTexture(MainTexture)!=renderer.sprite.texture;
+            if(texChanged) textureBinding.SetTexture(MainTexture,renderer.sprite.texture);
+            bool normals=NormalMapsEnabled;
+            float nStrength=NormalStrengthPercent*.01f;
+            bool bound=DarklightNormalMapRegistry.Apply(renderer,textureBinding,normals,nStrength,activeChapter);
+            if(texChanged || bound || !normals) renderer.SetPropertyBlock(textureBinding);
         }
         void UpdateActorLighting()
         {
@@ -358,10 +379,12 @@ namespace Darklight
             weaponLight.enabled=showAuras&&form>0;
             if(weaponLight.enabled)
             {
+                bool lokiUltimate=IsStoriesUltimate(game,form);
+                float pulse=reduced?0f:Mathf.Sin(time*3.8f)*.08f;
                 weaponLight.transform.position=player.position+Vector3.up*(form==2?1.2f:.85f);
-                weaponLight.color=form==2?new Color(1f,.32f,.43f):DarklightFormController.ColorRuptura;
-                weaponLight.pointLightOuterRadius=form==2?4f:2.8f;
-                weaponLight.intensity=reduced?.33f:form==2?.63f:.54f;
+                weaponLight.color=lokiUltimate?UltimateLokiEmerald:(form==2?new Color(1f,.32f,.43f):DarklightFormController.ColorRuptura);
+                weaponLight.pointLightOuterRadius=lokiUltimate?4.6f:(form==2?4f:2.8f);
+                weaponLight.intensity=reduced?(lokiUltimate?.42f:.33f):(lokiUltimate?.72f+pulse:form==2?.63f:.54f);
             }
             var boss=showAuras?game.CurrentBoss:null;
             arconteLight.enabled=boss!=null&&boss.IsLucius&&boss.LuciusView?.appearance==DarklightLuciusAppearance.Arconte;

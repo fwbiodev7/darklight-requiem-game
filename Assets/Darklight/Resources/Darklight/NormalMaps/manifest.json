@@ -1,0 +1,933 @@
+{
+  "schemaVersion": 1,
+  "tool": "spritefusion-sprite-normals (MIT)",
+  "upstream": "https://github.com/Hugo-Dz/spritefusion-sprite-normals",
+  "backend": "python-numpy-faithful-port",
+  "elapsedSeconds": 121.02,
+  "allOk": true,
+  "totalAssets": 47,
+  "eightDirectionValidation": {
+    "FabiusStoriesV3_ArcaneCast_Charge": {
+      "present": [
+        "N",
+        "NE",
+        "E",
+        "SE",
+        "S",
+        "SW",
+        "W",
+        "NW"
+      ],
+      "complete_8dir": true
+    },
+    "FabiusStoriesV3_ArcaneCast": {
+      "present": [
+        "N",
+        "NE",
+        "E",
+        "SE",
+        "S",
+        "SW",
+        "W",
+        "NW"
+      ],
+      "complete_8dir": true
+    }
+  },
+  "assets": [
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\ApprovedMaps\\08\\Map.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\ApprovedMaps\\08\\Map_n.png",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0059,
+      "mean_z": 0.9873,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "a51f3bd6a5ff1e19",
+      "frame_size": null,
+      "source_rel": "Assets/Darklight/Resources/Darklight/ApprovedMaps/08/Map.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/ApprovedMaps/08/Map_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\ApprovedMaps\\08\\Foregrounds\\Layer00.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\ApprovedMaps\\08\\Foregrounds\\Layer00_n.png",
+      "dimensions": [
+        28,
+        103
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0059,
+      "mean_z": 0.8179,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "e6943262f9b50f19",
+      "frame_size": null,
+      "source_rel": "Assets/Darklight/Resources/Darklight/ApprovedMaps/08/Foregrounds/Layer00.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/ApprovedMaps/08/Foregrounds/Layer00_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\ApprovedMaps\\08\\Foregrounds\\Layer00HD.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\ApprovedMaps\\08\\Foregrounds\\Layer00HD_n.png",
+      "dimensions": [
+        84,
+        309
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0062,
+      "mean_z": 0.8929,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "05dfce1ff5053ed4",
+      "frame_size": null,
+      "source_rel": "Assets/Darklight/Resources/Darklight/ApprovedMaps/08/Foregrounds/Layer00HD.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/ApprovedMaps/08/Foregrounds/Layer00HD_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\ApprovedMaps\\08\\Foregrounds\\Layer01.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\ApprovedMaps\\08\\Foregrounds\\Layer01_n.png",
+      "dimensions": [
+        31,
+        104
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0058,
+      "mean_z": 0.8256,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "d9d5a67e2f9c4f9c",
+      "frame_size": null,
+      "source_rel": "Assets/Darklight/Resources/Darklight/ApprovedMaps/08/Foregrounds/Layer01.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/ApprovedMaps/08/Foregrounds/Layer01_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\ApprovedMaps\\08\\Foregrounds\\Layer01HD.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\ApprovedMaps\\08\\Foregrounds\\Layer01HD_n.png",
+      "dimensions": [
+        93,
+        312
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0061,
+      "mean_z": 0.8976,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "7ab1595fc6240c71",
+      "frame_size": null,
+      "source_rel": "Assets/Darklight/Resources/Darklight/ApprovedMaps/08/Foregrounds/Layer01HD.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/ApprovedMaps/08/Foregrounds/Layer01HD_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\ApprovedMaps\\08\\Foregrounds\\Layer02.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\ApprovedMaps\\08\\Foregrounds\\Layer02_n.png",
+      "dimensions": [
+        93,
+        103
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0061,
+      "mean_z": 0.927,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "1691fe69cd685053",
+      "frame_size": null,
+      "source_rel": "Assets/Darklight/Resources/Darklight/ApprovedMaps/08/Foregrounds/Layer02.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/ApprovedMaps/08/Foregrounds/Layer02_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\ApprovedMaps\\08\\Foregrounds\\Layer02FullHD.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\ApprovedMaps\\08\\Foregrounds\\Layer02FullHD_n.png",
+      "dimensions": [
+        186,
+        206
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0063,
+      "mean_z": 0.9312,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "0683b96d4ae707ce",
+      "frame_size": null,
+      "source_rel": "Assets/Darklight/Resources/Darklight/ApprovedMaps/08/Foregrounds/Layer02FullHD.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/ApprovedMaps/08/Foregrounds/Layer02FullHD_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\ApprovedMaps\\08\\Foregrounds\\Layer03.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\ApprovedMaps\\08\\Foregrounds\\Layer03_n.png",
+      "dimensions": [
+        70,
+        41
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0055,
+      "mean_z": 0.9066,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "593e69260f01ef68",
+      "frame_size": null,
+      "source_rel": "Assets/Darklight/Resources/Darklight/ApprovedMaps/08/Foregrounds/Layer03.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/ApprovedMaps/08/Foregrounds/Layer03_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\ApprovedMaps\\08\\Foregrounds\\Layer03FullHD.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\ApprovedMaps\\08\\Foregrounds\\Layer03FullHD_n.png",
+      "dimensions": [
+        140,
+        82
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0065,
+      "mean_z": 0.9119,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "f877435c46e9e7ac",
+      "frame_size": null,
+      "source_rel": "Assets/Darklight/Resources/Darklight/ApprovedMaps/08/Foregrounds/Layer03FullHD.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/ApprovedMaps/08/Foregrounds/Layer03FullHD_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\ApprovedMaps\\08\\Foregrounds\\Layer04.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\ApprovedMaps\\08\\Foregrounds\\Layer04_n.png",
+      "dimensions": [
+        80,
+        79
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0057,
+      "mean_z": 0.9135,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "abb2981f83790ddb",
+      "frame_size": null,
+      "source_rel": "Assets/Darklight/Resources/Darklight/ApprovedMaps/08/Foregrounds/Layer04.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/ApprovedMaps/08/Foregrounds/Layer04_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\ApprovedMaps\\08\\Foregrounds\\Layer04FullHD.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\ApprovedMaps\\08\\Foregrounds\\Layer04FullHD_n.png",
+      "dimensions": [
+        160,
+        158
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.006,
+      "mean_z": 0.9244,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "e54d42bec83700a0",
+      "frame_size": null,
+      "source_rel": "Assets/Darklight/Resources/Darklight/ApprovedMaps/08/Foregrounds/Layer04FullHD.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/ApprovedMaps/08/Foregrounds/Layer04FullHD_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\ApprovedMaps\\08\\Foregrounds\\Layer05.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\ApprovedMaps\\08\\Foregrounds\\Layer05_n.png",
+      "dimensions": [
+        65,
+        101
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0058,
+      "mean_z": 0.9069,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "4ac83d5975e7456c",
+      "frame_size": null,
+      "source_rel": "Assets/Darklight/Resources/Darklight/ApprovedMaps/08/Foregrounds/Layer05.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/ApprovedMaps/08/Foregrounds/Layer05_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\ApprovedMaps\\08\\Foregrounds\\Layer05FullHD.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\ApprovedMaps\\08\\Foregrounds\\Layer05FullHD_n.png",
+      "dimensions": [
+        130,
+        202
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0061,
+      "mean_z": 0.9169,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "6cab0f39c046284a",
+      "frame_size": null,
+      "source_rel": "Assets/Darklight/Resources/Darklight/ApprovedMaps/08/Foregrounds/Layer05FullHD.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/ApprovedMaps/08/Foregrounds/Layer05FullHD_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\ApprovedMaps\\08\\Foregrounds\\Layer06.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\ApprovedMaps\\08\\Foregrounds\\Layer06_n.png",
+      "dimensions": [
+        56,
+        36
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0052,
+      "mean_z": 0.877,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "dfaa4e4f633d680a",
+      "frame_size": null,
+      "source_rel": "Assets/Darklight/Resources/Darklight/ApprovedMaps/08/Foregrounds/Layer06.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/ApprovedMaps/08/Foregrounds/Layer06_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\ApprovedMaps\\08\\Foregrounds\\Layer06FullHD.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\ApprovedMaps\\08\\Foregrounds\\Layer06FullHD_n.png",
+      "dimensions": [
+        112,
+        72
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.006,
+      "mean_z": 0.8994,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "b79b7ed995222c92",
+      "frame_size": null,
+      "source_rel": "Assets/Darklight/Resources/Darklight/ApprovedMaps/08/Foregrounds/Layer06FullHD.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/ApprovedMaps/08/Foregrounds/Layer06FullHD_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\ApprovedMaps\\08\\Foregrounds\\Layer07.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\ApprovedMaps\\08\\Foregrounds\\Layer07_n.png",
+      "dimensions": [
+        55,
+        86
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0057,
+      "mean_z": 0.8983,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "65fbfe3d9b608a94",
+      "frame_size": null,
+      "source_rel": "Assets/Darklight/Resources/Darklight/ApprovedMaps/08/Foregrounds/Layer07.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/ApprovedMaps/08/Foregrounds/Layer07_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\ApprovedMaps\\08\\Foregrounds\\Layer07FullHD.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\ApprovedMaps\\08\\Foregrounds\\Layer07FullHD_n.png",
+      "dimensions": [
+        110,
+        172
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0064,
+      "mean_z": 0.902,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "096450bdc268283a",
+      "frame_size": null,
+      "source_rel": "Assets/Darklight/Resources/Darklight/ApprovedMaps/08/Foregrounds/Layer07FullHD.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/ApprovedMaps/08/Foregrounds/Layer07FullHD_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\ApprovedMaps\\08\\Foregrounds\\Layer08.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\ApprovedMaps\\08\\Foregrounds\\Layer08_n.png",
+      "dimensions": [
+        46,
+        54
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.006,
+      "mean_z": 0.9173,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "eaf15bde18dc5141",
+      "frame_size": null,
+      "source_rel": "Assets/Darklight/Resources/Darklight/ApprovedMaps/08/Foregrounds/Layer08.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/ApprovedMaps/08/Foregrounds/Layer08_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\ApprovedMaps\\08\\Foregrounds\\Layer08FullHD.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\ApprovedMaps\\08\\Foregrounds\\Layer08FullHD_n.png",
+      "dimensions": [
+        92,
+        108
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0056,
+      "mean_z": 0.9247,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "e928e96885582779",
+      "frame_size": null,
+      "source_rel": "Assets/Darklight/Resources/Darklight/ApprovedMaps/08/Foregrounds/Layer08FullHD.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/ApprovedMaps/08/Foregrounds/Layer08FullHD_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\ApprovedMaps\\08\\Foregrounds\\Layer09.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\ApprovedMaps\\08\\Foregrounds\\Layer09_n.png",
+      "dimensions": [
+        74,
+        73
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0057,
+      "mean_z": 0.909,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "da5be5ac4393f08b",
+      "frame_size": null,
+      "source_rel": "Assets/Darklight/Resources/Darklight/ApprovedMaps/08/Foregrounds/Layer09.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/ApprovedMaps/08/Foregrounds/Layer09_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\ApprovedMaps\\08\\Foregrounds\\Layer09FullHD.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\ApprovedMaps\\08\\Foregrounds\\Layer09FullHD_n.png",
+      "dimensions": [
+        148,
+        146
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.006,
+      "mean_z": 0.9139,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "ffe0bbefc44f3fe9",
+      "frame_size": null,
+      "source_rel": "Assets/Darklight/Resources/Darklight/ApprovedMaps/08/Foregrounds/Layer09FullHD.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/ApprovedMaps/08/Foregrounds/Layer09FullHD_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\ApprovedMaps\\08\\Foregrounds\\Layer10.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\ApprovedMaps\\08\\Foregrounds\\Layer10_n.png",
+      "dimensions": [
+        80,
+        121
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0059,
+      "mean_z": 0.9201,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "484bc4bc65f5b0ee",
+      "frame_size": null,
+      "source_rel": "Assets/Darklight/Resources/Darklight/ApprovedMaps/08/Foregrounds/Layer10.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/ApprovedMaps/08/Foregrounds/Layer10_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\ApprovedMaps\\08\\Foregrounds\\Layer10FullHD.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\ApprovedMaps\\08\\Foregrounds\\Layer10FullHD_n.png",
+      "dimensions": [
+        160,
+        242
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0064,
+      "mean_z": 0.9183,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "02e28e5bfd70531a",
+      "frame_size": null,
+      "source_rel": "Assets/Darklight/Resources/Darklight/ApprovedMaps/08/Foregrounds/Layer10FullHD.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/ApprovedMaps/08/Foregrounds/Layer10FullHD_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\ApprovedMaps\\08\\Foregrounds\\Layer11.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\ApprovedMaps\\08\\Foregrounds\\Layer11_n.png",
+      "dimensions": [
+        42,
+        97
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0055,
+      "mean_z": 0.8951,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "c6e10aaec639ed88",
+      "frame_size": null,
+      "source_rel": "Assets/Darklight/Resources/Darklight/ApprovedMaps/08/Foregrounds/Layer11.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/ApprovedMaps/08/Foregrounds/Layer11_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\ApprovedMaps\\08\\Foregrounds\\Layer11FullHD.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\ApprovedMaps\\08\\Foregrounds\\Layer11FullHD_n.png",
+      "dimensions": [
+        84,
+        194
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0061,
+      "mean_z": 0.8979,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "abdd9b079e6904e1",
+      "frame_size": null,
+      "source_rel": "Assets/Darklight/Resources/Darklight/ApprovedMaps/08/Foregrounds/Layer11FullHD.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/ApprovedMaps/08/Foregrounds/Layer11FullHD_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\ApprovedMaps\\08\\Foregrounds\\Layer12.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\ApprovedMaps\\08\\Foregrounds\\Layer12_n.png",
+      "dimensions": [
+        39,
+        96
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0058,
+      "mean_z": 0.8875,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "003ae93e8172372f",
+      "frame_size": null,
+      "source_rel": "Assets/Darklight/Resources/Darklight/ApprovedMaps/08/Foregrounds/Layer12.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/ApprovedMaps/08/Foregrounds/Layer12_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\ApprovedMaps\\08\\Foregrounds\\Layer12FullHD.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\ApprovedMaps\\08\\Foregrounds\\Layer12FullHD_n.png",
+      "dimensions": [
+        78,
+        192
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0063,
+      "mean_z": 0.8848,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "bf6e21ef2cb1753e",
+      "frame_size": null,
+      "source_rel": "Assets/Darklight/Resources/Darklight/ApprovedMaps/08/Foregrounds/Layer12FullHD.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/ApprovedMaps/08/Foregrounds/Layer12FullHD_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\ApprovedMaps\\08\\Foregrounds\\Layer13.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\ApprovedMaps\\08\\Foregrounds\\Layer13_n.png",
+      "dimensions": [
+        29,
+        79
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0055,
+      "mean_z": 0.8381,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "ef4be536ad42c987",
+      "frame_size": null,
+      "source_rel": "Assets/Darklight/Resources/Darklight/ApprovedMaps/08/Foregrounds/Layer13.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/ApprovedMaps/08/Foregrounds/Layer13_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\ApprovedMaps\\08\\Foregrounds\\Layer13FullHD.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\ApprovedMaps\\08\\Foregrounds\\Layer13FullHD_n.png",
+      "dimensions": [
+        58,
+        158
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0061,
+      "mean_z": 0.8622,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "e0ec7c54af5c93cf",
+      "frame_size": null,
+      "source_rel": "Assets/Darklight/Resources/Darklight/ApprovedMaps/08/Foregrounds/Layer13FullHD.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/ApprovedMaps/08/Foregrounds/Layer13FullHD_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\ApprovedMaps\\08\\Foregrounds\\Layer14.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\ApprovedMaps\\08\\Foregrounds\\Layer14_n.png",
+      "dimensions": [
+        27,
+        81
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0058,
+      "mean_z": 0.8392,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "84089f759c0fd289",
+      "frame_size": null,
+      "source_rel": "Assets/Darklight/Resources/Darklight/ApprovedMaps/08/Foregrounds/Layer14.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/ApprovedMaps/08/Foregrounds/Layer14_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\ApprovedMaps\\08\\Foregrounds\\Layer14FullHD.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\ApprovedMaps\\08\\Foregrounds\\Layer14FullHD_n.png",
+      "dimensions": [
+        54,
+        162
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0061,
+      "mean_z": 0.8822,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "987d7e2203cab871",
+      "frame_size": null,
+      "source_rel": "Assets/Darklight/Resources/Darklight/ApprovedMaps/08/Foregrounds/Layer14FullHD.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/ApprovedMaps/08/Foregrounds/Layer14FullHD_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\FabiusStories\\FabiusStoriesV3_ArcaneCast_Charge_N.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\FabiusStories\\FabiusStoriesV3_ArcaneCast_Charge_N_n.png",
+      "dimensions": [
+        3904,
+        1952
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0065,
+      "mean_z": 0.9927,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "34559a6c55aeea17",
+      "frame_size": [
+        976,
+        976
+      ],
+      "source_rel": "Assets/Darklight/Resources/Darklight/FabiusStories/FabiusStoriesV3_ArcaneCast_Charge_N.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/FabiusStories/FabiusStoriesV3_ArcaneCast_Charge_N_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\FabiusStories\\FabiusStoriesV3_ArcaneCast_Charge_NE.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\FabiusStories\\FabiusStoriesV3_ArcaneCast_Charge_NE_n.png",
+      "dimensions": [
+        3904,
+        1952
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0064,
+      "mean_z": 0.9925,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "c156b20fcf7134d2",
+      "frame_size": [
+        976,
+        976
+      ],
+      "source_rel": "Assets/Darklight/Resources/Darklight/FabiusStories/FabiusStoriesV3_ArcaneCast_Charge_NE.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/FabiusStories/FabiusStoriesV3_ArcaneCast_Charge_NE_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\FabiusStories\\FabiusStoriesV3_ArcaneCast_Charge_E.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\FabiusStories\\FabiusStoriesV3_ArcaneCast_Charge_E_n.png",
+      "dimensions": [
+        3904,
+        1952
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0064,
+      "mean_z": 0.9926,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "e5bd088793f94662",
+      "frame_size": [
+        976,
+        976
+      ],
+      "source_rel": "Assets/Darklight/Resources/Darklight/FabiusStories/FabiusStoriesV3_ArcaneCast_Charge_E.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/FabiusStories/FabiusStoriesV3_ArcaneCast_Charge_E_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\FabiusStories\\FabiusStoriesV3_ArcaneCast_Charge_SE.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\FabiusStories\\FabiusStoriesV3_ArcaneCast_Charge_SE_n.png",
+      "dimensions": [
+        3904,
+        1952
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0065,
+      "mean_z": 0.9908,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "d35804fbc8e45044",
+      "frame_size": [
+        976,
+        976
+      ],
+      "source_rel": "Assets/Darklight/Resources/Darklight/FabiusStories/FabiusStoriesV3_ArcaneCast_Charge_SE.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/FabiusStories/FabiusStoriesV3_ArcaneCast_Charge_SE_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\FabiusStories\\FabiusStoriesV3_ArcaneCast_Charge_S.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\FabiusStories\\FabiusStoriesV3_ArcaneCast_Charge_S_n.png",
+      "dimensions": [
+        3904,
+        1952
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0065,
+      "mean_z": 0.9909,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "83159ea0879af30c",
+      "frame_size": [
+        976,
+        976
+      ],
+      "source_rel": "Assets/Darklight/Resources/Darklight/FabiusStories/FabiusStoriesV3_ArcaneCast_Charge_S.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/FabiusStories/FabiusStoriesV3_ArcaneCast_Charge_S_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\FabiusStories\\FabiusStoriesV3_ArcaneCast_Charge_SW.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\FabiusStories\\FabiusStoriesV3_ArcaneCast_Charge_SW_n.png",
+      "dimensions": [
+        3904,
+        1952
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0065,
+      "mean_z": 0.9914,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "fb0d4d0180d3177a",
+      "frame_size": [
+        976,
+        976
+      ],
+      "source_rel": "Assets/Darklight/Resources/Darklight/FabiusStories/FabiusStoriesV3_ArcaneCast_Charge_SW.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/FabiusStories/FabiusStoriesV3_ArcaneCast_Charge_SW_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\FabiusStories\\FabiusStoriesV3_ArcaneCast_Charge_W.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\FabiusStories\\FabiusStoriesV3_ArcaneCast_Charge_W_n.png",
+      "dimensions": [
+        3904,
+        1952
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0065,
+      "mean_z": 0.9928,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "7a64d20a389089be",
+      "frame_size": [
+        976,
+        976
+      ],
+      "source_rel": "Assets/Darklight/Resources/Darklight/FabiusStories/FabiusStoriesV3_ArcaneCast_Charge_W.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/FabiusStories/FabiusStoriesV3_ArcaneCast_Charge_W_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\FabiusStories\\FabiusStoriesV3_ArcaneCast_Charge_NW.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\FabiusStories\\FabiusStoriesV3_ArcaneCast_Charge_NW_n.png",
+      "dimensions": [
+        3904,
+        1952
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0065,
+      "mean_z": 0.9923,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "0f76a304fc58afd7",
+      "frame_size": [
+        976,
+        976
+      ],
+      "source_rel": "Assets/Darklight/Resources/Darklight/FabiusStories/FabiusStoriesV3_ArcaneCast_Charge_NW.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/FabiusStories/FabiusStoriesV3_ArcaneCast_Charge_NW_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\FabiusStories\\FabiusStoriesV3_ArcaneCast_N.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\FabiusStories\\FabiusStoriesV3_ArcaneCast_N_n.png",
+      "dimensions": [
+        3904,
+        1952
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0065,
+      "mean_z": 0.9926,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "5fcda8a55f5266f6",
+      "frame_size": [
+        976,
+        976
+      ],
+      "source_rel": "Assets/Darklight/Resources/Darklight/FabiusStories/FabiusStoriesV3_ArcaneCast_N.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/FabiusStories/FabiusStoriesV3_ArcaneCast_N_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\FabiusStories\\FabiusStoriesV3_ArcaneCast_NE.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\FabiusStories\\FabiusStoriesV3_ArcaneCast_NE_n.png",
+      "dimensions": [
+        3904,
+        1952
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0064,
+      "mean_z": 0.9926,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "0789cacde47ee90d",
+      "frame_size": [
+        976,
+        976
+      ],
+      "source_rel": "Assets/Darklight/Resources/Darklight/FabiusStories/FabiusStoriesV3_ArcaneCast_NE.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/FabiusStories/FabiusStoriesV3_ArcaneCast_NE_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\FabiusStories\\FabiusStoriesV3_ArcaneCast_E.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\FabiusStories\\FabiusStoriesV3_ArcaneCast_E_n.png",
+      "dimensions": [
+        3904,
+        1952
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0065,
+      "mean_z": 0.9903,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "6c4ac381c7a2fbae",
+      "frame_size": [
+        976,
+        976
+      ],
+      "source_rel": "Assets/Darklight/Resources/Darklight/FabiusStories/FabiusStoriesV3_ArcaneCast_E.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/FabiusStories/FabiusStoriesV3_ArcaneCast_E_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\FabiusStories\\FabiusStoriesV3_ArcaneCast_SE.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\FabiusStories\\FabiusStoriesV3_ArcaneCast_SE_n.png",
+      "dimensions": [
+        3904,
+        1952
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0065,
+      "mean_z": 0.9913,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "fecfb6cc0e6bf883",
+      "frame_size": [
+        976,
+        976
+      ],
+      "source_rel": "Assets/Darklight/Resources/Darklight/FabiusStories/FabiusStoriesV3_ArcaneCast_SE.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/FabiusStories/FabiusStoriesV3_ArcaneCast_SE_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\FabiusStories\\FabiusStoriesV3_ArcaneCast_S.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\FabiusStories\\FabiusStoriesV3_ArcaneCast_S_n.png",
+      "dimensions": [
+        3904,
+        1952
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0065,
+      "mean_z": 0.9911,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "4b3e87887b8f5683",
+      "frame_size": [
+        976,
+        976
+      ],
+      "source_rel": "Assets/Darklight/Resources/Darklight/FabiusStories/FabiusStoriesV3_ArcaneCast_S.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/FabiusStories/FabiusStoriesV3_ArcaneCast_S_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\FabiusStories\\FabiusStoriesV3_ArcaneCast_SW.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\FabiusStories\\FabiusStoriesV3_ArcaneCast_SW_n.png",
+      "dimensions": [
+        3904,
+        1952
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0065,
+      "mean_z": 0.9911,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "767d56436cffbbec",
+      "frame_size": [
+        976,
+        976
+      ],
+      "source_rel": "Assets/Darklight/Resources/Darklight/FabiusStories/FabiusStoriesV3_ArcaneCast_SW.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/FabiusStories/FabiusStoriesV3_ArcaneCast_SW_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\FabiusStories\\FabiusStoriesV3_ArcaneCast_W.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\FabiusStories\\FabiusStoriesV3_ArcaneCast_W_n.png",
+      "dimensions": [
+        3904,
+        1952
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0065,
+      "mean_z": 0.9921,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "b0b59acc46e657e6",
+      "frame_size": [
+        976,
+        976
+      ],
+      "source_rel": "Assets/Darklight/Resources/Darklight/FabiusStories/FabiusStoriesV3_ArcaneCast_W.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/FabiusStories/FabiusStoriesV3_ArcaneCast_W_n.png"
+    },
+    {
+      "source": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\FabiusStories\\FabiusStoriesV3_ArcaneCast_NW.png",
+      "normal": "C:\\Users\\Usuario\\Documents\\Codex\\2026-10-10\\f\\work\\hd-pixel-064\\Assets\\Darklight\\Resources\\Darklight\\NormalMaps\\FabiusStories\\FabiusStoriesV3_ArcaneCast_NW_n.png",
+      "dimensions": [
+        3904,
+        1952
+      ],
+      "same_dimensions": true,
+      "alpha_exact": true,
+      "max_unit_length_error": 0.0065,
+      "mean_z": 0.9925,
+      "ok": true,
+      "skipped": false,
+      "source_sha256": "e08e24c0fe587a9e",
+      "frame_size": [
+        976,
+        976
+      ],
+      "source_rel": "Assets/Darklight/Resources/Darklight/FabiusStories/FabiusStoriesV3_ArcaneCast_NW.png",
+      "normal_rel": "Assets/Darklight/Resources/Darklight/NormalMaps/FabiusStories/FabiusStoriesV3_ArcaneCast_NW_n.png"
+    }
+  ]
+}

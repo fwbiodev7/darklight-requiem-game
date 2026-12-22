@@ -209,6 +209,8 @@ namespace Darklight
             PlayerPrefs.SetInt("Darklight.Atmosphere",1);
             DarklightAtmosphereController.Current?.SetEffectsEnabled(true);
             SetQuality(level);
+            if (!NormalMapsEnabled)
+                DarklightNormalMapRegistry.UnloadUnused();
         }
         void SetGraphicsValue(string key,int value,int maximum)
         {
@@ -220,7 +222,15 @@ namespace Darklight
         public void SetShadowQuality(int mode)=>SetGraphicsValue(ShadowModeKey,mode,3);
         public void SetShadowStrength(int value)=>SetGraphicsValue(ShadowPowerKey,value,100);
         public void SetActorLighting(int value)=>SetGraphicsValue(ActorLightKey,value,120);
-        public void SetNormalMaps(bool enabled)=>SetGraphicsValue(NormalMapsKey,enabled?1:0,1);
+        public void SetNormalMaps(bool enabled)
+        {
+            SetGraphicsValue(NormalMapsKey, enabled ? 1 : 0, 1);
+            if (!enabled)
+            {
+                DarklightNormalMapRegistry.UnloadUnused();
+                Resources.UnloadUnusedAssets();
+            }
+        }
         public void SetHdPixel(bool enabled)=>SetGraphicsValue(HdPixelKey,enabled?1:0,1);
         public void SetNormalStrength(int value)=>SetGraphicsValue(NormalStrengthKey,value,150);
         internal int ProjectionMode { get; private set; }

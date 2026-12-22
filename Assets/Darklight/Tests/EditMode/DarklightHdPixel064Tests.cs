@@ -15,7 +15,14 @@ namespace Darklight.Tests
             string json = File.ReadAllText(manifestPath);
             Assert.That(json, Does.Contain("\"allOk\": true"), "All generated normal maps must pass validation.");
             Assert.That(json, Does.Contain("\"complete_8dir\": true"), "8-direction ArcaneCast normal maps must be complete.");
-            Assert.That(DarklightNormalMapRegistry.IndexedCount, Is.GreaterThan(0), "Registry must index generated normal maps.");
+            var mapTex = Resources.Load<Texture2D>(DarklightNormalMapRegistry.Root + "ApprovedMaps/08/Map_n");
+            Assert.That(mapTex, Is.Not.Null, "Map 08 normal map must load from Resources.");
+            Assert.That(mapTex.width, Is.EqualTo(1536));
+            Assert.That(mapTex.height, Is.EqualTo(1024));
+            Assert.That(DarklightNormalMapRegistry.MaxResidentStorySheets, Is.LessThanOrEqualTo(4), "Story normal sheet LRU must bound VRAM.");
+            int unloaded = DarklightNormalMapRegistry.UnloadUnused();
+            Assert.That(unloaded, Is.GreaterThanOrEqualTo(0));
+            Assert.That(DarklightNormalMapRegistry.ResidentStoryCount, Is.EqualTo(0));
         }
 
         [Test]

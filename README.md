@@ -8,9 +8,9 @@
 
 *Atravesse o Véu e enfrente seu irmão nas ruínas de Vespera.*
 
-[![Status](https://img.shields.io/badge/Vers%C3%A3o-Pr%C3%A9--Oficial%200.6.3-c9973e?style=flat-square)](https://github.com/fwbiodev7/darklight-requiem-game/releases)
+[![Status](https://img.shields.io/badge/Vers%C3%A3o-Pr%C3%A9--Oficial%200.6.4-2bb89c?style=flat-square)](https://github.com/fwbiodev7/darklight-requiem-game/releases)
 [![Engine](https://img.shields.io/badge/Unity-6000.6%20URP%202D-1f2937?style=flat-square&logo=unity)](https://unity.com/)
-[![Performance](https://img.shields.io/badge/1080p%20RTX%203050-120%20FPS%20%7C%201%25%20Low%20105-2bb89c?style=flat-square)](#desempenho-real-rtx-3050-1080p)
+[![Normal Maps](https://img.shields.io/badge/Normal%20Maps-294%20BC5%20%28-75%25%20VRAM%29-16a34a?style=flat-square)](Docs/GOTHIC_ECLIPSE_HD_20_RESEARCH.md)
 [![PixelFX](https://img.shields.io/badge/PixelFX-48%20efeitos%20MIT-7c3aed?style=flat-square)](Docs/Darklight/ThirdParty/PixelFX-MIT.txt)
 [![Site](https://img.shields.io/badge/Site%20Oficial-darklightrequiemgame.vercel.app-9b1c31?style=flat-square)](https://darklightrequiemgame.vercel.app)
 
@@ -18,7 +18,19 @@
 
 ---
 
-## Destaques das Últimas Atualizações (`0.6` → `0.6.3-pre`)
+## Destaques das Últimas Atualizações (`0.6` → `0.6.4-pre`)
+
+### Gothic Eclipse HD Rendering 2.0 (`0.6.4-pre`)
+- **Normal Map Pipeline global (`294/294` validados em BC5):** integração do algoritmo open source [`Hugo-Dz/spritefusion-sprite-normals`](https://github.com/Hugo-Dz/spritefusion-sprite-normals) (**MIT**) cobrindo **todos os 10 mapas (`01`–`10`)** e **16 planilhas 8-direções** do Deus das Histórias (`3904×1952`).
+- **Compressão BC5 (-75% VRAM):** erro angular médio `< 0,03°` com reconstrução automática de `Z` no shader `RemasterSpriteLit.shader` e carregamento sob demanda (LRU máx. 4 planilhas).
+- **Material Evolution 1.0 & Living World 2.0:** perfis individuais por mapa e classificação automática de materiais em runtime (`metal/Katana`, `pedra molhada`, `madeira`, `tecido`, `vegetação` com `_WindSway`, `magia` emissiva), além de água pixel art reativa (`ReactiveWaterHD`), feixes direcionais únicos e luz indireta econômica (`IndirectBounceHD`).
+- **Ultimate Loki Power Evolution:** aura esmeralda dinâmica (6 fios temporais + 7 fragmentos rúnicos), `ContactLight` esmeralda na transformação e impactos arcanos, e ressonância luminosa no ambiente.
+- **Opções gráficas escaláveis:** `Normal Maps (HD Pixel)`, `Força do Relevo (0%–150%)` e `HD Pixel (Global 10 Mapas)` em *Opções → Vídeo / Gráficos*.
+- **Benchmark RTX 3050 (`1920×1080`):** build `2,85 GB` (`-0,08 GB` vs `0.6.3`), VRAM `3212 MB` (`-113 MB` vs `0.6.3`), RAM `851,9 MB`, GPU `66%`, `0` erros no `Player.log`.
+
+<p align="center">
+  <img src="Docs/Images/Showcase064/ultimate-loki-064.gif" alt="Ultimate Loki — Aura Esmeralda e Golpe Pesado 0.6.4" width="68%" />
+</p>
 
 ### Árvore de Conquistas 2.0 (`0.6.3-pre`)
 - **25 medalhões exclusivos** (`Medals31.png`, grade 5×5) distribuídos em ramos navegáveis com **contadores ao vivo** (`CAPÍTULOS 10/10`, `RELÍQUIAS 10/10`, `ASCENSÃO 4/4`).
@@ -69,6 +81,7 @@
 
 ## Histórico de Versões Recentes
 
+- **`0.6.4-pre`** — **Gothic Eclipse HD Rendering 2.0**: 294 Normal Maps (BC5, `-75%` VRAM) nos 10 mapas e 8 direções, perfis visuais individuais por região, `Material Evolution 1.0`, `Living World 2.0` (`_WindSway` + vento global), água pixel art reativa e **Ultimate Loki** esmeralda.
 - **`0.6.3-pre`** — Achievement Evolution 2.0 (6 raridades, zoom/pan, datas, secretas), Depth Evolution nos 10 mapas, `PrewarmCombat` (+24,3 FPS no 1% low) e licenças oficiais Leira PixelFX.
 - **`0.6.2-pre`** — Substituição exclusiva de impactos, cortes e faíscas legados pelo PixelFX, perfis individuais por efeito e deduplicação por frame.
 - **`0.6.1-pre`** — Integração funcional de 48 efeitos PixelFX (MIT) em pool reutilizável, correção da altura de impacto e auditoria completa das 25 conquistas.

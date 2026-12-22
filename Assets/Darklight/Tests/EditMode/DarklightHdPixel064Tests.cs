@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using NUnit.Framework;
 using UnityEngine;
@@ -73,34 +74,68 @@ namespace Darklight.Tests
         }
 
         [Test]
-        public void Map08HdPixelLab_OnlyTargetsChapter7()
+        public void GothicEclipse20_AllTenMapsHaveDistinctVisualProfilesAndDepthLayers()
         {
-            var root = new GameObject("MapLabTest").transform;
+            Assert.That(DarklightGothicEclipseProfiles.Count, Is.EqualTo(10));
+            var uniqueShafts = new HashSet<string>();
+            var root = new GameObject("MapGlobalHD20Test").transform;
             try
             {
-                var map = new DarklightMapDefinition
-                {
-                    Bounds = new Rect(-10, -10, 20, 20),
-                    Art = new DarklightMapArt()
-                };
                 DarklightMap08DepthPilot.Enabled = true;
                 DarklightMap08DepthPilot.HdPixelEvolutionEnabled = true;
 
-                DarklightMap08DepthPilot.Attach(root, 0, map);
-                var map01 = root.Find("DepthLayer_Map01");
-                Assert.That(map01, Is.Not.Null);
-                Assert.That(map01.Find("GothicEclipseShaftHD"), Is.Null, "Non-lab maps must preserve 0.6.3 look.");
+                for (int ch = 0; ch < 10; ch++)
+                {
+                    var p = DarklightGothicEclipseProfiles.ForChapter(ch);
+                    Assert.That(p.RegionName, Is.Not.Empty);
+                    uniqueShafts.Add($"{p.ShaftColor.r:F2},{p.ShaftColor.g:F2},{p.ShaftColor.b:F2},{p.ShaftAngle:F2}");
 
-                DarklightMap08DepthPilot.Attach(root, 7, map);
-                var map08 = root.Find("DepthLayer_Map08");
-                Assert.That(map08, Is.Not.Null);
-                Assert.That(map08.Find("GothicEclipseShaftHD"), Is.Not.Null, "Map 08 lab must spawn directional eclipse shaft.");
-                Assert.That(map08.Find("AbyssMistMidHD"), Is.Not.Null, "Map 08 lab must spawn layered mid mist.");
-                Assert.That(map08.Find("ObsidianReflectionHD"), Is.Not.Null, "Map 08 lab must spawn obsidian glint.");
+                    var mapDef = DarklightMapDefinition.ForChapter(ch);
+                    DarklightMap08DepthPilot.Attach(root, ch, mapDef);
+                    var host = root.Find($"DepthLayer_Map{ch + 1:00}");
+                    Assert.That(host, Is.Not.Null, $"Map {ch + 1:00} must have depth host.");
+                    Assert.That(host.Find("GothicEclipseShaftHD"), Is.Not.Null, $"Map {ch + 1:00} must have directional shaft.");
+                    Assert.That(host.Find("AbyssMistMidHD"), Is.Not.Null, $"Map {ch + 1:00} must have layered mid mist.");
+                    Assert.That(host.Find("IndirectBounceHD"), Is.Not.Null, $"Map {ch + 1:00} must have indirect bounce.");
+                    Assert.That(host.GetComponent<DarklightWindController>(), Is.Not.Null, $"Map {ch + 1:00} must attach wind controller.");
+                    if (p.HasWater || p.Wetness >= 0.45f)
+                        Assert.That(host.Find("ReactiveWaterHD"), Is.Not.Null, $"Wet/water Map {ch + 1:00} must attach ReactiveWaterHD.");
+                }
+
+                Assert.That(uniqueShafts.Count, Is.EqualTo(10), "Each of the 10 maps must have a distinct directional lighting identity.");
             }
             finally
             {
                 Object.DestroyImmediate(root.gameObject);
+            }
+        }
+
+        [Test]
+        public void MaterialClassifier_SeparatesKatanaFoliageClothMagicAndStone()
+        {
+            Assert.That(DarklightGothicEclipseProfiles.ClassifyMaterial("KatanaBlade"), Is.EqualTo(DarklightMaterialClass.Metal));
+            Assert.That(DarklightGothicEclipseProfiles.ClassifyMaterial("ArvoreCopa"), Is.EqualTo(DarklightMaterialClass.Foliage));
+            Assert.That(DarklightGothicEclipseProfiles.ClassifyMaterial("BandeiraSul"), Is.EqualTo(DarklightMaterialClass.Cloth));
+            Assert.That(DarklightGothicEclipseProfiles.ClassifyMaterial("CristalEclipse"), Is.EqualTo(DarklightMaterialClass.Magic));
+            Assert.That(DarklightGothicEclipseProfiles.ClassifyMaterial("MuroBasalto"), Is.EqualTo(DarklightMaterialClass.Stone));
+        }
+
+        [Test]
+        public void WindController_ReactsToCombatAndUltimateLokiResonance()
+        {
+            var go = new GameObject("WindTest");
+            var wind = go.AddComponent<DarklightWindController>();
+            try
+            {
+                wind.Configure(7);
+                DarklightWindController.PulseImpact(new Vector2(2f, -3f), 0.9f);
+                Assert.That(wind.ActiveImpactStrength, Is.GreaterThan(0.5f));
+                DarklightWindController.SetLokiResonance(new Vector2(1f, 1f), 1f);
+                Assert.That(wind.ActiveLokiResonance, Is.EqualTo(1f));
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
             }
         }
     }

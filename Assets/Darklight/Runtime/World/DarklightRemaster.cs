@@ -31,7 +31,7 @@ namespace Darklight
         public static string AmbientPresetName(int chapter) => Presets[RegionPresets[Mathf.Clamp(chapter,0,9)]].Name;
         internal static readonly Color ArconteLight = new Color(.24f,1f,.38f);
         internal static readonly Color ArconteViolet = new Color(.64f,.24f,1f);
-        internal static readonly Color UltimateLokiEmerald = new Color(.14f,.96f,.56f);
+        public static readonly Color UltimateLokiEmerald = new Color(.14f,.96f,.56f);
         internal static bool IsStoriesUltimate(DarklightCampaign game, int form) =>
             game != null && game.EquippedCosmetic == 1 && form == 2;
         int activeChapter = -1;
@@ -172,6 +172,7 @@ namespace Darklight
             lighting.contactStarts[slot]=Time.unscaledTime;
             lighting.contactDurations[slot]=duration;
             lighting.contactStrengths[slot]=intensity;
+            DarklightWindController.PulseImpact(position, Mathf.Clamp01(intensity));
         }
         internal static Vector2 LampPosition(Vector2 checkpoint) => checkpoint + new Vector2(.6f,-1.6f);
 
@@ -386,6 +387,9 @@ namespace Darklight
             }
             int form=game?.PresentedForm??0;
             bool showAuras=QualityLevel>0&&game?.Active==true;
+            bool isLokiUlt=showAuras&&IsStoriesUltimate(game,form);
+            DarklightWindController.SetLokiResonance(player.position, isLokiUlt?1f:0f);
+            DarklightWindController.NotifyPlayerMove(player.position);
             weaponLight.enabled=showAuras&&form>0;
             if(weaponLight.enabled)
             {

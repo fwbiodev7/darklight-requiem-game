@@ -8,6 +8,12 @@ Shader "Darklight/Remaster/SpriteLit"
         [PerRendererData] _DLNormalMap("Sprite Fusion Normal",2D)="bump"{}
         _UseNormalMap("Use Normal Map",Float)=0
         _NormalStrength("Normal Strength",Range(0,2))=1.0
+        _MaterialSpecular("Specular Strength",Range(0,1))=0.35
+        _MaterialRoughness("Roughness",Range(0.05,1))=0.55
+        _MaterialWetness("Wetness",Range(0,1))=0.0
+        _MaterialEmissive("Emissive Strength",Range(0,2))=0.0
+        _MaterialRim("Rim Strength",Range(0,1))=0.30
+        _WindSway("Wind Sway",Range(0,1))=0.0
         _VampireMask("Original palette selectors",2D)="black"{}
         _Color("Tint",Color)=(1,1,1,1)
         _VampireForm("Form",Float)=0
@@ -48,8 +54,23 @@ Shader "Darklight/Remaster/SpriteLit"
             half4 _Color;float _VampireForm,_WholeSprite,_AlphaClip,_WholeFrameId,_ResonanceTint,_BridgeForeground,_RuinFists;
             float4 _CanonicalSkinShift,_MantleMotion,_MantleOrigin,_UnarmedResponse,_IdleBreath;
             float _ActorLightStrength,_UseNormalMap,_NormalStrength;float4 _ActorLightDirection,_ActorLightColor,_ActorLightBounds,_ActorTexel;
+            float _MaterialSpecular,_MaterialRoughness,_MaterialWetness,_MaterialEmissive,_MaterialRim,_WindSway;
             CBUFFER_END
             float _BridgeActorVisible;float4 _BridgeActorBounds;
+            float4 _DLGlobalWind,_DLImpactPulse,_DLLokiEmerald;
+            float _DLBandSteps,_DLRegionWetness;
+
+            // Decodes both standard RGB tangent-space normals and 2-channel BC5 (RG + reconstructed Z).
+            half3 DecodeSpriteNormal(half4 rawN, float strength)
+            {
+                half2 nxy=(rawN.xy*2.0-1.0)*strength;
+                nxy.x*=unity_SpriteProps.x<0?-1.0:1.0;
+                nxy.y*=unity_SpriteProps.y<0?-1.0:1.0;
+                half zFromTex=rawN.z*2.0-1.0;
+                half zRecon=sqrt(max(0.01h,1.0h-saturate(dot(nxy,nxy))));
+                half nz=rawN.z<0.02h?zRecon:max(0.05h,zFromTex);
+                return normalize(half3(nxy,nz));
+            }
             Varyings LitVertex(Attributes input)
             {
                 if (_UnarmedResponse.w != 0)
@@ -74,9 +95,24 @@ Shader "Darklight/Remaster/SpriteLit"
                     input.positionOS.x += hair * _MantleMotion.y + hem * _MantleMotion.z;
                 }
                 input.positionOS.xy += input.positionOS.y * _IdleBreath.xy;
+                if (_WindSway > 0.001)
+                {
+                    float tip = saturate(input.positionOS.y * 0.65);
+                    float wPhase = _DLGlobalWind.z * (1.8 + _DLGlobalWind.w * 0.7) + input.positionOS.x * 2.1;
+                    float sway = sin(wPhase) * 0.045 * _DLGlobalWind.x * tip * _WindSway;
+                    input.positionOS.x += sway;
+                }
                 SetUpSpriteInstanceProperties();input.positionOS=UnityFlipSprite(input.positionOS,unity_SpriteProps.xy);
                 Varyings o=CommonLitVertex(input);o.color=input.color*_Color*unity_SpriteColor;
-                o.bridgeWorld=TransformObjectToWorld(input.positionOS).xy;return o;
+                o.bridgeWorld=TransformObjectToWorld(input.positionOS).xy;
+                if (_WindSway > 0.001 && _DLImpactPulse.z > 0.01)
+                {
+                    float2 delta = o.bridgeWorld - _DLImpactPulse.xy;
+                    float dist = max(0.35, length(delta));
+                    float push = saturate(1.0 - dist / 3.2) * _DLImpactPulse.z * 0.09 * _WindSway;
+                    o.positionCS.xy += (delta / dist) * push * 0.04;
+                }
+                return o;
             }
             half4 LitFragment(Varyings input):SV_Target
             {
@@ -139,11 +175,35 @@ Shader "Darklight/Remaster/SpriteLit"
                 if(_UseNormalMap>.5)
                 {
                     half4 rawN=SAMPLE_TEXTURE2D(_DLNormalMap,sampler_DLNormalMap,input.uv);
-                    half2 nxy=(rawN.xy*2.0-1.0)*_NormalStrength;
-                    nxy.x*=unity_SpriteProps.x<0?-1.0:1.0;
-                    nxy.y*=unity_SpriteProps.y<0?-1.0:1.0;
-                    half nz=max(0.05,rawN.z*2.0-1.0);
-                    normalTS=normalize(half3(nxy,nz));
+                    normalTS=DecodeSpriteNormal(rawN,_NormalStrength);
+                }
+                // Material Evolution 1.0: differentiate polished metal (Katana/armor), wet stone, and soft cloth.
+                half luma=dot(main.rgb,half3(0.2126h,0.7152h,0.0722h));
+                half chroma=max(main.r,max(main.g,main.b))-min(main.r,min(main.g,main.b));
+                half metalMask=smoothstep(0.24h,0.70h,luma)*(1.0h-smoothstep(0.08h,0.28h,chroma));
+                half wetEff=max(_MaterialWetness,_DLRegionWetness*0.35h);
+                if(_UseNormalMap>.5 && (_MaterialSpecular>0.01 || wetEff>0.05))
+                {
+                    half3 lightDir=normalize(half3(_ActorLightDirection.xy,0.72h));
+                    half ndl=saturate(dot(normalTS,lightDir));
+                    if(_DLBandSteps>1.5)
+                        ndl=floor(ndl*_DLBandSteps+0.5h)/_DLBandSteps;
+                    half specPow=lerp(18.0h,5.0h,saturate(_MaterialRoughness));
+                    half spec=pow(ndl,specPow)*(_MaterialSpecular*metalMask*0.42h+wetEff*0.14h*(1.0h-metalMask));
+                    main.rgb+=lerp(half3(0.76h,0.82h,0.96h),_ActorLightColor.rgb,0.45h)*spec;
+                }
+                if(_MaterialEmissive>0.001)
+                {
+                    half emMask=smoothstep(0.45h,0.85h,luma);
+                    main.rgb+=main.rgb*emMask*_MaterialEmissive*0.28h;
+                }
+                // Reactive World: subtle emerald rim when Ultimate Loki resonates nearby.
+                if(_DLLokiEmerald.w>0.01)
+                {
+                    float dLoki=length(input.bridgeWorld-_DLLokiEmerald.xy);
+                    float fall=saturate(1.0-dLoki/5.4)*_DLLokiEmerald.w;
+                    float edge=saturate(1.0-abs(normalTS.z))*0.65+0.35;
+                    main.rgb+=half3(0.14h,0.96h,0.56h)*(fall*edge*0.18h);
                 }
                 SurfaceData2D surfaceData;InputData2D inputData;
                 InitializeSurfaceData(main.rgb,main.a,half4(1,1,1,1),normalTS,surfaceData);

@@ -244,7 +244,7 @@ namespace Darklight
                 remaster.SetNormalStrength(NextVideoPercent(DarklightRemaster.NormalStrengthPercent, 150));
                 RefreshPanel();
             }, remaster != null);
-            Button("HD PIXEL (MAPA 08): " + (DarklightRemaster.HdPixelEnabled ? "ATIVO" : "DESATIVADO"), () =>
+            Button("HD PIXEL (GLOBAL 10 MAPAS): " + (DarklightRemaster.HdPixelEnabled ? "ATIVO" : "DESATIVADO"), () =>
             {
                 remaster.SetHdPixel(!DarklightRemaster.HdPixelEnabled);
                 RefreshPanel();

@@ -90,11 +90,8 @@ def process_asset(
     return report
 
 
-def collect_map08_targets() -> list[tuple[Path, Path, NormalSettings]]:
-    map_dir = RESOURCES_ROOT / "ApprovedMaps" / "08"
-    out_dir = OUT_ROOT / "ApprovedMaps" / "08"
+def collect_map_targets(chapters: list[int]) -> list[tuple[Path, Path, NormalSettings]]:
     targets: list[tuple[Path, Path, NormalSettings]] = []
-
     map_settings = NormalSettings(
         normal_strength=1.15,
         detail_strength=4.2,
@@ -104,10 +101,6 @@ def collect_map08_targets() -> list[tuple[Path, Path, NormalSettings]]:
         shape_softness=1.2,
         normal_format="opengl",
     )
-    map_png = map_dir / "Map.png"
-    if map_png.exists():
-        targets.append((map_png, out_dir / "Map_n.png", map_settings))
-
     fg_settings = NormalSettings(
         normal_strength=1.35,
         detail_strength=5.0,
@@ -117,13 +110,24 @@ def collect_map08_targets() -> list[tuple[Path, Path, NormalSettings]]:
         shape_softness=1.1,
         normal_format="opengl",
     )
-    fg_dir = map_dir / "Foregrounds"
-    if fg_dir.exists():
-        for png in sorted(fg_dir.glob("Layer*.png")):
-            if png.name.endswith("_n.png"):
-                continue
-            targets.append((png, out_dir / "Foregrounds" / f"{png.stem}_n.png", fg_settings))
+    for ch in chapters:
+        tag = f"{ch:02d}"
+        map_dir = RESOURCES_ROOT / "ApprovedMaps" / tag
+        out_dir = OUT_ROOT / "ApprovedMaps" / tag
+        map_png = map_dir / "Map.png"
+        if map_png.exists():
+            targets.append((map_png, out_dir / "Map_n.png", map_settings))
+        fg_dir = map_dir / "Foregrounds"
+        if fg_dir.exists():
+            for png in sorted(fg_dir.glob("Layer*.png")):
+                if png.name.endswith("_n.png"):
+                    continue
+                targets.append((png, out_dir / "Foregrounds" / f"{png.stem}_n.png", fg_settings))
     return targets
+
+
+def collect_map08_targets() -> list[tuple[Path, Path, NormalSettings]]:
+    return collect_map_targets([8])
 
 
 def collect_stories_targets(all_sheets: bool = False) -> list[tuple[Path, Path, NormalSettings]]:
@@ -169,6 +173,7 @@ def collect_stories_targets(all_sheets: bool = False) -> list[tuple[Path, Path, 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Darklight: Requiem automated Normal Map pipeline.")
     parser.add_argument("--include-all-stories", action="store_true", help="Process all FabiusStoriesV3 sheets.")
+    parser.add_argument("--all-maps", action="store_true", help="Process all 10 approved maps (01-10).")
     parser.add_argument("--map08-only", action="store_true", help="Process only Mapa 08 assets.")
     parser.add_argument("--force", action="store_true", help="Regenerate existing normal maps.")
     parser.add_argument("--use-native", action="store_true", help="Use native spritefusion-sprite-normals binary if on PATH.")
@@ -178,7 +183,7 @@ def main() -> int:
     if args.use_native and not native_bin:
         print("WARN: native binary not found on PATH; using faithful Python/NumPy implementation.")
 
-    targets = collect_map08_targets()
+    targets = collect_map_targets(list(range(1, 11))) if args.all_maps else collect_map08_targets()
     if not args.map08_only:
         targets.extend(collect_stories_targets(all_sheets=args.include_all_stories))
 

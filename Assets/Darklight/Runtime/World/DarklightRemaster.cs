@@ -19,6 +19,14 @@ namespace Darklight
         readonly List<(Bounds Bounds, int Layer, int Order)> actorOcclusion=new();
         MaterialPropertyBlock textureBinding;
         static readonly int MainTexture=Shader.PropertyToID("_MainTex");
+        static readonly int MatSpecId=Shader.PropertyToID("_MaterialSpecular");
+        static readonly int MatRoughId=Shader.PropertyToID("_MaterialRoughness");
+        static readonly int MatWetId=Shader.PropertyToID("_MaterialWetness");
+        static readonly int MatEmissiveId=Shader.PropertyToID("_MaterialEmissive");
+        static readonly int MatRimId=Shader.PropertyToID("_MaterialRim");
+        static readonly int WindSwayId=Shader.PropertyToID("_WindSway");
+        readonly Dictionary<SpriteRenderer, DarklightMaterialClass> materialClassCache=new();
+        readonly HashSet<SpriteRenderer> materialAppliedSet=new();
         static readonly (string Name, Color Color, float Intensity)[] Presets = {
             ("Night Rain", new Color(.43f,.54f,.76f), .82f),
             ("Overcast Day", new Color(1f,.93f,.81f), .88f),
@@ -254,6 +262,7 @@ namespace Darklight
         public void SyncScene()
         {
             boundSprites.Clear();litActors.Clear();
+            materialAppliedSet.Clear();
             foreach(var r in FindObjectsByType<SpriteRenderer>())
             {
                 if(r.sharedMaterial==null)continue;
@@ -293,16 +302,59 @@ namespace Darklight
         }
         // Custom URP sprite materials can otherwise retain the preceding draw's texture.
         // Bind the complete current sheet per renderer, preserving every other property.
+        void ApplyMaterialProfile(SpriteRenderer renderer, DarklightMaterialClass cls)
+        {
+            if(renderer==null)return;
+            var prof=DarklightGothicEclipseProfiles.ForChapter(activeChapter>=0?activeChapter:7);
+            float spec,rough,wet,emissive,rim,sway;
+            switch(cls)
+            {
+                case DarklightMaterialClass.Metal:
+                    spec=0.82f;rough=0.20f;wet=prof.Wetness*0.35f;emissive=0.0f;rim=0.45f;sway=0.0f;break;
+                case DarklightMaterialClass.Foliage:
+                    spec=0.14f;rough=0.72f;wet=prof.Wetness*0.25f;emissive=0.0f;rim=0.28f;sway=0.85f;break;
+                case DarklightMaterialClass.Cloth:
+                    spec=0.10f;rough=0.86f;wet=prof.Wetness*0.20f;emissive=0.0f;rim=0.22f;sway=0.65f;break;
+                case DarklightMaterialClass.Magic:
+                    spec=0.55f;rough=0.25f;wet=0.0f;emissive=0.85f;rim=0.65f;sway=0.12f;break;
+                case DarklightMaterialClass.Wood:
+                    spec=0.16f;rough=0.78f;wet=prof.Wetness*0.30f;emissive=0.0f;rim=0.18f;sway=0.0f;break;
+                case DarklightMaterialClass.Skin:
+                    spec=0.22f;rough=0.62f;wet=0.0f;emissive=0.0f;rim=0.32f;sway=0.0f;break;
+                default: // Stone / rigid architecture
+                    spec=prof.SpecularStrength*0.55f;rough=prof.Roughness;wet=prof.Wetness;emissive=0.0f;rim=prof.RimStrength;sway=0.0f;break;
+            }
+            textureBinding.SetFloat(MatSpecId,spec);
+            textureBinding.SetFloat(MatRoughId,rough);
+            textureBinding.SetFloat(MatWetId,wet);
+            textureBinding.SetFloat(MatEmissiveId,emissive);
+            textureBinding.SetFloat(MatRimId,rim);
+            textureBinding.SetFloat(WindSwayId,sway);
+        }
+
         void BindSpriteTexture(SpriteRenderer renderer)
         {
             if(renderer==null||renderer.sprite==null)return;
             renderer.GetPropertyBlock(textureBinding);
             bool texChanged=textureBinding.GetTexture(MainTexture)!=renderer.sprite.texture;
             if(texChanged) textureBinding.SetTexture(MainTexture,renderer.sprite.texture);
+            bool matChanged=!materialAppliedSet.Contains(renderer);
+            if(matChanged)
+            {
+                if(!materialClassCache.TryGetValue(renderer,out var cls))
+                {
+                    cls=DarklightGothicEclipseProfiles.ClassifyMaterial(renderer.name);
+                    if(cls==DarklightMaterialClass.Stone && renderer.sprite!=null)
+                        cls=DarklightGothicEclipseProfiles.ClassifyMaterial(renderer.sprite.name);
+                    materialClassCache[renderer]=cls;
+                }
+                ApplyMaterialProfile(renderer,cls);
+                materialAppliedSet.Add(renderer);
+            }
             bool normals=NormalMapsEnabled;
             float nStrength=NormalStrengthPercent*.01f;
             bool bound=DarklightNormalMapRegistry.Apply(renderer,textureBinding,normals,nStrength,activeChapter);
-            if(texChanged || bound || !normals) renderer.SetPropertyBlock(textureBinding);
+            if(texChanged || matChanged || bound || !normals) renderer.SetPropertyBlock(textureBinding);
         }
         void UpdateActorLighting()
         {

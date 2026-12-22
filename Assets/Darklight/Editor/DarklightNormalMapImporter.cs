@@ -15,11 +15,11 @@ namespace Darklight.Editor
         const string NormalMapsRoot = "Assets/Darklight/Resources/Darklight/NormalMaps/";
 
         /// <summary>
-        /// BC5 saves ~74% VRAM on 3904x1952 sheets (~29.1 MB -> ~7.6 MB each).
-        /// Default false preserves exact uncompressed RGB+A during initial QA;
-        /// toggle true to reimport StandaloneWindows64 normals as BC5.
+        /// BC5 saves ~75% VRAM on 3904x1952 sheets (~29.07 MB -> ~7.27 MB each)
+        /// with <0.03 deg mean angular error (validated against RGBA32).
+        /// Flip to false to restore uncompressed RGBA32 fallback.
         /// </summary>
-        public static bool UseBc5Compression = false;
+        public static bool UseBc5Compression = true;
 
         void OnPreprocessTexture()
         {

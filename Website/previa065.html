@@ -1,0 +1,29 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Darklight: Requiem • Atlas de Vespera</title>
+<style>
+@font-face{font-family:pixel;src:url(dist/assets/pixel.ttf)}
+*{box-sizing:border-box}body{margin:auto;width:min(94%,1160px);background:#100e16;color:#eee5d9;font:17px/1.6 system-ui}header,footer{display:flex;justify-content:space-between;padding:22px 0;border-bottom:1px solid #594336}a,small,label{color:#e4bb78}small,label{font:16px pixel,monospace;letter-spacing:1px}h1,h2{font:normal clamp(36px,5vw,70px)/1 Georgia;margin:20px 0}h2{font-size:36px}section,.pair{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:center}section,main{margin:52px 0}img{display:block;width:100%;height:auto}figure{margin:0}figcaption,p{color:#c5bcc8}figcaption{font-size:14px;margin-top:8px}select,button{font:inherit;background:#241f30;color:#fff0d5;border:1px solid #947645;padding:10px;max-width:100%;cursor:pointer}select{display:block;width:100%;margin:10px 0}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #73e6cf}article{min-width:0}article img{aspect-ratio:4/3;object-fit:contain;background:#08070b}#atlas{border-top:1px solid #594336;padding-top:32px}button{margin:14px 0}footer{flex-wrap:wrap;gap:12px}@media(max-width:720px){section{grid-template-columns:1fr}.pair{gap:8px}select{font-size:14px;padding:6px}header{font-size:14px}section{margin:28px 0}}
+</style>
+<header><small>DARKLIGHT / REQUIEM</small><a href="#atlas">Comparar regiões ↓</a></header>
+<section><div><small>VESPERA &nbsp; ✦ &nbsp; RPG DE AÇÃO 2D</small><h1>Dois irmãos.<br>Um eclipse.</h1>
+<p>A fronteira entre Vespera e o Véu se rompeu. Nas ruas tomadas pelas sombras, Fabius segue os Ecos que seu irmão Lucius deixou para trás.</p>
+<a href="#combate">Ver o combate</a></div><figure><img src="dist/assets/mapa08-depth-063.png" alt="Fabius na escadaria entre tochas"><figcaption>Véspera sob Eclipse · gameplay 0.6.3</figcaption></figure></section>
+<section id="combate"><figure><img id="loki" src="dist/assets/ultimate-loki-064.png" alt="Ultimate Loki em jogo"><figcaption>Deus das Histórias · 0.6.4-pre</figcaption></figure><div><small>ARSENAL</small><h2>Entre a lâmina e os punhos</h2><p>Abra espaço com a katana, encurte a distância com os Punhos Arcanos e escolha o momento de se transformar.</p><button id="play">Ver demonstração animada</button></div></section>
+<main id="atlas"><small>ATLAS &nbsp; / &nbsp; 01 — 10</small><h2>Do jardim ao abismo</h2><p>Escolha duas regiões para comparar arquitetura e caminhos. Abra cada mapa em tamanho original. Os fundos mostram a arte de base sem personagens ou efeitos em tempo real.</p>
+<div class="pair"></div><button id="swap">Inverter lados ⇄</button></main>
+<footer><span>Prévia local · 0.6.5 em desenvolvimento</span><a href="https://github.com/fwbiodev7/darklight-requiem-game/releases">Versões publicadas</a><a href="../Docs/Darklight/DEVELOPMENT-AND-ASSET-PROVENANCE.md">Créditos e processo</a></footer>
+<script>
+const names=['Rua das Cinzas','Distrito do Vinil','Catedral do Sangue','Laboratório Eclipse','Jardim dos Ecos','Observatório Véspera','Cripta dos Primeiros','Véspera sob Eclipse','Véu Profundo','Coração do Eclipse'];
+const sides=[7,9].map((index,n)=>{
+ const card=document.createElement('article');
+ card.innerHTML='<label>REGIÃO '+(n?'B':'A')+'<select></select></label><a target="_blank" rel="noopener"><img></a>';
+ document.querySelector('.pair').append(card);
+ const select=card.querySelector('select'),link=card.querySelector('a'),img=card.querySelector('img');
+ names.forEach((name,i)=>select.add(new Option(String(i+1).padStart(2,'0')+' · '+name,i)));
+ select.onchange=()=>{img.alt=names[select.selectedIndex];img.src=link.href='../Assets/Darklight/Resources/Darklight/ApprovedMaps/'+String(select.selectedIndex+1).padStart(2,'0')+'/Map.png'};
+ select.selectedIndex=index;select.onchange();return select
+});
+document.querySelector('#swap').onclick=()=>{const [a,b]=sides;[a.selectedIndex,b.selectedIndex]=[b.selectedIndex,a.selectedIndex];a.onchange();b.onchange()};
+const play=document.querySelector('#play'),loki=document.querySelector('#loki');
+play.onclick=()=>{const start=loki.src.endsWith('.png');loki.src='dist/assets/ultimate-loki-064.'+(start?'gif':'png');play.textContent=start?'Parar animação':'Ver demonstração animada'};
+</script></html>

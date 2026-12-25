@@ -75,7 +75,7 @@ namespace Darklight
                 times.Sort();result.combatFrames=times.Count;result.attacks=lab.Player.Model.AttackSerial;
                 if(times.Count>0){result.combatMedianMs=times[times.Count/2];result.combatP95Ms=times[Math.Min(times.Count-1,(int)(times.Count*.95f))];}
                 Capture(Path.Combine(folder,"combate.png"));
-                result.silent=!FindObjectsByType<AudioSource>(FindObjectsSortMode.None).Any(source=>source.isPlaying);
+                result.silent=!FindObjectsByType<AudioSource>().Any(source=>source.isPlaying);
                 result.savesPreserved=saves.All(pair=>File.Exists(pair.Key)&&File.ReadAllBytes(pair.Key).SequenceEqual(pair.Value))&&(!Directory.Exists(Application.persistentDataPath)||Directory.GetFiles(Application.persistentDataPath,"*.json*",SearchOption.AllDirectories).Length==saves.Count);
                 result.success=result.maps==6&&result.forms==8&&result.returnedToNormal&&result.silent&&result.savesPreserved&&result.combatFrames>10&&result.attacks>0&&string.IsNullOrEmpty(result.exception);
                 result.mapLoadMilliseconds=loadTimes.ToArray();result.managedBytes=System.GC.GetTotalMemory(false);

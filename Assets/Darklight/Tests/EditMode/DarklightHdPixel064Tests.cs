@@ -8,6 +8,15 @@ namespace Darklight.Tests
     public sealed class DarklightHdPixel064Tests
     {
         [Test]
+        public void RemasterSpriteShaderCompiles()
+        {
+            var shader = Shader.Find("Darklight/Remaster/SpriteLit");
+            Assert.That(shader, Is.Not.Null);
+            foreach (var message in UnityEditor.ShaderUtil.GetShaderMessages(shader))
+                Assert.That(message.severity.ToString(), Is.Not.EqualTo("Error"), message.message);
+        }
+
+        [Test]
         public void NormalMapRegistry_IndexesGeneratedMapsAndPreservesZeroOriginalOverwrite()
         {
             DarklightNormalMapRegistry.ClearCache();

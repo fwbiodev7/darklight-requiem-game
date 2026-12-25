@@ -26,7 +26,7 @@ namespace Darklight.Editor
             var lab=UnityEngine.Object.FindAnyObjectByType<DarklightCombatLab>();
             foreach(var target in lab.Targets)if(target!=null)UnityEngine.Object.DestroyImmediate(target.gameObject);
             lab.Targets=Array.Empty<DarklightTrainingTarget>();
-            foreach(var obj in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+            foreach(var obj in UnityEngine.Object.FindObjectsByType<Transform>())
                 if(obj!=null&&(obj.name=="PisoDeTeste"||obj.name=="LimiteDoTreino"))UnityEngine.Object.DestroyImmediate(obj.gameObject);
             var smoke=lab.GetComponent<DarklightBuildSmoke>();if(smoke!=null)UnityEngine.Object.DestroyImmediate(smoke);
             foreach(var frame in lab.PixelHUD.targetFrames)if(frame!=null)UnityEngine.Object.DestroyImmediate(frame.gameObject);

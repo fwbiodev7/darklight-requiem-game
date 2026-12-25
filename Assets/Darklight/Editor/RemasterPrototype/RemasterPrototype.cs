@@ -84,7 +84,7 @@ namespace Darklight.Editor
             graphics=GraphicsSettings.defaultRenderPipeline;quality=QualitySettings.renderPipeline;enabled=true;
             var game=DarklightCampaign.Instance;camera=DarklightCombatLab.Instance.WorldCamera;oldHDR=camera.allowHDR;oldCameraPosition=camera.transform.position;oldCameraSize=camera.orthographicSize;oldCameraAspect=camera.aspect;
             oldCullingMask=camera.cullingMask;oldClearFlags=camera.clearFlags;oldBackground=camera.backgroundColor;
-            foreach(var component in UnityEngine.Object.FindObjectsByType<Behaviour>(FindObjectsSortMode.None))
+            foreach(var component in UnityEngine.Object.FindObjectsByType<Behaviour>())
                 if(component is DarklightRemaster||component is Light2D||component is Volume){productionBehaviours[component]=component.enabled;component.enabled=false;}
             var pipe=AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(Folder+"Pipeline.asset");
             if(pipe==null)throw new InvalidOperationException("Prepare assets before prototype");
@@ -92,7 +92,7 @@ namespace Darklight.Editor
             var shader=Shader.Find("Darklight/Prototype/YoungSpriteLit");
             if(shader==null||!shader.isSupported)throw new InvalidOperationException("Young sprite lighting shader is unavailable");
             var clones=new Dictionary<Material,Material>();
-            foreach(var sprite in UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None))
+            foreach(var sprite in UnityEngine.Object.FindObjectsByType<SpriteRenderer>())
             {
                 if(sprite.sharedMaterial==null)continue;oldMaterials[sprite]=sprite.sharedMaterial;
                 if(!clones.TryGetValue(sprite.sharedMaterial,out var lit))
@@ -114,7 +114,7 @@ namespace Darklight.Editor
             Light("WeaponCrimson",p+new Vector2(.55f,.9f),new Color(1,.08f,.16f),.7f,2.8f);
             Light("MemoryTeal",game.Map.Ally+Vector2.up,new Color(.1f,.85f,.72f),.9f,4.5f);
             int shadows=0;
-            foreach(var collider in UnityEngine.Object.FindObjectsByType<Collider2D>(FindObjectsSortMode.None))
+            foreach(var collider in UnityEngine.Object.FindObjectsByType<Collider2D>())
             {
                 if(collider.isTrigger||collider.GetComponent<ShadowCaster2D>()!=null)continue;
                 if(Vector2.Distance(collider.bounds.center,p)>12)continue;

@@ -189,7 +189,7 @@ Shader "Darklight/Remaster/SpriteLit"
                     if(_DLBandSteps>1.5)
                         ndl=floor(ndl*_DLBandSteps+0.5h)/_DLBandSteps;
                     half specPow=lerp(18.0h,5.0h,saturate(_MaterialRoughness));
-                    half spec=pow(ndl,specPow)*(_MaterialSpecular*metalMask*0.42h+wetEff*0.14h*(1.0h-metalMask));
+                    half spec=pow(max(0.0h,ndl),specPow)*(_MaterialSpecular*metalMask*0.42h+wetEff*0.14h*(1.0h-metalMask));
                     main.rgb+=lerp(half3(0.76h,0.82h,0.96h),_ActorLightColor.rgb,0.45h)*spec;
                 }
                 if(_MaterialEmissive>0.001)

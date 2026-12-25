@@ -188,7 +188,7 @@ namespace Darklight
             result.gothicArena = ground.sprite == Resources.Load<Sprite>("Darklight/Maps/TrainingCourtyard");
             Require(result.gothicArena, "Training is displaying another map.");
             game.Atlas.RefreshNow();
-            var atlasTexture=typeof(DarklightAtlas).GetField("activeMicroart",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(game.Atlas);
+            var atlasTexture=game.Atlas.MicroartTexture;
             result.gothicMinimap=atlasTexture==ground.sprite.texture;
             Require(result.gothicMinimap,"Training minimap still displays the chapter map.");
             var start = lab.Player.GetComponent<Rigidbody2D>().position;

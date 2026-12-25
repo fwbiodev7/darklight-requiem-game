@@ -490,7 +490,7 @@ namespace Darklight
         // Source order in a prefab must not decide which streets receive dynamic lighting.
         bool HasOtherGlobalLight()
         {
-            foreach(var l in Object.FindObjectsByType<Light2D>(FindObjectsSortMode.None))
+            foreach(var l in Object.FindObjectsByType<Light2D>())
                 if(l!=null&&l!=moon&&l.enabled&&l.lightType==Light2D.LightType.Global)return true;
             return false;
         }

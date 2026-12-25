@@ -38,6 +38,23 @@ namespace Darklight.Tests
         }
         static void PressLight(CombatModel model)=>model.Tick(.001f,new CombatInput{lightPressed=true});
         static void Finish(CombatModel model)=>model.Tick(model.Attack.Duration+.001f,default);
+        static void AdvanceToTime(CombatModel model,float target)
+        {
+            var attack=model.Attack;
+            int budget=Mathf.CeilToInt(attack.Duration*1.25f/.001f);
+            for(int i=0;i<budget&&model.State==CombatState.Attack&&model.StateTime<target;i++)model.Tick(.001f,default);
+            Assert.That(model.State,Is.EqualTo(CombatState.Attack));
+            Assert.That(model.Attack,Is.SameAs(attack));
+            Assert.That(model.StateTime,Is.InRange(target,target+.0011f));
+        }
+        static void FinishCurrentAttack(CombatModel model)
+        {
+            var serial=model.AttackSerial;
+            int budget=Mathf.CeilToInt(model.Attack.Duration*1.25f/.001f);
+            for(int i=0;i<budget&&model.State==CombatState.Attack;i++)model.Tick(.001f,default);
+            Assert.That(model.State,Is.EqualTo(CombatState.Neutral));
+            Assert.That(model.AttackSerial,Is.EqualTo(serial));
+        }
 
         [TearDown] public void CleanUp()
         {
@@ -59,8 +76,9 @@ namespace Darklight.Tests
                 Assert.That(model.AttackSerial,Is.EqualTo(step+1));
                 Assert.That(model.Branch,Is.Zero,"A continuous light chain must not choose the pause branch");
                 if(step==4)break;
-                model.Tick(model.Attack.startup+model.Attack.active+
-                           model.Attack.recovery*model.Attack.recoveryChainFraction+.001f,default);
+                AdvanceToTime(model,model.Attack.startup+model.Attack.active+
+                              model.Attack.recovery*model.Attack.recoveryChainFraction);
+                Assert.That(model.ActiveThisTick,Is.False);
                 PressLight(model);
             }
         }
@@ -68,7 +86,7 @@ namespace Darklight.Tests
         [Test] public void FourthDaggerLightHasTwoUniqueContactsWithOnePrecedingLightTotalDamage()
         {
             var loadout=Create(Originals())[1].loadout;var model=new CombatModel(loadout);
-            for(int step=0;step<3;step++){PressLight(model);Finish(model);}
+            for(int step=0;step<3;step++){PressLight(model);FinishCurrentAttack(model);}
             PressLight(model);var finisher=model.Attack;
             Assert.That(finisher,Is.SameAs(loadout.lights[3]));
             Assert.That(finisher.hitPulses,Is.EqualTo(2));
@@ -84,7 +102,8 @@ namespace Darklight.Tests
             Assert.That(model.RegisterPulseHit(target,0),Is.True);damage+=model.AttackDamage;posture+=finisher.postureDamage;
             Assert.That(model.RegisterPulseHit(target,0),Is.False,"A pulse cannot pay twice to the same target");
             Assert.That(model.RegisterPulseHit(target,1),Is.False,"The second pulse has not begun");
-            model.Tick(finisher.active*.5f,default);pulses|=model.ContactPulses;
+            AdvanceToTime(model,finisher.startup+finisher.active*.5f);
+            Assert.That(model.ContactPulses&2u,Is.EqualTo(2u));pulses|=model.ContactPulses;
             Assert.That(model.RegisterPulseHit(target,1),Is.True);damage+=model.AttackDamage;posture+=finisher.postureDamage;
             Assert.That(model.RegisterPulseHit(target,0),Is.False);
             Assert.That(model.RegisterPulseHit(target,1),Is.False);

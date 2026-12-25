@@ -96,11 +96,11 @@ namespace Darklight.Tests
         {
             using(var input=new DarklightInput())
             {
-                Assert.That(input.Assign(Slot(input,"MP3",true),"<Gamepad>/start"),Is.False);
-                Assert.That(input.Assign(Slot(input,"MP3",true),"<Gamepad>/leftTrigger"),Is.False);
-                Assert.That(input.Assign(Slot(input,"MP3",true),"<Gamepad>/buttonSouth"),Is.False);
+                Assert.That(input.Assign(Slot(input,"Journal",true),"<Gamepad>/start"),Is.False);
+                Assert.That(input.Assign(Slot(input,"Journal",true),"<Gamepad>/leftTrigger"),Is.False);
+                Assert.That(input.Assign(Slot(input,"Journal",true),"<Gamepad>/buttonSouth"),Is.False);
                 Assert.That(input.Assign(Slot(input,"Light",false),"<Keyboard>/escape"),Is.False);
-                input.Assign(Slot(input,"Transform",true),"");Assert.That(input.Assign(Slot(input,"MP3",true),"<Gamepad>/leftTrigger"),Is.True);
+                input.Assign(Slot(input,"Transform",true),"");Assert.That(input.Assign(Slot(input,"Journal",true),"<Gamepad>/leftTrigger"),Is.True);
             }
         }
     }

@@ -4,6 +4,15 @@ namespace Darklight.Tests
 {
     public sealed class DarklightAirExpansionTests
     {
+        static void AdvanceToTime(CombatModel model,float target)
+        {
+            var attack=model.Attack;
+            int budget=Mathf.CeilToInt(attack.Duration*1.25f/.001f);
+            for(int i=0;i<budget&&model.State==CombatState.Attack&&model.StateTime<target;i++)model.Tick(.001f,default);
+            Assert.That(model.State,Is.EqualTo(CombatState.Attack));
+            Assert.That(model.Attack,Is.SameAs(attack));
+            Assert.That(model.StateTime,Is.InRange(target,target+.0011f));
+        }
         [Test]public void HitstopFreezesAirPhysicsAndImmunity()
         {var b=new DarklightAirBody();Assert.That(b.React(DarklightAirReaction.Launch),Is.True);b.Tick(.1f);float h=b.Height,v=b.Velocity;for(int i=0;i<50;i++)b.Tick(0);Assert.That(b.Height,Is.EqualTo(h));Assert.That(b.Velocity,Is.EqualTo(v));}
         [Test]public void DifferentLaunchForcesChangeApexWithoutMovingTheGroundPlane()
@@ -25,7 +34,9 @@ namespace Darklight.Tests
                 hit.startup=.1f;hit.active=.1f;hit.recovery=.2f;
                 var m=new CombatModel(new CombatLoadout{lights=new[]{hit}});m.Tick(.01f,new CombatInput{lightPressed=true});
                 Assert.That(m.TryAirFollowup(next,default),Is.False);m.Tick(.11f,default);m.RegisterHit(this);
-                Assert.That(m.TryAirFollowup(next,default),Is.False);m.Tick(.12f,default);m.Tick(.001f,default);
+                Assert.That(m.TryAirFollowup(next,default),Is.False);
+                AdvanceToTime(m,hit.startup+hit.active+hit.recovery*.12f);
+                Assert.That(m.ActiveThisTick,Is.False);
                 var face=(Vector2)(Quaternion.Euler(0,0,direction*45)*Vector2.down);
                 Assert.That(m.TryAirFollowup(next,new CombatInput{aim=face}),Is.True);Assert.That(Vector2.Distance(m.Facing,face),Is.LessThan(.001f));
                 m.Hurt();Assert.That(m.TryAirFollowup(hit,default),Is.False);
@@ -57,7 +68,12 @@ namespace Darklight.Tests
                 var m=new CombatModel(new CombatLoadout{lights=new[]{a}});m.Tick(.01f,new CombatInput{lightPressed=true,aim=Vector2.right});
                 m.Tick(.13f,default);float early=m.Motion.magnitude;m.Tick(.4f,new CombatInput{aim=Vector2.left});
                 Assert.That(m.Motion.magnitude,Is.GreaterThan(early));Assert.That(m.Motion.x,Is.GreaterThan(0));
-                m.Tick(.2f,default);m.Tick(.01f,default);Assert.That(m.Motion,Is.EqualTo(Vector2.zero));
+                AdvanceToTime(m,a.startup+a.active);
+                m.Tick(.001f,default);
+                Assert.That(m.State,Is.EqualTo(CombatState.Attack));
+                Assert.That(m.StateTime,Is.LessThan(a.Duration));
+                Assert.That(m.ActiveThisTick,Is.False);
+                Assert.That(m.Motion,Is.EqualTo(Vector2.zero));
             }
             finally{Object.DestroyImmediate(a);}
         }

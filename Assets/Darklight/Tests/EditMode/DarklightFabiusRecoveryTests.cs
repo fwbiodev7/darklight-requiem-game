@@ -136,7 +136,11 @@ namespace Darklight.Tests
                 var seen=new HashSet<string>();int phase=0;
                 foreach(float time in new[]{0f,.15f,.3f,.55f})
                 {
-                    if(time>model.StateTime)model.Tick(time-model.StateTime,default);
+                    // Sample the combat clock without spanning a whole contact window.
+                    for(int step=0; step<700 && model.StateTime<time; step++)
+                        model.Tick(.001f,default);
+                    Assert.That(model.State,Is.EqualTo(CombatState.Attack));
+                    Assert.That(model.StateTime,Is.InRange(time,time+.0011f));
                     var name=Resolve(model,3,d).name;
                     Assert.That(name,Is.EqualTo(page.spriteNames[phase++]));seen.Add(name);
                 }

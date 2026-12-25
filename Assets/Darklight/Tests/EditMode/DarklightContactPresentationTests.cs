@@ -30,7 +30,9 @@ namespace Darklight.Tests
         }
         [Test]public void ConfirmedContactSurvivesATickThatFinishesTheWholeAttack()
         {
-            var model=Begin();model.Tick(attack.Duration+.01f,default);
+            var model=Begin();
+            // One tick crosses the entire attack, including the slower light follow-through.
+            model.Tick(attack.Duration*1.25f,default);
             Assert.That(model.State,Is.EqualTo(CombatState.Neutral));
             Assert.That(model.ActiveThisTick,Is.True);Assert.That(model.StateTime,Is.Zero);
             Assert.That(DarklightAttackFrameTiming.Frame(12,3,6,model),Is.EqualTo(5));

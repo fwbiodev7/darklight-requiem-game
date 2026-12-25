@@ -1,6 +1,5 @@
 using System;
 using System.Collections;
-using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using NUnit.Framework;
@@ -19,57 +18,38 @@ namespace Darklight.Tests
             var child=new GameObject("SilentMusicProbe");child.transform.SetParent(parent,false);
             var source=child.AddComponent<AudioSource>();source.playOnAwake=false;source.volume=0;return source;
         }
-        [Test] public void ActualEventPriorityMutesBothSkinsAndAllFormsAndPauseKeepsTheBossSample()
+        [Test] public void RetiredLuciusMusicHooksLeaveTheCurrentEventUntouched()
         {
             bool silent=DarklightAutomation.Silent;DarklightAutomation.Silent=true;
             var context=new GameObject("InactiveLuciusMusicMixProbe");context.SetActive(false);
             var game=context.AddComponent<DarklightCampaign>();
-            // Inactive context avoids campaign Awake/Start, scenes, UI, saves
-            // and preference initialization. Wire only real mixer dependencies.
-            Set(game,"tones",Array.Empty<AudioClip>());
             var clip=AudioClip.Create("SilentPrivateTrackProbe",1024,1,22050,false);
             try
             {
                 var eventSource=Source(context.transform);eventSource.clip=clip;eventSource.loop=true;eventSource.timeSamples=73;
-                Set(game,"music",eventSource);Set(game,"panel","");
-                var enemyObject=new GameObject("LuciusMusicOpponent");enemyObject.transform.SetParent(context.transform,false);
-                var health=enemyObject.AddComponent<HealthSystem>();health.SetMaxHealth(100,false);
-                var enemy=enemyObject.AddComponent<DarklightEnemy>();
-                typeof(DarklightEnemy).GetProperty("IsLucius").GetSetMethod(true).Invoke(enemy,new object[]{true});
-                ((List<DarklightEnemy>)typeof(DarklightCampaign).GetField("enemies",Private).GetValue(game)).Add(enemy);
-                Set(game,"luciusBossTrack",clip);Set(game,"luciusMusicOwned",true);
-                Set(game,"luciusMusicEncounter",enemy);Set(game,"luciusMusicSample",73);
-                var skin=context.AddComponent<TodaySkinMusic>();Set(skin,"game",game);
-                var trackType=typeof(TodaySkinMusic).GetNestedType("Track",BindingFlags.NonPublic);
-                foreach(string field in new[]{"rock","requiem"})
+                Set(game,"music",eventSource);
+                // bc8a0541 deliberately retired the Lucius music loader and ownership.
+                // Its compatibility hooks must leave the existing event source alone.
+                foreach(string panel in new[]{"","Pause"})
+                for(int form=0;form<=3;form++)
                 {
-                    var track=Activator.CreateInstance(trackType,true);
-                    trackType.GetField("main").SetValue(track,Source(context.transform));
-                    trackType.GetField("tail").SetValue(track,Source(context.transform));Set(skin,field,track);
-                }
-                typeof(DarklightCampaign).GetProperty("SkinMusic").GetSetMethod(true).Invoke(game,new object[]{skin});
-                var forms=context.AddComponent<TodayTransformationMusic>();Set(forms,"game",game);
-                Set(forms,"source",Source(context.transform));Set(forms,"themes",new[]{clip,clip,clip});
-                typeof(DarklightCampaign).GetProperty("TransformationMusic").GetSetMethod(true).Invoke(game,new object[]{forms});
-                for(int form=1;form<=3;form++)
-                {
-                    skin.AdvanceSkinFade(form%2,false,1);
+                    Set(game,"panel",panel);
                     typeof(DarklightCampaign).GetProperty("Form").GetSetMethod(true).Invoke(game,new object[]{form});
-                    Assert.That(game.LuciusBossMusicHasPriority,Is.True);Assert.That(game.EventMusicHasPriority,Is.True);
-                    skin.EvaluateMix(1);forms.EvaluateMix(1);
-                    Assert.That(skin.EventWeight,Is.EqualTo(1));Assert.That(skin.RockWeight,Is.Zero);Assert.That(skin.RequiemWeight,Is.Zero);
-                    Assert.That(forms.HasTheme,Is.True);Assert.That(forms.Weight,Is.Zero);Assert.That(forms.Source.volume,Is.Zero);
+                    game.EvaluateLuciusBossMusic(1);
+                    game.ReleaseLuciusBossMusic();
+                    Assert.That(game.LuciusBossMusicHasPriority,Is.False);
+                    Assert.That(game.EventMusicHasPriority,Is.False);
+                    Assert.That(game.EventMusicSource,Is.SameAs(eventSource));
+                    Assert.That(eventSource.clip,Is.SameAs(clip));
+                    Assert.That(eventSource.timeSamples,Is.EqualTo(73));
+                    Assert.That(eventSource.loop,Is.True);
+                    Assert.That(eventSource.isPlaying,Is.False);
+                    Assert.That(context.GetComponentsInChildren<AudioSource>(true).Length,Is.EqualTo(1));
                 }
-                Set(game,"panel","Pause");skin.EvaluateMix(5);forms.EvaluateMix(5);
-                Assert.That(game.EventMusicSource.clip,Is.SameAs(clip));Assert.That(game.LuciusBossMusicHasPriority,Is.True);
-                Assert.That(typeof(DarklightCampaign).GetField("luciusMusicSample",Private).GetValue(game),Is.EqualTo(73));
-                Assert.That(eventSource.timeSamples,Is.EqualTo(73));Assert.That(skin.EventWeight,Is.EqualTo(1),"Pause freezes the mix, not release it");
-                foreach(var source in context.GetComponentsInChildren<AudioSource>(true))Assert.That(source.isPlaying,Is.False);
             }
             finally
             {
-                // This synthetic clip is owned by the test, not the runtime loader.
-                Set(game,"luciusBossTrack",null);UnityEngine.Object.DestroyImmediate(context);
+                UnityEngine.Object.DestroyImmediate(context);
                 UnityEngine.Object.DestroyImmediate(clip);DarklightAutomation.Silent=silent;
             }
         }

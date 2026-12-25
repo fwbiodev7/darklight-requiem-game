@@ -102,6 +102,11 @@ namespace Darklight.Tests
                     var contact = Resolve(form, weapon, direction, model);
                     Assert.That(contact, Is.Not.EqualTo(anticipation));
                     model.Tick(.16f, default);
+                    // The tick crossing the end of contact still presents the last hit.
+                    Assert.That(model.ActiveThisTick, Is.True);
+                    Assert.That(Resolve(form, weapon, direction, model), Is.EqualTo(contact));
+                    model.Tick(.01f, default);
+                    Assert.That(model.ActiveThisTick, Is.False);
                     Assert.That(Resolve(form, weapon, direction, model), Is.Not.EqualTo(contact));
                 }
             }

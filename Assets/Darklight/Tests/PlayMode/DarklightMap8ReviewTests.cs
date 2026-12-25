@@ -15,8 +15,29 @@ namespace Darklight.Tests
     {
         static string Folder => DarklightTestOutput.GetDirectory("mapas-reforma-20261016/map8");
         DarklightCampaign game;DarklightCombatLab lab;
+        bool priorSilent,priorAudioPause;float priorVolume;IDisposable saveScope;Scene reviewScene;
         static void Call(object o,string method,params object[] args)=>o.GetType().GetMethod(method,BindingFlags.Instance|BindingFlags.NonPublic).Invoke(o,args);
-        [UnitySetUp]public IEnumerator Setup(){DarklightAutomation.Silent=true;AudioListener.volume=0;yield return SceneManager.LoadSceneAsync("Assets/Darklight/Scenes/DarklightCampaign.unity");yield return null;yield return null;game=DarklightCampaign.Instance;lab=DarklightCombatLab.Instance;}
+        [UnitySetUp]public IEnumerator Setup()
+        {
+            priorSilent=DarklightAutomation.Silent;priorVolume=AudioListener.volume;priorAudioPause=AudioListener.pause;
+            DarklightAutomation.Silent=true;AudioListener.volume=0;AudioListener.pause=true;
+#if UNITY_EDITOR
+            saveScope=DarklightProgress.IsolateStorageForTests(Path.Combine(Application.dataPath,"../work/map8-review/"+Guid.NewGuid().ToString("N")+"/campaign.json"));
+#endif
+            yield return SceneManager.LoadSceneAsync("Assets/Darklight/Scenes/DarklightCampaign.unity");
+            reviewScene=SceneManager.GetActiveScene();yield return null;yield return null;
+            game=DarklightCampaign.Instance;lab=DarklightCombatLab.Instance;
+            Assert.That(game,Is.Not.Null);Assert.That(lab,Is.Not.Null);
+        }
+        [UnityTearDown]public IEnumerator TearDown()
+        {
+            // Destroy the fixture scene while silence and isolated save storage remain active.
+            if(reviewScene.IsValid()&&reviewScene.isLoaded)
+                foreach(var root in reviewScene.GetRootGameObjects())Object.Destroy(root);
+            yield return null;
+            saveScope?.Dispose();saveScope=null;
+            AudioListener.volume=priorVolume;AudioListener.pause=priorAudioPause;DarklightAutomation.Silent=priorSilent;
+        }
         void Move(Vector2 point){lab.Player.ResetModel();var b=lab.Player.GetComponent<Rigidbody2D>();b.position=point;lab.Player.transform.position=point;Physics2D.SyncTransforms();}
         [UnityTest]public IEnumerator CaptureFourOriginalMaps()
         {
@@ -28,7 +49,7 @@ namespace Darklight.Tests
             var points=new List<Vector2>{game.Map.Spawn};points.AddRange(game.Map.Art.areas.Select(a=>game.Map.Art.World(a.point)));
             for(int i=0;i<points.Count;i++)
             {
-                Vector2 p=game.Map.SafeSpawn(points[i]);Move(p);lab.WorldCamera.transform.position=(Vector3)p+new Vector3(0,.75f,-10);yield return null;Canvas.ForceUpdateCanvases();Capture(Folder+phase+"/map"+(n+1)+"-area"+i+".png");
+                Vector2 p=game.Map.SafeSpawn(points[i]);Move(p);lab.WorldCamera.transform.position=(Vector3)p+new Vector3(0,.75f,-10);yield return null;Canvas.ForceUpdateCanvases();Capture(Path.Combine(Folder,phase)+"/map"+(n+1)+"-area"+i+".png");
             }
             follow.enabled=true;lab.SetPaused(false);
         }
@@ -37,7 +58,9 @@ namespace Darklight.Tests
             game.PreviewChapter(7);yield return null;yield return null;lab.SetPaused(true);Physics2D.SyncTransforms();
             var body=lab.Player.GetComponent<Rigidbody2D>();var path=new List<Vector2>();var spawn=game.Map.SafeSpawn(game.Map.Spawn);
             var targets=new List<Vector2>(game.Map.Arenas){game.Map.Ally,game.Map.Relic,game.Map.Portal};targets.AddRange(game.Map.Checkpoints);targets.AddRange(game.Map.Art.areas.Select(a=>game.Map.Art.World(a.point)));
-            foreach(var p in new[]{new Vector2(275,723),new Vector2(770,735),new Vector2(1370,850),new Vector2(550,458),new Vector2(610,185),new Vector2(1200,185),new Vector2(1315,270),new Vector2(1338,675),new Vector2(1100,800),new Vector2(550,740),new Vector2(880,600),new Vector2(880,325)})targets.Add(game.Map.Art.World(p));
+            Assert.That(game.Map.Approved,Is.True,"Review must exercise ApprovedMaps, not legacy geometry");
+            Assert.That(game.Map.Art.walk,Is.Not.Empty);
+            Assert.That(game.Map.Checkpoints,Has.Length.EqualTo(4));
             int steps=0,routes=0;
             foreach(var target in targets)
             {
@@ -60,19 +83,37 @@ namespace Darklight.Tests
             {
                 game.Progress.checkpoint=checkpoint;Call(game,"LoadMap",7);yield return null;Physics2D.SyncTransforms();
                 Assert.That(game.Map.Art.Contains(body.position),Is.True);Assert.That(game.Progress.checkpoint,Is.EqualTo(checkpoint));
-                foreach(var collider in Physics2D.OverlapCircleAll(body.position,.28f))Assert.That(collider.name,Is.Not.EqualTo("LimiteDoCenario"));
+                var expected=game.Map.SafeSpawn(checkpoint==4?game.Map.Arenas[3]:game.Map.Checkpoints[checkpoint]);
+                Assert.That(Vector2.Distance(body.position,expected),Is.LessThan(.015f),"Checkpoint did not restore its approved anchor");
+                foreach(var collider in Physics2D.OverlapCircleAll(body.position,.28f))
+                    Assert.That(collider.isTrigger||collider.GetComponentInParent<DarklightCombatant>()!=null,Is.True,"Checkpoint intersects "+collider.name);
             }
-            File.WriteAllText(Folder+"map8-physical-metrics.json","{\"routes\":"+routes+",\"capsuleSteps\":"+steps+",\"checkpoints\":5,\"radius\":0.3}");
+            File.WriteAllText(Path.Combine(Folder,"map8-physical-metrics.json"),"{\"routes\":"+routes+",\"capsuleSteps\":"+steps+",\"checkpoints\":5,\"radius\":0.3}");
         }
         [UnityTest]public IEnumerator Map8NativeDetailsAndRealCameraCaptures()
         {
             game.PreviewChapter(7);yield return null;yield return null;
-            var details=Object.FindFirstObjectByType<DarklightMapDetails>();Assert.That(details,Is.Not.Null);Assert.That(details.Data.chunks.Length,Is.EqualTo(4));
-            foreach(var c in details.Data.chunks){var s=Resources.Load<Sprite>(c.asset);Assert.That(s.rect.size,Is.EqualTo(new Vector2(1536,1024)));Assert.That(s.texture.filterMode,Is.EqualTo(FilterMode.Point));Assert.That(s.texture.mipmapCount,Is.EqualTo(1));}
-            yield return CaptureAreas(7,"after");
-            var views=new[]{new Vector2(275,723),new Vector2(770,735),new Vector2(1370,850)};
-            for(int i=0;i<views.Length;i++){var p=game.Map.SafeSpawn(game.Map.Art.World(views[i]));Move(p);lab.WorldCamera.transform.position=(Vector3)p+new Vector3(0,.75f,-10);yield return null;Capture(Folder+"after/map8-extra"+i+".png");}
+            Assert.That(game.Map.Approved,Is.True);
+            var scenery=GameObject.Find("MapaIlustradoAprovado");Assert.That(scenery,Is.Not.Null);
+            var ground=scenery.transform.Find("Composição aprovada")?.GetComponent<SpriteRenderer>();
+            Assert.That(ground,Is.Not.Null);Assert.That(ground.sprite,Is.Not.Null);
+            Assert.That(game.Map.Art.floorDetails,Is.Not.Empty);
+            foreach(var detail in game.Map.Art.floorDetails)
+            {
+                var sprite=Resources.Load<Sprite>("Darklight/ApprovedMaps/08/GroundDetail/"+detail.asset);
+                Assert.That(sprite,Is.Not.Null,"Missing approved floor detail "+detail.asset);
+                Assert.That(sprite.texture.filterMode,Is.EqualTo(FilterMode.Point));
+                Assert.That(sprite.texture.mipmapCount,Is.EqualTo(1));
+                var renderer=scenery.transform.Find(detail.asset)?.GetComponent<SpriteRenderer>();
+                Assert.That(renderer,Is.Not.Null,"Approved floor detail was not built "+detail.asset);
+                Assert.That(renderer.sprite,Is.EqualTo(sprite));
+                var expectedSize=new Vector2(detail.width,detail.height)/game.Map.Art.pixelsPerUnit;
+                Assert.That(Vector2.Distance(renderer.bounds.size,expectedSize),Is.LessThan(.01f));
+                Assert.That(renderer.sortingOrder,Is.EqualTo(detail.baseLayer?-199:-198));
+            }
+            yield return CaptureAreas(7,"approved");
         }
+
         [UnityTest]public IEnumerator Map8SeraphineKeepsThreePhasesAndPause()
         {
             game.PreviewChapter(7);game.Progress.checkpoint=3;Call(game,"LoadMap",7);Call(game,"Close");Move(game.Map.SafeSpawn(game.Map.Arenas[3]+Vector2.down));yield return null;yield return null;
@@ -84,17 +125,24 @@ namespace Darklight.Tests
         [UnityTest]public IEnumerator Map8AtmosphereIsOptionalBoundedSilentAndPauses()
         {
             game.PreviewChapter(7);Call(game,"Close");yield return null;
-            var effect=Object.FindFirstObjectByType<DarklightRegionAtmosphere>();Assert.That(effect,Is.Not.Null);
-            string progress=JsonUtility.ToJson(game.Progress);Move(effect.Point);yield return null;yield return null;
-            Assert.That(effect.Playing,Is.True);Assert.That(effect.Activations,Is.EqualTo(1));Assert.That(effect.Activate(),Is.False);
-            game.PreviewPanel("Pause");float remaining=effect.Remaining;yield return new WaitForSecondsRealtime(.1f);Assert.That(effect.Remaining,Is.EqualTo(remaining));
-            foreach(var light in effect.GetComponentsInChildren<UnityEngine.Rendering.Universal.Light2D>())Assert.That(light.enabled,Is.False);
-            Call(game,"Close");yield return new WaitForSeconds(3.4f);Assert.That(effect.Playing,Is.False);
-            Assert.That(game.TryGetInteraction(out var target),Is.True);Assert.That(target.Id,Is.EqualTo("environment_echo"));Assert.That(game.TryInteract(),Is.True);
-            Assert.That(effect.Activations,Is.EqualTo(2));Assert.That(JsonUtility.ToJson(game.Progress),Is.EqualTo(progress));
+            var effect=DarklightAtmosphereController.Current;Assert.That(effect,Is.Not.Null);
+            Assert.That(effect.PresetIndex,Is.EqualTo(7));
+            effect.SetEffectsEnabled(true);effect.SetAllRegionsEnabled(true);effect.SetIntensity(1,false);
+            lab.SetPaused(true);string progress=JsonUtility.ToJson(game.Progress);
+            var clock=typeof(DarklightAtmosphereController).GetField("clock",BindingFlags.Instance|BindingFlags.NonPublic);
+            Assert.That(clock,Is.Not.Null);float before=(float)clock.GetValue(effect);
+            yield return new WaitForSecondsRealtime(.1f);
+            Assert.That((float)clock.GetValue(effect),Is.EqualTo(before),"Atmosphere advanced while combat was paused");
+            Assert.That(effect.ActiveParticleCount,Is.InRange(0,effect.MaxParticles));
+            Assert.That(effect.LivingCount,Is.InRange(0,96));
+            effect.SetEffectsEnabled(false);yield return null;
+            Assert.That(effect.EffectsEnabled,Is.False);
+            Assert.That(effect.ActiveParticleCount,Is.Zero);Assert.That(effect.LivingCount,Is.Zero);
+            Assert.That(JsonUtility.ToJson(game.Progress),Is.EqualTo(progress));
             foreach(var source in Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None))Assert.That(source.isPlaying,Is.False);
-            Assert.That(new[]{6,7,8,9}.Select(DarklightRegionAtmosphere.Bed).Distinct().Count(),Is.EqualTo(4));
+            lab.SetPaused(false);
         }
+
         [UnityTest]public IEnumerator Map8OriginalWeaponsContactEightDirectionsInNewArena()
         {
             game.PreviewChapter(7);Call(game,"Close");game.Progress.weaponUnlocks=7;yield return null;lab.SetPaused(true);
@@ -134,7 +182,7 @@ namespace Darklight.Tests
                 for(int i=0;i<20&&game.Progress.missionWave==wave&&game.Progress.checkpoint==1;i++)yield return null;
             }
             Assert.That(game.Progress.checkpoint,Is.EqualTo(2));
-            File.WriteAllText(Folder+"mission-evidence.json","{\"rescue\":true,\"waves\":3,\"checkpoint\":2}");
+            File.WriteAllText(Path.Combine(Folder,"mission-evidence.json"),"{\"rescue\":true,\"waves\":3,\"checkpoint\":2}");
         }
         // Capture the actual world RenderTexture and its HUD, without relying on
         // WaitForEndOfFrame (which does not advance in headless Editor batches).

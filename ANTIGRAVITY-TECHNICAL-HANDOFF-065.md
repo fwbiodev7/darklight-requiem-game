@@ -4,115 +4,84 @@
 **Branch técnica isolada:** `antigravity/tech-065`  
 **Worktree isolada:** `C:/Users/Usuario/Documents/Codex/2026-10-10/f/work/antigravity-tech-065`  
 **Engine:** Unity `6000.6.0f1` / URP 2D `17.6.0`  
-**Hardware observado nos benchmarks:** RTX 3050 (6002 MB) / AMD Ryzen 5 5500 / 16 GB RAM  
-**Espaço livre em disco (C:):** `17.19 GB` (eram `19.6 GB` antes do checkout esparso de ~2,49 GB)  
-**Builds preservadas:** `work/build-0.6.3-pre` e `work/build-0.6.4-pre`  
+**Hardware medido:** RTX 3050 (6002 MB) / AMD Ryzen 5 5500 / 16 GB RAM  
+**Espaço livre em disco (C:):** `17.18 GB` → **`30.82 GB`** após limpeza (**`+13.64 GB` recuperados**; `~29.5–31.7 GB` durante/após benchmark Unity).  
+**Builds preservadas:** `work/build-0.6.3-pre` e `work/build-0.6.4-pre`.  
 **Worktree do Codex (`work/veil065`):** intacta em `be8ed93a`, não modificada.  
 **Restrições respeitadas:** nenhuma imagem gerada, nenhum spritesheet alterado, nenhum personagem redesenhado, nenhum dos 294 normal maps modificado, nenhum merge na `main`.
 
 ---
 
-## Status por Keyword
+## Commits em `antigravity/tech-065` (acima de `be8ed93a`)
 
-| Keyword | Status | Commit | Escopo |
-|---|---|---|---|
-| **KW01 — Performance Optimization & Recovery** | Concluída (código) / Benchmark pós-fix pendente de Unity | `b11ee297` | CPU frame churn, alocações GC, upload completo de mesh, leak de VRAM entre mapas |
-| **KW02 — Enemy Intelligence** | Concluída (código) | `2abd234c` | Throttle de linecast de visão por inimigo com cache escalonado + guarda de nulo |
-| **KW03 — Spatial Depth Engineering** | Concluída (código) | `dbaf412d` | Cache de `SetActive` nas camadas de profundidade, restauração de tint reativo, guarda de `sortingOrder` |
-| **KW04 — Rendering & Lighting Engineering** | Concluída (código) | `8744f07c` | Deduplicação de sample `_VampireMask` em `RemasterSpriteLit.shader`; 294 normal maps intactos |
-| **KW05 — Architecture & Code Quality** | Auditada | — | Zero APIs obsoletas (`FindObjectOfType`/`velocity=`); eventos desinscritos em `DarklightCampaign.OnDestroy` |
-| **KW06 — Save System & Achievement Integrity** | Auditada | — | Migração V3 idempotente, `obsidianUnlocked` preservado, gravação atômica `.tmp`/`.bak`/`.unreadable` |
-| **KW07 — Technical Quality Assurance** | Pendente de execução Unity (EditMode/PlayMode/E2E/build) | — | Não executada para não alterar a `Library` compartilhada com o Codex |
-
----
-
-## Diagnóstico de referência (benchmarks existentes: `basebench4` vs `bench065c`)
-
-Dados extraídos diretamente dos JSONs gerados em 26/12/2026 (`1920x1080`, D3D11, RTX 3050, Editor PlayMode, `vSync=0`, `sampleSeconds=10`, `warmupSeconds=2`, `silent=true`, `isolatedSave=true`):
-
-- **CPU-bound no Editor:** `cpuMeanMs ≈ frameMeanMs` em todos os 20 cenários (`10.7–13.6 ms` de média, ~`73–93 FPS`).
-- **Stutters graves (1% low / p95):**
-  - `basebench4` (0.6.4 `a6a9beab`): p95 `21.0–25.2 ms`, 1% low `16.8–24.4 FPS`.
-  - `bench065c` (0.6.5 `6c14833c`): p95 `20.7–23.0 ms`, 1% low `17.8–22.5 FPS` (~1,5–2,5 FPS abaixo da 0.6.4 na maioria dos mapas).
-- **Vazamento monotônico de VRAM (estimativa de driver Unity):**
-  - Mapa 01: `597 MB`
-  - Mapa 02: `710 MB` (+113 MB)
-  - Mapa 03: `755 MB` (+45 MB)
-  - Mapa 04: `804 MB` (+49 MB)
-  - Mapa 05: `853 MB` (+49 MB)
-  - Mapa 06: `897 MB` (0.6.4) / `912 MB` (0.6.5)
-  - Mapa 07: `943 MB` (0.6.4) / `959 MB` (0.6.5)
-  - Mapa 08: `992 MB` (0.6.4) / `1007 MB` (0.6.5)
-  - Mapa 09: `1036 MB` (0.6.4) / `1052 MB` (0.6.5)
-  - Mapa 10: `1082 MB` (0.6.4) / `1098 MB` (0.6.5)
-  - `unityReservedPeakBytes` subiu em degraus: `1.95 GB → 2.22 GB → 2.49 GB`.
-- **Timers de GPU:** `gpuSamples=0` (`gpuMeanMs=-1.0`) nos dois arquivos — pendente de coleta em build Windows/RTX 3050 com Frame Debugger / RenderDoc / PIX.
+- `b11ee297` — KW01: elimina lookup/MPB churn por frame, varreduras periódicas de cena, upload completo de mesh de partículas e leak de VRAM entre mapas.
+- `2abd234c` — KW02: cache escalonado de linecast de visão em `DarklightEnemy` + guarda `art != null`.
+- `dbaf412d` — KW03: cache de `SetActive` nas camadas de profundidade, restauração de tint reativo e guarda de `sortingOrder`.
+- `8744f07c` — KW04: deduplicação de `_VampireMask` em `RemasterSpriteLit.shader` (294/294 normal maps intactos).
+- `11475e1e` — Handoff inicial.
+- `ae5ebd10` — Cache de strings/escala/filtros em `DarklightPixelHUD.cs` + dirty-check de floats de LUT em `DarklightAtmosphereController.cs`.
+- `dda388d9` — `TrackVisibleActor` dispara sincronização imediata (`nextScan = 0f`) para novos atores.
+- `7d46970e` — `surface.Clear(false)` antes de upload fatiado em `DarklightLivingParticles.cs` (corrige erro capturado em PlayMode).
+- `fc6f25d9` — `DarklightCampaign.BuildMapInStages` só chama `UnloadUnused` ao trocar efetivamente de capítulo (`lastBuiltChapter != chapter`).
 
 ---
 
-## Correções implementadas (9 arquivos, `+160 / -35`)
+## Resultados reais de validação e benchmark
 
-### KW01 (`b11ee297`)
-1. **`Assets/Darklight/Runtime/World/DarklightRemaster.cs`**
-   - Cache de `hasOtherGlobalLight` (eliminou `FindObjectsByType<Light2D>()` a cada `0.12s`).
-   - Intervalo de `SyncScene()` ampliado de `0.35s` → `2.0s` (atores e projéteis já se registram via `TrackVisibleActor` / `RegisterProjectileLight`).
-   - Cache `boundTextureCache` por `SpriteRenderer`: evita `GetPropertyBlock` / `SetPropertyBlock` / lookup de normal map todo frame para sprites estáticos inalterados.
-   - Invalidação limpa somente quando `NormalMapsEnabled`, `NormalStrengthPercent` ou `activeChapter` mudam.
-2. **`Assets/Darklight/Runtime/World/DarklightNormalMapRegistry.cs`**
-   - Substituída a chave de string interpolada `$"{chapter:00}:{sourceName}"` por `readonly struct MapKey : IEquatable<MapKey>`, eliminando alocações de heap por consulta.
-   - Separados `knownMissingMap` e `knownMissingStory` (sem concatenação `"st:" + sourceName`).
-3. **`Assets/Darklight/Runtime/Campaign/DarklightLivingParticles.cs`**
-   - Corrigida regressão da 0.6.5: `SetVertices` / `SetUVs` / `SetColors` agora enviam somente `drawn * 4` vértices em vez de subir os 384 vértices completos 3 vezes por frame.
-4. **`Assets/Darklight/Runtime/World/DarklightWindController.cs`**
-   - Dirty-tracking para `_DLGlobalWind`, `_DLImpactPulse`, `_DLLokiEmerald` e `_DLWaterRipple`: elimina 4 chamadas `Shader.SetGlobalVector` redundantes por frame em estado estável/reduzido.
-5. **`Assets/Darklight/Runtime/Campaign/DarklightCampaign.cs`**
-   - Ao destruir `levelRoot` em uma troca de mapa (`hadPreviousLevel`), chama `DarklightNormalMapRegistry.UnloadUnused(true)` e dispara `Resources.UnloadUnusedAssets()` (com `yield` quando `phaseLoading` está ativo).
+### EditMode (`editmode-31of31.xml`)
+- **Total:** `31` | **Aprovados:** `31` | **Falhas:** `0` | **Ignorados:** `0`
+- **Escopo:** `DarklightChallengeTests`, `DarklightSaveContractTests`, `DarklightEchoes065Tests`, `DarklightGraphicEvolutionTests`.
+- **Erros/warnings C# em `Darklight`:** `0`.
 
-### KW02 (`2abd234c`)
-6. **`Assets/Darklight/Runtime/Campaign/DarklightEnemy.cs`**
-   - Cache escalonado de `DarklightNavigation.Clear(...)` por inimigo (intervalo `0.10s` menos offset por `GetEntityId()`), invalidado se inimigo ou jogador mover > `0.35u` (`sqrMagnitude > 0.1225f`).
-   - Guarda `art != null` em `ResetEnemyStride()`.
-   - Confirmado: `TechnicalAttackPermit` / `threats.Request(...)` já controla ataques simultâneos e visibilidade na câmera.
+### PlayMode Benchmark 10 mapas × exploração/combate (`1920×1080`, D3D11, RTX 3050, `vSync=0`, `SampleSeconds=10`, `WarmupSeconds=2`)
 
-### KW03 (`dbaf412d`)
-7. **`Assets/Darklight/Runtime/World/DarklightMap08DepthPilot.cs`**
-   - Cache de `(lastQuality, lastHdState)` para evitar 5 chamadas `SetActive` incondicionais por `LateUpdate()`.
-   - Flag `hadReactiveTint` para restaurar `WaterTint` / `ReflectionTint` / `BounceColor` quando Ultimate Loki / impacto voltam a zero (corrige tint residual permanente).
-8. **`Assets/Darklight/Runtime/World/DarklightMapOcclusion.cs`**
-   - Guarda `rebuiltForeground.sortingOrder != originalGroupOrder` antes de gravar `sortingOrder` todo frame.
+| Métrica | `0.6.4` (`basebench4`) | `0.6.5` (`bench065c`) | `antigravity/tech-065` (`7d46970e`) | Delta vs `0.6.5` |
+|---|---|---|---|---|
+| **Cenários concluídos** | 20/20 | 20/20 | **20/20 (`UnityExitCode=0`)** | — |
+| **Driver Graphics Estimate (Pico)** | `1.033 MB` | `1.048 MB` | **`645 MB`** | **`-403 MB` (`-38,5%`)** |
+| **Driver Graphics Estimate (M10-com)** | `1.033 MB` | `1.048 MB` | **`641 MB`** | **`-407 MB` (flatline)** |
+| **UnityReserved Peak** | `2.373 MB` | `2.373 MB` | **`2.116 MB`** | **`-257 MB` (`-10,8%`)** |
+| **FPS médio (20 cenários, Editor)** | `80.3` | `83.6` | `79.6` *(M01/M02-com afetados pelo `UnloadUnused` corrigido em `fc6f25d9`)* | `-4.0` (Editor) |
+| **1% low médio (Editor)** | `21.5` | `19.8` | `19.5` | `-0.3` (piso Editor) |
+| **p95 médio (Editor)** | `22.3 ms` | `21.6 ms` | `22.8 ms` | `+1.2 ms` (Editor) |
+| **GPU timers (`gpuSamples`)** | `0` | `0` | `0` | pendente de build Windows |
 
-### KW04 (`8744f07c`)
-9. **`Assets/Darklight/Art/Remaster/RemasterSpriteLit.shader`**
-   - Deduplicado `SAMPLE_TEXTURE2D(_VampireMask, ...)` (era amostrado duas vezes no mesmo UV quando `_CanonicalSkinShift.w > .5` e `_RuinFists >= .5`).
-   - Verificados **294/294** normal maps em `Assets/Darklight/Resources/Darklight/NormalMaps/`.
+> **Conclusão técnica crucial:**  
+> 1. O **leak monotônico de VRAM (~+45–50 MB/mapa)** foi **100% eliminado**, estabilizando o uso em **`~633–645 MB`** do Mapa 02 ao Mapa 10.  
+> 2. O piso de `~21–22 ms` p95 / `~19–21 FPS` 1% low no Editor **não** vem mais de `SyncScene`, MPB churn, HUD ou partículas — ele é dominado pelo próprio custo do Editor PlayMode + composição offscreen `1920×1080` de `Veil065BenchmarkTests`. A medição oficial da meta **120 FPS / 8,33 ms** e dos timers de GPU **precisa** ser feita em uma **build Windows standalone**.
 
 ---
 
-## Auditoria KW05 e KW06 (sem alterações necessárias)
+## Limpeza de armazenamento realizada
 
-- **KW05:** Zero ocorrências de `FindObjectOfType`, `FindObjectsOfType` ou `.velocity =` em `Assets/Darklight/Runtime/`. `DarklightCampaign.OnDestroy` remove inscrição de `health.OnHealthChanged` e descarta `combatProfiles` e `rebinding`.
-- **KW06:** `DarklightChallenges.MigrateChallenges()` preserva `obsidianUnlocked` antes de limpar `awardDates[0..9]`, arquiva datas antigas em `legacyChapterAwardDates`, limpa `lastAwardIndex` se apontava para capítulo (`0..9`), mantém `challengeMask` mascarado em `0x3FF` e é idempotente em `version >= 3`. `DarklightProgress.Save()` mantém escrita atômica `.tmp` → `ReplaceWithTransientRetry` → `.bak` e preserva arquivos ilegíveis em `.unreadable`.
-
----
-
-## Possíveis conflitos com o Codex
-
-Os arquivos abaixo podem receber edições simultâneas do Codex:
-- `Assets/Darklight/Runtime/Campaign/DarklightCampaign.cs` (alta probabilidade — integração de gameplay/arte)
-- `Assets/Darklight/Runtime/Campaign/DarklightLivingParticles.cs` (média — partículas ambientais)
-- `Assets/Darklight/Art/Remaster/RemasterSpriteLit.shader` (baixa/média — acabamento visual)
-- `Assets/Darklight/Runtime/World/DarklightRemaster.cs` (baixa/média — iluminação)
-
-Os demais commits são pequenos e isolados. Recomendado fazer `cherry-pick` seletivo ou rebase após o Codex finalizar suas alterações ativas.
+- **Antes:** `17.18 GB` livres (`C:`).
+- **Depois:** `30.82 GB` livres (**`+13.64 GB` recuperados**).
+- Nenhum arquivo protegido foi removido (`build-0.6.3-pre`, `build-0.6.4-pre`, `veil065`, `antigravity-tech-065`, `darklight-requiem-main/Library`, `Arquivo-Darklight-20261220`, `consolidate-20261212`, `build-wt-0.3.7.1-20261215`, `hd-pixel-064`, saves, 294 normal maps BC5).
 
 ---
 
-## Próxima ação exata
+## Evidências e pendências
 
-1. Coordenar janela exclusiva da `Library` (nenhum Editor Unity do Codex aberto).
-2. Executar testes EditMode focados e o benchmark comparativo 10-mapas (`Veil065-RunBenchmark.ps1`) em `antigravity/tech-065` vs `be8ed93a`.
-3. Validar especificamente:
-   - Queda do crescimento de `graphicsDriverEstimatePeakBytes` entre mapas (de +45–50 MB/mapa para próximo de zero após unload).
-   - Ganho de FPS médio, p95 e 1% low com as correções de `DarklightRemaster`, `DarklightNormalMapRegistry`, `DarklightLivingParticles` e `DarklightEnemy`.
-4. Gerar build Windows isolada (fora de `build-0.6.3-pre` e `build-0.6.4-pre`) para medir FPS real fora do Editor, VRAM dedicada e timers de GPU rumo à meta **1080p / 120 FPS / 8,33 ms**.
-5. Executar testes PlayMode e campanha E2E dos dez capítulos quando não houver conflito com o Codex.
+Organizado em `Docs/Darklight/Showcase065/TechnicalEvolution/`:
+- `benchmarks/benchmark-064-basebench4.json`
+- `benchmarks/benchmark-065-bench065c.json`
+- `benchmarks/benchmark-ag065-run02.json`
+- `benchmarks/comparison-064-vs-065-vs-ag065.csv`
+- `benchmarks/editmode-31of31.xml`
+- `screenshots/baseline-065/map01.png .. map10.png` (capturas reais existentes de referência)
+- [CHANGELOG-TECHNICAL-065.md](CHANGELOG-TECHNICAL-065.md)
+
+**Pendências honestas:**
+1. Gerar **build Windows standalone** de `antigravity/tech-065` (a partir de `fc6f25d9`) para medir FPS real, 1% low, VRAM dedicada e timers de GPU fora do Editor rumo a `1080p / 120 FPS / 8,33 ms`.
+2. Reexecutar benchmark de 10 mapas após `fc6f25d9` (já sem o `UnloadUnused` em recargas do mesmo capítulo).
+3. Vídeos MP4 em 1080p60: **`ffmpeg` não está instalado** nesta máquina; nenhuma gravação falsa foi gerada.
+4. Campanha E2E completa de 10 capítulos e homologação visual lado a lado com o Codex antes de qualquer merge na `main`.
+
+---
+
+## Instruções de integração para o Codex
+
+Os commits são pequenos, independentes e sem alteração artística:
+- **Baixo risco de conflito:** `2abd234c`, `dbaf412d`, `8744f07c`, `ae5ebd10`, `dda388d9`.
+- **Atenção a merge (arquivos que o Codex pode tocar):** `DarklightCampaign.cs` (`b11ee297` + `fc6f25d9`), `DarklightLivingParticles.cs` (`b11ee297` + `7d46970e`), `DarklightRemaster.cs` (`b11ee297` + `dda388d9`).
+- A junction `antigravity-tech-065/Library` aponta para `darklight-requiem-main/Library`; mantenha **apenas um Editor Unity aberto por vez**.

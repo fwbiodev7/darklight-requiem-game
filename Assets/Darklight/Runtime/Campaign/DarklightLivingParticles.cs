@@ -513,6 +513,7 @@ namespace Darklight
                 draw.enabled=depthCounts[layer]>0;
                 if(!draw.enabled)continue;
                 draw.sortingOrder=layer==0?-197:layer==1?order-2:order;
+                surface.Clear(false);
                 surface.SetVertices(vertices,0,vertexCount);surface.SetUVs(0,uv,0,vertexCount);surface.SetColors(colors,0,vertexCount);
                 surface.SetTriangles(depthIndices[layer],0,depthCounts[layer],0,false);
                 surface.bounds=new Bounds(root.InverseTransformPoint(center),halfSize*2+Vector2.one*3);

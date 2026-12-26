@@ -12,11 +12,20 @@ namespace Darklight
         internal const int UltimateCut = 15;
         internal const int UltimateBand = 16;
 
+        internal const int Orbit = 17, Bolt = 18, Ward = 19, Crown = 20;
+        internal void Rune(int layer, float phase, Vector3 center, Vector2 size, float alpha, Vector2 axis = default, bool behind = false)
+        {
+            int frame = Mathf.Clamp((int)(phase * 12), 0, 11);
+            Stamp(layer, center, size, alpha, axis: axis, behind: behind,
+                region: new Rect(frame / 12f, (Crown-layer) * .25f, 1f/12, .25f));
+        }
+
         static readonly string[] Names = { "StoriesCut", "StoriesWake", "StoriesGuard", "StoriesImpact",
             "StoriesArcaneCharge", "StoriesArcaneBurst", "StoriesArcaneFade",
             "StoriesRuptureAura", "StoriesUltimateAura", "StoriesFormCircle", "StoriesTransformBand",
             "StoriesArcaneFlight", "StoriesArcaneGather", "StoriesArcaneTwist",
-            "StoriesArcaneTimeline", "StoriesUltimateCut", "StoriesUltimateBand" };
+            "StoriesArcaneTimeline", "StoriesUltimateCut", "StoriesUltimateBand",
+            "StoriesRunes065", "StoriesRunes065", "StoriesRunes065", "StoriesRunes065" };
         sealed class Layer
         {
             public Mesh Mesh;

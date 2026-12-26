@@ -118,7 +118,7 @@ namespace Darklight
             var portal = campaignPortal;
             var actor = lab.Player.transform;
             var body = actor.GetComponent<Rigidbody2D>();
-            var origin = (Vector2)actor.position;
+            var origin = body.position;
             var target = DarklightNavigation.Clear(origin,campaignPortalFoot) ? campaignPortalFoot : campaignPortalPoint;
             lab.SetPaused(true);
             lab.Player.Model.SuspendInput();
@@ -126,20 +126,27 @@ namespace Darklight
             PlayCampaignExitCue(true);
             var began = Time.unscaledTime;
             float duration = DarklightCampaignPortal.EntryDuration;
+            var direction = (target-origin).normalized;
+            var previous = began;
             try
             {
-                while (Time.unscaledTime < began + duration)
+                while (true)
                 {
                     if (portal == null) yield break;
-                    var t = Mathf.SmoothStep(0,1,(Time.unscaledTime-began)/duration);
+                    var t = Mathf.Clamp01((Time.unscaledTime-began)/duration);
                     Vector2 step = Vector2.Lerp(origin,target,t);
                     body.position = step;
                     actor.position = new Vector3(step.x,step.y,actor.position.z);
+                    if (direction != Vector2.zero)
+                        lab.Player.PresentPortalStep(direction, Time.unscaledTime-previous);
+                    previous = Time.unscaledTime;
+                    if (t >= 1f) break;
                     yield return null;
                 }
             }
             finally
             {
+                if (lab != null && lab.Player != null) lab.Player.FinishPortalStep();
                 screenTransitionBusy = false;
                 menuDismissFrame = Time.frameCount;
                 lab.SetPaused(panel!="");

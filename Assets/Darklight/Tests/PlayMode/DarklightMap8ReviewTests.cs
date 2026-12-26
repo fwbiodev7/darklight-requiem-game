@@ -57,18 +57,28 @@ namespace Darklight.Tests
                 var fighter=lab.Player;
                 Assert.That(fighter.Model.Loadout.weapon,Is.EqualTo(2));
                 Assert.That(game.PresentedForm,Is.EqualTo(2));
+                var prompt=lab.PixelHUD.death.gameObject;
+                Assert.That(fighter.GetComponent<HealthSystem>().IsDead,Is.False);
+                prompt.SetActive(true);
+                yield return null;
+                Assert.That(prompt.activeSelf,Is.False,"Stale defeat prompt while alive");
                 var folder=DarklightTestOutput.GetDirectory("veil065/combat");
+                for(int d=0;d<8;d++)
+                {
+                var aim=(Vector2)(Quaternion.Euler(0,0,d*45)*Vector3.down);
                 foreach(bool guard in new[]{false,true})
                 {
                     fighter.ResetModel();
-                    if(guard)fighter.Model.Tick(.001f,new CombatInput{parryPressed=true});
-                    else fighter.Model.TriggerAttack(fighter.loadout.lights[0],Vector2.down);
+                    if(guard)fighter.Model.Tick(.001f,new CombatInput{parryPressed=true,aim=aim});
+                    else fighter.Model.TriggerAttack(fighter.loadout.lights[0],aim);
                     for(int i=0;i<(guard?13:24);i++)
                     {
                         yield return null;
-                        Capture(Path.Combine(folder,(guard?"ward":"burst")+i.ToString("D2")+".png"));
+                        if(d>0 && i!=3 && i!=6)continue;
+                        Capture(Path.Combine(folder,(d==0?"":"dir"+d)+(guard?"ward":"burst")+i.ToString("D2")+".png"));
                     }
                 }
+            }
             }
             finally{Time.captureFramerate=previousRate;}
         }

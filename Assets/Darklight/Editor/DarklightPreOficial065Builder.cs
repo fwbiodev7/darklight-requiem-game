@@ -94,6 +94,7 @@ namespace Darklight.Editor
                 .Select(path=>path.Replace('\\','/')).OrderBy(path=>path,StringComparer.Ordinal).ToList();
             if(assets.Count!=9) throw new InvalidOperationException("Expected nine Veil sheets.");
             assets.Add(root+"Darklight/Rendering/SpriteLit.mat");
+            assets.Add(root+"Darklight/StoriesMagic/StoriesRunes065.png");
             var bundle = new AssetBundleBuild {
                 assetBundleName="darklight-requiem-content",assetNames=assets.ToArray(),
                 addressableNames=assets.Select(path=>Path.ChangeExtension(path.Substring(root.Length),null).ToLowerInvariant()).ToArray()

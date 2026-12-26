@@ -55,10 +55,20 @@ namespace Darklight
                 form, weapon, DarklightCharacterView.DirectionIndex(Model.Facing)));
         }
 
+        // The portal advances only the pose clock. Combat and inputs stay paused.
+        CombatModel portalPose;
+        internal void PresentPortalStep(Vector2 heading, float elapsed)
+        {
+            portalPose ??= new CombatModel(Model.Loadout);
+            portalPose.Tick(elapsed, new CombatInput { move = heading, aim = heading });
+            view.Present(portalPose, heading * DarklightMovementConfig.CanonicalWalkSpeed);
+        }
+        internal void FinishPortalStep() => portalPose = null;
+
         void Update()
         {
             var lab = DarklightCombatLab.Instance;
-            if (lab == null || !lab.Ready) return;
+            if (lab == null || !lab.Ready || portalPose != null) return;
             float delta = lab.CombatDelta;
             var game = DarklightCampaign.Instance;
             var input = !lab.Paused && game?.MenuDismissedThisFrame!=true ? lab.Input.Read(body.position, lab.WorldCamera, lab.Viewport) : default;

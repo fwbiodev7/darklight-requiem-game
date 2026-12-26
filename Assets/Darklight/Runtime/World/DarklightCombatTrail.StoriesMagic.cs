@@ -9,7 +9,7 @@ namespace Darklight
         int arcaneSerial = -1;
         float arcaneReleasedAt = float.NegativeInfinity, arcaneSize, arcaneLift;
         uint arcanePulses;
-        bool arcaneTwisted, arcaneUltimate, wardShown;
+        bool arcaneTwisted, arcaneUltimate;
         Vector3 arcaneOrigin;
         Vector2 arcaneHeading;
         internal DarklightStoriesReveal Reveal { get; set; }
@@ -40,10 +40,10 @@ namespace Darklight
             Vector3 guardCenter = arcaneGuard && anchor.HasValue ? anchor.Value :
                 body.transform.position + Vector3.up * .92f + (Vector3)model.Facing * .46f;
             bool runicGuard = arcaneGuard && form == 2;
-            if (runicGuard && !wardShown)
-                DarklightPixelFXBank.Play("veil-ward", guardCenter, Color.white, 1f, 0f,
-                    body.sortingOrder + (model.Facing.y > .65f ? -1 : 2));
-            wardShown = runicGuard;
+            bool shield = runicGuard && storiesMagic.HasLayer(DarklightStoriesMagicView.Ward);
+            storiesMagic.Rune(DarklightStoriesMagicView.Ward, guardProgress, guardCenter,
+                Vector2.one * 1.64f, shield ? intensity : 0, behind: model.Facing.y > .65f);
+            if (shield) guardGlow = 0;
             storiesMagic.Stamp(2, guardCenter, new Vector2(2.12f, 1.3f), intensity * guardGlow * .86f,
                 behind: arcaneGuard && model.Facing.y > .65f);
             float phase = Mathf.Clamp01(impactAge / .23f);
@@ -76,6 +76,8 @@ namespace Darklight
             Vector2 gatherSize = Vector2.one * Mathf.Lerp(readySize, .83f, chargeEase);
             float gatherAlpha = (readySpark || preparing ? Mathf.Lerp(spark, .9f, chargeEase) : .9f * chargeEase) * intensity;
             bool rearCharge = axis.y > .65f;
+            storiesMagic.Rune(DarklightStoriesMagicView.Orbit, chargeEase, palm, Vector2.one * 1.12f,
+                preparing && form == 2 ? intensity : 0, behind: rearCharge);
             storiesMagic.Stamp(4, palm, gatherSize, authoredCharge ? 0 : gatherAlpha, behind: rearCharge);
             storiesMagic.Stamp(DarklightStoriesMagicView.ArcaneGather, palm, gatherSize, gatherAlpha,
                 axis: axis, behind: rearCharge, region: ArcaneFrame(gatherFrame, 2));
@@ -120,6 +122,8 @@ namespace Darklight
             int frame = Mathf.Min(5, (int)(phase * 6));
             Rect region = ArcaneFrame(frame, 3);
             bool rearFlight = arcaneHeading.y > .65f;
+            storiesMagic.Rune(DarklightStoriesMagicView.Bolt, phase, center, size,
+                arcaneUltimate ? alpha : 0, arcaneHeading, rearFlight);
             storiesMagic.Stamp(DarklightStoriesMagicView.ArcaneFlight, center, size, useTimeline || useTwist ? 0 : alpha,
                 axis: arcaneHeading, behind: rearFlight, region: region);
             storiesMagic.Stamp(DarklightStoriesMagicView.ArcaneTwist, center, size, useTwist ? alpha : 0,
@@ -157,6 +161,10 @@ namespace Darklight
                 alive && auraForm == 1 ? pulse : 0, behind: true);
             storiesMagic.Stamp(8, floor + Vector3.up * .935f, new Vector2(2.46f, 1.91f),
                 alive && auraForm == 2 ? pulse : 0, behind: true);
+            bool ascending = revealing && Reveal.To == 2;
+            float progress = ascending ? Reveal.Progress : 0;
+            storiesMagic.Rune(DarklightStoriesMagicView.Crown, progress, floor + Vector3.up * (.18f + progress * 1.87f),
+                new Vector2(2.6f, .92f), ascending ? intensity * Mathf.Sin(progress * Mathf.PI) : 0);
             if (revealing)
             {
                 PresentRevealBand(body, intensity * .44f);

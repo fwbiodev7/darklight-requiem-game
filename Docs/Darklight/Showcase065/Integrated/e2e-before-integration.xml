@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="1" result="Passed" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-26 13:50:58Z" end-time="2026-12-26 14:22:43Z" duration="1904,3959032">
+  <test-suite type="TestSuite" id="1445" name="DARKLIGHT REQUIEM" fullname="DARKLIGHT REQUIEM" runstate="Runnable" testcasecount="348" result="Passed" start-time="2026-12-26 13:50:58Z" end-time="2026-12-26 14:22:43Z" duration="1904.395903" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1438" name="Darklight.PlayModeTests.dll" fullname="C:/Users/Usuario/Documents/Codex/2026-10-10/f/work/veil065/Library/ScriptAssemblies/Darklight.PlayModeTests.dll" runstate="Runnable" testcasecount="348" result="Passed" start-time="2026-12-26 13:50:58Z" end-time="2026-12-26 14:22:43Z" duration="1904.379325" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="24328" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1439" name="Darklight" fullname="Darklight" runstate="Runnable" testcasecount="348" result="Passed" start-time="2026-12-26 13:50:58Z" end-time="2026-12-26 14:22:43Z" duration="1904.371639" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1440" name="Tests" fullname="Darklight.Tests" runstate="Runnable" testcasecount="348" result="Passed" start-time="2026-12-26 13:50:59Z" end-time="2026-12-26 14:22:43Z" duration="1904.348571" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1441" name="EndToEnd" fullname="Darklight.Tests.EndToEnd" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-26 13:50:59Z" end-time="2026-12-26 14:22:43Z" duration="1904.339769" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1435" name="DarklightFullCampaignEndToEndTests" fullname="Darklight.Tests.EndToEnd.DarklightFullCampaignEndToEndTests" classname="Darklight.Tests.EndToEnd.DarklightFullCampaignEndToEndTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-26 13:50:59Z" end-time="2026-12-26 14:22:43Z" duration="1904.332819" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1436" name="NewGameCompletesTenPhasesThroughRealInputsAndObjectives" fullname="Darklight.Tests.EndToEnd.DarklightFullCampaignEndToEndTests.NewGameCompletesTenPhasesThroughRealInputsAndObjectives" methodname="NewGameCompletesTenPhasesThroughRealInputsAndObjectives" classname="Darklight.Tests.EndToEnd.DarklightFullCampaignEndToEndTests" runstate="Runnable" seed="146955936" result="Passed" start-time="2026-12-26 13:50:59Z" end-time="2026-12-26 14:22:43Z" duration="1904.303366" asserts="0">
+                <properties>
+                  <property name="_JOINTYPE" value="UnityCombinatorial" />
+                  <property name="Timeout" value="7500000" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[Saving results to: C:/Users/Usuario/AppData/LocalLow/Fabio/DARKLIGHT REQUIEM\TestResults.xml
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

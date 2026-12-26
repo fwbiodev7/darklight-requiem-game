@@ -17,6 +17,9 @@ namespace Darklight
         public bool Vulnerable=>!Health.IsDead&&stagger>0;
         public bool Control(float duration){if(Boss||kind==RequiemEnemyKind.Armored||Health.IsDead||clock<controlReady)return false;controlReady=clock+2;stagger=Mathf.Max(stagger,Mathf.Clamp(duration,0,.65f));state=0;body.linearVelocity=Vector2.zero;return true;}
         readonly System.Collections.Generic.List<Vector2> route=new();float repath;bool staggeredRoute;Vector2 facing=Vector2.down;
+        float nextSightCheck;
+        bool cachedSight;
+        Vector2 lastSightOrigin, lastSightTarget;
         float walkedDistance;
         bool presentingWalk;
         Vector2 walkSample;
@@ -80,7 +83,21 @@ namespace Darklight
             float speed=kind==RequiemEnemyKind.Hunter?3.3f:kind==RequiemEnemyKind.Armored?1.25f:2.15f;
             if(Boss)speed=ExpandedBoss?ExpandedSpeed:phaseTwo?3.15f:2.4f;
             speed*=game.DifficultyProfile.speed*game.EnemyTimeScale;
-            bool sight=state==0&&DarklightNavigation.Clear(body.position,playerPosition);
+            bool sight=false;
+            if(state==0)
+            {
+                Vector2 myPos=body.position;
+                bool moved=(myPos-lastSightOrigin).sqrMagnitude>.1225f || (playerPosition-lastSightTarget).sqrMagnitude>.1225f;
+                if(clock>=nextSightCheck || moved)
+                {
+                    cachedSight=DarklightNavigation.Clear(myPos,playerPosition);
+                    lastSightOrigin=myPos;
+                    lastSightTarget=playerPosition;
+                    float staggerOffset=.012f*((GetEntityId().GetHashCode()&0x7fffffff)%7);
+                    nextSightCheck=clock+.10f-staggerOffset;
+                }
+                sight=cachedSight;
+            }
             if(TickTactics(game,dt,delta,distance,range,speed,ranged,sight))return;
             if(state!=0)
             {
@@ -193,7 +210,7 @@ namespace Darklight
         {
             presentingWalk = false;
             walkedDistance = 0;
-            if (art.transform != transform) art.transform.localPosition = Vector3.zero;
+            if (art != null && art.transform != transform) art.transform.localPosition = Vector3.zero;
         }
 
         void PresentEnemyLocomotion()

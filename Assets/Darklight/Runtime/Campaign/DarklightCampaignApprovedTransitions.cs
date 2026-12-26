@@ -93,6 +93,8 @@ namespace Darklight
             if(prop==null || !prop.TryGetComponent<SpriteRenderer>(out var source))return;
             var pulse=prop.GetComponent<DarklightCheckpointPulse>()??prop.gameObject.AddComponent<DarklightCheckpointPulse>();
             pulse.Present(source,ReducedFlashes);
+            DarklightPixelFXBank.Play("veil-shrine", source.bounds.center + Vector3.up * .25f,
+                Color.white, 1f, 0f, source.sortingOrder + 2);
         }
         void TickApprovedPresentation()
         {

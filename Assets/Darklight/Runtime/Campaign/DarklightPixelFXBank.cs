@@ -153,6 +153,10 @@ namespace Darklight
             "ricochet"       => new(1.40f, 1.50f, 0.38f, true),
 
             // Magic / Ruptura / Serafim / Stories (snappier on strikes so nothing lingers).
+            "veil-amber" or "veil-rupture" or "veil-seraph" or "veil-stories" => new(2.45f, 1f, 0f, false),
+            "veil-shrine" => new(1.65f, 1f, 0f, false),
+            "veil-impact" => new(1.32f, 1f, 0f, false),
+            "veil-ward" => new(1.36f, 1f, 0f, false),
             "arcane-orb"        => new(1.55f, 1.90f, 0.56f, false),
             "magic-circle-cast" => new(2.30f, 2.50f, 0.92f, false),
             "mana-burst"        => new(1.85f, 1.85f, 0.58f, false),
@@ -188,11 +192,31 @@ namespace Darklight
             _                => new(1.40f, 1.35f, 0.45f, true)
         };
 
+        // Original 64 px sheets share the existing PixelFX cache, pool and pause policy.
+        static readonly string[] Ascension = { "veil-amber", "veil-rupture", "veil-seraph", "veil-stories" };
+
+        static void RegisterVeil(string key, int fps)
+        {
+            catalog[key] = new Entry { key=key, file=key, frames=12, columns=4,
+                frameWidth=64, frameHeight=64, pivotX=.5f, pivotY=.5f, fps=fps };
+        }
+
+        internal static Sprite SaveGlyph(int frame)
+        {
+            var sheet = EnsureInstance().Load("veil-save");
+            return sheet?.sprites[Mathf.Clamp(frame,0,11)];
+        }
+
         static void EnsureCatalog()
         {
             if (catalogAttempted) return;
             catalogAttempted = true;
             catalog = new Dictionary<string, Entry>(StringComparer.OrdinalIgnoreCase);
+            foreach (var key in Ascension) RegisterVeil(key, 14);
+            RegisterVeil("veil-shrine", 13);
+            RegisterVeil("veil-save", 15);
+            RegisterVeil("veil-impact", 40);
+            RegisterVeil("veil-ward", 46);
             var text = DarklightDeliveryAssets.Load<TextAsset>(ManifestResource);
             if (text == null) return;
             var manifest = JsonUtility.FromJson<Manifest>(text.text);
@@ -285,6 +309,11 @@ namespace Darklight
 
             float angle = dir.sqrMagnitude > 0.001f ? Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg : 0f;
             bool flip = dir.x < -0.05f && Mathf.Abs(dir.x) >= Mathf.Abs(dir.y);
+            if (stories && fists && form == 2)
+            {
+                DarklightRemaster.ContactLight(position, DarklightRemaster.UltimateLokiEmerald, .28f, 1.8f, .08f);
+                return Play("veil-impact", position, Color.white, block ? .68f : heavy ? 1.25f : 1f);
+            }
             if (block)
             {
                 string gk = GuardSeq[bank.blockCounter++ % GuardSeq.Length];
@@ -328,8 +357,12 @@ namespace Darklight
         public static void PlayHeal(Vector3 position, bool aoe = false) =>
             Play(aoe ? "heal-aoe" : "heal", position, new Color(0.40f, 1f, 0.68f), 1f, 0f, 905);
 
-        public static void PlayLevelUp(Vector3 position) =>
-            Play("level-up", position, new Color(1f, 0.84f, 0.36f), 1f, 0f, 908);
+        public static void PlayLevelUp(Vector3 position, int form = 0, bool stories = false)
+        {
+            int variant = stories ? 3 : Mathf.Clamp(form, 0, 2);
+            if (!Play(Ascension[variant], position, Color.white, 1f, 0f, 908))
+                Play("level-up", position, new Color(1f, .84f, .36f), 1f, 0f, 908);
+        }
 
         public static void PlayDodge(Vector3 position, bool arriving) =>
             Play(arriving ? "blink-in" : "blink-out", position, new Color(0.76f, 0.56f, 1f), 1f, 0f, 899);

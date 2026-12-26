@@ -9,7 +9,7 @@ namespace Darklight
         int arcaneSerial = -1;
         float arcaneReleasedAt = float.NegativeInfinity, arcaneSize, arcaneLift;
         uint arcanePulses;
-        bool arcaneTwisted, arcaneUltimate;
+        bool arcaneTwisted, arcaneUltimate, wardShown;
         Vector3 arcaneOrigin;
         Vector2 arcaneHeading;
         internal DarklightStoriesReveal Reveal { get; set; }
@@ -39,6 +39,11 @@ namespace Darklight
             bool arcaneGuard = weapon == DarklightRuinFistsProfile.WeaponIndex && model.State == CombatState.Parry;
             Vector3 guardCenter = arcaneGuard && anchor.HasValue ? anchor.Value :
                 body.transform.position + Vector3.up * .92f + (Vector3)model.Facing * .46f;
+            bool runicGuard = arcaneGuard && form == 2;
+            if (runicGuard && !wardShown)
+                DarklightPixelFXBank.Play("veil-ward", guardCenter, Color.white, 1f, 0f,
+                    body.sortingOrder + (model.Facing.y > .65f ? -1 : 2));
+            wardShown = runicGuard;
             storiesMagic.Stamp(2, guardCenter, new Vector2(2.12f, 1.3f), intensity * guardGlow * .86f,
                 behind: arcaneGuard && model.Facing.y > .65f);
             float phase = Mathf.Clamp01(impactAge / .23f);

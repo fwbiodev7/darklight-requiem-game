@@ -73,6 +73,7 @@ namespace Darklight
         void StopVampire(){CancelVampireCast();shadowProtection=0;Blood.StopTemporary();}
         public void WeaponHit(DarklightCombatant target,AttackDefinition attack,int serial)
         {
+            ChallengeHit(attack,serial);
             AudioDirector?.Contact(target,attack);Strike(attack.kind);
             if(Blood.ThirstRemaining>0&&(attack.kind==StrikeKind.Counter||attack.kind==StrikeKind.Charged))
                 health.Heal(Blood.AllowHealing(health.MaxHealth*.012f,health.MaxHealth));

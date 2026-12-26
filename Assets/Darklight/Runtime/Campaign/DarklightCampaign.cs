@@ -62,19 +62,20 @@ namespace Darklight
         }
         void Start()
         {
-            health=lab.Player.GetComponent<HealthSystem>();InitializeWeapons();LoadEquippedCosmetic();SelectSkin(PlayerPrefs.GetInt("Darklight.Skin",0),false);CreateUI();InitializeAtlas();InitializeSoundDesign();LoadMap(0);Open("Main");
+            health=lab.Player.GetComponent<HealthSystem>();health.OnHealthChanged+=ChallengeHealthChanged;InitializeWeapons();LoadEquippedCosmetic();SelectSkin(PlayerPrefs.GetInt("Darklight.Skin",0),false);CreateUI();InitializeAtlas();InitializeSoundDesign();LoadMap(0);Open("Main");
             lab.PixelHUD.death.gameObject.SetActive(false);ambient.clip=null;ambient.volume=0;ApplySavedVideoPreferences();StartRequestedLocation();
         }
         void Update()
         {
             if (luciusDialogueStaged && panel != "Dialogue") ClearLuciusCinematic();
+            TickSaveIndicator();
             TickApprovedPresentation();
             if(MenuMusicSource!=null)MenuMusicSource.volume=MusicVolume;
             if(TickGameOver())return;
             if(Active&&!Training&&health!=null&&health.IsDead){BeginGameOver();return;}
-            ObserveAwards();TickUI(); if(!Active||MenuDismissedThisFrame)return;
+            FinishPendingChallengeDuel();ObserveAwards();TickUI(); if(!Active||MenuDismissedThisFrame)return;
             float dt=lab.CombatDelta;if(dt<=0)return;
-            TickFormState(dt);TickVampire(dt);noticeTime=Mathf.Max(0,noticeTime-dt); idleStyle+=dt;
+            TickChallenges();TickFormState(dt);TickVampire(dt);noticeTime=Mathf.Max(0,noticeTime-dt); idleStyle+=dt;
             Style.Tick(dt);style=Style.Points;if(!Training&&!ExploringNewRegion&&!previewMode)StageStats.Tick(dt);
             slowTime=Mathf.Max(0,slowTime-dt);
 
@@ -98,7 +99,7 @@ namespace Darklight
         }
         IEnumerator BuildMapInStages(int chapter)
         {
-            battleSettleUntil=cueDuration=0;if(cueRoot!=null)cueRoot.gameObject.SetActive(false);
+            challengeAttempt.Reset();pendingChallengeDuel=false;battleSettleUntil=cueDuration=0;if(cueRoot!=null)cueRoot.gameObject.SetActive(false);
             deathMenuPending=false;exploredRegion=-1;notice="";noticeTime=0;Style.Reset();threats.Clear();if(!Training&&!previewMode&&!exploringLoad)StageStats.Begin(Progress.StageResult(chapter));else StageStats.Begin(null);
             StopCampaignAlly();
             ResetCampaignExit();
@@ -238,6 +239,7 @@ namespace Darklight
             else Array.Copy(foe.Boss?bossAttacks:enemyAttacks,(foe.Boss?(int)kind-5:(int)kind)*4,foe.attackFrames,0,4);
             IgnoreCompanionContact(collider);IgnorePlayerContact(collider);
             hp.SetMaxHealth((foe.Boss?260+Progress.chapter*65:kind==RequiemEnemyKind.Armored?90:50+Progress.chapter*7)*(elite?1.45f:1),false);if(foe.ExpandedBoss)foe.RestorePhase(Progress.bossPhase);enemies.Add(foe);AddEnemyBar(foe);obj.AddComponent<TodayEnemyAudio>();if(Training)obj.AddComponent<DarklightCombatDebug>();
+            if(!Training&&encounterStarted)BeginChallengeEncounter();
             if(foe.Boss&&!Training)ShowPresentationCue(DarklightStory.Bosses[(int)kind-5],"ENTER / A: DISPENSAR   ·   COMANDOS LIVRES",true);
         }
         static Sprite[] OfficialBossCombatSprites(RequiemEnemyKind kind)
@@ -263,12 +265,14 @@ namespace Darklight
             IgnorePlayerContact(collider);
             var hp=obj.AddComponent<HealthSystem>();hp.SetMaxHealth(260+Progress.chapter*65,false);obj.AddComponent<DarklightCombatant>();
             var view=obj.AddComponent<DarklightLuciusView>();view.appearance=DarklightLuciusAppearance.Normal;
+            BeginChallengeEncounter();
             var foe=obj.AddComponent<DarklightEnemy>();foe.InitializeLucius(loadout,view);enemies.Add(foe);AddEnemyBar(foe);
             if(lab?.WorldCamera!=null)lab.WorldCamera.GetComponent<DarklightLabCamera>().duelOpponent=foe.transform;
             return foe;
         }
         void ClearEncounter()
         {
+            challengeAttempt.Finish();
             RegroupLady();
             if(FinishNarrativeCombat()||AdvanceFinalGuardWave())return;StopNeroAlly();encounterStarted=false;BeginBattleSettle();
             if(encounter==3)
@@ -286,6 +290,7 @@ namespace Darklight
         {
             if(lab?.WorldCamera!=null)lab.WorldCamera.GetComponent<DarklightLabCamera>().duelOpponent=null;
             if(Training || enemy!=finalDuelOpponent || Progress.luciusFate!=0)return;
+            pendingChallengeDuel=true;pendingChallengeDuelForm=Form;pendingChallengeStories=OnlyUltimateLokiForm && Form==2;
             Progress.luciusFate=enemy.Resolved ? 1 : -1;
             EndNeroTruce();
             SaveCheckpoint();
@@ -309,16 +314,29 @@ namespace Darklight
                 FinishLuciusDuel(enemy);
                 return;
             }
+            if(!enemy.IsLucius)ChallengeDefeated(enemy);
             if(RewardVisitor(enemy))return;
-            if(Training)return;StageStats.Kill();int previous=Progress.level;Progress.Award(enemy.Boss?150:18+Progress.chapter*4);kills++;
+            if(Training)return;StageStats.Kill();kills++;
             Energy=Mathf.Min(100,Energy+(enemy.Boss?30:8));
-            if(previous!=Progress.level){health.SetMaxHealth(Progress.MaxHealth);health.FullHeal();DarklightPixelFXBank.PlayLevelUp(lab.Player.transform.position+Vector3.up*.8f);Notice("NIVEL "+Progress.level+" - +1 PONTO");Sound(3);}
+            AwardExperience(enemy.Boss?150:18+Progress.chapter*4,true);
+        }
+        void AwardExperience(int amount, bool combatReward=false)
+        {
+            int previous=Progress.level;
+            Progress.Award(amount);
+            if(Progress.level<=previous)return;
+            if(combatReward){health.SetMaxHealth(Progress.MaxHealth);health.FullHeal();}
+            DarklightPixelFXBank.PlayLevelUp(lab.Player.transform.position+Vector3.up*.8f,PresentedForm,EquippedCosmetic==1);
+            Notice("NIVEL "+Progress.level+" - +1 PONTO");
+            Sound(3);
         }
         public void Strike(StrikeKind kind)
         {if(!Blood.RewardStrike(kind,lab.Player.Model.AttackSerial))return;TechnicalStrike(kind);idleStyle=0;RecordWeaponTrial();}
         public void BossPhaseTwo(){AudioDirector?.EnemyWarning(true,lab.Player.transform.position);}
-        public void Defended(){if(!Blood.RewardParry())return;Style.Defense(true);if(!Training)StageStats.Parry();style=Style.Points;idleStyle=0;DarklightPixelFXBank.PlayStrike(lab.Player.transform.position+Vector3.up*.65f,lab.Player.Model.Facing,false,false,false,Form,true);AudioDirector?.Play("dl-power-parry",DarklightAudioCategory.Combat,.38f);}
-        public void Damaged(float actualHealthLost=0){CancelVampireCast();if(!Training)StageStats.Damage(actualHealthLost);Style.Damage();style=Style.Points;AudioDirector?.PlayerPain();}
+        public void Defended(){if(!Blood.RewardParry())return;Style.Defense(true);if(!Training)StageStats.Parry();style=Style.Points;idleStyle=0;var facing=lab.Player.Model.Facing;
+            bool runic=EquippedCosmetic==1 && PresentedForm==2 && lab.Player.Model.Loadout?.weapon==DarklightRuinFistsProfile.WeaponIndex;
+            DarklightPixelFXBank.PlayStrike(lab.Player.transform.position+Vector3.up*.65f+(runic?(Vector3)facing*.46f:Vector3.zero),facing,false,runic,runic,PresentedForm,true);AudioDirector?.Play("dl-power-parry",DarklightAudioCategory.Combat,.38f);}
+        public void Damaged(float actualHealthLost=0){if(CanRecordChallenges)challengeAttempt.Damage(actualHealthLost,health.HealthPercent);CancelVampireCast();if(!Training)StageStats.Damage(actualHealthLost);Style.Damage();style=Style.Points;AudioDirector?.PlayerPain();}
         public void Evaded(float maneuverStart){if(!Training&&StageStats.Dodge(Mathf.RoundToInt(maneuverStart*10000))){Style.Defense(false);style=Style.Points;DarklightPixelFXBank.PlayDodge(lab.Player.transform.position+Vector3.up*.45f,false);}}
         void TransformPlayer()=>TryTransformPlayer();
         void EndForm(bool present=true)
@@ -375,13 +393,24 @@ namespace Darklight
                 Progress.RecordReturnPoint(Progress.chapter,Progress.checkpoint,Map.SafeSpawn(anchor),Map.LayoutRevision);
             }
             if((DarklightAutomation.Silent&&!DarklightProgress.HasIsolatedTestStorage)||ExploringNewRegion||PlaytestSession)return !ExploringNewRegion;
-            Blood.Store(Progress);try{Progress.Save();return true;}catch(Exception e){Notice("NAO FOI POSSIVEL SALVAR");Debug.LogError(e);return false;}
+            Blood.Store(Progress);
+            BeginSaveIndicator();
+            try { Progress.Save(); }
+            catch(Exception e)
+            {
+                FinishSaveIndicator(false);
+                Notice("NAO FOI POSSIVEL SALVAR");
+                Debug.LogError(e);
+                return false;
+            }
+            FinishSaveIndicator(true);
+            return true;
         }
         void Speak(string[] lines,Action done=null){dialogue=PrepareDialogueLines(lines);dialogueIndex=0;dialogueDone=done;Open("Dialogue");}
         void NextDialogue(){if(++dialogueIndex<dialogue.Length){RefreshPanel();return;}Close();var done=dialogueDone;dialogueDone=null;done?.Invoke();}
         public void Sound(int index){AudioDirector?.Play(index==1?"rpg-knifeSlice":index==2?"impact-impactPunch_heavy":"interface-confirmation_",index==1?DarklightAudioCategory.Combat:index==2?DarklightAudioCategory.Character:DarklightAudioCategory.Interface,index==3?.23f:.18f);}
         static AudioClip Tone(float frequency,float duration)
         {int count=(int)(22050*duration);var data=new float[count];for(int i=0;i<count;i++){float t=i/22050f;data[i]=Mathf.Sin(t*frequency*Mathf.PI*2)*Mathf.Pow(1-(float)i/count,2)*.3f;}var clip=AudioClip.Create("RequiemSFX",count,1,22050,false);clip.SetData(data,0);return clip;}
-        void OnDestroy(){foreach(var bell in rarityBells)if(bell!=null)Destroy(bell);combatProfiles?.Dispose();if(Instance==this)Instance=null;rebinding?.Dispose();foreach(var tone in tones)if(tone!=null)Destroy(tone);}
+        void OnDestroy(){if(health!=null)health.OnHealthChanged-=ChallengeHealthChanged;foreach(var bell in rarityBells)if(bell!=null)Destroy(bell);combatProfiles?.Dispose();if(Instance==this)Instance=null;rebinding?.Dispose();foreach(var tone in tones)if(tone!=null)Destroy(tone);}
     }
 }

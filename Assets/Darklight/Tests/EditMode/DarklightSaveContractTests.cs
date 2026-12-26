@@ -38,7 +38,7 @@ namespace Darklight.Tests
         public void NewProgressHasConsistentInitialContract()
         {
             var p = new DarklightProgress();
-            Assert.That(p.version, Is.EqualTo(2), "Contract version must be 2");
+            Assert.That(p.version, Is.EqualTo(DarklightProgress.CurrentVersion), "New saves use the current contract version");
             Assert.That(p.level, Is.EqualTo(1));
             Assert.That(p.potions, Is.EqualTo(3));
             Assert.That(p.weaponUnlocks, Is.EqualTo(1), "Initial save must unlock Katana (slot 0)");

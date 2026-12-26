@@ -83,6 +83,7 @@ namespace Darklight
             }
             if(!id.StartsWith("multiverse_",System.StringComparison.Ordinal))return false;
             if(!int.TryParse(id.Substring(11),out int index)||!multiversePoints.TryGetValue(index,out var point))return true;
+            if(CanRecordChallenges)Progress.UnlockChallenge(DarklightChallenge.PastEchoes);
             var e=DarklightMultiverseCatalog.Entries[index];
             if(Progress.ReadMultiverse(index))
             {Progress.Award(15);SaveCheckpoint();Speak(new[]{"VESTÍGIO DO VÉU|"+e.Text});return true;}

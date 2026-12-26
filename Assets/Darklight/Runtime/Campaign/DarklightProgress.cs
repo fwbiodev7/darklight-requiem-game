@@ -27,7 +27,7 @@ namespace Darklight
             profile.obsidianSeen=true;
             profile.Save();
         }
-        public int version=2, chapter, checkpoint, level=1, xp, points, attack, vitality, mastery, potions=3, shards;
+        public int version=CurrentVersion, chapter, checkpoint, level=1, xp, points, attack, vitality, mastery, potions=3, shards;
         public int mp3Quest, ending, formsUnlocked; public int preferredForm=1; public bool mp3Unlocked, completed;
         public float resonanceCooldown;
         public float resonanceEnergy=100; public int resonanceSelected; public float[] resonanceRecoveries;

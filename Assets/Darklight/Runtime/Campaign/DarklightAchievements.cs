@@ -16,10 +16,9 @@ namespace Darklight
         {
             get
             {
-                int mask = (expansionFlags & 15) << 20;
+                int mask = ((expansionFlags & 15) << 20) | (challengeMask & DarklightChallengeCatalog.Mask);
                 for (int i = 0; i < 10; i++)
                 {
-                    if (stageResults != null && i < stageResults.Length && stageResults[i]?.completed == true) mask |= 1 << i;
                     if (relics != null && i < relics.Length && relics[i]) mask |= 1 << (10 + i);
                 }
                 return mask;
@@ -114,7 +113,7 @@ namespace Darklight
 
         static string AwardCategory(int n)
         {
-            if (n < 10) return "JORNADA";
+            if (n < 10) return "DESAFIOS";
             if (n < 20) return "EXPLORAÇÃO";
             if (n < 24) return "ASCENSÃO";
             return "LEGADO";
@@ -123,16 +122,16 @@ namespace Darklight
         static bool IsSecretAward(int n) => n >= 20 && n <= 22;
 
         static string AwardName(int n) =>
-            n < 10 ? DarklightStory.Chapters[n] : n < 20 ? "Relíquia de " + DarklightStory.Places[n - 10] : Goals[n - 20];
+            n < 10 ? DarklightChallengeCatalog.Names[n] : n < 20 ? "Relíquia de " + DarklightStory.Places[n - 10] : Goals[n - 20];
 
         static string AwardTask(int n) =>
-            n < 10 ? "Conclua o capítulo " + (n + 1) + "." : n < 20 ? "Encontre a relíquia do capítulo " + (n - 9) + "." : Tasks[n - 20];
+            n < 10 ? DarklightChallengeCatalog.Tasks[n] : n < 20 ? "Encontre a relíquia do capítulo " + (n - 9) + "." : Tasks[n - 20];
 
         static string AwardReward(int n) => n == 24 ? "Recompensa: Menu Obsidiana Dourada" : n == 19 ? "Recompensa: +1 Elixir / Registro" : "";
 
         static string AwardDisplayLore(int n)
         {
-            if (n < 10) return "Marco da jornada em " + DarklightStory.Places[n] + ".";
+            if (n < 10) return DarklightChallengeCatalog.Tasks[n];
             if (n < 20) return "Fragmento preservado em " + DarklightStory.Places[n - 10] + ".";
             return GoalLore[n - 20];
         }
@@ -240,7 +239,7 @@ namespace Darklight
             int chapDone = CountBits(awardMask, 0, 10);
             int relDone = CountBits(awardMask, 10, 10);
             int objDone = CountBits(awardMask, 20, 4);
-            Inscription(treeViewport, 28, 57, 148, 15, 7, $"CAPÍTULOS {chapDone}/10", Brass);
+            Inscription(treeViewport, 28, 57, 148, 15, 7, $"DESAFIOS {chapDone}/10", Brass);
             Inscription(treeViewport, 464, 57, 148, 15, 7, $"RELÍQUIAS {relDone}/10", Brass);
             Inscription(treeViewport, 245, 245, 150, 15, 6, $"ASCENSÃO {objDone}/4", Brass);
 
@@ -343,7 +342,7 @@ namespace Darklight
                 awardInfo.text = string.IsNullOrEmpty(reward) ? AwardTask(indexAward) : $"{AwardTask(indexAward)}  {reward}";
 
             string prog = indexAward < 10
-                ? $"CAPÍTULOS\n{CountBits(awardMask, 0, 10)} / 10\n{(unlocked ? "1 / 1" : "0 / 1")}"
+                ? $"DESAFIOS\n{CountBits(awardMask, 0, 10)} / 10\n{(unlocked ? "1 / 1" : "0 / 1")}"
                 : indexAward < 20
                     ? $"RELÍQUIAS\n{CountBits(awardMask, 10, 10)} / 10\n{(unlocked ? "1 / 1" : "0 / 1")}"
                     : indexAward == 24
@@ -483,10 +482,9 @@ namespace Darklight
             if (current == 0xffffff && observed != 0xffffff) newlyUnlocked |= 1 << 24;
             if (newlyUnlocked != 0)
             {
-                bool saveDates = false;
                 for (int b = 0; b < 25; b++)
-                    if ((newlyUnlocked & (1 << b)) != 0 && Progress.RecordAwardUnlocked(b)) saveDates = true;
-                if (saveDates) SaveCheckpoint();
+                    if ((newlyUnlocked & (1 << b)) != 0) Progress.RecordAwardUnlocked(b);
+                SaveCheckpoint();
             }
             queued |= newlyUnlocked;
             observed |= current;

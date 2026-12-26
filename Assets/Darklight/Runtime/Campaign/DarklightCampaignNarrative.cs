@@ -100,7 +100,7 @@ namespace Darklight
             if(id=="purify_kael")
             {
                 var boss=CurrentBoss;if(boss==null||!boss.PurificationReady)return true;
-                boss.Purify();Progress.expansionFlags|=KaelPurified;
+                ChallengeDefeated(boss);boss.Purify();Progress.expansionFlags|=KaelPurified;
                 Progress.RecordNeroSurvival();
                 // Nero departs to recover; no friendly prop remains in the cleared arena.
                 boss.gameObject.SetActive(false);

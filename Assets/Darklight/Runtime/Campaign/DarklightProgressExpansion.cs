@@ -4,7 +4,7 @@ namespace Darklight
 {
     public sealed partial class DarklightProgress
     {
-        public const int CurrentVersion=2,ChapterCapacity=10;
+        public const int CurrentVersion=3,ChapterCapacity=10;
         public int vampireMastery,vampireSkills,vampireSelected,awakeningState,progressionNodes;
         public bool legacyFinaleCompleted,abyssTutorialSeen;
         public int expansionFlags,bossPhase=1,missionWave,missionWeaponHits;
@@ -35,7 +35,7 @@ namespace Darklight
                 s.vampireMastery=s.chapter>=4||s.formsUnlocked>=2?2:s.chapter>0||s.formsUnlocked>0?1:0;
                 if(s.vampireMastery>0){s.awakeningState=2;s.vampireSkills|=1;s.narrativeMilestones|=1L;}
             }
-            s.version=CurrentVersion;
+            s.MigrateChallenges();s.version=CurrentVersion;
             s.expansionFlags&=15;s.missionWeaponHits&=15;s.missionWave=Mathf.Clamp(s.missionWave,0,2);s.bossPhase=Mathf.Clamp(s.bossPhase,1,3);
             if(!DarklightCampaignRoute.TryBoss(s.chapter,out _))s.bossPhase=1;
             if(s.chapter==DarklightCampaignRoute.FinalChapter)s.missionWave=Mathf.Min(1,s.missionWave);

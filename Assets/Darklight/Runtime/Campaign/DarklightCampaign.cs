@@ -97,6 +97,7 @@ namespace Darklight
             if(phaseLoading){pendingMapChapter=chapter;return;}
             var stages=BuildMapInStages(chapter);while(stages.MoveNext()){}
         }
+        int lastBuiltChapter = -1;
         IEnumerator BuildMapInStages(int chapter)
         {
             challengeAttempt.Reset();pendingChallengeDuel=false;battleSettleUntil=cueDuration=0;if(cueRoot!=null)cueRoot.gameObject.SetActive(false);
@@ -104,21 +105,23 @@ namespace Darklight
             StopCampaignAlly();
             ResetCampaignExit();
             bool hadPreviousLevel=levelRoot!=null;
+            bool chapterChanged=hadPreviousLevel && lastBuiltChapter!=chapter;
             if(hadPreviousLevel){levelRoot.gameObject.SetActive(false);Destroy(levelRoot.gameObject);}
             DarklightProjectile.ClearPool();
             foreach(var shot in FindObjectsByType<DarklightProjectile>())Destroy(shot.gameObject);
             enemies.Clear();levelRoot=new GameObject(DarklightStory.Places[chapter]).transform;
             Map=DarklightMapDefinition.ForChapter(chapter);
-            if(hadPreviousLevel)
+            if(chapterChanged)
             {
                 DarklightNormalMapRegistry.UnloadUnused(true);
             }
             SetLoadingProgress(.14f,"MONTANDO O CENÁRIO");yield return null;
-            if(hadPreviousLevel)
+            if(chapterChanged)
             {
                 var unloadOp=Resources.UnloadUnusedAssets();
                 if(phaseLoading) yield return unloadOp;
             }
+            lastBuiltChapter=chapter;
             DarklightMapLayout.Build(levelRoot,chapter,floorTiles,architecture,pixelMaterial);
             SetLoadingProgress(.72f,"PREPARANDO PERSONAGEM E COLISÕES");yield return null;
             Physics2D.SyncTransforms();

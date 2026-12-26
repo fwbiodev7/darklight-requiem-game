@@ -39,11 +39,13 @@ namespace Darklight.Tests
         public IEnumerator DefeatPromptStaysHiddenWhenAliveAndResyncsOnRevival()
         {
             var root = new GameObject("HudDefeatRegression");
+            root.SetActive(false);
             var hud = root.AddComponent<DarklightPixelHUD>();
             var deathGo = new GameObject("DeathText");
             deathGo.transform.SetParent(root.transform, false);
             deathGo.SetActive(true); // Simulate prefab/scene starting active.
             hud.death = deathGo.AddComponent<UnityEngine.UI.Text>();
+            root.SetActive(true);
             yield return null;
 
             // OnEnable must hide a pre-active defeat prompt immediately.

@@ -166,6 +166,9 @@ namespace Darklight
                     p.Line(16, 26, 21, 26, 4);
                     p.Dot(19, 33, 5);
                     p.Dot(21, 26, 5);
+                    // Staggered equalizer marks distinguish urban vinyl from heraldry.
+                    for (int bar = 0; bar < 4; bar++)
+                        p.Box(8 + bar * 4, 35 - bar % 3, 2, 1 + bar % 3, 4);
                     break;
                 case 2:
                     // Pointed shrine with a red glass lancet and gold tracery.
@@ -178,6 +181,9 @@ namespace Darklight
                     p.Line(12, 18, 15, 25, 5);
                     p.Line(17, 24, 20, 18, 5);
                     p.Lip(5, 34, 22);
+                    p.Dot(10, 29, 3);
+                    p.Dot(22, 29, 3);
+                    p.Line(13, 10, 11, 14, 5);
                     break;
                 case 3:
                     // Gauge flange with crimped conduit and green ceramic insulator.
@@ -192,6 +198,11 @@ namespace Darklight
                         p.Box(10, y, 12, 1, 0);
                     p.Lip(11, 3, 10);
                     p.Lip(11, 34, 10);
+                    // Instrument ticks and paired status lamps, never a celestial ring.
+                    p.Line(12, 12, 13, 13, 3);
+                    p.Line(20, 12, 19, 13, 3);
+                    p.Box(7, 29, 2, 2, 5);
+                    p.Box(23, 29, 2, 2, 4);
                     break;
                 case 4:
                     // Floral stone corbel, with a root frieze and trailing copper leaves.
@@ -209,6 +220,9 @@ namespace Darklight
                     p.Line(23, 32, 25, 37, 2);
                     p.Dot(7, 37, 4);
                     p.Dot(25, 37, 5);
+                    p.Line(10, 11, 13, 15, 2);
+                    p.Line(22, 11, 19, 15, 2);
+                    p.Dot(12, 12, 5);
                     break;
                 case 5:
                     // Brass celestial ring, engraved crossbar and counterweight.
@@ -223,6 +237,12 @@ namespace Darklight
                     p.Dot(15, 14, 5);
                     p.Line(16, 26, 16, 34, 3);
                     p.Box(13, 32, 7, 4, 2);
+                    // Off-axis stellar meridian and brass calibration ticks.
+                    p.Line(11, 7, 22, 26, 3);
+                    p.Dot(11, 7, 5);
+                    p.Dot(23, 9, 5);
+                    p.Dot(7, 26, 3);
+                    p.Box(15, 35, 3, 2, 0);
                     break;
                 case 6:
                     // Weathered ossuary tablet with recessed joints and eroded script.
@@ -239,6 +259,9 @@ namespace Darklight
                     p.Box(15, 28, 6, 1, 4);
                     p.Line(21, 23, 18, 31, 0);
                     p.Lip(4, 33, 24);
+                    p.Line(8, 28, 9, 31, 0);
+                    p.Dot(22, 10, 3);
+                    p.Dot(10, 30, 4);
                     break;
                 case 7:
                     // A split heraldic boss, visibly chipped below the diagonal blow.
@@ -257,6 +280,11 @@ namespace Darklight
                     p.Line(8, 11, 14, 11, 3);
                     p.Line(14, 20, 13, 25, 5);
                     p.Dot(16, 4, 3);
+                    // Broken bronze rivets and an eclipsed seal on the battlement.
+                    p.Dot(8, 8, 3);
+                    p.Dot(24, 8, 3);
+                    p.Oval(17, 15, 3, 3, 0);
+                    p.Line(15, 13, 17, 12, 5);
                     break;
                 case 8:
                     // Violet stone brace with fractured facets set in a dark chisel channel.
@@ -268,6 +296,9 @@ namespace Darklight
                     p.Crystal(13, 18, 33, 4);
                     p.Crystal(20, 22, 31, 3);
                     p.Lip(6, 34, 20);
+                    p.Line(9, 28, 11, 25, 5);
+                    p.Line(23, 17, 25, 14, 2);
+                    p.Dot(7, 32, 4);
                     break;
                 case 9:
                     // Twin eclipse crescents flanking a ruby lens in a black iron socket.
@@ -281,6 +312,9 @@ namespace Darklight
                     p.Line(21, 24, 24, 21, 3);
                     p.Lip(8, 32, 16);
                     p.Lip(11, 36, 10);
+                    p.Line(7, 23, 10, 26, 3);
+                    p.Line(22, 7, 25, 10, 5);
+                    p.Dot(16, 33, 5);
                     break;
             }
             return p.Finish();

@@ -22,6 +22,9 @@ namespace Darklight
         DarklightGothicEclipseProfile profile;
         float parallaxScale = 1f;
         bool isHdActiveForMap;
+        int lastQuality = -1;
+        bool lastHdState;
+        bool hadReactiveTint;
         int chapterIndex;
 
         public static void Attach(Transform container, int chapter, DarklightMapDefinition map)
@@ -247,11 +250,16 @@ namespace Darklight
         {
             bool hdActive = HdPixelEvolutionEnabled && DarklightRemaster.HdPixelEnabled;
             int q = DarklightRemaster.QualityLevel;
-            if (midMist != null) midMist.gameObject.SetActive(hdActive && q >= 2);
-            if (eclipseShaft != null) eclipseShaft.gameObject.SetActive(hdActive && q >= 1);
-            if (obsidianGlint != null) obsidianGlint.gameObject.SetActive(hdActive && q >= 2);
-            if (indirectBounce != null) indirectBounce.gameObject.SetActive(hdActive && q >= 1);
-            if (reactiveWater != null) reactiveWater.gameObject.SetActive(hdActive && q >= 2);
+            if (q != lastQuality || hdActive != lastHdState)
+            {
+                lastQuality = q;
+                lastHdState = hdActive;
+                if (midMist != null) midMist.gameObject.SetActive(hdActive && q >= 2);
+                if (eclipseShaft != null) eclipseShaft.gameObject.SetActive(hdActive && q >= 1);
+                if (obsidianGlint != null) obsidianGlint.gameObject.SetActive(hdActive && q >= 2);
+                if (indirectBounce != null) indirectBounce.gameObject.SetActive(hdActive && q >= 1);
+                if (reactiveWater != null) reactiveWater.gameObject.SetActive(hdActive && q >= 2);
+            }
 
             if (DarklightCampaign.Instance?.ReducedFlashes == true || profile == null) return;
             float t = Time.unscaledTime;
@@ -292,6 +300,14 @@ namespace Darklight
                     bc.a = Mathf.Clamp01(profile.BounceColor.a + impact * 0.045f + loki * 0.035f);
                     bounceRenderer.color = Color.Lerp(bc, new Color(emerald.r, emerald.g, emerald.b, bc.a), loki * 0.35f);
                 }
+                hadReactiveTint = true;
+            }
+            else if (hadReactiveTint)
+            {
+                if (waterRenderer != null) waterRenderer.color = profile.WaterTint;
+                if (glintRenderer != null) glintRenderer.color = profile.ReflectionTint;
+                if (bounceRenderer != null) bounceRenderer.color = profile.BounceColor;
+                hadReactiveTint = false;
             }
         }
 

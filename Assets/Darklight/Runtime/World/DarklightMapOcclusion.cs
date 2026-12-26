@@ -55,7 +55,7 @@ namespace Darklight
                     piece.color = c;
                 }
             }
-            if (rebuiltForeground != null)
+            if (rebuiltForeground != null && rebuiltForeground.sortingOrder != originalGroupOrder)
                 rebuiltForeground.sortingOrder = originalGroupOrder;
         }
     }

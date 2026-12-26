@@ -9,20 +9,31 @@
 <p>A fronteira entre Vespera e o Véu se rompeu. Nas ruas tomadas pelas sombras, Fabius segue os Ecos que seu irmão Lucius deixou para trás.</p>
 <a href="#combate">Ver o combate</a></div><figure><img src="dist/assets/mapa08-depth-063.png" alt="Fabius na escadaria entre tochas"><figcaption>Véspera sob Eclipse · gameplay 0.6.3</figcaption></figure></section>
 <section id="combate"><figure><img id="loki" src="dist/assets/ultimate-loki-064.png" alt="Ultimate Loki em jogo"><figcaption>Deus das Histórias · 0.6.4-pre</figcaption></figure><div><small>ARSENAL</small><h2>Entre a lâmina e os punhos</h2><p>Abra espaço com a katana, encurte a distância com os Punhos Arcanos e escolha o momento de se transformar.</p><button id="play">Ver demonstração animada</button></div></section>
-<main id="atlas"><small>ATLAS &nbsp; / &nbsp; 01 — 10</small><h2>Do jardim ao abismo</h2><p>Escolha duas regiões para comparar arquitetura e caminhos. Abra cada mapa em tamanho original. Os fundos mostram a arte de base sem personagens ou efeitos em tempo real.</p>
-<div class="pair"></div><button id="swap">Inverter lados ⇄</button></main>
+<main id="atlas"><small>ATLAS &nbsp; / &nbsp; 01 — 10</small><h2>Do jardim ao abismo</h2><p>Escolha duas regiões para comparar arquitetura e caminhos. Abra cada mapa em tamanho original. As capturas mostram o ponto de entrada de cada região no PlayMode da 0.6.5. Alterne para a planta completa para inspecionar caminhos sem o HUD.</p>
+<button id="mode" aria-pressed="false">Mostrar mapas completos</button>
+<div class="pair"></div><button id="swap">Inverter lados ⇄</button><section><article><small>REGISTRO DE TESTE / 0.6.5</small><h2>Magia do Véu</h2>
+<p>Rajada e defesa no Observatório, com os sprites originais da forma Deus das Histórias. As sequências foram gravadas com ações controladas no Editor.</p></article>
+<div><a href="atlas065/burst.gif">Abrir Rajada Arcana em GIF ↗</a><br><a href="atlas065/ward.gif">Abrir defesa com runas em GIF ↗</a></div></section></main>
 <footer><span>Prévia local · 0.6.5 em desenvolvimento</span><a href="https://github.com/fwbiodev7/darklight-requiem-game/releases">Versões publicadas</a><a href="../Docs/Darklight/DEVELOPMENT-AND-ASSET-PROVENANCE.md">Créditos e processo</a></footer>
 <script>
 const names=['Rua das Cinzas','Distrito do Vinil','Catedral do Sangue','Laboratório Eclipse','Jardim dos Ecos','Observatório Véspera','Cripta dos Primeiros','Véspera sob Eclipse','Véu Profundo','Coração do Eclipse'];
+let overview=false;
 const sides=[7,9].map((index,n)=>{
  const card=document.createElement('article');
  card.innerHTML='<label>REGIÃO '+(n?'B':'A')+'<select></select></label><a target="_blank" rel="noopener"><img></a>';
  document.querySelector('.pair').append(card);
  const select=card.querySelector('select'),link=card.querySelector('a'),img=card.querySelector('img');
  names.forEach((name,i)=>select.add(new Option(String(i+1).padStart(2,'0')+' · '+name,i)));
- select.onchange=()=>{img.alt=names[select.selectedIndex];img.src=link.href='../Assets/Darklight/Resources/Darklight/ApprovedMaps/'+String(select.selectedIndex+1).padStart(2,'0')+'/Map.png'};
+ select.onchange=()=>{img.alt=names[select.selectedIndex];const id=String(select.selectedIndex+1).padStart(2,'0');
+ link.href=overview?'../Assets/Darklight/Resources/Darklight/ApprovedMaps/'+id+'/Map.png':'atlas065/map'+id+'.png';
+ img.src=link.href;img.style.aspectRatio=overview?'4/3':'16/9'};
  select.selectedIndex=index;select.onchange();return select
 });
+document.querySelector('#mode').onclick=function(){
+ overview=!overview;this.setAttribute('aria-pressed',String(overview));
+ this.textContent=overview?'Mostrar capturas em jogo':'Mostrar mapas completos';
+ sides.forEach(s=>s.onchange());
+};
 document.querySelector('#swap').onclick=()=>{const [a,b]=sides;[a.selectedIndex,b.selectedIndex]=[b.selectedIndex,a.selectedIndex];a.onchange();b.onchange()};
 const play=document.querySelector('#play'),loki=document.querySelector('#loki');
 play.onclick=()=>{const start=loki.src.endsWith('.png');loki.src='dist/assets/ultimate-loki-064.'+(start?'gif':'png');play.textContent=start?'Parar animação':'Ver demonstração animada'};

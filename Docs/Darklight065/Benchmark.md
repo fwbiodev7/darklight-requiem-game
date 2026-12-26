@@ -1,6 +1,6 @@
 # Benchmark comparativo 0.6.4 e 0.6.5
 
-A ferramenta está preparada para diagnóstico gráfico em PlayMode do Editor. Não há medições executadas por esta entrega. A execução em Editor inclui seu custo e não certifica 120 FPS da build Windows. Para certificação final, repetir a matriz em players com a mesma instrumentação, RTX 3050, 1920×1080 e captura externa de VRAM dedicada.
+A ferramenta está preparada para diagnóstico gráfico em PlayMode do Editor. O relatório da rodada distingue execuções completas e parciais. A execução em Editor inclui seu custo e não certifica 120 FPS da build Windows. Para certificação final, repetir a matriz em players com a mesma instrumentação, RTX 3050, 1920×1080 e captura externa de VRAM dedicada.
 
 ## Matriz e estímulos
 
@@ -12,7 +12,7 @@ O probe registra FPS médio, 1% low como o inverso da média dos 1% frames mais 
 
 ## Preparação e execução sequencial
 
-Usar Unity 6000.6.0f1 e o cache Library já aquecido. Manter uma Unity por vez. Configurar o Game view com resolução fixa 1920×1080 antes de fechar o Editor. Os argumentos de tela não garantem a resolução interna do Game view, por isso a fixture a verifica e falha se divergir.
+Usar Unity 6000.6.0f1 e o cache Library já aquecido. Manter uma Unity por vez. O alvo de composição do HUD e mundo usa resolução fixa 1920×1080 antes de fechar o Editor. Os argumentos de tela não garantem a resolução interna do Game view, por isso a fixture a verifica e falha se divergir.
 
 A resolução, API D3D11, qualidade, máquina, versão Unity, semente, duração, vSync desativado e alvo sem limite devem coincidir. Fechar aplicações que competem por CPU/GPU e manter as mesmas preferências gráficas de Darklight em ambas as execuções. O código não altera PlayerPrefs. Registrar a revisão e todas as modificações do baseline, incluindo a instrumentação adicionada.
 

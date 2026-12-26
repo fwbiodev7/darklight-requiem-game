@@ -128,6 +128,7 @@ namespace Darklight
             float duration = DarklightCampaignPortal.EntryDuration;
             var direction = (target-origin).normalized;
             var previous = began;
+            var previousStep = origin;
             try
             {
                 while (true)
@@ -137,8 +138,10 @@ namespace Darklight
                     Vector2 step = Vector2.Lerp(origin,target,t);
                     body.position = step;
                     actor.position = new Vector3(step.x,step.y,actor.position.z);
-                    if (direction != Vector2.zero)
-                        lab.Player.PresentPortalStep(direction, Time.unscaledTime-previous);
+                    float elapsed = Time.unscaledTime-previous;
+                    if (direction != Vector2.zero && elapsed > 0)
+                        lab.Player.PresentPortalStep(direction, (step-previousStep)/elapsed, elapsed);
+                    previousStep = step;
                     previous = Time.unscaledTime;
                     if (t >= 1f) break;
                     yield return null;

@@ -153,25 +153,36 @@ namespace Darklight
         Vector2 storiesPreviousPosition;
         float storiesStride, storiesMotionGrace;
         bool hadWalkIntent;
+        int storiesWalkDirection;
         // Lady advances five poses per 1.4 world units. Keep that
         // distance per pose for the eight authored poses in Stories.
         const float StoriesStrideLength = 2.24f;
 
-        void TrackStoriesWalk(CombatModel model, Vector2 movement, ref int direction)
+        void TrackStoriesWalk(CombatModel model, Vector2 movement, float delta, ref int direction)
         {
             Vector2 position = transform.position;
             Vector2 displacement = position - storiesPreviousPosition;
             storiesPreviousPosition = position;
+            // Freeze the presented gait under pause, including its heading and grace.
+            // Still sample the root so repositioning while paused cannot add a stride.
+            if (delta <= 0)
+            {
+                if (hadWalkIntent) direction = storiesWalkDirection;
+                return;
+            }
             Vector2 intent = model.Motion;
             if (model.State == CombatState.Neutral && intent.sqrMagnitude > .01f)
             {
-                direction = DirectionIndex(intent);
+                // Follow accepted wall sliding; reject stale velocity from the old heading.
+                var heading = movement.sqrMagnitude > .01f &&
+                    Vector2.Dot(movement.normalized, intent.normalized) > .5f ? movement : intent;
+                direction = storiesWalkDirection = DirectionIndex(heading);
             }
 
             // Input intent changes on Update, before physics supplies the next
             // velocity. Keep the stride phase tied to actual travel, but let the
             // accepted heading select the pose on this presentation frame.
-            if (!temporalPresentation || model.State != CombatState.Neutral ||
+            if (model.State != CombatState.Neutral ||
                 intent.sqrMagnitude <= .01f)
             {
                 storiesStride = storiesMotionGrace = 0;
@@ -191,7 +202,7 @@ namespace Darklight
                 storiesMotionGrace = .12f;
             }
             else
-                storiesMotionGrace = Mathf.Max(0, storiesMotionGrace - Time.deltaTime);
+                storiesMotionGrace = Mathf.Max(0, storiesMotionGrace - delta);
 
         }
         public void PresentTemporalContact(Vector2 normal, Vector2? contact)
@@ -204,7 +215,7 @@ namespace Darklight
 
 
         public void InterruptIdle() => living.InterruptIdle();
-        public void Present(CombatModel model,Vector2 movement)
+        public void Present(CombatModel model,Vector2 movement,float? presentationDelta=null)
         {
             if(display==null)return;
             int direction=DirectionIndex(model.Facing),skin=rock?1:0;
@@ -253,7 +264,7 @@ namespace Darklight
             bool formPilot = useStories && weapon == 0 && DarklightStoriesBank.HasFormPilot(storiesForm);
             bool arcanePresentation = useStories && weapon == DarklightRuinFistsProfile.WeaponIndex &&
                 (!game.Transforming || storiesTransition);
-            if (storiesBase || formPilot || arcanePresentation) TrackStoriesWalk(model, movement, ref direction);
+            if (storiesBase || formPilot || arcanePresentation) TrackStoriesWalk(model, movement, presentationDelta ?? DarklightCombatLab.Instance?.CombatDelta ?? 0, ref direction);
             bool storiesActionTick = model.State != CombatState.Neutral || model.ActiveThisTick;
             bool formMotion = formPilot && !storiesActionTick &&
                 DarklightStoriesBank.TryFormLocomotion(activeForm, direction, storiesMotionGrace > 0,

@@ -57,11 +57,13 @@ namespace Darklight
 
         // The portal advances only the pose clock. Combat and inputs stay paused.
         CombatModel portalPose;
-        internal void PresentPortalStep(Vector2 heading, float elapsed)
+        internal void PresentPortalStep(Vector2 heading, Vector2 velocity, float elapsed)
         {
             portalPose ??= new CombatModel(Model.Loadout);
+            portalPose.FormStyle = Model.FormStyle;
+            portalPose.StoriesSkin = Model.StoriesSkin;
             portalPose.Tick(Mathf.Max(0f, elapsed), new CombatInput { move = heading, aim = heading });
-            view.Present(portalPose, heading * DarklightMovementConfig.CanonicalWalkSpeed);
+            view.Present(portalPose, velocity, Mathf.Max(0f, elapsed));
         }
         internal void FinishPortalStep() => portalPose = null;
         void OnDisable() => portalPose = null;
@@ -102,7 +104,7 @@ namespace Darklight
             TickStoriesArcaneBurst(delta, game);
             // Animate the motion accepted by physics, including wall sliding,
             // rather than walking in place against an obstacle from input alone.
-            view.Present(Model, body.linearVelocity);
+            view.Present(Model, body.linearVelocity, delta);
             if (game == null && input.move.sqrMagnitude < .01f && lab.Input.Action("Interact").WasPressedThisFrame()) lab.ResetEncounter();
         }
         public void ResetModel()

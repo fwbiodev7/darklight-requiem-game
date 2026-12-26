@@ -75,14 +75,19 @@ namespace Darklight.Tests
             float clockBefore = modelBefore.Clock;
             Vector2 posBefore = fighter.transform.position;
 
-            fighter.PresentPortalStep(Vector2.up, 0.16f);
-            fighter.PresentPortalStep(Vector2.up, 0.16f);
+            var step = typeof(DarklightFighter).GetMethod("PresentPortalStep", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            var finish = typeof(DarklightFighter).GetMethod("FinishPortalStep", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            Assert.That(step, Is.Not.Null, "PresentPortalStep must exist on DarklightFighter.");
+            Assert.That(finish, Is.Not.Null, "FinishPortalStep must exist on DarklightFighter.");
+
+            step.Invoke(fighter, new object[] { Vector2.up, 0.16f });
+            step.Invoke(fighter, new object[] { Vector2.up, 0.16f });
             Assert.That(fighter.Model, Is.SameAs(modelBefore));
             Assert.That(fighter.Model.Clock, Is.EqualTo(clockBefore).Within(0.001f),
                 "Portal presentation must not advance the real combat model clock.");
 
             // Finish and verify normal cleanup.
-            fighter.FinishPortalStep();
+            finish.Invoke(fighter, null);
             fighter.transform.position = posBefore;
 
             var scene = lab.gameObject.scene;

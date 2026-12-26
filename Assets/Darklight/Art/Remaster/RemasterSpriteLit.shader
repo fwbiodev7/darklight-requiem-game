@@ -118,7 +118,8 @@ Shader "Darklight/Remaster/SpriteLit"
             {
                 half4 main=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,input.uv);half3 sourcePigment=main.rgb;clip(main.a-_AlphaClip);
                 if(_BridgeForeground>.5&&_BridgeActorVisible>.5&&input.bridgeWorld.x>=_BridgeActorBounds.x&&input.bridgeWorld.x<=_BridgeActorBounds.z&&input.bridgeWorld.y>=_BridgeActorBounds.y&&input.bridgeWorld.y<=_BridgeActorBounds.w)discard;
-                if(_CanonicalSkinShift.w>.5&&(_RuinFists<.5||SAMPLE_TEXTURE2D(_VampireMask,sampler_VampireMask,input.uv).b>.5))
+                half4 selectors=SAMPLE_TEXTURE2D(_VampireMask,sampler_VampireMask,input.uv);
+                if(_CanonicalSkinShift.w>.5&&(_RuinFists<.5||selectors.b>.5))
                 {
                     float3 pigment=main.rgb;
                     #ifndef UNITY_COLORSPACE_GAMMA
@@ -133,7 +134,6 @@ Shader "Darklight/Remaster/SpriteLit"
                         main.rgb=pigment;
                     }
                 }
-                half4 selectors=SAMPLE_TEXTURE2D(_VampireMask,sampler_VampireMask,input.uv);
                 if(_WholeFrameId>.5)clip(.49-abs(round(selectors.a*255)-_WholeFrameId));
                 if(_VampireForm>.5)
                 {

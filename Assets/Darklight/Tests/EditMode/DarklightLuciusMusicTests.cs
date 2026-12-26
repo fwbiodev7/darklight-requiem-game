@@ -73,9 +73,10 @@ namespace Darklight.Tests
             Assert.That(Path.GetFileName(path),Is.EqualTo("LuciusBoss.mp3"));
             Assert.That(path,Does.Not.StartWith(Application.dataPath),"Private track stays outside project Assets/build inclusion");
         }
-        [UnityTest] public IEnumerator SuppliedPrivateMp3DecodesWithoutCreatingAnAudioSource()
+        [UnityTest, Category("LocalMediaIntegration")] public IEnumerator SuppliedPrivateMp3DecodesWithoutCreatingAnAudioSource()
         {
             string path=DarklightLuciusMusicTrack.LocalPath(Application.persistentDataPath);
+            if(!File.Exists(path))Assert.Ignore("Optional private MP3 is absent from this local installation. Decoder integration requires the user-supplied file.");
             Assert.That(DarklightLuciusMusicTrack.MatchesSuppliedFile(path),Is.True,"Local installation must match the exact supplied MP3");
             int before=UnityEngine.Object.FindObjectsByType<AudioSource>(FindObjectsInactive.Include,FindObjectsSortMode.None).Length;
             bool silent=DarklightAutomation.Silent;DarklightAutomation.Silent=true;

@@ -42,10 +42,21 @@ namespace Darklight.Tests
             }
             finally{UnityEngine.Object.DestroyImmediate(texture);}
         }
-        [Test]public void SuppliedMenuMusicIsStreamedAndSeparateFromResonanceTracks()
+        [Test] public void RetiredMenuMusicHookClearsItsSourceWithoutPlayback()
         {
-            const string path="Assets/Darklight/Audio/Music/metal-in-the-night-def-lev.mp3";var clip=AssetDatabase.LoadAssetAtPath<AudioClip>(path);
-            Assert.That(clip,Is.Not.Null);Assert.That(clip.loadType,Is.EqualTo(AudioClipLoadType.Streaming));Assert.That(clip.length,Is.GreaterThan(10));
+            var root=new GameObject("RetiredMenuMusicProbe");root.SetActive(false);
+            var game=root.AddComponent<DarklightCampaign>();
+            var source=root.AddComponent<AudioSource>();source.playOnAwake=false;source.volume=0;
+            var clip=AudioClip.Create("SilentMenuProbe",1024,1,22050,false);source.clip=clip;
+            try
+            {
+                const System.Reflection.BindingFlags flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+                typeof(DarklightCampaign).GetField("<MenuMusicSource>k__BackingField",flags).SetValue(game,source);
+                typeof(DarklightCampaign).GetMethod("StartMenuMusic",flags).Invoke(game,null);
+                Assert.That(source.clip,Is.Null);
+                Assert.That(source.isPlaying,Is.False);
+            }
+            finally{UnityEngine.Object.DestroyImmediate(root);UnityEngine.Object.DestroyImmediate(clip);}
         }
     }
 }

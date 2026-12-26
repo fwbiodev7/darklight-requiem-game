@@ -45,6 +45,10 @@ namespace Darklight
         readonly Material[] effectMaterials = new Material[4];
         Vector3 architectureScale;
         Sprite frame;
+        readonly SpriteRenderer[] entryPixels = new SpriteRenderer[3];
+        static readonly string[] EntryPixelKeys =
+            { "portal065-threshold", "portal065-footsteps", "portal065-convergence" };
+        Color entryTint = Color.white;
         float reveal, entry, clock;
         bool entering, reducedOnCreate;
 
@@ -60,6 +64,7 @@ namespace Darklight
             portal.reducedOnCreate = reducedFlashes;
             portal.reveal = restore ? 1f : 0f;
             portal.Build(chapter);
+            portal.BuildEntryPixels();
             portal.architectureScale = portal.architecture.transform.localScale;
             portal.Present();
             return portal;
@@ -142,6 +147,36 @@ namespace Darklight
             thresholdLight.shadowIntensity = .43f;
         }
 
+        void BuildEntryPixels()
+        {
+            if (theme != null) ColorUtility.TryParseHtmlString(theme.energy, out entryTint);
+            for (int i = 0; i < entryPixels.Length; i++)
+            {
+                var renderer = entryPixels[i] = CreateLayer("Limiar pixel " + i, 4 + i);
+                // The portal sorting group stays behind the actor. Clear sprite
+                // centres leave the original silhouette unobscured throughout entry.
+                renderer.transform.localPosition = Vector3.up * (i == 2 ? 1.05f : -.1f);
+                renderer.transform.localScale = Vector3.one * (i == 2 ? 2.5f : 2.3f);
+                renderer.enabled = false;
+            }
+        }
+
+        void PresentEntryPixels(float detail, bool reduced)
+        {
+            float envelope = entering ? Mathf.Sin(Mathf.PI * entry) : 0;
+            int index = reduced ? 5 : Mathf.Min(11, Mathf.FloorToInt(entry * 12));
+            for (int i = 0; i < entryPixels.Length; i++)
+            {
+                var renderer = entryPixels[i];
+                if (renderer == null) continue;
+                renderer.enabled = envelope * detail > .001f;
+                if (!renderer.enabled) continue;
+                renderer.sprite = DarklightPixelFXBank.Frame065(EntryPixelKeys[i], index);
+                renderer.color = new Color(entryTint.r, entryTint.g, entryTint.b,
+                    envelope * detail * (i == 2 ? .38f : .62f));
+            }
+        }
+
         SpriteRenderer CreateLayer(string label, int order)
         {
             var child = new GameObject(label);
@@ -162,7 +197,8 @@ namespace Darklight
 
         void Update()
         {
-            float delta = entering ? Time.unscaledDeltaTime : Time.deltaTime;
+            float delta = entering ? Time.unscaledDeltaTime :
+                DarklightCombatLab.Instance?.Paused == true ? 0f : Time.deltaTime;
             if (entering) entry = Mathf.Clamp01(entry + delta / EntryDuration);
             else reveal = Mathf.Clamp01(reveal + delta / RevealDuration);
             if (theme != null) clock += delta * theme.flow;
@@ -179,6 +215,7 @@ namespace Darklight
             float visible = Mathf.SmoothStep(0f, 1f, reveal);
             architecture.color = new Color(1f, 1f, 1f, visible);
             float detail = ambient * (reduced ? .32f : 1f);
+            PresentEntryPixels(detail, reduced);
             float scale = Mathf.Lerp(.87f, 1f, visible);
             architecture.transform.localScale = new Vector3(architectureScale.x,architectureScale.y*scale,architectureScale.z);
             foreach(var material in effectMaterials)

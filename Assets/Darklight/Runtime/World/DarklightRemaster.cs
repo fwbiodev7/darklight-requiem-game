@@ -422,7 +422,12 @@ namespace Darklight
         internal static void TrackVisibleActor(SpriteRenderer actor)
         {
             var lighting=activeLighting;
-            if(lighting!=null&&actor!=null&&!lighting.litActors.Contains(actor))lighting.litActors.Add(actor);
+            if(lighting==null||actor==null)return;
+            if(!lighting.litActors.Contains(actor))
+            {
+                lighting.litActors.Add(actor);
+                lighting.nextScan=0f;
+            }
         }
         internal static int OrderBehindActors(Bounds bounds,int layer,int original)
         {

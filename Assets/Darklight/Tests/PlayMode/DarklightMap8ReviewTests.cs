@@ -39,6 +39,77 @@ namespace Darklight.Tests
             AudioListener.volume=priorVolume;AudioListener.pause=priorAudioPause;DarklightAutomation.Silent=priorSilent;
         }
         void Move(Vector2 point){lab.Player.ResetModel();var b=lab.Player.GetComponent<Rigidbody2D>();b.position=point;lab.Player.transform.position=point;Physics2D.SyncTransforms();}
+        [UnityTest] public IEnumerator Veil065UltimateLokiCombatCaptures()
+        {
+            Assert.That(DarklightProgress.HasIsolatedTestStorage && DarklightAutomation.Silent);
+            int previousRate=Time.captureFramerate;
+            try
+            {
+                Time.captureFramerate=30;
+                game.PreviewChapter(5);
+                yield return null;
+                game.Progress.weaponUnlocks |= 1<<2;
+                game.Progress.equippedWeapon=2;
+                game.Weapons.Restore();
+                Assert.That(game.TryEquipCosmetic(1));
+                Call(game,"SetTrainingForm",2);
+                for(int i=0;i<75;i++)yield return null;
+                var fighter=lab.Player;
+                Assert.That(fighter.Model.Loadout.weapon,Is.EqualTo(2));
+                Assert.That(game.PresentedForm,Is.EqualTo(2));
+                var folder=DarklightTestOutput.GetDirectory("veil065/combat");
+                foreach(bool guard in new[]{false,true})
+                {
+                    fighter.ResetModel();
+                    if(guard)fighter.Model.Tick(.001f,new CombatInput{parryPressed=true});
+                    else fighter.Model.TriggerAttack(fighter.loadout.lights[0],Vector2.down);
+                    for(int i=0;i<(guard?13:24);i++)
+                    {
+                        yield return null;
+                        Capture(Path.Combine(folder,(guard?"ward":"burst")+i.ToString("D2")+".png"));
+                    }
+                }
+            }
+            finally{Time.captureFramerate=previousRate;}
+        }
+        [UnityTest] public IEnumerator Veil065RegionCapturesAndSaveFeedback()
+        {
+            Assert.That(DarklightProgress.HasIsolatedTestStorage && DarklightAutomation.Silent);
+            for(int i=0;i<10;i++)
+            {
+                game.PreviewChapter(i);
+                yield return null; yield return null;
+                Assert.That(game.Map.Approved);
+                Capture(Path.Combine(DarklightTestOutput.GetDirectory("veil065"),$"map{i+1:00}.png"));
+            }
+            var progress=game.Progress;
+            int level=progress.level;
+            Call(game,"AwardExperience",progress.NeededXP-1,false);
+            Assert.That(progress.level,Is.EqualTo(level));
+            Call(game,"AwardExperience",1,false);
+            Assert.That(progress.level,Is.EqualTo(level+1));
+            Assert.That(DarklightPixelFXBank.EnsureInstance().LastKey,Does.StartWith("veil-"));
+            var method=typeof(DarklightCampaign).GetMethod("SaveCheckpoint",BindingFlags.NonPublic|BindingFlags.Instance);
+            bool Save() => (bool)method.Invoke(game,null);
+            Assert.That(Save());
+            var label=typeof(DarklightCampaign).GetField("saveLabel",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(game) as UnityEngine.UI.Text;
+            Assert.That(label.text,Is.EqualTo("JOGO SALVO"));
+            Assert.That(Save());
+            string path=DarklightProgress.Path;
+            Assert.That(File.Exists(path+".bak"));
+            string saved=File.ReadAllText(path);
+            Directory.CreateDirectory(path+".tmp");
+            try
+            {
+                LogAssert.Expect(LogType.Error,new System.Text.RegularExpressions.Regex("UnauthorizedAccessException|IOException"));
+                Assert.That(Save(),Is.False);
+                Assert.That(label.text,Is.EqualTo("FALHA AO SALVAR"));
+                Assert.That(File.ReadAllText(path),Is.EqualTo(saved));
+            }
+            finally { Directory.Delete(path+".tmp"); }
+            Assert.That(Save());
+            Assert.That(label.text,Is.EqualTo("JOGO SALVO"));
+        }
         [UnityTest]public IEnumerator CaptureFourOriginalMaps()
         {
             for(int n=6;n<10;n++){game.PreviewChapter(n);yield return null;yield return null;yield return CaptureAreas(n,"before");}
@@ -114,13 +185,33 @@ namespace Darklight.Tests
             yield return CaptureAreas(7,"approved");
         }
 
-        [UnityTest]public IEnumerator Map8SeraphineKeepsThreePhasesAndPause()
+        [UnityTest]public IEnumerator Map8LegacySeraphineProbeKeepsThreePhasesAndPause()
         {
-            game.PreviewChapter(7);game.Progress.checkpoint=3;Call(game,"LoadMap",7);Call(game,"Close");Move(game.Map.SafeSpawn(game.Map.Arenas[3]+Vector2.down));yield return null;yield return null;
-            for(int i=0;i<8&&!game.Active;i++){Call(game,"NextDialogue");yield return null;}
+            game.PreviewChapter(7);game.Progress.checkpoint=3;game.Progress.bossPhase=1;Call(game,"LoadMap",7);Call(game,"Close");
+            // The current route ends this region with guards. Keep the legacy boss
+            // phase/pause regression as an explicitly spawned probe on the real map.
+            Assert.That(DarklightCampaignRoute.TryBoss(7,out _),Is.False);
+            typeof(DarklightCampaign).GetField("chapterCleared",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(game,true);
+            Move(game.Map.SafeSpawn(game.Map.Arenas[3]+Vector2.down));
+            Call(game,"Spawn",RequiemEnemyKind.Seraphine,game.Map.SafeSpawn(game.Map.Arenas[3]),false);
+            yield return null;yield return null;
             Assert.That(game.MapEnemies.Count(e=>e.Boss),Is.EqualTo(1));
-            var boss=game.CurrentBoss;Assert.That(boss,Is.Not.Null);Assert.That(boss.Phase,Is.EqualTo(1));boss.Health.TakeDamage(boss.Health.MaxHealth*.4f);yield return new WaitForSeconds(.06f);Assert.That(boss.Phase,Is.EqualTo(2));Assert.That(boss.AcceptDamage,Is.False);
-            game.PreviewPanel("Pause");float clock=lab.Player.Model.Clock;yield return new WaitForSeconds(.05f);Assert.That(lab.Player.Model.Clock,Is.EqualTo(clock));Call(game,"Close");yield return new WaitForSeconds(.95f);boss.Health.TakeDamage(boss.Health.MaxHealth*.35f);yield return new WaitForSeconds(.06f);Assert.That(boss.Phase,Is.EqualTo(3));
+            var boss=game.CurrentBoss;Assert.That(boss,Is.Not.Null);Assert.That(boss.Phase,Is.EqualTo(1));
+            float deadline=Time.realtimeSinceStartup+3;
+            while(!boss.AcceptDamage&&Time.realtimeSinceStartup<deadline)yield return null;
+            Assert.That(boss.AcceptDamage,Is.True,"Initial phase presentation did not finish");
+            boss.Health.TakeDamage(boss.Health.MaxHealth*.4f);
+            deadline=Time.realtimeSinceStartup+3;while(boss.Phase<2&&Time.realtimeSinceStartup<deadline)yield return null;
+            Assert.That(boss.Phase,Is.EqualTo(2));Assert.That(boss.AcceptDamage,Is.False);
+            game.PreviewPanel("Pause");float clock=lab.Player.Model.Clock;
+            yield return new WaitForSecondsRealtime(.05f);
+            Assert.That(lab.Player.Model.Clock,Is.EqualTo(clock));Assert.That(boss.AcceptDamage,Is.False,"Pause advanced the phase presentation");
+            Call(game,"Close");deadline=Time.realtimeSinceStartup+3;
+            while(!boss.AcceptDamage&&Time.realtimeSinceStartup<deadline)yield return null;
+            Assert.That(boss.AcceptDamage,Is.True,"Second phase presentation did not finish");
+            boss.Health.TakeDamage(boss.Health.MaxHealth*.35f);
+            deadline=Time.realtimeSinceStartup+3;while(boss.Phase<3&&Time.realtimeSinceStartup<deadline)yield return null;
+            Assert.That(boss.Phase,Is.EqualTo(3));
         }
         [UnityTest]public IEnumerator Map8AtmosphereIsOptionalBoundedSilentAndPauses()
         {
@@ -147,18 +238,18 @@ namespace Darklight.Tests
         {
             game.PreviewChapter(7);Call(game,"Close");game.Progress.weaponUnlocks=7;yield return null;lab.SetPaused(true);
             Vector2 center=game.Map.SafeSpawn(game.Map.Arenas[0]);Call(game,"Spawn",RequiemEnemyKind.Crawler,center,false);yield return null;
-            var enemy=game.MapEnemies.Last();enemy.enabled=false;enemy.Health.SetMaxHealth(100000);enemy.Health.FullHeal();
+            var enemy=game.MapEnemies.Last();enemy.enabled=false;enemy.Health.SetMaxHealth(100000);enemy.Health.FullHeal();enemy.Health.SetInvincibilityDuration(0);
             for(int weapon=0;weapon<3;weapon++)
             {
                 lab.Player.ResetModel();game.Weapons.Request(weapon);game.Weapons.BeforeTick(.01f,true);
                 for(int direction=0;direction<8;direction++)
                 {
                     float angle=direction*Mathf.PI/4;Vector2 aim=new Vector2(Mathf.Cos(angle),Mathf.Sin(angle));Move(center);
-                    lab.Player.Model.Tick(.01f,new CombatInput{lightPressed=true,aim=aim});var attack=lab.Player.Model.Attack;
+                    var attack=lab.Player.loadout.lights[0];lab.Player.Model.TriggerAttack(attack,aim);
                     Vector2 e=center+aim*attack.range*.6f;enemy.transform.position=e;enemy.GetComponent<Rigidbody2D>().position=e;Physics2D.SyncTransforms();
                     Assert.That(game.Map.Art.Contains(e),Is.True,"Target outside authored arena");
                     lab.Player.Model.Tick(attack.startup+attack.active*.6f,new CombatInput{aim=aim});float hp=enemy.Health.CurrentHealth;
-                    Call(lab.Player,"ResolveStrike");Assert.That(enemy.Health.CurrentHealth,Is.LessThan(hp),"Map8 contact failed weapon "+weapon+" dir "+direction);
+                    Call(lab.Player,"ResolveStrike",game);Assert.That(enemy.Health.CurrentHealth,Is.LessThan(hp),"Map8 contact failed weapon "+weapon+" dir "+direction);
                 }
             }
             lab.SetPaused(false);

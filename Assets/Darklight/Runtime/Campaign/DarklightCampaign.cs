@@ -328,7 +328,7 @@ namespace Darklight
             if(combatReward){health.SetMaxHealth(Progress.MaxHealth);health.FullHeal();}
             DarklightPixelFXBank.PlayLevelUp(lab.Player.transform.position+Vector3.up*.8f,PresentedForm,EquippedCosmetic==1);
             Notice("NIVEL "+Progress.level+" - +1 PONTO");
-            Sound(3);
+            AudioDirector?.Play("veil-rise",DarklightAudioCategory.Interface,.26f);
         }
         public void Strike(StrikeKind kind)
         {if(!Blood.RewardStrike(kind,lab.Player.Model.AttackSerial))return;TechnicalStrike(kind);idleStyle=0;RecordWeaponTrial();}

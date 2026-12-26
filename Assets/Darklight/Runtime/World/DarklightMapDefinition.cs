@@ -53,24 +53,24 @@ namespace Darklight
             if(Art!=null)return GridBounds.Contains(cell)&&Art.Contains((new Vector2(cell.x,cell.y)+Vector2.one*.5f)*CellSize);
             foreach(var r in Spaces)if(r.Contains(cell))return true;return false;
         }
+        internal bool ClearPoint(Vector2 p,float radius=.32f)
+        {
+            if(!Walkable(new Vector2Int(Mathf.FloorToInt(p.x/CellSize),Mathf.FloorToInt(p.y/CellSize))))return false;
+            foreach(var c in Physics2D.OverlapCircleAll(p,radius))if(!c.isTrigger&&c.GetComponentInParent<DarklightCombatant>()==null)return false;
+            foreach(var c in Physics2D.OverlapCircleAll(p+Vector2.up*.14f,.25f))if(!c.isTrigger&&c.GetComponentInParent<DarklightCombatant>()==null)return false;
+            return true;
+        }
         public Vector2 SafeSpawn(Vector2 point,float radius=.32f)
         {
             // Map colliders are built from child transforms in this same frame.
             Physics2D.SyncTransforms();
-            bool ClearPoint(Vector2 p)
-            {
-                if(!Walkable(new Vector2Int(Mathf.FloorToInt(p.x/CellSize),Mathf.FloorToInt(p.y/CellSize))))return false;
-                foreach(var c in Physics2D.OverlapCircleAll(p,radius))if(!c.isTrigger&&c.GetComponentInParent<DarklightCombatant>()==null)return false;
-                foreach(var c in Physics2D.OverlapCircleAll(p+Vector2.up*.14f,.25f))if(!c.isTrigger&&c.GetComponentInParent<DarklightCombatant>()==null)return false;
-                return true;
-            }
-            if(ClearPoint(point))return point;
+            if(ClearPoint(point,radius))return point;
             Vector2 best=point;float distance=float.MaxValue;
             var center=new Vector2Int(Mathf.FloorToInt(point.x/CellSize),Mathf.FloorToInt(point.y/CellSize));
             for(int y=-12;y<=12;y++)for(int x=-12;x<=12;x++)
             {
                 var p=(new Vector2(center.x+x,center.y+y)+Vector2.one*.5f)*CellSize;float d=(p-point).sqrMagnitude;
-                if(d<distance&&ClearPoint(p)){distance=d;best=p;}
+                if(d<distance&&ClearPoint(p,radius)){distance=d;best=p;}
             }
             if(distance==float.MaxValue)throw new InvalidOperationException("No clear spawn near "+point);
             return best;

@@ -39,10 +39,37 @@ namespace Darklight
             src.playOnAwake = false; src.spatialBlend = 0; src.volume = 0; return src;
         }
         AudioSource Loop(string name, AudioClip clip) { var src = NewSource(name); src.clip = clip; src.loop = true; src.priority = 180; return src; }
+        // Short original non-musical cues. Generated once, routed through normal voice limits.
+        AudioClip riseCue, sealCue;
+        static AudioClip VeilCue(bool rise)
+        {
+            const int rate=22050;
+            var data=new float[rise ? 14332 : 7497];
+            float phase=0;
+            for(int i=0;i<data.Length;i++)
+            {
+                float t=(float)i/rate, u=(float)i/data.Length;
+                float envelope=Mathf.Min(1,t*180)*Mathf.Pow(1-u,2);
+                float frequency=rise ? 360+810*u : 760+350*Mathf.Exp(-55*t);
+                phase+=2*Mathf.PI*frequency/rate;
+                float ring=Mathf.Sin(phase)+.32f*Mathf.Sin(phase*2.71f)+.13f*Mathf.Sin(phase*4.18f);
+                data[i]=.38f*envelope*ring;
+            }
+            var clip=AudioClip.Create(rise ? "veil-rise" : "veil-seal",data.Length,1,rate,false);
+            clip.SetData(data,0);
+            return clip;
+        }
+        void OnDestroy()
+        {
+            if(riseCue!=null)Destroy(riseCue);
+            if(sealCue!=null)Destroy(sealCue);
+        }
         public int SampleCount(string prefix) => Samples(prefix).Length;
         AudioClip[] Samples(string prefix)
         {
             if (clips.TryGetValue(prefix, out var list)) return list;
+            if(prefix=="veil-rise")return clips[prefix]=new[]{riseCue=VeilCue(true)};
+            if(prefix=="veil-seal")return clips[prefix]=new[]{sealCue=VeilCue(false)};
             var selected = new List<AudioClip>();
             if (allClips != null) foreach (var c in allClips) if (c.name.StartsWith(prefix, System.StringComparison.Ordinal)) selected.Add(c);
             selected.Sort((a, b) => string.CompareOrdinal(a.name, b.name)); return clips[prefix] = selected.ToArray();

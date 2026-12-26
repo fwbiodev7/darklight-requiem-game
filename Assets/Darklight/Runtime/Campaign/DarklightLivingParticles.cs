@@ -86,7 +86,7 @@ namespace Darklight
                 var surface=new Mesh{name="Partículas agrupadas plano "+layer};surface.MarkDynamic();
                 plane.AddComponent<MeshFilter>().sharedMesh=surface;
                 var draw=plane.AddComponent<MeshRenderer>();draw.sharedMaterial=ink;
-                draw.shadowCastingMode=ShadowCastingMode.Off;draw.receiveShadows=false;draw.enabled=false;
+                draw.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;draw.receiveShadows=false;draw.enabled=false;
                 depthMeshes[layer]=surface;depthRenderers[layer]=draw;
             }
             for(int i=0;i<Capacity;i++)

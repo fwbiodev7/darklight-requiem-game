@@ -72,11 +72,12 @@ namespace Darklight
         {
             // Keep the discovery off the checkpoint interaction radius and the arena centers.
             Vector2 origin=index==7?Map.Relic+Vector2.left*5:Map.Relic;
-            Vector2 best=Map.SafeSpawn(origin);float bestScore=float.NegativeInfinity;
+            Vector2 best=Map.SafeSpawn(Map.Relic);float bestScore=float.NegativeInfinity;
             for(int ring=1;ring<=5;ring++)for(int step=0;step<16;step++)
             {
                 float angle=(step+index*.37f)*Mathf.PI/8;
-                Vector2 point=Map.SafeSpawn(origin+new Vector2(Mathf.Cos(angle),Mathf.Sin(angle))*(ring*2));
+                Vector2 point=origin+new Vector2(Mathf.Cos(angle),Mathf.Sin(angle))*(ring*2);
+                if(!Map.ClearPoint(point))continue;
                 float clearance=Vector2.Distance(point,CheckpointPoint)-5.2f;
                 foreach(var checkpoint in Map.Checkpoints)clearance=Mathf.Min(clearance,Vector2.Distance(point,checkpoint)-5.2f);
                 clearance=Mathf.Min(clearance,Vector2.Distance(point,Map.Ally)-3.2f);

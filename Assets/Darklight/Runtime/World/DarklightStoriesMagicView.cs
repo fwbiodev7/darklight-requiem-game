@@ -11,6 +11,7 @@ namespace Darklight
         internal const int ArcaneTimeline = 14;
         internal const int UltimateCut = 15;
         internal const int UltimateBand = 16;
+        internal const int ArcaneImpact = 21;
 
         internal const int Orbit = 17, Bolt = 18, Ward = 19, Crown = 20;
         internal void Rune(int layer, float phase, Vector3 center, Vector2 size, float alpha, Vector2 axis = default, bool behind = false)
@@ -23,9 +24,9 @@ namespace Darklight
         static readonly string[] Names = { "StoriesCut", "StoriesWake", "StoriesGuard", "StoriesImpact",
             "StoriesArcaneCharge", "StoriesArcaneBurst", "StoriesArcaneFade",
             "StoriesRuptureAura", "StoriesUltimateAura", "StoriesFormCircle", "StoriesTransformBand",
-            "StoriesArcaneFlight", "StoriesArcaneGather", "StoriesArcaneTwist",
-            "StoriesArcaneTimeline", "StoriesUltimateCut", "StoriesUltimateBand",
-            "StoriesRunes065", "StoriesRunes065", "StoriesRunes065", "StoriesRunes065" };
+            "Arcana065Flight", "StoriesArcaneGather", "StoriesArcaneTwist",
+            "Arcana065Flight", "StoriesUltimateCut", "StoriesUltimateBand",
+            "StoriesRunes065", "StoriesRunes065", "StoriesRunes065", "StoriesRunes065", "StoriesImpact" };
         sealed class Layer
         {
             public Mesh Mesh;
@@ -52,6 +53,9 @@ namespace Darklight
             {
                 if (layers[i] != null) continue;
                 var texture = DarklightDeliveryAssets.Load<Texture2D>("Darklight/StoriesMagic/" + Names[i]);
+                if (texture == null && (i == ArcaneFlight || i == ArcaneTimeline))
+                    texture = DarklightDeliveryAssets.Load<Texture2D>("Darklight/StoriesMagic/" +
+                        (i == ArcaneFlight ? "StoriesArcaneFlight" : "StoriesArcaneTimeline"));
                 if (texture == null) continue;
                 var child = new GameObject(Names[i]);
                 child.transform.SetParent(transform, false);

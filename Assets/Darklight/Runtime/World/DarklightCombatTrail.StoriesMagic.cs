@@ -42,7 +42,7 @@ namespace Darklight
             bool runicGuard = arcaneGuard && form == 2;
             bool shield = runicGuard && storiesMagic.HasLayer(DarklightStoriesMagicView.Ward);
             storiesMagic.Rune(DarklightStoriesMagicView.Ward, guardProgress, guardCenter,
-                Vector2.one * 1.64f, shield ? intensity : 0, behind: model.Facing.y > .65f);
+                Vector2.one * 1.64f, shield ? intensity * .82f : 0, behind: model.Facing.y > .1f);
             if (shield) guardGlow = 0;
             storiesMagic.Stamp(2, guardCenter, new Vector2(2.12f, 1.3f), intensity * guardGlow * .86f,
                 behind: arcaneGuard && model.Facing.y > .65f);
@@ -75,7 +75,7 @@ namespace Darklight
             float chargeEase = Mathf.SmoothStep(0, 1, charge);
             Vector2 gatherSize = Vector2.one * Mathf.Lerp(readySize, .83f, chargeEase);
             float gatherAlpha = (readySpark || preparing ? Mathf.Lerp(spark, .9f, chargeEase) : .9f * chargeEase) * intensity;
-            bool rearCharge = axis.y > .65f;
+            bool rearCharge = axis.y > .1f;
             storiesMagic.Rune(DarklightStoriesMagicView.Orbit, chargeEase, palm, Vector2.one * 1.12f,
                 preparing && form == 2 ? intensity : 0, behind: rearCharge);
             storiesMagic.Stamp(4, palm, gatherSize, authoredCharge ? 0 : gatherAlpha, behind: rearCharge);
@@ -121,15 +121,21 @@ namespace Darklight
             bool authoredFlight = useTimeline || useTwist || storiesMagic.HasLayer(DarklightStoriesMagicView.ArcaneFlight);
             int frame = Mathf.Min(5, (int)(phase * 6));
             Rect region = ArcaneFrame(frame, 3);
-            bool rearFlight = arcaneHeading.y > .65f;
+            bool rearFlight = arcaneHeading.y > .1f;
             storiesMagic.Rune(DarklightStoriesMagicView.Bolt, phase, center, size,
-                arcaneUltimate ? alpha : 0, arcaneHeading, rearFlight);
+                arcaneUltimate ? alpha * .48f : 0, arcaneHeading, rearFlight);
             storiesMagic.Stamp(DarklightStoriesMagicView.ArcaneFlight, center, size, useTimeline || useTwist ? 0 : alpha,
                 axis: arcaneHeading, behind: rearFlight, region: region);
             storiesMagic.Stamp(DarklightStoriesMagicView.ArcaneTwist, center, size, useTwist ? alpha : 0,
                 axis: arcaneHeading, behind: rearFlight, region: region);
             storiesMagic.Stamp(DarklightStoriesMagicView.ArcaneTimeline, center, size, useTimeline ? alpha : 0,
                 axis: arcaneHeading, behind: rearFlight, region: region);
+            // Impact belongs to release position; it must not ride the travelling bolt.
+            // Keep north-facing release flashes behind the intact character silhouette.
+            float releaseFlash = visible ? 1 - Mathf.Clamp01(age / .075f) : 0;
+            storiesMagic.Stamp(DarklightStoriesMagicView.ArcaneImpact, arcaneOrigin,
+                Vector2.one * Mathf.Lerp(.28f, .62f, 1 - releaseFlash),
+                releaseFlash * releaseFlash * intensity * .72f, behind: rearFlight);
             storiesMagic.Stamp(5, center, size, authoredFlight ? 0 : alpha * (1 - Mathf.InverseLerp(.32f, .58f, phase)),
                 axis: arcaneHeading, behind: rearFlight);
             storiesMagic.Stamp(6, center, size, authoredFlight ? 0 : alpha * Mathf.InverseLerp(.32f, .58f, phase),

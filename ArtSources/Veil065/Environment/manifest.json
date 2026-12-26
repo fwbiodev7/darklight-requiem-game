@@ -1,0 +1,3460 @@
+{
+  "image": "veil-environment.png",
+  "nativeSize": [
+    128,
+    448
+  ],
+  "logicalCell": [
+    16,
+    16
+  ],
+  "sha256": "2b8b80b91b6fce25f3a410ca597912e0b7d0412c0155e4b5e993e54f1a70fc70",
+  "origin": "top-left",
+  "environmentRows": 24,
+  "environmentFrames": 192,
+  "legacyFootprint": [
+    0,
+    384,
+    32,
+    64
+  ],
+  "pixelsPerUnit": 96,
+  "palette": "grayscale masks tinted per region at runtime",
+  "authorship": "Original programmatic pixel art. Existing 32 fallback stamps preserved from project.",
+  "frames": [
+    {
+      "name": "leaf_turn_00",
+      "rect": [
+        0,
+        0,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "leaf_turn",
+      "frame": 0
+    },
+    {
+      "name": "leaf_turn_01",
+      "rect": [
+        16,
+        0,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "leaf_turn",
+      "frame": 1
+    },
+    {
+      "name": "leaf_turn_02",
+      "rect": [
+        32,
+        0,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "leaf_turn",
+      "frame": 2
+    },
+    {
+      "name": "leaf_turn_03",
+      "rect": [
+        48,
+        0,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "leaf_turn",
+      "frame": 3
+    },
+    {
+      "name": "leaf_turn_04",
+      "rect": [
+        64,
+        0,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "leaf_turn",
+      "frame": 4
+    },
+    {
+      "name": "leaf_turn_05",
+      "rect": [
+        80,
+        0,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "leaf_turn",
+      "frame": 5
+    },
+    {
+      "name": "leaf_turn_06",
+      "rect": [
+        96,
+        0,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "leaf_turn",
+      "frame": 6
+    },
+    {
+      "name": "leaf_turn_07",
+      "rect": [
+        112,
+        0,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "leaf_turn",
+      "frame": 7
+    },
+    {
+      "name": "firefly_00",
+      "rect": [
+        0,
+        16,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "firefly",
+      "frame": 0
+    },
+    {
+      "name": "firefly_01",
+      "rect": [
+        16,
+        16,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "firefly",
+      "frame": 1
+    },
+    {
+      "name": "firefly_02",
+      "rect": [
+        32,
+        16,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "firefly",
+      "frame": 2
+    },
+    {
+      "name": "firefly_03",
+      "rect": [
+        48,
+        16,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "firefly",
+      "frame": 3
+    },
+    {
+      "name": "firefly_04",
+      "rect": [
+        64,
+        16,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "firefly",
+      "frame": 4
+    },
+    {
+      "name": "firefly_05",
+      "rect": [
+        80,
+        16,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "firefly",
+      "frame": 5
+    },
+    {
+      "name": "firefly_06",
+      "rect": [
+        96,
+        16,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "firefly",
+      "frame": 6
+    },
+    {
+      "name": "firefly_07",
+      "rect": [
+        112,
+        16,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "firefly",
+      "frame": 7
+    },
+    {
+      "name": "butterfly_00",
+      "rect": [
+        0,
+        32,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "butterfly",
+      "frame": 0
+    },
+    {
+      "name": "butterfly_01",
+      "rect": [
+        16,
+        32,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "butterfly",
+      "frame": 1
+    },
+    {
+      "name": "butterfly_02",
+      "rect": [
+        32,
+        32,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "butterfly",
+      "frame": 2
+    },
+    {
+      "name": "butterfly_03",
+      "rect": [
+        48,
+        32,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "butterfly",
+      "frame": 3
+    },
+    {
+      "name": "butterfly_04",
+      "rect": [
+        64,
+        32,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "butterfly",
+      "frame": 4
+    },
+    {
+      "name": "butterfly_05",
+      "rect": [
+        80,
+        32,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "butterfly",
+      "frame": 5
+    },
+    {
+      "name": "butterfly_06",
+      "rect": [
+        96,
+        32,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "butterfly",
+      "frame": 6
+    },
+    {
+      "name": "butterfly_07",
+      "rect": [
+        112,
+        32,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "butterfly",
+      "frame": 7
+    },
+    {
+      "name": "petal_00",
+      "rect": [
+        0,
+        48,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "petal",
+      "frame": 0
+    },
+    {
+      "name": "petal_01",
+      "rect": [
+        16,
+        48,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "petal",
+      "frame": 1
+    },
+    {
+      "name": "petal_02",
+      "rect": [
+        32,
+        48,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "petal",
+      "frame": 2
+    },
+    {
+      "name": "petal_03",
+      "rect": [
+        48,
+        48,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "petal",
+      "frame": 3
+    },
+    {
+      "name": "petal_04",
+      "rect": [
+        64,
+        48,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "petal",
+      "frame": 4
+    },
+    {
+      "name": "petal_05",
+      "rect": [
+        80,
+        48,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "petal",
+      "frame": 5
+    },
+    {
+      "name": "petal_06",
+      "rect": [
+        96,
+        48,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "petal",
+      "frame": 6
+    },
+    {
+      "name": "petal_07",
+      "rect": [
+        112,
+        48,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "petal",
+      "frame": 7
+    },
+    {
+      "name": "spore_seed_00",
+      "rect": [
+        0,
+        64,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "spore_seed",
+      "frame": 0
+    },
+    {
+      "name": "spore_seed_01",
+      "rect": [
+        16,
+        64,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "spore_seed",
+      "frame": 1
+    },
+    {
+      "name": "spore_seed_02",
+      "rect": [
+        32,
+        64,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "spore_seed",
+      "frame": 2
+    },
+    {
+      "name": "spore_seed_03",
+      "rect": [
+        48,
+        64,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "spore_seed",
+      "frame": 3
+    },
+    {
+      "name": "spore_seed_04",
+      "rect": [
+        64,
+        64,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "spore_seed",
+      "frame": 4
+    },
+    {
+      "name": "spore_seed_05",
+      "rect": [
+        80,
+        64,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "spore_seed",
+      "frame": 5
+    },
+    {
+      "name": "spore_seed_06",
+      "rect": [
+        96,
+        64,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "spore_seed",
+      "frame": 6
+    },
+    {
+      "name": "spore_seed_07",
+      "rect": [
+        112,
+        64,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "spore_seed",
+      "frame": 7
+    },
+    {
+      "name": "shaft_dust_00",
+      "rect": [
+        0,
+        80,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "shaft_dust",
+      "frame": 0
+    },
+    {
+      "name": "shaft_dust_01",
+      "rect": [
+        16,
+        80,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "shaft_dust",
+      "frame": 1
+    },
+    {
+      "name": "shaft_dust_02",
+      "rect": [
+        32,
+        80,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "shaft_dust",
+      "frame": 2
+    },
+    {
+      "name": "shaft_dust_03",
+      "rect": [
+        48,
+        80,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "shaft_dust",
+      "frame": 3
+    },
+    {
+      "name": "shaft_dust_04",
+      "rect": [
+        64,
+        80,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "shaft_dust",
+      "frame": 4
+    },
+    {
+      "name": "shaft_dust_05",
+      "rect": [
+        80,
+        80,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "shaft_dust",
+      "frame": 5
+    },
+    {
+      "name": "shaft_dust_06",
+      "rect": [
+        96,
+        80,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "shaft_dust",
+      "frame": 6
+    },
+    {
+      "name": "shaft_dust_07",
+      "rect": [
+        112,
+        80,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "shaft_dust",
+      "frame": 7
+    },
+    {
+      "name": "stone_chip_00",
+      "rect": [
+        0,
+        96,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "stone_chip",
+      "frame": 0
+    },
+    {
+      "name": "stone_chip_01",
+      "rect": [
+        16,
+        96,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "stone_chip",
+      "frame": 1
+    },
+    {
+      "name": "stone_chip_02",
+      "rect": [
+        32,
+        96,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "stone_chip",
+      "frame": 2
+    },
+    {
+      "name": "stone_chip_03",
+      "rect": [
+        48,
+        96,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "stone_chip",
+      "frame": 3
+    },
+    {
+      "name": "stone_chip_04",
+      "rect": [
+        64,
+        96,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "stone_chip",
+      "frame": 4
+    },
+    {
+      "name": "stone_chip_05",
+      "rect": [
+        80,
+        96,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "stone_chip",
+      "frame": 5
+    },
+    {
+      "name": "stone_chip_06",
+      "rect": [
+        96,
+        96,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "stone_chip",
+      "frame": 6
+    },
+    {
+      "name": "stone_chip_07",
+      "rect": [
+        112,
+        96,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "stone_chip",
+      "frame": 7
+    },
+    {
+      "name": "ash_00",
+      "rect": [
+        0,
+        112,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "ash",
+      "frame": 0
+    },
+    {
+      "name": "ash_01",
+      "rect": [
+        16,
+        112,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "ash",
+      "frame": 1
+    },
+    {
+      "name": "ash_02",
+      "rect": [
+        32,
+        112,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "ash",
+      "frame": 2
+    },
+    {
+      "name": "ash_03",
+      "rect": [
+        48,
+        112,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "ash",
+      "frame": 3
+    },
+    {
+      "name": "ash_04",
+      "rect": [
+        64,
+        112,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "ash",
+      "frame": 4
+    },
+    {
+      "name": "ash_05",
+      "rect": [
+        80,
+        112,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "ash",
+      "frame": 5
+    },
+    {
+      "name": "ash_06",
+      "rect": [
+        96,
+        112,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "ash",
+      "frame": 6
+    },
+    {
+      "name": "ash_07",
+      "rect": [
+        112,
+        112,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "ash",
+      "frame": 7
+    },
+    {
+      "name": "cloth_00",
+      "rect": [
+        0,
+        128,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "cloth",
+      "frame": 0
+    },
+    {
+      "name": "cloth_01",
+      "rect": [
+        16,
+        128,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "cloth",
+      "frame": 1
+    },
+    {
+      "name": "cloth_02",
+      "rect": [
+        32,
+        128,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "cloth",
+      "frame": 2
+    },
+    {
+      "name": "cloth_03",
+      "rect": [
+        48,
+        128,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "cloth",
+      "frame": 3
+    },
+    {
+      "name": "cloth_04",
+      "rect": [
+        64,
+        128,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "cloth",
+      "frame": 4
+    },
+    {
+      "name": "cloth_05",
+      "rect": [
+        80,
+        128,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "cloth",
+      "frame": 5
+    },
+    {
+      "name": "cloth_06",
+      "rect": [
+        96,
+        128,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "cloth",
+      "frame": 6
+    },
+    {
+      "name": "cloth_07",
+      "rect": [
+        112,
+        128,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "cloth",
+      "frame": 7
+    },
+    {
+      "name": "web_vine_00",
+      "rect": [
+        0,
+        144,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "web_vine",
+      "frame": 0
+    },
+    {
+      "name": "web_vine_01",
+      "rect": [
+        16,
+        144,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "web_vine",
+      "frame": 1
+    },
+    {
+      "name": "web_vine_02",
+      "rect": [
+        32,
+        144,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "web_vine",
+      "frame": 2
+    },
+    {
+      "name": "web_vine_03",
+      "rect": [
+        48,
+        144,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "web_vine",
+      "frame": 3
+    },
+    {
+      "name": "web_vine_04",
+      "rect": [
+        64,
+        144,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "web_vine",
+      "frame": 4
+    },
+    {
+      "name": "web_vine_05",
+      "rect": [
+        80,
+        144,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "web_vine",
+      "frame": 5
+    },
+    {
+      "name": "web_vine_06",
+      "rect": [
+        96,
+        144,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "web_vine",
+      "frame": 6
+    },
+    {
+      "name": "web_vine_07",
+      "rect": [
+        112,
+        144,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "web_vine",
+      "frame": 7
+    },
+    {
+      "name": "flame_00",
+      "rect": [
+        0,
+        160,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "flame",
+      "frame": 0
+    },
+    {
+      "name": "flame_01",
+      "rect": [
+        16,
+        160,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "flame",
+      "frame": 1
+    },
+    {
+      "name": "flame_02",
+      "rect": [
+        32,
+        160,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "flame",
+      "frame": 2
+    },
+    {
+      "name": "flame_03",
+      "rect": [
+        48,
+        160,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "flame",
+      "frame": 3
+    },
+    {
+      "name": "flame_04",
+      "rect": [
+        64,
+        160,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "flame",
+      "frame": 4
+    },
+    {
+      "name": "flame_05",
+      "rect": [
+        80,
+        160,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "flame",
+      "frame": 5
+    },
+    {
+      "name": "flame_06",
+      "rect": [
+        96,
+        160,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "flame",
+      "frame": 6
+    },
+    {
+      "name": "flame_07",
+      "rect": [
+        112,
+        160,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "flame",
+      "frame": 7
+    },
+    {
+      "name": "ember_00",
+      "rect": [
+        0,
+        176,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "ember",
+      "frame": 0
+    },
+    {
+      "name": "ember_01",
+      "rect": [
+        16,
+        176,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "ember",
+      "frame": 1
+    },
+    {
+      "name": "ember_02",
+      "rect": [
+        32,
+        176,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "ember",
+      "frame": 2
+    },
+    {
+      "name": "ember_03",
+      "rect": [
+        48,
+        176,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "ember",
+      "frame": 3
+    },
+    {
+      "name": "ember_04",
+      "rect": [
+        64,
+        176,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "ember",
+      "frame": 4
+    },
+    {
+      "name": "ember_05",
+      "rect": [
+        80,
+        176,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "ember",
+      "frame": 5
+    },
+    {
+      "name": "ember_06",
+      "rect": [
+        96,
+        176,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "ember",
+      "frame": 6
+    },
+    {
+      "name": "ember_07",
+      "rect": [
+        112,
+        176,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "ember",
+      "frame": 7
+    },
+    {
+      "name": "smoke_00",
+      "rect": [
+        0,
+        192,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "smoke",
+      "frame": 0
+    },
+    {
+      "name": "smoke_01",
+      "rect": [
+        16,
+        192,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "smoke",
+      "frame": 1
+    },
+    {
+      "name": "smoke_02",
+      "rect": [
+        32,
+        192,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "smoke",
+      "frame": 2
+    },
+    {
+      "name": "smoke_03",
+      "rect": [
+        48,
+        192,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "smoke",
+      "frame": 3
+    },
+    {
+      "name": "smoke_04",
+      "rect": [
+        64,
+        192,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "smoke",
+      "frame": 4
+    },
+    {
+      "name": "smoke_05",
+      "rect": [
+        80,
+        192,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "smoke",
+      "frame": 5
+    },
+    {
+      "name": "smoke_06",
+      "rect": [
+        96,
+        192,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "smoke",
+      "frame": 6
+    },
+    {
+      "name": "smoke_07",
+      "rect": [
+        112,
+        192,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "smoke",
+      "frame": 7
+    },
+    {
+      "name": "ambient_spark_00",
+      "rect": [
+        0,
+        208,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "ambient_spark",
+      "frame": 0
+    },
+    {
+      "name": "ambient_spark_01",
+      "rect": [
+        16,
+        208,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "ambient_spark",
+      "frame": 1
+    },
+    {
+      "name": "ambient_spark_02",
+      "rect": [
+        32,
+        208,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "ambient_spark",
+      "frame": 2
+    },
+    {
+      "name": "ambient_spark_03",
+      "rect": [
+        48,
+        208,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "ambient_spark",
+      "frame": 3
+    },
+    {
+      "name": "ambient_spark_04",
+      "rect": [
+        64,
+        208,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "ambient_spark",
+      "frame": 4
+    },
+    {
+      "name": "ambient_spark_05",
+      "rect": [
+        80,
+        208,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "ambient_spark",
+      "frame": 5
+    },
+    {
+      "name": "ambient_spark_06",
+      "rect": [
+        96,
+        208,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "ambient_spark",
+      "frame": 6
+    },
+    {
+      "name": "ambient_spark_07",
+      "rect": [
+        112,
+        208,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "ambient_spark",
+      "frame": 7
+    },
+    {
+      "name": "light_shimmer_00",
+      "rect": [
+        0,
+        224,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "light_shimmer",
+      "frame": 0
+    },
+    {
+      "name": "light_shimmer_01",
+      "rect": [
+        16,
+        224,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "light_shimmer",
+      "frame": 1
+    },
+    {
+      "name": "light_shimmer_02",
+      "rect": [
+        32,
+        224,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "light_shimmer",
+      "frame": 2
+    },
+    {
+      "name": "light_shimmer_03",
+      "rect": [
+        48,
+        224,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "light_shimmer",
+      "frame": 3
+    },
+    {
+      "name": "light_shimmer_04",
+      "rect": [
+        64,
+        224,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "light_shimmer",
+      "frame": 4
+    },
+    {
+      "name": "light_shimmer_05",
+      "rect": [
+        80,
+        224,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "light_shimmer",
+      "frame": 5
+    },
+    {
+      "name": "light_shimmer_06",
+      "rect": [
+        96,
+        224,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "light_shimmer",
+      "frame": 6
+    },
+    {
+      "name": "light_shimmer_07",
+      "rect": [
+        112,
+        224,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "light_shimmer",
+      "frame": 7
+    },
+    {
+      "name": "drop_splash_00",
+      "rect": [
+        0,
+        240,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "drop_splash",
+      "frame": 0
+    },
+    {
+      "name": "drop_splash_01",
+      "rect": [
+        16,
+        240,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "drop_splash",
+      "frame": 1
+    },
+    {
+      "name": "drop_splash_02",
+      "rect": [
+        32,
+        240,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "drop_splash",
+      "frame": 2
+    },
+    {
+      "name": "drop_splash_03",
+      "rect": [
+        48,
+        240,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "drop_splash",
+      "frame": 3
+    },
+    {
+      "name": "drop_splash_04",
+      "rect": [
+        64,
+        240,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "drop_splash",
+      "frame": 4
+    },
+    {
+      "name": "drop_splash_05",
+      "rect": [
+        80,
+        240,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "drop_splash",
+      "frame": 5
+    },
+    {
+      "name": "drop_splash_06",
+      "rect": [
+        96,
+        240,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "drop_splash",
+      "frame": 6
+    },
+    {
+      "name": "drop_splash_07",
+      "rect": [
+        112,
+        240,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "drop_splash",
+      "frame": 7
+    },
+    {
+      "name": "puddle_ripple_00",
+      "rect": [
+        0,
+        256,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "puddle_ripple",
+      "frame": 0
+    },
+    {
+      "name": "puddle_ripple_01",
+      "rect": [
+        16,
+        256,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "puddle_ripple",
+      "frame": 1
+    },
+    {
+      "name": "puddle_ripple_02",
+      "rect": [
+        32,
+        256,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "puddle_ripple",
+      "frame": 2
+    },
+    {
+      "name": "puddle_ripple_03",
+      "rect": [
+        48,
+        256,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "puddle_ripple",
+      "frame": 3
+    },
+    {
+      "name": "puddle_ripple_04",
+      "rect": [
+        64,
+        256,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "puddle_ripple",
+      "frame": 4
+    },
+    {
+      "name": "puddle_ripple_05",
+      "rect": [
+        80,
+        256,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "puddle_ripple",
+      "frame": 5
+    },
+    {
+      "name": "puddle_ripple_06",
+      "rect": [
+        96,
+        256,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "puddle_ripple",
+      "frame": 6
+    },
+    {
+      "name": "puddle_ripple_07",
+      "rect": [
+        112,
+        256,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "puddle_ripple",
+      "frame": 7
+    },
+    {
+      "name": "water_stream_00",
+      "rect": [
+        0,
+        272,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "water_stream",
+      "frame": 0
+    },
+    {
+      "name": "water_stream_01",
+      "rect": [
+        16,
+        272,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "water_stream",
+      "frame": 1
+    },
+    {
+      "name": "water_stream_02",
+      "rect": [
+        32,
+        272,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "water_stream",
+      "frame": 2
+    },
+    {
+      "name": "water_stream_03",
+      "rect": [
+        48,
+        272,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "water_stream",
+      "frame": 3
+    },
+    {
+      "name": "water_stream_04",
+      "rect": [
+        64,
+        272,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "water_stream",
+      "frame": 4
+    },
+    {
+      "name": "water_stream_05",
+      "rect": [
+        80,
+        272,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "water_stream",
+      "frame": 5
+    },
+    {
+      "name": "water_stream_06",
+      "rect": [
+        96,
+        272,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "water_stream",
+      "frame": 6
+    },
+    {
+      "name": "water_stream_07",
+      "rect": [
+        112,
+        272,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "water_stream",
+      "frame": 7
+    },
+    {
+      "name": "wind_rain_00",
+      "rect": [
+        0,
+        288,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "wind_rain",
+      "frame": 0
+    },
+    {
+      "name": "wind_rain_01",
+      "rect": [
+        16,
+        288,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "wind_rain",
+      "frame": 1
+    },
+    {
+      "name": "wind_rain_02",
+      "rect": [
+        32,
+        288,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "wind_rain",
+      "frame": 2
+    },
+    {
+      "name": "wind_rain_03",
+      "rect": [
+        48,
+        288,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "wind_rain",
+      "frame": 3
+    },
+    {
+      "name": "wind_rain_04",
+      "rect": [
+        64,
+        288,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "wind_rain",
+      "frame": 4
+    },
+    {
+      "name": "wind_rain_05",
+      "rect": [
+        80,
+        288,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "wind_rain",
+      "frame": 5
+    },
+    {
+      "name": "wind_rain_06",
+      "rect": [
+        96,
+        288,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "wind_rain",
+      "frame": 6
+    },
+    {
+      "name": "wind_rain_07",
+      "rect": [
+        112,
+        288,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "wind_rain",
+      "frame": 7
+    },
+    {
+      "name": "moisture_00",
+      "rect": [
+        0,
+        304,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "moisture",
+      "frame": 0
+    },
+    {
+      "name": "moisture_01",
+      "rect": [
+        16,
+        304,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "moisture",
+      "frame": 1
+    },
+    {
+      "name": "moisture_02",
+      "rect": [
+        32,
+        304,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "moisture",
+      "frame": 2
+    },
+    {
+      "name": "moisture_03",
+      "rect": [
+        48,
+        304,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "moisture",
+      "frame": 3
+    },
+    {
+      "name": "moisture_04",
+      "rect": [
+        64,
+        304,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "moisture",
+      "frame": 4
+    },
+    {
+      "name": "moisture_05",
+      "rect": [
+        80,
+        304,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "moisture",
+      "frame": 5
+    },
+    {
+      "name": "moisture_06",
+      "rect": [
+        96,
+        304,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "moisture",
+      "frame": 6
+    },
+    {
+      "name": "moisture_07",
+      "rect": [
+        112,
+        304,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "moisture",
+      "frame": 7
+    },
+    {
+      "name": "rune_pulse_00",
+      "rect": [
+        0,
+        320,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "rune_pulse",
+      "frame": 0
+    },
+    {
+      "name": "rune_pulse_01",
+      "rect": [
+        16,
+        320,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "rune_pulse",
+      "frame": 1
+    },
+    {
+      "name": "rune_pulse_02",
+      "rect": [
+        32,
+        320,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "rune_pulse",
+      "frame": 2
+    },
+    {
+      "name": "rune_pulse_03",
+      "rect": [
+        48,
+        320,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "rune_pulse",
+      "frame": 3
+    },
+    {
+      "name": "rune_pulse_04",
+      "rect": [
+        64,
+        320,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "rune_pulse",
+      "frame": 4
+    },
+    {
+      "name": "rune_pulse_05",
+      "rect": [
+        80,
+        320,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "rune_pulse",
+      "frame": 5
+    },
+    {
+      "name": "rune_pulse_06",
+      "rect": [
+        96,
+        320,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "rune_pulse",
+      "frame": 6
+    },
+    {
+      "name": "rune_pulse_07",
+      "rect": [
+        112,
+        320,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "rune_pulse",
+      "frame": 7
+    },
+    {
+      "name": "veil_shard_00",
+      "rect": [
+        0,
+        336,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "veil_shard",
+      "frame": 0
+    },
+    {
+      "name": "veil_shard_01",
+      "rect": [
+        16,
+        336,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "veil_shard",
+      "frame": 1
+    },
+    {
+      "name": "veil_shard_02",
+      "rect": [
+        32,
+        336,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "veil_shard",
+      "frame": 2
+    },
+    {
+      "name": "veil_shard_03",
+      "rect": [
+        48,
+        336,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "veil_shard",
+      "frame": 3
+    },
+    {
+      "name": "veil_shard_04",
+      "rect": [
+        64,
+        336,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "veil_shard",
+      "frame": 4
+    },
+    {
+      "name": "veil_shard_05",
+      "rect": [
+        80,
+        336,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "veil_shard",
+      "frame": 5
+    },
+    {
+      "name": "veil_shard_06",
+      "rect": [
+        96,
+        336,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "veil_shard",
+      "frame": 6
+    },
+    {
+      "name": "veil_shard_07",
+      "rect": [
+        112,
+        336,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "veil_shard",
+      "frame": 7
+    },
+    {
+      "name": "emerald_mote_00",
+      "rect": [
+        0,
+        352,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "emerald_mote",
+      "frame": 0
+    },
+    {
+      "name": "emerald_mote_01",
+      "rect": [
+        16,
+        352,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "emerald_mote",
+      "frame": 1
+    },
+    {
+      "name": "emerald_mote_02",
+      "rect": [
+        32,
+        352,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "emerald_mote",
+      "frame": 2
+    },
+    {
+      "name": "emerald_mote_03",
+      "rect": [
+        48,
+        352,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "emerald_mote",
+      "frame": 3
+    },
+    {
+      "name": "emerald_mote_04",
+      "rect": [
+        64,
+        352,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "emerald_mote",
+      "frame": 4
+    },
+    {
+      "name": "emerald_mote_05",
+      "rect": [
+        80,
+        352,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "emerald_mote",
+      "frame": 5
+    },
+    {
+      "name": "emerald_mote_06",
+      "rect": [
+        96,
+        352,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "emerald_mote",
+      "frame": 6
+    },
+    {
+      "name": "emerald_mote_07",
+      "rect": [
+        112,
+        352,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "emerald_mote",
+      "frame": 7
+    },
+    {
+      "name": "spectral_trail_00",
+      "rect": [
+        0,
+        368,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "spectral_trail",
+      "frame": 0
+    },
+    {
+      "name": "spectral_trail_01",
+      "rect": [
+        16,
+        368,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "spectral_trail",
+      "frame": 1
+    },
+    {
+      "name": "spectral_trail_02",
+      "rect": [
+        32,
+        368,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "spectral_trail",
+      "frame": 2
+    },
+    {
+      "name": "spectral_trail_03",
+      "rect": [
+        48,
+        368,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "spectral_trail",
+      "frame": 3
+    },
+    {
+      "name": "spectral_trail_04",
+      "rect": [
+        64,
+        368,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "spectral_trail",
+      "frame": 4
+    },
+    {
+      "name": "spectral_trail_05",
+      "rect": [
+        80,
+        368,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "spectral_trail",
+      "frame": 5
+    },
+    {
+      "name": "spectral_trail_06",
+      "rect": [
+        96,
+        368,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "spectral_trail",
+      "frame": 6
+    },
+    {
+      "name": "spectral_trail_07",
+      "rect": [
+        112,
+        368,
+        16,
+        16
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "durationMs": 125,
+      "effect": "spectral_trail",
+      "frame": 7
+    }
+  ],
+  "clips": [
+    {
+      "name": "leaf_turn",
+      "frames": [
+        "leaf_turn_00",
+        "leaf_turn_01",
+        "leaf_turn_02",
+        "leaf_turn_03",
+        "leaf_turn_04",
+        "leaf_turn_05",
+        "leaf_turn_06",
+        "leaf_turn_07"
+      ],
+      "loop": true,
+      "durationMs": 1000
+    },
+    {
+      "name": "firefly",
+      "frames": [
+        "firefly_00",
+        "firefly_01",
+        "firefly_02",
+        "firefly_03",
+        "firefly_04",
+        "firefly_05",
+        "firefly_06",
+        "firefly_07"
+      ],
+      "loop": true,
+      "durationMs": 1000
+    },
+    {
+      "name": "butterfly",
+      "frames": [
+        "butterfly_00",
+        "butterfly_01",
+        "butterfly_02",
+        "butterfly_03",
+        "butterfly_04",
+        "butterfly_05",
+        "butterfly_06",
+        "butterfly_07"
+      ],
+      "loop": true,
+      "durationMs": 1000
+    },
+    {
+      "name": "petal",
+      "frames": [
+        "petal_00",
+        "petal_01",
+        "petal_02",
+        "petal_03",
+        "petal_04",
+        "petal_05",
+        "petal_06",
+        "petal_07"
+      ],
+      "loop": true,
+      "durationMs": 1000
+    },
+    {
+      "name": "spore_seed",
+      "frames": [
+        "spore_seed_00",
+        "spore_seed_01",
+        "spore_seed_02",
+        "spore_seed_03",
+        "spore_seed_04",
+        "spore_seed_05",
+        "spore_seed_06",
+        "spore_seed_07"
+      ],
+      "loop": true,
+      "durationMs": 1000
+    },
+    {
+      "name": "shaft_dust",
+      "frames": [
+        "shaft_dust_00",
+        "shaft_dust_01",
+        "shaft_dust_02",
+        "shaft_dust_03",
+        "shaft_dust_04",
+        "shaft_dust_05",
+        "shaft_dust_06",
+        "shaft_dust_07"
+      ],
+      "loop": true,
+      "durationMs": 1000
+    },
+    {
+      "name": "stone_chip",
+      "frames": [
+        "stone_chip_00",
+        "stone_chip_01",
+        "stone_chip_02",
+        "stone_chip_03",
+        "stone_chip_04",
+        "stone_chip_05",
+        "stone_chip_06",
+        "stone_chip_07"
+      ],
+      "loop": true,
+      "durationMs": 1000
+    },
+    {
+      "name": "ash",
+      "frames": [
+        "ash_00",
+        "ash_01",
+        "ash_02",
+        "ash_03",
+        "ash_04",
+        "ash_05",
+        "ash_06",
+        "ash_07"
+      ],
+      "loop": true,
+      "durationMs": 1000
+    },
+    {
+      "name": "cloth",
+      "frames": [
+        "cloth_00",
+        "cloth_01",
+        "cloth_02",
+        "cloth_03",
+        "cloth_04",
+        "cloth_05",
+        "cloth_06",
+        "cloth_07"
+      ],
+      "loop": true,
+      "durationMs": 1000
+    },
+    {
+      "name": "web_vine",
+      "frames": [
+        "web_vine_00",
+        "web_vine_01",
+        "web_vine_02",
+        "web_vine_03",
+        "web_vine_04",
+        "web_vine_05",
+        "web_vine_06",
+        "web_vine_07"
+      ],
+      "loop": true,
+      "durationMs": 1000
+    },
+    {
+      "name": "flame",
+      "frames": [
+        "flame_00",
+        "flame_01",
+        "flame_02",
+        "flame_03",
+        "flame_04",
+        "flame_05",
+        "flame_06",
+        "flame_07"
+      ],
+      "loop": true,
+      "durationMs": 1000
+    },
+    {
+      "name": "ember",
+      "frames": [
+        "ember_00",
+        "ember_01",
+        "ember_02",
+        "ember_03",
+        "ember_04",
+        "ember_05",
+        "ember_06",
+        "ember_07"
+      ],
+      "loop": true,
+      "durationMs": 1000
+    },
+    {
+      "name": "smoke",
+      "frames": [
+        "smoke_00",
+        "smoke_01",
+        "smoke_02",
+        "smoke_03",
+        "smoke_04",
+        "smoke_05",
+        "smoke_06",
+        "smoke_07"
+      ],
+      "loop": true,
+      "durationMs": 1000
+    },
+    {
+      "name": "ambient_spark",
+      "frames": [
+        "ambient_spark_00",
+        "ambient_spark_01",
+        "ambient_spark_02",
+        "ambient_spark_03",
+        "ambient_spark_04",
+        "ambient_spark_05",
+        "ambient_spark_06",
+        "ambient_spark_07"
+      ],
+      "loop": true,
+      "durationMs": 1000
+    },
+    {
+      "name": "light_shimmer",
+      "frames": [
+        "light_shimmer_00",
+        "light_shimmer_01",
+        "light_shimmer_02",
+        "light_shimmer_03",
+        "light_shimmer_04",
+        "light_shimmer_05",
+        "light_shimmer_06",
+        "light_shimmer_07"
+      ],
+      "loop": true,
+      "durationMs": 1000
+    },
+    {
+      "name": "drop_splash",
+      "frames": [
+        "drop_splash_00",
+        "drop_splash_01",
+        "drop_splash_02",
+        "drop_splash_03",
+        "drop_splash_04",
+        "drop_splash_05",
+        "drop_splash_06",
+        "drop_splash_07"
+      ],
+      "loop": true,
+      "durationMs": 1000
+    },
+    {
+      "name": "puddle_ripple",
+      "frames": [
+        "puddle_ripple_00",
+        "puddle_ripple_01",
+        "puddle_ripple_02",
+        "puddle_ripple_03",
+        "puddle_ripple_04",
+        "puddle_ripple_05",
+        "puddle_ripple_06",
+        "puddle_ripple_07"
+      ],
+      "loop": true,
+      "durationMs": 1000
+    },
+    {
+      "name": "water_stream",
+      "frames": [
+        "water_stream_00",
+        "water_stream_01",
+        "water_stream_02",
+        "water_stream_03",
+        "water_stream_04",
+        "water_stream_05",
+        "water_stream_06",
+        "water_stream_07"
+      ],
+      "loop": true,
+      "durationMs": 1000
+    },
+    {
+      "name": "wind_rain",
+      "frames": [
+        "wind_rain_00",
+        "wind_rain_01",
+        "wind_rain_02",
+        "wind_rain_03",
+        "wind_rain_04",
+        "wind_rain_05",
+        "wind_rain_06",
+        "wind_rain_07"
+      ],
+      "loop": true,
+      "durationMs": 1000
+    },
+    {
+      "name": "moisture",
+      "frames": [
+        "moisture_00",
+        "moisture_01",
+        "moisture_02",
+        "moisture_03",
+        "moisture_04",
+        "moisture_05",
+        "moisture_06",
+        "moisture_07"
+      ],
+      "loop": true,
+      "durationMs": 1000
+    },
+    {
+      "name": "rune_pulse",
+      "frames": [
+        "rune_pulse_00",
+        "rune_pulse_01",
+        "rune_pulse_02",
+        "rune_pulse_03",
+        "rune_pulse_04",
+        "rune_pulse_05",
+        "rune_pulse_06",
+        "rune_pulse_07"
+      ],
+      "loop": true,
+      "durationMs": 1000
+    },
+    {
+      "name": "veil_shard",
+      "frames": [
+        "veil_shard_00",
+        "veil_shard_01",
+        "veil_shard_02",
+        "veil_shard_03",
+        "veil_shard_04",
+        "veil_shard_05",
+        "veil_shard_06",
+        "veil_shard_07"
+      ],
+      "loop": true,
+      "durationMs": 1000
+    },
+    {
+      "name": "emerald_mote",
+      "frames": [
+        "emerald_mote_00",
+        "emerald_mote_01",
+        "emerald_mote_02",
+        "emerald_mote_03",
+        "emerald_mote_04",
+        "emerald_mote_05",
+        "emerald_mote_06",
+        "emerald_mote_07"
+      ],
+      "loop": true,
+      "durationMs": 1000
+    },
+    {
+      "name": "spectral_trail",
+      "frames": [
+        "spectral_trail_00",
+        "spectral_trail_01",
+        "spectral_trail_02",
+        "spectral_trail_03",
+        "spectral_trail_04",
+        "spectral_trail_05",
+        "spectral_trail_06",
+        "spectral_trail_07"
+      ],
+      "loop": true,
+      "durationMs": 1000
+    }
+  ]
+}

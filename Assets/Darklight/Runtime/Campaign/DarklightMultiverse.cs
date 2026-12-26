@@ -13,18 +13,18 @@ namespace Darklight
     public static class DarklightMultiverseCatalog
     {
         public static readonly DarklightMultiverseEntry[] Entries={
-            new(0,0,"PROCURA-SE: STEVE","Viajante ilegal pelo multiverso dos games. Levou três paredes de Vespera no bolso. Diz que eram só blocos. Se oferecer um mod de viagem, peça passagem de volta."),
-            new(0,1,"PORTAL DOS BLOCOS","Um mineiro esqueceu a porta aberta. Algo verde está rangendo do outro lado. Interaja novamente depois de ler para desafiar o Detonador Musgoso.",DarklightVisitor.MossDetonator),
-            new(2,2,"O HOMEM DO FIM","Um Enderman foi visto carregando um altar inteiro. Ao lado, olhos brancos riscados na pedra: Herobrine esteve aqui? O vigia não aceita confirmar."),
-            new(2,3,"FERRAMENTA EXTRAVIADA","Uma picareta de diamante, quatro blocos e um bilhete: não escave para baixo. Alguém também desenhou anéis e um ouriço correndo por mundos de cubos."),
-            new(1,4,"CLÍNICA DA ÚLTIMA NOITE","Night City não consta no mapa. V procura um implante; Johnny Silverhand reclama do rádio; Adam Smasher deve três portas à oficina. Um espectro cibernético protege o terminal. Leia e interaja outra vez para enfrentá-lo.",DarklightVisitor.NeonRevenant),
-            new(3,5,"SANTUÁRIO DA RAPOSA","O vento trouxe o nome Jin Sakai. Nenhuma raposa conduz ao mesmo lugar duas vezes. Um ronin de cinzas espera um duelo sem exército. Leia e interaja novamente para aceitar.",DarklightVisitor.AshRonin),
-            new(4,6,"O FANTASMA SEM SENHOR","Um viajante de Tsushima deixou a faixa do Fantasma. O recado fala de honra, fumaça e uma katana que só sai da bainha quando o silêncio termina."),
-            new(5,7,"DESCANSO DAS CINZAS","Um cavaleiro de Dark Souls deixou uma fogueira. Um Maculado de Elden Ring escreveu: tente descansar. Abaixo: tente de novo. A terceira mensagem só diz que a dificuldade não paga aluguel."),
-            new(6,8,"PROCURA-SE: ARTHUR MORGAN","Dutch prometeu um plano para sair do Véu. Arthur pediu que primeiro pagasse a conta do cavalo. A recompensa está escrita em uma moeda que Vespera não conhece."),
-            new(7,9,"CONTRATO: LOBO BRANCO","Geralt de Rívia deixou duas espadas desenhadas: aço para homens, prata para monstros. O contratante perguntou qual resolve síndicos do multiverso."),
-            new(8,10,"PEDRA DO ÚLTIMO GRITO","Um Dragonborn de Skyrim gritou para abrir a porta. A porta permaneceu fechada. Três guardas pediram afastamento por problemas no joelho."),
-            new(9,11,"AGÊNCIA ENTRE MUNDOS","Dante deixou a guitarra; Vergil procura Yamato; Nero quer a oficina de volta. O bilhete sobre Devil Trigger avisa: nenhuma transformação cobre danos à motocicleta.")
+            new(0,0,"CARTAZ DO PEDREIRO","O mestre da oficina procura um viajante que mede tudo em blocos. Na margem do cartaz, a assinatura STEVE e uma conta de três paredes desmontadas."),
+            new(0,1,"PORTA DO MINEIRO","A oficina lacrou esta passagem depois de ouvir passos entre as pedras. Marcas quadradas avançam para dentro. Leia e volte a tocar o selo para enfrentar o Detonador Musgoso.",DarklightVisitor.MossDetonator),
+            new(2,2,"VIGIA SEM ROSTO","O sacristão desenhou uma figura alta nas páginas do inventário: um homem do Fim que levava pedras do altar. Dois riscos brancos assinalam onde seus olhos deveriam estar."),
+            new(2,3,"FERRAMENTA EXTRAVIADA","A picareta azul foi guardada junto às ferramentas da cripta. Seu cabo traz um aviso: não cave sob os próprios pés. Quatro cubos permanecem intactos, apesar dos séculos."),
+            new(1,4,"CLÍNICA DA ÚLTIMA NOITE","Um terminal ainda oferece reparos a um cliente chamado V. Entre os registros há a voz de um músico e o endereço de uma cidade que nunca amanhece. Leia e toque novamente para enfrentar o espectro do terminal.",DarklightVisitor.NeonRevenant),
+            new(4,5,"SANTUÁRIO DA RAPOSA","Uma pequena raposa conduz ao abrigo entre as raízes. Na pedra, um viajante gravou a ilha de Tsushima e deixou um voto ao vento. Leia e toque novamente para aceitar o duelo do ronin.",DarklightVisitor.AshRonin),
+            new(3,6,"A FAIXA CATALOGADA","A etiqueta do laboratório registra um tecido coberto por cinza, recolhido de uma fenda costeira. O técnico anotou que a fumaça conserva o cheiro de sal mesmo dentro de um frasco fechado."),
+            new(5,7,"O ÚLTIMO PEREGRINO","O peregrino aquece as mãos junto à espada fincada. Veio por terras onde os mortos retornam às fogueiras e seguiu uma graça dourada até perdê-la sob o eclipse. Guarda este recuo para quem ainda precisa atravessar as pontes. A chama oferece descanso, mas somente os santuários do Véu guardam seu caminho."),
+            new(6,8,"O ÚLTIMO CAVALO","Um cartaz preso à entrada da cripta promete recompensa por Arthur Morgan. Atrás, alguém desenhou um cavalo e escreveu: enterrem-me onde o sol ainda alcance a relva."),
+            new(7,9,"CONTRATO DO LOBO BRANCO","O vigia encontrou o contrato preso à grade da ponte. Duas espadas aparecem sob um medalhão de lobo. O pagamento aguarda um caçador capaz de distinguir um monstro de uma maldição."),
+            new(8,10,"PEDRA DA VOZ","As letras desta pedra parecem ter sido abertas pelo som. Um viajante do norte tentou chamar o céu através do Véu. A rocha guarda o eco; o vento não o devolve."),
+            new(9,11,"A AGÊNCIA VAZIA","Uma guitarra repousa junto a uma conta de reparos. Três nomes assinam o papel: Dante, Vergil e Nero. A última linha pede que alguém mantenha a porta aberta para o irmão que voltar.")
         };
     }
     public sealed partial class DarklightProgress
@@ -55,8 +55,9 @@ namespace Darklight
             {
                 var e=DarklightMultiverseCatalog.Entries[i];if(e.Chapter!=chapter||e.Art>=props.Length)continue;
                 // Use existing walkable anchors; props do not add collision across paths.
-                Vector2 point=Map.SafeSpawn(i%2==0?Map.Relic+Vector2.left*3:Map.Ally+Vector2.right*3);
+                Vector2 point=PlaceMultiverse(i);
                 multiversePoints.Add(i,point);AddProp("VestígioMultiversal_"+i,props[e.Art],point,e.Art==1?2.5f:1.7f);
+                if(i==7)BuildPeregrino(point);
             }
             if(chapter==0||chapter==1||chapter==3)
             {
@@ -67,26 +68,56 @@ namespace Darklight
                 npc.AddComponent<DarklightNPCView>().frames=frames;
             }
         }
+        Vector2 PlaceMultiverse(int index)
+        {
+            // Keep the discovery off the checkpoint interaction radius and the arena centers.
+            Vector2 origin=index==7?Map.Relic+Vector2.left*5:Map.Relic;
+            Vector2 best=Map.SafeSpawn(origin);float bestScore=float.NegativeInfinity;
+            for(int ring=1;ring<=5;ring++)for(int step=0;step<16;step++)
+            {
+                float angle=(step+index*.37f)*Mathf.PI/8;
+                Vector2 point=Map.SafeSpawn(origin+new Vector2(Mathf.Cos(angle),Mathf.Sin(angle))*(ring*2));
+                float clearance=Vector2.Distance(point,CheckpointPoint)-5.2f;
+                foreach(var checkpoint in Map.Checkpoints)clearance=Mathf.Min(clearance,Vector2.Distance(point,checkpoint)-5.2f);
+                clearance=Mathf.Min(clearance,Vector2.Distance(point,Map.Ally)-3.2f);
+                clearance=Mathf.Min(clearance,Vector2.Distance(point,Map.Relic)-3.2f);
+                clearance=Mathf.Min(clearance,Vector2.Distance(point,Map.Portal)-3.2f);
+                foreach(var previous in multiversePoints.Values)clearance=Mathf.Min(clearance,Vector2.Distance(point,previous)-4f);
+                float score=clearance<0?clearance*100:20-Vector2.Distance(point,origin);
+                if(score>bestScore){bestScore=score;best=point;}
+            }
+            return best;
+        }
+        void BuildPeregrino(Vector2 hearth)
+        {
+            // Existing whole-figure visitor art, presented as a quiet local traveller.
+            var frames=MultiverseFrames("AshRonin");if(frames.Length!=8)return;
+            var npc=new GameObject("UltimoPeregrino");npc.transform.SetParent(levelRoot,false);
+            npc.transform.position=Map.SafeSpawn(hearth+Vector2.up*.7f+Vector2.left*.65f);
+            var renderer=npc.AddComponent<SpriteRenderer>();renderer.sharedMaterial=pixelMaterial;renderer.sprite=frames[0];
+            renderer.transform.localScale=Vector3.one*(1.6f/Mathf.Max(.01f,frames[0].bounds.size.y));
+            npc.AddComponent<DarklightNPCView>().frames=frames;
+        }
         void ConsiderMultiverse(System.Action<string,string,Vector2,float> consider)
         {
-            foreach(var p in multiversePoints)consider("multiverse_"+p.Key,DarklightMultiverseCatalog.Entries[p.Key].Title,p.Value,2.5f);
+            foreach(var p in multiversePoints)consider("multiverse_"+p.Key,DarklightMultiverseCatalog.Entries[p.Key].Title,p.Value,1.75f);
             if(maelisPresent)consider("maelis","FALAR: MAELIS, CARTÓGRAFA DAS FENDAS",maelisPoint,2.5f);
         }
         bool InteractMultiverse(string id)
         {
             if(id=="maelis")
             {
-                Speak(new[]{"MAELIS|Sou cartógrafa. Meus mapas eram confiáveis até começarem a mudar de universo.",
+                Speak(new[]{"MAELIS|Sou cartógrafa. Marco os recuos seguros e registro o que as fendas deixam nas estradas.",
                     "MAELIS|Os cartazes e santuários guardam ecos de viajantes. Leia o vestígio e interaja outra vez para aceitar um desafio. Derrotá-los rende uma memória; a recompensa não se repete.",
-                    "MAELIS|Primeiro ouvi blocos rangendo. Depois, anúncios de Night City. Agora um ronin só responde ao vento. Nenhum deles pertence ao Véu.",
-                    "FÁBIO|Então eu fecho as fendas. Você cuida para não perdermos o caminho."});return true;
+                    "MAELIS|As oficinas guardam as ferramentas. Os jardins, os pequenos santuários. Quando um objeto parece fora de lugar, procuro primeiro quem o recolheu.",
+                    "FABIUS|Marque o caminho de volta. Eu procuro os outros."});return true;
             }
             if(!id.StartsWith("multiverse_",System.StringComparison.Ordinal))return false;
             if(!int.TryParse(id.Substring(11),out int index)||!multiversePoints.TryGetValue(index,out var point))return true;
             if(CanRecordChallenges)Progress.UnlockChallenge(DarklightChallenge.PastEchoes);
             var e=DarklightMultiverseCatalog.Entries[index];
             if(Progress.ReadMultiverse(index))
-            {Progress.Award(15);SaveCheckpoint();Speak(new[]{"VESTÍGIO DO VÉU|"+e.Text});return true;}
+            {AwardExperience(15);SaveCheckpoint();Speak(new[]{"VESTÍGIO DO VÉU|"+e.Text});return true;}
             if(e.Challenge==DarklightVisitor.None){Speak(new[]{"VESTÍGIO DO VÉU|"+e.Text});return true;}
             if((Progress.multiverseDefeated&(1<<(int)e.Challenge))!=0){Notice("ECO PACIFICADO · RECOMPENSA JÁ RECOLHIDA");return true;}
             if(visitorStarted.Contains(index)){Notice("O VIAJANTE AINDA ESTÁ POR PERTO");return true;}
@@ -110,7 +141,14 @@ namespace Darklight
         bool RewardVisitor(DarklightEnemy enemy)
         {
             if(enemy.Visitor==DarklightVisitor.None)return false;
-            if(Progress.ClaimVisitor(enemy.Visitor)){health.SetMaxHealth(Progress.MaxHealth,false);SaveCheckpoint();Notice("ECO PACIFICADO · +80 XP · +1 FRAGMENTO");}
+            int previousLevel=Progress.level;
+            if(Progress.ClaimVisitor(enemy.Visitor))
+            {
+                health.SetMaxHealth(Progress.MaxHealth,false);
+                if(Progress.level>previousLevel)
+                    DarklightPixelFXBank.PlayLevelUp(lab.Player.transform.position+Vector3.up*.8f,PresentedForm,EquippedCosmetic==1);
+                SaveCheckpoint();Notice("ECO PACIFICADO · +80 XP · +1 FRAGMENTO");
+            }
             return true;
         }
     }

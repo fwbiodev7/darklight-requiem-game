@@ -140,7 +140,7 @@ namespace Darklight
 
             if(target.Id=="relic")
             {
-                Progress.relics[Progress.chapter]=true;Progress.shards++;Progress.Award(45);health.SetMaxHealth(Progress.MaxHealth);Progress.potions=Mathf.Min(9,Progress.potions+1);
+                Progress.relics[Progress.chapter]=true;Progress.shards++;AwardExperience(45);health.SetMaxHealth(Progress.MaxHealth);Progress.potions=Mathf.Min(9,Progress.potions+1);
                 var fragment=levelRoot.Find("Fragmento");if(fragment!=null){fragment.gameObject.SetActive(false);Destroy(fragment.gameObject);}
                 Notice("MEMÓRIA RECUPERADA: +45 XP, +1 ELIXIR");SaveCheckpoint();return;
             }

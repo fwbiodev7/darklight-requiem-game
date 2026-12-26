@@ -7,7 +7,11 @@ namespace Darklight
     // One world-space mesh per atmosphere controller. All short-lived particles are value types.
     internal sealed class DarklightLivingParticles
     {
-        enum Shape { Ember, Smoke, Leaf, Petal, Dust, Drop, Splash, Ring, Shard, Spark, Rune, Star, Flake, Coal, Thread, Moth, Pollen, Sprout, Stone, Guard, Edge, Wave, Burst, Rift, Ribbon, Sigil, Gem, Cinder, Wisp, Feather, Arc, Glimmer }
+        enum Shape { Ember, Smoke, Leaf, Petal, Dust, Drop, Splash, Ring, Shard, Spark, Rune, Star, Flake, Coal, Thread, Moth, Pollen, Sprout, Stone, Guard, Edge, Wave, Burst, Rift, Ribbon, Sigil, Gem, Cinder, Wisp, Feather, Arc, Glimmer,
+            EnvLeaf, EnvFirefly, EnvButterfly, EnvPetal, EnvSeed, EnvDust, EnvStone, EnvAsh,
+            EnvCloth, EnvWebVine, EnvFlame, EnvEmber, EnvSmoke, EnvSpark, EnvShimmer,
+            EnvDropSplash, EnvRipple, EnvStream, EnvRain, EnvMoisture, EnvRune, EnvVeil,
+            EnvEmerald, EnvTrail }
         struct Source
         {
             public Vector2 point;
@@ -39,6 +43,11 @@ namespace Darklight
         readonly Material ink;
         readonly Texture2D atlas;
         readonly MeshRenderer renderer;
+        readonly Mesh[] depthMeshes = new Mesh[3];
+        readonly MeshRenderer[] depthRenderers = new MeshRenderer[3];
+        readonly int[][] depthIndices = { new int[Capacity*6], new int[Capacity*6], new int[Capacity*6] };
+        readonly int[] depthCounts = new int[3];
+        readonly bool animatedEnvironment;
         readonly TodayStepContacts steps = new();
         readonly Transform root;
         readonly int[] indices = new int[Capacity*6];
@@ -48,13 +57,18 @@ namespace Darklight
         Vector2 camera,extent,lastPlayer;
         CombatState lastState;
         bool moving,tracked;
+        bool reducedMotion;
+        DarklightGothicEclipseProfile climate;
         public int Count => count;
         public int Sources => sources.Count;
         public DarklightLivingParticles(Transform parent, Shader shader)
         {
             root=new GameObject("Partículas vivas").transform;
             root.SetParent(parent,false);
-            atlas=Paint();PrepareMetal();
+            atlas=DarklightDeliveryAssets.Load<Texture2D>("Darklight/PixelFX/veil-environment");
+            animatedEnvironment=atlas!=null && atlas.width==128 && atlas.height==448;
+            if(!animatedEnvironment)atlas=Paint();
+            PrepareMetal();
             ink=new Material(shader){name="Gothic Pixel Fantasy • partículas",mainTexture=atlas};
             mesh=new Mesh{name="Partículas agrupadas"};
             mesh.MarkDynamic();
@@ -64,6 +78,17 @@ namespace Darklight
             renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows=false;
             renderer.enabled=false;
+            depthMeshes[2]=mesh;depthRenderers[2]=renderer;
+            for(int layer=0;layer<2;layer++)
+            {
+                var plane=new GameObject(layer==0?"Partículas de superfície":"Partículas intermediárias");
+                plane.transform.SetParent(root,false);
+                var surface=new Mesh{name="Partículas agrupadas plano "+layer};surface.MarkDynamic();
+                plane.AddComponent<MeshFilter>().sharedMesh=surface;
+                var draw=plane.AddComponent<MeshRenderer>();draw.sharedMaterial=ink;
+                draw.shadowCastingMode=ShadowCastingMode.Off;draw.receiveShadows=false;draw.enabled=false;
+                depthMeshes[layer]=surface;depthRenderers[layer]=draw;
+            }
             for(int i=0;i<Capacity;i++)
             {
                 int j=i*6,v=i*4;
@@ -141,13 +166,14 @@ namespace Darklight
         public void Clear()
         {
             foreach(var s in sparks)if(s)s.enabled=false;
-            renderer.enabled=false;
+            foreach(var draw in depthRenderers)if(draw)draw.enabled=false;
             map=null;limit=0;count=0;steps.Reset();tracked=moving=false;
             serial=form=-1;nextRain=nextAir=nextScan=nextAura=time=0;
         }
         public void Configure(int index,DarklightMapArt art,Transform scenery)
         {
-            Clear();sources.Clear();region=index;
+            Clear();sources.Clear();region=Mathf.Clamp(index,0,9);
+            climate=DarklightGothicEclipseProfiles.ForChapter(region);
             if(art==null || scenery==null)return;
             Transform lights=scenery.Find("LuzesModulares");
             if(art.lights!=null)foreach(var point in art.lights)
@@ -158,21 +184,53 @@ namespace Darklight
                 {
                     case "flame": case "torch": case "fire": case "brazier": case "forge":
                     case "candle": case "lantern":
-                        Add(at,Shape.Ember,Color.white,point.kind switch {"lantern"=>.76f,"candle"=>.55f,_=>.115f},lamp);break;
+                        Add(at,Shape.EnvFlame,new Color(1,.77f,.35f),1.05f,lamp);
+                        if(point.kind is "brazier" or "forge")Add(at,Shape.EnvAsh,new Color(.6f,.57f,.6f,.65f),1.4f,lamp);
+                        break;
+                    case "window":
+                        Add(at+Vector2.down*.45f,Shape.EnvDust,new Color(1,.88f,.68f,.55f),.8f,lamp);break;
                     case "crystal": case "ritual": case "relic": case "neon":
-                        Add(at,point.kind=="crystal"?Shape.Shard:Air[index],Tints[index],.54f,lamp);break;
+                        Add(at,point.kind=="ritual"?Shape.EnvRune:Shape.EnvVeil,Tints[region],1.05f,lamp);
+                        if(point.kind is "ritual" or "relic")Add(at,Shape.EnvEmerald,new Color(.24f,1,.59f,.72f),1.2f,lamp);
+                        break;
                 }
             }
             if(art.foreground!=null)foreach(var item in art.foreground)
             {
                 var at=(Vector2)scenery.TransformPoint(art.World(new Vector2(item.x+item.width*.5f,item.y+item.height*.3f)));
+                var foot=(Vector2)scenery.TransformPoint(art.World(item.foot));
                 string label=item.name.ToLowerInvariant();
                 if(label.Contains("arvore")||label.Contains("árvore"))
-                    Add(at,Shape.Leaf,label.Contains("carmes")||index==0?new Color(1,.14f,.21f):new Color(.66f,.84f,.28f),.64f);
-                else if(index==0 && (label.Contains("casa")||label.Contains("barraca")))
-                    Add(at,Shape.Drop,new Color(.62f,.8f,1,.68f),.55f);
+                {
+                    Add(at,Shape.EnvLeaf,label.Contains("carmes")||region==0?new Color(1,.23f,.29f):new Color(.66f,.84f,.28f),.72f);
+                    if(region==4)
+                    {
+                        Add(foot+Vector2.up*.4f,Shape.EnvFirefly,new Color(.81f,1,.34f),1.8f);
+                        Add(at,Shape.EnvButterfly,new Color(.77f,.7f,1),2.4f);
+                        Add(at,Shape.EnvPetal,new Color(1,.48f,.63f),1.7f);
+                        Add(foot+Vector2.up*.5f,Shape.EnvSeed,new Color(.66f,.85f,.61f),2.2f);
+                    }
+                }
+                else if(region==0 && (label.Contains("casa")||label.Contains("barraca")))
+                    Add(at,Shape.EnvDropSplash,new Color(.62f,.8f,1,.68f),.85f);
+                if(label.Contains("ruina")||label.Contains("ruína")||label.Contains("arco"))
+                {
+                    Add(foot,Shape.EnvWebVine,new Color(.51f,.68f,.56f,.6f),1.3f);
+                    Add(foot,Shape.EnvStone,new Color(.57f,.59f,.67f,.6f),3.4f);
+                }
+                if(label.Contains("bandeira")||label.Contains("estandarte")||label.Contains("tecido"))
+                    Add(at,Shape.EnvCloth,new Color(.65f,.14f,.25f),1.1f);
             }
-            if(index==0)Add(new Vector2(-8.7f,-21.2f),Shape.Leaf,new Color(1,.11f,.2f),.43f);
+            // Authored flag anchors on the approved images, normalized to their full size.
+            // They supplement baked cloth whose MapData has no separate foreground name.
+            Vector2 cloth=region switch {
+                0=>new(.392f,.11f),1=>new(.43f,.28f),2=>new(.435f,.43f),
+                3=>new(.36f,.35f),4=>new(.37f,.62f),5=>new(.435f,.295f),
+                6=>new(.365f,.23f),7=>new(.395f,.305f),8=>new(.36f,.48f),_=>new(.42f,.60f)};
+            Add((Vector2)scenery.TransformPoint(art.World(Vector2.Scale(cloth,new Vector2(art.width,art.height)))),
+                Shape.EnvCloth,new Color(.61f,.13f,.23f,.65f),1.1f);
+            if(region==4)
+                Add((Vector2)scenery.TransformPoint(art.World(new Vector2(244,466))),Shape.EnvStream,new Color(.4f,.68f,.83f,.6f),1.2f);
         }
         void Add(Vector2 p,Shape s,Color color,float delay,Light2D light=null)
             =>sources.Add(new Source{point=p,shape=s,color=color,rate=delay,light=light,next=Rand()*delay});
@@ -182,6 +240,13 @@ namespace Darklight
             if(count>=limit || !Near(p,1.4f))return;
             pool[count++]=new Grain{shape=shape,origin=p,velocity=v,life=life*(.84f+Rand()*.32f),size=size*(.78f+Rand()*.44f),seed=Signed(),gravity=gravity,tint=tint};
         }
+        static bool Anchored(Shape shape)=>shape is Shape.EnvCloth or Shape.EnvWebVine or Shape.EnvFlame or Shape.EnvShimmer or Shape.EnvRune or Shape.EnvStream;
+        bool WetSurface(Vector2 point,bool wet)
+        {
+            if(map?.Art==null || !map.Art.Contains(point))return false;
+            var surface=TodaySurfaces.Resolve(region,point,map.Spawn,map);
+            return surface==TodayFootstepSurface.Water || (wet && climate.Wetness>.35f && surface==TodayFootstepSurface.Stone);
+        }
         void Environment(float scale,bool wet)
         {
             if(time>=nextScan)
@@ -190,50 +255,50 @@ namespace Darklight
                 for(int i=0;i<sources.Count;i++)
                 {
                     var s=sources[i];
-                    if(time<s.next || !Near(s.point,1.2f))continue;
+                    if(time<s.next || !Near(s.point,1.2f) || (s.light!=null&&!s.light.isActiveAndEnabled))continue;
                     float rate=s.light!=null?Mathf.Clamp(s.light.intensity*2.5f,.55f,1.25f):1;
-                    s.next=time+s.rate*(.62f+.78f*Rand())/(rate*scale);
-                    sources[i]=s;
+                    s.next=time+s.rate*(.8f+.4f*Rand())/(rate*scale);sources[i]=s;
                     var p=s.point;
-                    if(s.shape==Shape.Ember)
+                    switch(s.shape)
                     {
-                        p.x+=Signed()*.082f;
-                        float k=Rand();
-                        if(k<.2f)
-                            Emit(Shape.Smoke,p+Vector2.up*.13f,new Vector2(.13f*Signed(),.57f),.27f,1.52f,new Color(.61f,.61f,.68f,.43f));
-                        else
-                            Emit(k>.91f?Shape.Spark:Shape.Ember,p,new Vector2(Signed()*.29f,.61f+Rand()*.8f),k>.91f?.138f:.093f,1.03f,new Color(1,.83f,.32f),.64f);
+                        case Shape.EnvFlame:
+                            Emit(Shape.EnvFlame,p,Vector2.zero,.26f,1.25f,s.color);
+                            Emit(Shape.EnvEmber,p,Vector2.up*.5f,.14f,1.05f,new Color(1,.48f,.13f,.82f));
+                            if(Rand()<.35f)Emit(Shape.EnvSmoke,p+Vector2.up*.17f,Vector2.up*.24f,.35f,1.5f,new Color(.56f,.58f,.65f,.43f));
+                            if(Rand()<.2f)Emit(Shape.EnvSpark,p,Vector2.up*.55f,.17f,.7f,new Color(1,.83f,.33f));
+                            if(!reducedMotion)Emit(Shape.EnvShimmer,p,Vector2.zero,.4f,1.25f,new Color(1,.72f,.33f,.26f));
+                            break;
+                        case Shape.EnvLeaf:case Shape.EnvPetal:case Shape.EnvSeed:
+                            p+=new Vector2(Signed()*.7f,Signed()*.2f);
+                            Emit(s.shape,p,new Vector2(Signed()*.12f,-.28f),s.shape==Shape.EnvLeaf?.23f:.18f,3.4f,s.color,.035f);break;
+                        case Shape.EnvFirefly:case Shape.EnvButterfly:
+                            Emit(s.shape,p,new Vector2(Signed()*.09f,.04f),s.shape==Shape.EnvButterfly?.23f:.17f,3.2f,s.color);break;
+                        case Shape.EnvDropSplash:
+                            if(wet)Emit(s.shape,p,Vector2.down*.7f,.23f,.85f,s.color);break;
+                        case Shape.EnvCloth:case Shape.EnvWebVine:
+                            Emit(s.shape,p,Vector2.zero,s.shape==Shape.EnvCloth?.55f:.35f,1.4f,s.color);break;
+                        case Shape.EnvStream:
+                            if(WetSurface(p,true))Emit(s.shape,p,Vector2.zero,.5f,1.5f,s.color);break;
+                        case Shape.EnvRune:
+                            Emit(s.shape,p,Vector2.zero,.31f,1.5f,s.color);
+                            Emit(Shape.EnvTrail,p,Vector2.up*.15f,.29f,1.5f,s.color);break;
+                        default:
+                            Emit(s.shape,p+Vector2.right*Signed()*.18f,Vector2.up*.16f,.2f,1.7f,s.color);
+                            if(s.shape==Shape.EnvVeil && Rand()<.3f)Emit(Shape.EnvTrail,p,Vector2.up*.17f,.28f,1.5f,s.color);
+                            break;
                     }
-                    else if(s.shape==Shape.Leaf)
-                    {
-                        p.x+=Signed()*1.32f;p.y+=Signed()*.46f;
-                        Emit(region==4&&Rand()<.3f?Shape.Petal:Shape.Leaf,p,new Vector2(.39f+Signed()*.32f,-.74f-Rand()*.46f),.18f,3.46f,s.color,.07f);
-                    }
-                    else if(s.shape==Shape.Drop)
-                        Emit(Shape.Drop,p+Vector2.right*Signed(),Vector2.down*1.8f,.12f,.52f,s.color,7);
-                    else
-                        Emit(s.shape,p+Vector2.right*Signed()*.35f,new Vector2(Signed()*.24f,.55f),.13f,1.21f,s.color);
                 }
             }
-            if(time>=nextAir)
+            if(time>=nextRain)
             {
-                nextAir=time+.175f/scale;
-                Vector2 p=camera+Vector2.Scale(extent,new Vector2(Signed(),Signed()));
-                if(region==0)
+                nextRain=time+.22f/scale;
+                var p=camera+Vector2.Scale(extent,new Vector2(Signed(),Signed()));
+                if(WetSurface(p,wet))
                 {
-                    float h=Rand()*.61f;
-                    p=camera+Vector2.Scale(extent,new Vector2(-.84f+.98f*h+Signed()*.14f,1-2*h));
-                }
-                Emit(region==4&&Rand()<.42f?Shape.Pollen:region==5&&Rand()<.4f?Shape.Glimmer:Air[region],p,new Vector2(.14f*Signed(),region==8?-.38f:.11f),region==0?.082f:.132f,2.54f,Tints[region]);
-            }
-            if(wet && time>=nextRain)
-            {
-                nextRain=time+.082f/scale;
-                var p=camera+Vector2.Scale(extent,new Vector2(Signed(),Signed()*.55f-.43f));
-                if(map.Art.Contains(p))
-                {
-                    Emit(Shape.Splash,p,Vector2.up*.38f,.17f,.16f,new Color(.72f,.86f,1,.8f),3);
-                    if(Rand()<.43f)Emit(Shape.Ring,p,Vector2.zero,.27f,.39f,new Color(.61f,.78f,1,.54f));
+                    Emit(Shape.EnvDropSplash,p,Vector2.zero,.24f,.7f,new Color(.58f,.77f,1,.7f));
+                    Emit(Shape.EnvRipple,p,Vector2.zero,.42f,.85f,new Color(.55f,.75f,.92f,.58f));
+                    if(Rand()<.3f)Emit(Shape.EnvMoisture,p,Vector2.up*.1f,.21f,1.4f,new Color(.62f,.77f,.84f,.44f));
+                    if(climate.RainAmount>.05f)Emit(Shape.EnvRain,p+Vector2.up*1.8f,Vector2.down*2.4f,.28f,.6f,new Color(.56f,.72f,.95f,.55f));
                 }
             }
         }
@@ -247,9 +312,9 @@ namespace Darklight
                 surface==TodayFootstepSurface.Wood?new Color(.74f,.53f,.31f):
                 surface is TodayFootstepSurface.Mud or TodayFootstepSurface.Dirt?new Color(.56f,.4f,.3f):
                 region==8?new Color(.62f,.81f,1):new Color(.67f,.63f,.6f,.7f);
-            if(water)Emit(Shape.Ring,p,Vector2.zero,.28f*force,.32f,color);
+            if(water)Emit(Shape.EnvRipple,p,Vector2.zero,.28f*force,.32f,color);
             for(int k=0;k<force+1;k++)
-                Emit(water?Shape.Splash:grass?Shape.Sprout:region==8?Shape.Shard:Shape.Dust,p,
+                Emit(water?Shape.EnvDropSplash:grass?Shape.EnvLeaf:region==8?Shape.EnvVeil:Shape.EnvStone,p,
                     new Vector2(Signed()*.67f*force,.42f+Rand()*.65f),.134f,.32f,color,4);
         }
         public void EnemyFoot(Vector2 p,bool wet)
@@ -371,6 +436,7 @@ namespace Darklight
             }
             if(dt<=0)return;
             map=game.Map;camera=center;extent=halfSize;
+            reducedMotion=game.ReducedFlashes;
             limit=level==1?24:level==2?54:Capacity;
             count=Mathf.Min(count,limit);
             time+=dt;
@@ -387,6 +453,7 @@ namespace Darklight
                 Observe(game,player,wet);
                 Environment(level==1?.35f:level==2?.67f:1,wet);
             }
+            System.Array.Clear(depthCounts,0,3);
             int drawn=0;
             for(int i=0;i<count;)
             {
@@ -397,6 +464,13 @@ namespace Darklight
                 float t=g.age/g.life;
                 float angle=g.seed*5+time*3.9f;
                 Vector2 p=g.origin+g.velocity*g.age+Vector2.down*(g.gravity*.5f*g.age*g.age);
+                if(animatedEnvironment && (int)g.shape>=32 && !Anchored(g.shape))
+                {
+                    var wind=DarklightWindController.Active;
+                    p+=(wind!=null?wind.CurrentWind:Vector2.zero)*(g.age*.12f);
+                    if(g.shape is Shape.EnvFirefly or Shape.EnvButterfly)
+                        p+=new Vector2(Mathf.Sin(angle),Mathf.Cos(angle*1.4f))*.1f;
+                }
                 float x=g.size,y=x;
                 Color tint=g.tint;
                 switch(g.shape)
@@ -422,20 +496,28 @@ namespace Darklight
                 if(g.shape is Shape.Edge or Shape.Ribbon or Shape.Spark or Shape.Wisp)
                     orientation=Mathf.Atan2(g.velocity.y,g.velocity.x)-Mathf.PI*.25f;
                 if(g.shape is Shape.Gem or Shape.Stone or Shape.Rift)orientation=t*g.seed*4;
-                Quad(drawn++,p,Mathf.Abs(orientation)>.001f?Mathf.Abs(x):x,y,(int)g.shape,tint,orientation);
+                int layer=g.shape is Shape.EnvRipple or Shape.EnvStream or Shape.EnvDropSplash?0:
+                    g.shape is Shape.EnvCloth or Shape.EnvWebVine or Shape.EnvFlame or Shape.EnvRune?1:2;
+                int frame=Mathf.Clamp((int)(t*8),0,7);
+                Quad(drawn,p,Mathf.Abs(orientation)>.001f?Mathf.Abs(x):x,y,(int)g.shape,tint,orientation,frame);
+                int offset=depthCounts[layer];
+                for(int index=0;index<6;index++)depthIndices[layer][offset+index]=indices[drawn*6+index];
+                depthCounts[layer]+=6;drawn++;
             }
             // Keep simulation testable without submitting geometry to Unity's null graphics device.
             if(SystemInfo.graphicsDeviceType==UnityEngine.Rendering.GraphicsDeviceType.Null)return;
-            renderer.enabled=drawn>0;
-            if(drawn==0)return;
-            renderer.sortingOrder=order;
-            mesh.SetVertices(vertices);
-            mesh.SetUVs(0,uv);
-            mesh.SetColors(colors);
-            mesh.SetTriangles(indices,0,drawn*6,0,false);
-            mesh.bounds=new Bounds(root.InverseTransformPoint(center),halfSize*2+Vector2.one*3);
+            for(int layer=0;layer<3;layer++)
+            {
+                var draw=depthRenderers[layer];var surface=depthMeshes[layer];
+                draw.enabled=depthCounts[layer]>0;
+                if(!draw.enabled)continue;
+                draw.sortingOrder=layer==0?-197:layer==1?order-2:order;
+                surface.SetVertices(vertices);surface.SetUVs(0,uv);surface.SetColors(colors);
+                surface.SetTriangles(depthIndices[layer],0,depthCounts[layer],0,false);
+                surface.bounds=new Bounds(root.InverseTransformPoint(center),halfSize*2+Vector2.one*3);
+            }
         }
-        void Quad(int n,Vector2 p,float w,float h,int k,Color32 c,float rotation)
+        void Quad(int n,Vector2 p,float w,float h,int k,Color32 c,float rotation,int frame)
         {
             int j=n*4;
             Vector3 q=root.InverseTransformPoint(new Vector3(Mathf.Round(p.x*96)/96,Mathf.Round(p.y*96)/96));
@@ -450,16 +532,30 @@ namespace Darklight
                     vertices[m]=q+new Vector3(delta.x*co-delta.y*si,delta.x*si+delta.y*co);
                 }
             }
-            float a=(k%4*8+.1f)/32,b=(k/4*8+.1f)/64,r=7.8f/32;
+            float a,b,r,hUv;
+            if(animatedEnvironment && k>=32)
+            {
+                a=(frame*16+.1f)/128; b=(448-(k-32+1)*16+.1f)/448;
+                r=15.8f/128; hUv=15.8f/448;
+            }
+            else
+            {
+                k%=32;
+                a=(k%4*8+.1f)/(animatedEnvironment?128:32);
+                b=(k/4*8+.1f)/(animatedEnvironment?448:64);
+                r=7.8f/(animatedEnvironment?128:32);hUv=7.8f/(animatedEnvironment?448:64);
+            }
             if(w<0){a+=r;r=-r;}
             uv[j]=new Vector2(a,b);uv[j+1]=new Vector2(a+r,b);
-            uv[j+2]=new Vector2(a+r,b+7.8f/64);uv[j+3]=new Vector2(a,b+7.8f/64);
+            uv[j+2]=new Vector2(a+r,b+hUv);uv[j+3]=new Vector2(a,b+hUv);
             colors[j]=colors[j+1]=colors[j+2]=colors[j+3]=c;
         }
         public void Dispose()
         {
             foreach(var frame in metal)if(frame)Object.Destroy(frame);
-            Object.Destroy(mesh);Object.Destroy(ink);Object.Destroy(atlas);
+            foreach(var surface in depthMeshes)if(surface)Object.Destroy(surface);
+            Object.Destroy(ink);
+            if(!animatedEnvironment)Object.Destroy(atlas);
         }
     }
 }

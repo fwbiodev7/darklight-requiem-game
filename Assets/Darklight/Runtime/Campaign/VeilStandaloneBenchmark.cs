@@ -54,8 +54,7 @@ namespace Darklight
             return seconds;
         }
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void Install()
+        internal static void Install()
         {
             var args=Environment.GetCommandLineArgs();
             if(Array.IndexOf(args,"--veil-player-benchmark")<0)return;

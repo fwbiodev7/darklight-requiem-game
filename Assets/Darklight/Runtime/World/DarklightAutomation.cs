@@ -22,6 +22,9 @@ namespace Darklight
         static void Initialize()
         {
             Silent = Application.isBatchMode || Array.Exists(Environment.GetCommandLineArgs(), a => a == "-darklightSilent" || a.StartsWith("--requiem-") && a.Contains("capture"));
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+            VeilStandaloneBenchmark.Install();
+#endif
 #if UNITY_EDITOR
             Silent |= UnityEditor.SessionState.GetBool("Darklight.SilentChecks", false);
 #endif

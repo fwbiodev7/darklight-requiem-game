@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
@@ -74,6 +75,33 @@ namespace Darklight.Editor
                 AssetDatabase.SaveAssets();
                 File.WriteAllText(Path.Combine(output,"build-receipt.json"),JsonUtility.ToJson(receipt,true));
             }
+        }
+
+        // Reuse the verified Windows player data. Only these resources changed since 064.
+        public static void Incremental()
+        {
+            DarklightDistributionAudioGuard.ValidateAssetTree();
+            ValidateNormals();
+            var args = Environment.GetCommandLineArgs();
+            int index = Array.IndexOf(args, "-darklightIncrementalOutput");
+            if (index < 0 || index+1 >= args.Length || !args.Contains("-darklightIncrementalScriptsOnly"))
+                throw new InvalidOperationException("Supply a new stage and the scripts-only compilation flag.");
+            var stage = Path.GetFullPath(args[index+1]);
+            if (Directory.Exists(stage)) throw new IOException("Stage must be new.");
+            DarklightIncrementalTestBuild.BuildBundleAndScripts();
+            const string root = "Assets/Darklight/Resources/";
+            var assets = Directory.GetFiles(root+"Darklight/PixelFX","veil-*.png")
+                .Select(path=>path.Replace('\\','/')).OrderBy(path=>path,StringComparer.Ordinal).ToList();
+            if(assets.Count!=9) throw new InvalidOperationException("Expected nine Veil sheets.");
+            assets.Add(root+"Darklight/Rendering/SpriteLit.mat");
+            var bundle = new AssetBundleBuild {
+                assetBundleName="darklight-requiem-content",assetNames=assets.ToArray(),
+                addressableNames=assets.Select(path=>Path.ChangeExtension(path.Substring(root.Length),null).ToLowerInvariant()).ToArray()
+            };
+            var manifest=BuildPipeline.BuildAssetBundles(Path.Combine(stage,"BundleStage"),new[]{bundle},
+                BuildAssetBundleOptions.ChunkBasedCompression, BuildTarget.StandaloneWindows64);
+            if(manifest==null)throw new InvalidOperationException("Veil content build failed.");
+            File.WriteAllLines(Path.Combine(stage,"resources.txt"),bundle.addressableNames);
         }
 
         static int ValidateNormals()

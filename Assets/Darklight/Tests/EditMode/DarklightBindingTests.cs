@@ -96,11 +96,14 @@ namespace Darklight.Tests
         {
             using(var input=new DarklightInput())
             {
+                var revision=input.BindingRevision;
                 Assert.That(input.Assign(Slot(input,"Journal",true),"<Gamepad>/start"),Is.False);
+                Assert.That(input.BindingRevision,Is.EqualTo(revision));
                 Assert.That(input.Assign(Slot(input,"Journal",true),"<Gamepad>/leftTrigger"),Is.False);
                 Assert.That(input.Assign(Slot(input,"Journal",true),"<Gamepad>/buttonSouth"),Is.False);
                 Assert.That(input.Assign(Slot(input,"Light",false),"<Keyboard>/escape"),Is.False);
                 input.Assign(Slot(input,"Transform",true),"");Assert.That(input.Assign(Slot(input,"Journal",true),"<Gamepad>/leftTrigger"),Is.True);
+                Assert.That(input.BindingRevision,Is.GreaterThan(revision));
             }
         }
     }

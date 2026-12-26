@@ -8,6 +8,30 @@ namespace Darklight.Tests
     public sealed class DarklightHdPixel064Tests
     {
         [Test]
+        public void NextChapterClearsPreviousShaderPulses()
+        {
+            var old = new GameObject("Outgoing");
+            var next = new GameObject("Incoming");
+            try
+            {
+                old.AddComponent<DarklightWindController>().Configure(7);
+                Shader.SetGlobalVector("_DLLokiEmerald", Vector4.one);
+                Shader.SetGlobalVector("_DLImpactPulse", Vector4.one);
+                next.AddComponent<DarklightWindController>().Configure(8);
+                Assert.That(Shader.GetGlobalVector("_DLLokiEmerald"),Is.EqualTo(Vector4.zero));
+                Assert.That(Shader.GetGlobalVector("_DLImpactPulse"),Is.EqualTo(Vector4.zero));
+                Shader.SetGlobalVector("_DLImpactPulse", Vector4.one);
+                Object.DestroyImmediate(old);
+                Assert.That(Shader.GetGlobalVector("_DLImpactPulse"),Is.EqualTo(Vector4.one));
+            }
+            finally
+            {
+                if(old!=null)Object.DestroyImmediate(old);
+                Object.DestroyImmediate(next);
+            }
+        }
+
+        [Test]
         public void RemasterSpriteShaderCompiles()
         {
             var shader = Shader.Find("Darklight/Remaster/SpriteLit");

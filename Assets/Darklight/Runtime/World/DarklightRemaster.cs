@@ -419,6 +419,15 @@ namespace Darklight
             length = vector.magnitude;
             return vector.normalized;
         }
+        // Pool reuse can clear the property block without changing the texture.
+        internal static void InvalidateSpriteBinding(SpriteRenderer actor)
+        {
+            if (activeLighting == null || actor == null) return;
+            activeLighting.materialAppliedSet.Remove(actor);
+            activeLighting.materialClassCache.Remove(actor);
+            activeLighting.boundTextureCache.Remove(actor);
+        }
+
         internal static void TrackVisibleActor(SpriteRenderer actor)
         {
             var lighting=activeLighting;

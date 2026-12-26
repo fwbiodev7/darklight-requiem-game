@@ -18,6 +18,7 @@ namespace Darklight
 
         int shownLife=-1,shownMaxLife=-1,shownSkillTenths=-1;
         float lastScale=-1f;
+        int lastBindingRevision;
         bool lastPad,lastSuppressed,lastHasCampaign,lastDeathVisible,keysInitialized;
         int[] shownTargetHp;
         Texture lastWorldTex;
@@ -53,8 +54,9 @@ namespace Darklight
             bool pad=lab.Input.UsingGamepad;
             bool suppressed=lab.Player.Model.LightChainSuppressed;
             bool hasCampaign=DarklightCampaign.Instance!=null;
-            if(!keysInitialized||pad!=lastPad||suppressed!=lastSuppressed||hasCampaign!=lastHasCampaign)
+            if(!keysInitialized||lastBindingRevision!=lab.Input.BindingRevision||pad!=lastPad||suppressed!=lastSuppressed||hasCampaign!=lastHasCampaign)
             {
+                lastBindingRevision=lab.Input.BindingRevision;
                 keysInitialized=true;lastPad=pad;lastSuppressed=suppressed;lastHasCampaign=hasCampaign;
                 lightKey.text=suppressed?"":(pad?"X":"M1");parryKey.text=pad?"LB":"Q";dodgeKey.text=pad?"B":"ESPACO";
                 help.text=hasCampaign ? (pad?"X: CORTE  LB: PARRY  B: ESQUIVA  START: MENU":"M1: CORTE  Q: PARRY  ESPACO: ESQUIVA  ESC: MENU") : pad?"LS: MOVER  A: REINICIAR  START: PAUSA":"WASD: MOVER  E: REINICIAR  ESC: PAUSA";

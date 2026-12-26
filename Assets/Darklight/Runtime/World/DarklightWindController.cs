@@ -43,6 +43,7 @@ namespace Darklight
         public void Configure(int chapter)
         {
             Active = this;
+            ResetTransientGlobals();
             profile = DarklightGothicEclipseProfiles.ForChapter(chapter);
             Shader.SetGlobalFloat(BandStepsId, profile.BandSteps);
             Shader.SetGlobalFloat(RegionWetnessId, profile.Wetness);
@@ -143,9 +144,21 @@ namespace Darklight
             Shader.SetGlobalVector(GlobalWindId, new Vector4(CurrentWind.x, CurrentWind.y, t, profile.WindSpeed));
         }
 
+        void ResetTransientGlobals()
+        {
+            impactStrength = impactTimer = lokiStrength = 0f;
+            rippleAge = 99f;
+            hasPlayerPos = hadImpact = hadLoki = settledRipple = false;
+            Shader.SetGlobalVector(ImpactPulseId, Vector4.zero);
+            Shader.SetGlobalVector(LokiEmeraldId, Vector4.zero);
+            Shader.SetGlobalVector(WaterRippleId, new Vector4(0f, 0f, rippleAge, 0f));
+        }
+
         void OnDestroy()
         {
-            if (Active == this) Active = null;
+            if (Active != this) return;
+            ResetTransientGlobals();
+            Active = null;
         }
     }
 }

@@ -433,6 +433,7 @@ namespace Darklight
             shot.art.color = DarklightProjectilePresentation.Tint(style);
             shot.art.flipX = shot.art.flipY = false;
             shot.art.SetPropertyBlock(null);
+            DarklightRemaster.InvalidateSpriteBinding(shot.art);
             float visualHeight = style switch
             {
                 DarklightProjectileStyle.Arrow or DarklightProjectileStyle.SylvieArrow => .22f,

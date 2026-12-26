@@ -116,8 +116,10 @@ namespace Darklight
             if(Conflicts(slot,slot.binding.path).Count>0)return false;
             slot.action.RemoveBindingOverride(slot.index);SaveBindings();return true;
         }
+        public int BindingRevision { get; private set; }
         public void SaveBindings()
         {
+            BindingRevision++;
             var file=new BindingFile{version=2};
             foreach(var action in Asset)for(int i=0;i<action.bindings.Count;i++)
             {

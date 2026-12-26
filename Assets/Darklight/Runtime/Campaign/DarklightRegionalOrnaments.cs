@@ -71,6 +71,10 @@ namespace Darklight
         DarklightMapArt currentArt;
         Transform currentScenery;
         int currentIndex = -1;
+        readonly SpriteRenderer[] micro = new SpriteRenderer[2];
+        float microClock;
+        int microFrame = -1;
+        string microKey;
 
         public DarklightRegionalOrnaments(Transform parent, Shader shader)
         {
@@ -84,7 +88,7 @@ namespace Darklight
                 return;
 
             Dispose();
-            if (index <= 0 || index >= Regions.Length || art == null || art.pixelsPerUnit <= 0
+            if (index < 0 || index >= Regions.Length || art == null || art.pixelsPerUnit <= 0
                 || scenery == null || parent == null || shader == null)
                 return;
 
@@ -92,6 +96,14 @@ namespace Darklight
             currentArt = art;
             currentScenery = scenery;
             Design design = Regions[index];
+            microKey = "region065-" + (index + 1).ToString("00");
+            if (index == 0)
+            {
+                root = new GameObject("CinzasLocalizadas065");
+                root.transform.SetParent(scenery, false);
+                BuildMicro(art, scenery, null);
+                return;
+            }
             texture = new Texture2D(Width, Height, TextureFormat.RGBA32, false)
             {
                 name = design.Name, filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp,
@@ -116,6 +128,42 @@ namespace Darklight
                 float footY = scenery.TransformPoint(art.World(new Vector2(mount.X, mount.Foot))).y;
                 renderer.sortingOrder = DarklightSorting.OrderForY(footY) + 1;
             }
+            BuildMicro(art, scenery, design);
+        }
+
+        void BuildMicro(DarklightMapArt art, Transform scenery, Design design)
+        {
+            for (int i = 0; i < micro.Length; i++)
+            {
+                var r = new GameObject("MicroAmbiente065_" + i).AddComponent<SpriteRenderer>();
+                r.transform.SetParent(root.transform, false);
+                // Reuse the ornament's support; the pilot uses its existing entry area.
+                Vector2 point = design != null
+                    ? new Vector2(design.Mounts[i].X, design.Mounts[i].Y - 16)
+                    : art.areas[0].point + new Vector2(i == 0 ? -76 : 76, -24);
+                r.transform.localPosition = art.World(point);
+                r.transform.localScale = Vector3.one * .85f;
+                r.sortingOrder = DarklightSorting.OrderForY(scenery.TransformPoint(r.transform.localPosition).y) + 2;
+                r.enabled = false;
+                micro[i] = r;
+            }
+        }
+
+        public void AnimateMicro(float dt, bool enabled, float strength, bool reduced)
+        {
+            if (root == null) return;
+            if (enabled) microClock += Mathf.Clamp(dt, 0, .05f);
+            int frame = reduced ? 0 : Mathf.FloorToInt(microClock * 6f) % 12;
+            bool changed = frame != microFrame;
+            microFrame = frame;
+            for (int i = 0; i < micro.Length; i++)
+            {
+                var r = micro[i];
+                if (r == null) continue;
+                if (changed) r.sprite = DarklightPixelFXBank.Frame065(microKey, (frame + i * 5) % 12);
+                r.enabled = enabled && r.sprite != null && strength > 0;
+                r.color = new Color(1, 1, 1, .48f * Mathf.Clamp01(strength));
+            }
         }
 
         public void Dispose()
@@ -135,6 +183,9 @@ namespace Darklight
             currentArt = null;
             currentScenery = null;
             currentIndex = -1;
+            microFrame = -1;
+            microClock = 0;
+            for (int i = 0; i < micro.Length; i++) micro[i] = null;
         }
 
         static void Release(Object resource)

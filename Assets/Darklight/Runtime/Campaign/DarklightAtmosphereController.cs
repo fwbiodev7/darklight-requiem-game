@@ -782,8 +782,10 @@ namespace Darklight
         {
             bool active=Allowed;
             if(active!=visible || density!=DarklightParticleSettings.Density || quality!=DarklightRemaster.QualityLevel || reduced!=(game!=null && game.ReducedFlashes)) Refresh();
-            if(!visible) return;
             float dt=DarklightCombatLab.Instance!=null ? DarklightCombatLab.Instance.CombatDelta : Time.deltaTime;
+            bool microActive = visible && density > 0 && game != null && game.Active && !CompareLegacy;
+            ornaments?.AnimateMicro(dt, microActive, intensity, reduced);
+            if(!visible) return;
             AdvanceAtmosphere(dt);
         }
         // One bounded simulation step shared by runtime and deterministic motion checks.

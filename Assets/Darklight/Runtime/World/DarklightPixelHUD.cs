@@ -19,9 +19,13 @@ namespace Darklight
         int shownLife=-1,shownMaxLife=-1,shownSkillTenths=-1;
         float lastScale=-1f;
         int lastBindingRevision;
-        bool lastPad,lastSuppressed,lastHasCampaign,lastDeathVisible,keysInitialized;
+        bool lastPad,lastSuppressed,lastHasCampaign,keysInitialized;
         int[] shownTargetHp;
         Texture lastWorldTex;
+        void OnEnable()
+        {
+            if(death!=null && death.gameObject.activeSelf)death.gameObject.SetActive(false);
+        }
         void LateUpdate()
         {
             if (lab == null || !lab.Ready || lab.Player.Model == null) return;
@@ -66,7 +70,7 @@ namespace Darklight
                 death.text="O VEU TE ALCANCOU\n"+(pad?"A":"E")+": RECOMECAR";
             }
             bool showDeath=health.IsDead && !hasCampaign;
-            if(showDeath!=lastDeathVisible){lastDeathVisible=showDeath;death.gameObject.SetActive(showDeath);}
+            if(death.gameObject.activeSelf!=showDeath)death.gameObject.SetActive(showDeath);
             if(shownTargetHp==null||shownTargetHp.Length!=targetFrames.Length)
             {
                 shownTargetHp=new int[targetFrames.Length];

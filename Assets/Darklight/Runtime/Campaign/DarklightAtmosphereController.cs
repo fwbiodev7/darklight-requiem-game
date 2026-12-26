@@ -166,6 +166,7 @@ namespace Darklight
         DarklightGraphicEvolution.ClipData activeMoteClip, activeRainFarClip, activeRainNearClip, activeSplashClip;
         Texture2D lutPrev, lutCurr;
         float lutContribPrev, lutContribCurr, lutTransition = 1f, lutStateMultiplier = 1f, ambientStateMultiplier = 1f;
+        float lastLutA = -1f, lastLutB = -1f, lastLutT = -1f;
         SpriteRenderer portalHalo;
         readonly Sprite[] mistArt = new Sprite[3], rainArt = new Sprite[3], splashArt = new Sprite[3], moonArt = new Sprite[3];
         readonly List<Sprite> atlasSlices = new List<Sprite>();
@@ -834,9 +835,11 @@ namespace Darklight
             ambientStateMultiplier = reduced ? targetAmbMult : Mathf.MoveTowards(ambientStateMultiplier, targetAmbMult, dt * 1.2f);
             if (filterMaterial != null)
             {
-                filterMaterial.SetFloat(LutContribAId, visible ? lutContribPrev * intensity * lutStateMultiplier : 0f);
-                filterMaterial.SetFloat(LutContribBId, visible ? lutContribCurr * intensity * lutStateMultiplier : 0f);
-                filterMaterial.SetFloat(LutTransitionId, lutTransition);
+                float lutA = visible ? lutContribPrev * intensity * lutStateMultiplier : 0f;
+                float lutB = visible ? lutContribCurr * intensity * lutStateMultiplier : 0f;
+                if (!Mathf.Approximately(lutA, lastLutA)) { lastLutA = lutA; filterMaterial.SetFloat(LutContribAId, lutA); }
+                if (!Mathf.Approximately(lutB, lastLutB)) { lastLutB = lutB; filterMaterial.SetFloat(LutContribBId, lutB); }
+                if (!Mathf.Approximately(lutTransition, lastLutT)) { lastLutT = lutTransition; filterMaterial.SetFloat(LutTransitionId, lutTransition); }
             }
             if (portalHalo != null)
             {

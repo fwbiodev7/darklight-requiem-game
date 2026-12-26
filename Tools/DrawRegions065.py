@@ -25,6 +25,7 @@ def frame(region,f):
    if k<3:
     y=20+k*12;pts=[(10,y),(18,y+int(2*math.sin(phase))),(23,y-3),(28,y+3),(33,y-2),(39,y),(49,y)]
     d.line(pts,fill=ink(120+k*15),width=1);d.point((23,y-3),fill=ink(205))
+    x=10+((f+4*k)%12)*3;d.line([(x,y-1),(x+1,y),(x,y+1)],fill=ink(234))
   elif region==4:
    d.point((x,y),fill=ink(a+30))
    if k<3:d.polygon([(x,y),(x+3,y-2),(x+5,y-1),(x+2,y+1)],fill=ink(a));d.point((x+2,y),fill=(217,214,154,165))

@@ -156,6 +156,9 @@ namespace Darklight
             "veil-amber" or "veil-rupture" or "veil-seraph" or "veil-stories" => new(2.45f, 1f, 0f, false),
             "veil-shrine" => new(1.65f, 1f, 0f, false),
             "veil-impact" => new(1.32f, 1f, 0f, false),
+            "arc065-hit" => new(1.42f, 1f, 0f, true),
+            "arc065-heavy" => new(1.72f, 1f, 0f, false),
+            "arc065-break" => new(1.58f, 1f, 0f, false),
             "veil-ward" => new(1.36f, 1f, 0f, false),
             "arcane-orb"        => new(1.55f, 1.90f, 0.56f, false),
             "magic-circle-cast" => new(2.30f, 2.50f, 0.92f, false),
@@ -201,6 +204,12 @@ namespace Darklight
                 frameWidth=64, frameHeight=64, pivotX=.5f, pivotY=.5f, fps=fps };
         }
 
+        internal static Sprite Frame065(string key, int frame)
+        {
+            var sheet = EnsureInstance().Load(key);
+            return sheet?.sprites[Mathf.Clamp(frame, 0, 11)];
+        }
+
         internal static Sprite SaveGlyph(int frame)
         {
             var sheet = EnsureInstance().Load("veil-save");
@@ -217,6 +226,13 @@ namespace Darklight
             RegisterVeil("veil-save", 15);
             RegisterVeil("veil-impact", 40);
             RegisterVeil("veil-ward", 46);
+            for(int region=1;region<=10;region++) RegisterVeil("region065-"+region.ToString("00"), 6);
+            foreach(string name in new[]{"portal065-threshold","portal065-footsteps","portal065-convergence",
+                "loki065-mantle","loki065-ward","loki065-diadem","loki065-wake","arc065-focus"})
+                RegisterVeil(name,16);
+            RegisterVeil("arc065-hit",42);
+            RegisterVeil("arc065-heavy",34);
+            RegisterVeil("arc065-break",38);
             var text = DarklightDeliveryAssets.Load<TextAsset>(ManifestResource);
             if (text == null) return;
             var manifest = JsonUtility.FromJson<Manifest>(text.text);
@@ -312,7 +328,9 @@ namespace Darklight
             if (stories && fists && form == 2)
             {
                 DarklightRemaster.ContactLight(position, DarklightRemaster.UltimateLokiEmerald, .28f, 1.8f, .08f);
-                return Play("veil-impact", position, Color.white, block ? .68f : heavy ? 1.25f : 1f);
+                string contact = block ? "arc065-break" : heavy ? "arc065-heavy" : "arc065-hit";
+                return Play(contact, position, Color.white, 1f, angle)
+                    || Play("veil-impact", position, Color.white, block ? .68f : heavy ? 1.25f : 1f);
             }
             if (block)
             {

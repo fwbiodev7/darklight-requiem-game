@@ -43,6 +43,8 @@ namespace Darklight
             bool shield = runicGuard && storiesMagic.HasLayer(DarklightStoriesMagicView.Ward);
             storiesMagic.Rune(DarklightStoriesMagicView.Ward, guardProgress, guardCenter,
                 Vector2.one * 1.64f, shield ? intensity * .82f : 0, behind: model.Facing.y > .1f);
+            storiesMagic.Cel(DarklightStoriesMagicView.WardTips,guardProgress,guardCenter,
+                Vector2.one * 1.71f, shield ? guardGlow * intensity : 0, model.Facing.y > .1f);
             if (shield) guardGlow = 0;
             storiesMagic.Stamp(2, guardCenter, new Vector2(2.12f, 1.3f), intensity * guardGlow * .86f,
                 behind: arcaneGuard && model.Facing.y > .65f);
@@ -78,6 +80,9 @@ namespace Darklight
             bool rearCharge = axis.y > .1f;
             storiesMagic.Rune(DarklightStoriesMagicView.Orbit, chargeEase, palm, Vector2.one * 1.12f,
                 preparing && form == 2 ? intensity : 0, behind: rearCharge);
+            bool full = preparing && form == 2 && model.State == CombatState.Charging;
+            storiesMagic.Cel(DarklightStoriesMagicView.Focus, Mathf.Repeat(model.Clock*1.5f,1), palm,
+                Vector2.one*1.22f, full ? chargeEase*intensity*.8f : 0, rearCharge);
             storiesMagic.Stamp(4, palm, gatherSize, authoredCharge ? 0 : gatherAlpha, behind: rearCharge);
             storiesMagic.Stamp(DarklightStoriesMagicView.ArcaneGather, palm, gatherSize, gatherAlpha,
                 axis: axis, behind: rearCharge, region: ArcaneFrame(gatherFrame, 2));
@@ -169,6 +174,15 @@ namespace Darklight
                 alive && auraForm == 2 ? pulse : 0, behind: true);
             bool ascending = revealing && Reveal.To == 2;
             float progress = ascending ? Reveal.Progress : 0;
+            bool ornaments = alive && auraForm == 2 && game?.ReducedFlashes != true;
+            float cycle = Mathf.Repeat(model.Clock * .88f, 1f);
+            storiesMagic.Cel(DarklightStoriesMagicView.Mantle, cycle, floor + Vector3.up*1.22f,
+                new Vector2(2.9f,2.6f), ornaments ? pulse*.67f : 0);
+            float rise = ascending ? Mathf.Sin(progress*Mathf.PI)*intensity : 0;
+            storiesMagic.Cel(DarklightStoriesMagicView.Diadem, progress, floor + Vector3.up*2.28f,
+                Vector2.one*2.35f, rise);
+            storiesMagic.Cel(DarklightStoriesMagicView.Wake, cycle, floor + Vector3.up*.08f,
+                new Vector2(2.8f,.87f), ornaments ? (ascending ? rise : pulse*.52f) : 0);
             storiesMagic.Rune(DarklightStoriesMagicView.Crown, progress, floor + Vector3.up * (.18f + progress * 1.87f),
                 new Vector2(2.6f, .92f), ascending ? intensity * Mathf.Sin(progress * Mathf.PI) : 0);
             if (revealing)

@@ -12,6 +12,14 @@ namespace Darklight
         internal const int UltimateCut = 15;
         internal const int UltimateBand = 16;
         internal const int ArcaneImpact = 21;
+        internal const int Mantle = 22, Diadem = 23, WardTips = 24, Wake = 25, Focus = 26;
+
+        internal void Cel(int layer, float phase, Vector3 center, Vector2 size, float alpha, bool behind = true)
+        {
+            int i = Mathf.Clamp((int)(phase * 12), 0, 11);
+            Stamp(layer, center, size, alpha, behind: behind,
+                region: new Rect(i % 4 * .25f, (2 - i / 4) / 3f, .25f, 1f / 3));
+        }
 
         internal const int Orbit = 17, Bolt = 18, Ward = 19, Crown = 20;
         internal void Rune(int layer, float phase, Vector3 center, Vector2 size, float alpha, Vector2 axis = default, bool behind = false)
@@ -26,7 +34,8 @@ namespace Darklight
             "StoriesRuptureAura", "StoriesUltimateAura", "StoriesFormCircle", "StoriesTransformBand",
             "Arcana065Flight", "StoriesArcaneGather", "StoriesArcaneTwist",
             "Arcana065Flight", "StoriesUltimateCut", "StoriesUltimateBand",
-            "StoriesRunes065", "StoriesRunes065", "StoriesRunes065", "StoriesRunes065", "StoriesImpact" };
+            "StoriesRunes065", "StoriesRunes065", "StoriesRunes065", "StoriesRunes065", "StoriesImpact",
+            "loki065-mantle", "loki065-diadem", "loki065-ward", "loki065-wake", "arc065-focus" };
         sealed class Layer
         {
             public Mesh Mesh;
@@ -52,7 +61,7 @@ namespace Darklight
             for (int i = 0; i < layers.Length; i++)
             {
                 if (layers[i] != null) continue;
-                var texture = DarklightDeliveryAssets.Load<Texture2D>("Darklight/StoriesMagic/" + Names[i]);
+                var texture = DarklightDeliveryAssets.Load<Texture2D>((i >= Mantle ? "Darklight/PixelFX/" : "Darklight/StoriesMagic/") + Names[i]);
                 if (texture == null && (i == ArcaneFlight || i == ArcaneTimeline))
                     texture = DarklightDeliveryAssets.Load<Texture2D>("Darklight/StoriesMagic/" +
                         (i == ArcaneFlight ? "StoriesArcaneFlight" : "StoriesArcaneTimeline"));

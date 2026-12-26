@@ -50,10 +50,15 @@ namespace Darklight.Editor
             int normals = ValidateNormals();
             Directory.CreateDirectory(output);
             string previousVersion = PlayerSettings.bundleVersion;
+            const BuildTarget windows = BuildTarget.StandaloneWindows64;
+            var automatic = PlayerSettings.GetUseDefaultGraphicsAPIs(windows);
+            var previousApis = PlayerSettings.GetGraphicsAPIs(windows);
             var receipt = new Receipt { version=Version, utc=DateTime.UtcNow.ToString("O"),
                 unity=Application.unityVersion, output=output, normalMaps=normals, result="NotStarted" };
             try
             {
+                PlayerSettings.SetUseDefaultGraphicsAPIs(windows, false);
+                PlayerSettings.SetGraphicsAPIs(windows, new[]{UnityEngine.Rendering.GraphicsDeviceType.Direct3D11});
                 PlayerSettings.bundleVersion = Version;
                 AssetDatabase.SaveAssets();
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions {
@@ -71,6 +76,8 @@ namespace Darklight.Editor
             }
             finally
             {
+                PlayerSettings.SetGraphicsAPIs(windows, previousApis);
+                PlayerSettings.SetUseDefaultGraphicsAPIs(windows, automatic);
                 PlayerSettings.bundleVersion = previousVersion;
                 AssetDatabase.SaveAssets();
                 File.WriteAllText(Path.Combine(output,"build-receipt.json"),JsonUtility.ToJson(receipt,true));
@@ -93,6 +100,10 @@ namespace Darklight.Editor
             var assets = Directory.GetFiles(root+"Darklight/PixelFX","veil-*.png")
                 .Select(path=>path.Replace('\\','/')).OrderBy(path=>path,StringComparer.Ordinal).ToList();
             if(assets.Count!=9) throw new InvalidOperationException("Expected nine Veil sheets.");
+            var art = Directory.GetFiles(root+"Darklight/PixelFX","*065-*.png")
+                .Select(path=>path.Replace('\\','/')).OrderBy(path=>path,StringComparer.Ordinal).ToArray();
+            if(art.Length != 21) throw new InvalidOperationException("Expected 21 animated art sheets.");
+            assets.AddRange(art);
             assets.Add(root+"Darklight/Rendering/SpriteLit.mat");
             assets.Add(root+"Darklight/StoriesMagic/StoriesRunes065.png");
             assets.Add(root+"Darklight/StoriesMagic/Arcana065Flight.png");

@@ -30,6 +30,11 @@ namespace Darklight
         Vector2 lastPlayerPos;
         bool hasPlayerPos;
 
+        bool lastReduced;
+        bool hadImpact;
+        bool hadLoki;
+        bool settledRipple;
+
         public Vector2 CurrentWind { get; private set; }
         public float CurrentGust { get; private set; }
         public float ActiveImpactStrength => impactStrength;
@@ -85,24 +90,48 @@ namespace Darklight
             bool reduced = DarklightCampaign.Instance?.ReducedFlashes == true;
             float t = reduced ? 0f : Time.unscaledTime;
 
-            PushWind(t);
+            if (!reduced || !lastReduced)
+            {
+                PushWind(t);
+                lastReduced = reduced;
+            }
 
             if (impactTimer > 0f)
             {
                 impactTimer = Mathf.Max(0f, impactTimer - dt);
                 impactStrength = impactTimer / 0.28f;
+                Shader.SetGlobalVector(ImpactPulseId, new Vector4(impactPos.x, impactPos.y, impactStrength, 1f));
+                hadImpact = true;
             }
-            else
+            else if (hadImpact)
             {
                 impactStrength = 0f;
+                Shader.SetGlobalVector(ImpactPulseId, new Vector4(impactPos.x, impactPos.y, 0f, 1f));
+                hadImpact = false;
+            }
+
+            if (lokiStrength > 0.001f)
+            {
+                Shader.SetGlobalVector(LokiEmeraldId, new Vector4(lokiPos.x, lokiPos.y, reduced ? 0f : t, lokiStrength));
+                hadLoki = true;
+            }
+            else if (hadLoki)
+            {
+                Shader.SetGlobalVector(LokiEmeraldId, new Vector4(lokiPos.x, lokiPos.y, 0f, 0f));
+                hadLoki = false;
             }
 
             if (rippleAge < 1.8f)
+            {
                 rippleAge += dt;
-
-            Shader.SetGlobalVector(ImpactPulseId, new Vector4(impactPos.x, impactPos.y, impactStrength, 1f));
-            Shader.SetGlobalVector(LokiEmeraldId, new Vector4(lokiPos.x, lokiPos.y, reduced ? 0f : t, lokiStrength));
-            Shader.SetGlobalVector(WaterRippleId, new Vector4(ripplePos.x, ripplePos.y, rippleAge, profile.HasWater ? 1f : profile.Wetness));
+                Shader.SetGlobalVector(WaterRippleId, new Vector4(ripplePos.x, ripplePos.y, rippleAge, profile.HasWater ? 1f : profile.Wetness));
+                settledRipple = false;
+            }
+            else if (!settledRipple)
+            {
+                Shader.SetGlobalVector(WaterRippleId, new Vector4(ripplePos.x, ripplePos.y, rippleAge, profile.HasWater ? 1f : profile.Wetness));
+                settledRipple = true;
+            }
         }
 
         void PushWind(float t)

@@ -103,12 +103,22 @@ namespace Darklight
             deathMenuPending=false;exploredRegion=-1;notice="";noticeTime=0;Style.Reset();threats.Clear();if(!Training&&!previewMode&&!exploringLoad)StageStats.Begin(Progress.StageResult(chapter));else StageStats.Begin(null);
             StopCampaignAlly();
             ResetCampaignExit();
-            if(levelRoot!=null){levelRoot.gameObject.SetActive(false);Destroy(levelRoot.gameObject);}
+            bool hadPreviousLevel=levelRoot!=null;
+            if(hadPreviousLevel){levelRoot.gameObject.SetActive(false);Destroy(levelRoot.gameObject);}
             DarklightProjectile.ClearPool();
             foreach(var shot in FindObjectsByType<DarklightProjectile>())Destroy(shot.gameObject);
             enemies.Clear();levelRoot=new GameObject(DarklightStory.Places[chapter]).transform;
             Map=DarklightMapDefinition.ForChapter(chapter);
+            if(hadPreviousLevel)
+            {
+                DarklightNormalMapRegistry.UnloadUnused(true);
+            }
             SetLoadingProgress(.14f,"MONTANDO O CENÁRIO");yield return null;
+            if(hadPreviousLevel)
+            {
+                var unloadOp=Resources.UnloadUnusedAssets();
+                if(phaseLoading) yield return unloadOp;
+            }
             DarklightMapLayout.Build(levelRoot,chapter,floorTiles,architecture,pixelMaterial);
             SetLoadingProgress(.72f,"PREPARANDO PERSONAGEM E COLISÕES");yield return null;
             Physics2D.SyncTransforms();

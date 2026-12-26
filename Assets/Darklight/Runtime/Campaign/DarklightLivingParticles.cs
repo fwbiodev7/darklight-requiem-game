@@ -506,13 +506,14 @@ namespace Darklight
             }
             // Keep simulation testable without submitting geometry to Unity's null graphics device.
             if(SystemInfo.graphicsDeviceType==UnityEngine.Rendering.GraphicsDeviceType.Null)return;
+            int vertexCount=drawn*4;
             for(int layer=0;layer<3;layer++)
             {
                 var draw=depthRenderers[layer];var surface=depthMeshes[layer];
                 draw.enabled=depthCounts[layer]>0;
                 if(!draw.enabled)continue;
                 draw.sortingOrder=layer==0?-197:layer==1?order-2:order;
-                surface.SetVertices(vertices);surface.SetUVs(0,uv);surface.SetColors(colors);
+                surface.SetVertices(vertices,0,vertexCount);surface.SetUVs(0,uv,0,vertexCount);surface.SetColors(colors,0,vertexCount);
                 surface.SetTriangles(depthIndices[layer],0,depthCounts[layer],0,false);
                 surface.bounds=new Bounds(root.InverseTransformPoint(center),halfSize*2+Vector2.one*3);
             }

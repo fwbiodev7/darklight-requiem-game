@@ -20,10 +20,21 @@ namespace Darklight
         static readonly int UseNormalId = Shader.PropertyToID("_UseNormalMap");
         static readonly int NormalStrengthId = Shader.PropertyToID("_NormalStrength");
 
-        static readonly Dictionary<string, Texture2D> mapCache = new();
+        readonly struct MapKey : System.IEquatable<MapKey>
+        {
+            public readonly int Chapter;
+            public readonly string Name;
+            public MapKey(int chapter, string name) { Chapter = chapter; Name = name; }
+            public bool Equals(MapKey other) => Chapter == other.Chapter && string.Equals(Name, other.Name, System.StringComparison.Ordinal);
+            public override bool Equals(object obj) => obj is MapKey other && Equals(other);
+            public override int GetHashCode() => unchecked((Chapter * 397) ^ (Name != null ? System.StringComparer.Ordinal.GetHashCode(Name) : 0));
+        }
+
+        static readonly Dictionary<MapKey, Texture2D> mapCache = new();
         static readonly Dictionary<string, Texture2D> storyCache = new();
         static readonly List<string> storyLruOrder = new();
-        static readonly HashSet<string> knownMissing = new();
+        static readonly HashSet<MapKey> knownMissingMap = new();
+        static readonly HashSet<string> knownMissingStory = new();
         static int cachedMapChapter = -1;
 
         public static int ResidentMapCount => mapCache.Count;
@@ -55,7 +66,8 @@ namespace Darklight
             mapCache.Clear();
             storyCache.Clear();
             storyLruOrder.Clear();
-            knownMissing.Clear();
+            knownMissingMap.Clear();
+            knownMissingStory.Clear();
             cachedMapChapter = -1;
         }
 
@@ -91,7 +103,8 @@ namespace Darklight
                 cachedMapChapter = -1;
             }
 
-            knownMissing.Clear();
+            knownMissingMap.Clear();
+            knownMissingStory.Clear();
             return unloaded;
         }
 
@@ -125,9 +138,9 @@ namespace Darklight
             }
             cachedMapChapter = chapter;
 
-            string key = $"{chapter:00}:{sourceName}";
+            var key = new MapKey(chapter, sourceName);
             if (mapCache.TryGetValue(key, out var hit) && hit != null) return hit;
-            if (knownMissing.Contains(key)) return null;
+            if (knownMissingMap.Contains(key)) return null;
 
             string folder = $"{Root}ApprovedMaps/{chapter + 1:00}/";
             string relPath = sourceName == "Map"
@@ -137,7 +150,7 @@ namespace Darklight
             var tex = Resources.Load<Texture2D>(relPath);
             if (tex == null)
             {
-                knownMissing.Add(key);
+                knownMissingMap.Add(key);
                 return null;
             }
             tex.filterMode = FilterMode.Point;
@@ -155,12 +168,12 @@ namespace Darklight
                 TouchLru(sourceName);
                 return hit;
             }
-            if (knownMissing.Contains("st:" + sourceName)) return null;
+            if (knownMissingStory.Contains(sourceName)) return null;
 
             var tex = Resources.Load<Texture2D>(Root + "FabiusStories/" + sourceName + "_n");
             if (tex == null)
             {
-                knownMissing.Add("st:" + sourceName);
+                knownMissingStory.Add(sourceName);
                 return null;
             }
             tex.filterMode = FilterMode.Point;

@@ -27,6 +27,11 @@ namespace Darklight
         static readonly int WindSwayId=Shader.PropertyToID("_WindSway");
         readonly Dictionary<SpriteRenderer, DarklightMaterialClass> materialClassCache=new();
         readonly HashSet<SpriteRenderer> materialAppliedSet=new();
+        readonly Dictionary<SpriteRenderer, Texture> boundTextureCache=new();
+        bool hasOtherGlobalLight;
+        bool lastNormalsEnabled;
+        int lastNormalStrength=-1;
+        int lastBoundChapter=-1;
         static readonly (string Name, Color Color, float Intensity)[] Presets = {
             ("Night Rain", new Color(.43f,.54f,.76f), .82f),
             ("Overcast Day", new Color(1f,.93f,.81f), .88f),
@@ -141,7 +146,13 @@ namespace Darklight
                 projectileLights[i].shadowIntensity=0;
                 projectileLights[i].enabled=false;
             }
-            ApplyQuality();SyncScene();nextScan=0;
+            boundSprites.Clear();litActors.Clear();
+            materialAppliedSet.Clear();
+            boundTextureCache.Clear();
+            materialClassCache.Clear();
+            lastNormalStrength=-1;
+            hasOtherGlobalLight=CheckOtherGlobalLight();
+            ApplyQuality();SyncScene();nextScan=Time.unscaledTime+2.0f;
         }
         void Flame(string name, Vector3 position, Color tint, float strength, float radius)
         {
@@ -262,7 +273,18 @@ namespace Darklight
         public void SyncScene()
         {
             boundSprites.Clear();litActors.Clear();
-            materialAppliedSet.Clear();
+            bool normals=NormalMapsEnabled;
+            int nStrength=NormalStrengthPercent;
+            bool globalNormalsChanged=normals!=lastNormalsEnabled || nStrength!=lastNormalStrength || activeChapter!=lastBoundChapter;
+            if(globalNormalsChanged)
+            {
+                materialAppliedSet.Clear();
+                boundTextureCache.Clear();
+                lastNormalsEnabled=normals;
+                lastNormalStrength=nStrength;
+                lastBoundChapter=activeChapter;
+            }
+            hasOtherGlobalLight=CheckOtherGlobalLight();
             foreach(var r in FindObjectsByType<SpriteRenderer>())
             {
                 if(r.sharedMaterial==null)continue;
@@ -335,9 +357,15 @@ namespace Darklight
         void BindSpriteTexture(SpriteRenderer renderer)
         {
             if(renderer==null||renderer.sprite==null)return;
+            var currentTex=renderer.sprite.texture;
+            bool normals=NormalMapsEnabled;
+            int nStrengthPct=NormalStrengthPercent;
+            if(materialAppliedSet.Contains(renderer) &&
+               boundTextureCache.TryGetValue(renderer,out var cachedTex) && cachedTex==currentTex)
+                return;
             renderer.GetPropertyBlock(textureBinding);
-            bool texChanged=textureBinding.GetTexture(MainTexture)!=renderer.sprite.texture;
-            if(texChanged) textureBinding.SetTexture(MainTexture,renderer.sprite.texture);
+            bool texChanged=textureBinding.GetTexture(MainTexture)!=currentTex;
+            if(texChanged) textureBinding.SetTexture(MainTexture,currentTex);
             bool matChanged=!materialAppliedSet.Contains(renderer);
             if(matChanged)
             {
@@ -351,10 +379,10 @@ namespace Darklight
                 ApplyMaterialProfile(renderer,cls);
                 materialAppliedSet.Add(renderer);
             }
-            bool normals=NormalMapsEnabled;
-            float nStrength=NormalStrengthPercent*.01f;
+            float nStrength=nStrengthPct*.01f;
             bool bound=DarklightNormalMapRegistry.Apply(renderer,textureBinding,normals,nStrength,activeChapter);
             if(texChanged || matChanged || bound || !normals) renderer.SetPropertyBlock(textureBinding);
+            boundTextureCache[renderer]=currentTex;
         }
         void UpdateActorLighting()
         {
@@ -426,6 +454,16 @@ namespace Darklight
             if(spriteTemplate==null||player==null)return;
             ProjectionMode=ShadowQuality;
             ProjectionPower=ShadowStrength*.01f;
+            bool curNormals=NormalMapsEnabled;
+            int curStrength=NormalStrengthPercent;
+            if(curNormals!=lastNormalsEnabled || curStrength!=lastNormalStrength || activeChapter!=lastBoundChapter)
+            {
+                materialAppliedSet.Clear();
+                boundTextureCache.Clear();
+                lastNormalsEnabled=curNormals;
+                lastNormalStrength=curStrength;
+                lastBoundChapter=activeChapter;
+            }
             foreach(var renderer in boundSprites)BindSpriteTexture(renderer);
             float time=DarklightCombatLab.Instance?.Player.Model.Clock??Time.time;
             var game=DarklightCampaign.Instance;
@@ -472,7 +510,7 @@ namespace Darklight
                 if(flames[i]!=null&&flames[i].enabled)
                     flames[i].intensity=flameStrengths[i]+(reduced?0:Mathf.Sin(time*2.1f+i)*.045f);
             if(embers!=null){embers.transform.position=camera.transform.position+Vector3.forward*10;var main=embers.main;main.simulationSpeed=DarklightCampaign.Instance?.Active==true?1:0;}
-            if(Time.unscaledTime>=nextScan){nextScan=Time.unscaledTime+.35f;SyncScene();}
+            if(Time.unscaledTime>=nextScan){nextScan=Time.unscaledTime+2.0f;SyncScene();}
             if(Time.unscaledTime>=nextLightSelection)
             {
                 SelectLocalLights();
@@ -488,12 +526,13 @@ namespace Darklight
 
         // Keep the same hard light budget while selecting sources around the player's actual view.
         // Source order in a prefab must not decide which streets receive dynamic lighting.
-        bool HasOtherGlobalLight()
+        bool CheckOtherGlobalLight()
         {
             foreach(var l in Object.FindObjectsByType<Light2D>())
                 if(l!=null&&l!=moon&&l.enabled&&l.lightType==Light2D.LightType.Global)return true;
             return false;
         }
+        bool HasOtherGlobalLight() => hasOtherGlobalLight;
         void SelectLocalLights()
         {
             if(moon!=null&&!HasOtherGlobalLight())moon.enabled=true;

@@ -60,10 +60,11 @@ namespace Darklight
         internal void PresentPortalStep(Vector2 heading, float elapsed)
         {
             portalPose ??= new CombatModel(Model.Loadout);
-            portalPose.Tick(elapsed, new CombatInput { move = heading, aim = heading });
+            portalPose.Tick(Mathf.Max(0f, elapsed), new CombatInput { move = heading, aim = heading });
             view.Present(portalPose, heading * DarklightMovementConfig.CanonicalWalkSpeed);
         }
         internal void FinishPortalStep() => portalPose = null;
+        void OnDisable() => portalPose = null;
 
         void Update()
         {

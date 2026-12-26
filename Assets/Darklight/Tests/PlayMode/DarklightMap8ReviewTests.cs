@@ -65,23 +65,99 @@ namespace Darklight.Tests
                 var folder=DarklightTestOutput.GetDirectory("veil065/combat");
                 for(int d=0;d<8;d++)
                 {
-                var aim=(Vector2)(Quaternion.Euler(0,0,d*45)*Vector3.down);
-                foreach(bool guard in new[]{false,true})
-                {
-                    fighter.ResetModel();
-                    if(guard)fighter.Model.Tick(.001f,new CombatInput{parryPressed=true,aim=aim});
-                    else fighter.Model.TriggerAttack(fighter.loadout.lights[0],aim);
-                    for(int i=0;i<(guard?13:24);i++)
+                    var aim=(Vector2)(Quaternion.Euler(0,0,d*45)*Vector3.down);
+                    foreach(bool guard in new[]{false,true})
                     {
-                        yield return null;
-                        if(d>0 && i!=3 && i!=6)continue;
-                        Capture(Path.Combine(folder,(d==0?"":"dir"+d)+(guard?"ward":"burst")+i.ToString("D2")+".png"));
+                        fighter.ResetModel();
+                        if(guard)fighter.Model.Tick(.001f,new CombatInput{parryPressed=true,aim=aim});
+                        else fighter.Model.TriggerAttack(fighter.loadout.lights[0],aim);
+                        for(int i=0;i<(guard?13:24);i++)
+                        {
+                            yield return null;
+                            if(d>0 && i!=3 && i!=6 && i!=8)continue;
+                            Capture(Path.Combine(folder,(d==0?"":"dir"+d)+(guard?"ward":"burst")+i.ToString("D2")+".png"));
+                        }
                     }
                 }
             }
-            }
             finally{Time.captureFramerate=previousRate;}
         }
+        [UnityTest] public IEnumerator Veil065ArtInteriors()
+        {
+            Assert.That(DarklightProgress.HasIsolatedTestStorage && DarklightAutomation.Silent);
+            var folder=DarklightTestOutput.GetDirectory("veil065/interiors");
+            for(int i=0;i<10;i++)
+            {
+                game.PreviewChapter(i);
+                yield return null; yield return null; yield return null;
+                Assert.That(game.Map.Approved);
+                var cam=lab.WorldCamera.transform;
+                var previous=cam.position;
+                var center=game.Map.Bounds.center;
+                try
+                {
+                    cam.position=new Vector3(center.x,center.y,previous.z);
+                    Capture(Path.Combine(folder,$"map{i+1:00}.png"));
+                }
+                finally{cam.position=previous;}
+            }
+        }
+
+        [UnityTest] public IEnumerator Veil065ArtPortalStride()
+        {
+            Assert.That(DarklightProgress.HasIsolatedTestStorage && DarklightAutomation.Silent);
+            var folder=DarklightTestOutput.GetDirectory("veil065/portal");
+            int rate=Time.captureFramerate;
+            Time.captureFramerate=32;
+            game.PreviewChapter(5);
+            yield return null;
+            var fighter=lab.Player;
+            var body=fighter.GetComponent<Rigidbody2D>();
+            var origin=body.position;
+            const BindingFlags hidden=BindingFlags.Instance|BindingFlags.NonPublic;
+            var view=fighter.GetComponent<DarklightCharacterView>();
+            var display=(SpriteRenderer)typeof(DarklightCharacterView).GetField("display",hidden).GetValue(view);
+            lab.SetPaused(true);
+            var model=fighter.Model;
+            var clock=model.Clock;
+            try
+            {
+                for(int d=0;d<8;d++)
+                {
+                    var heading=(Vector2)(Quaternion.Euler(0,0,d*45)*Vector3.down);
+                    var destination=origin+heading*1.5f;
+                    var portal=DarklightCampaignPortal.Create(game.transform,5,destination,true,true);
+                    portal.BeginEntry(true);
+                    var poses=new HashSet<Sprite>();
+                    for(int frame=1;frame<=24;frame++)
+                    {
+                        var pos=Vector2.Lerp(origin,destination,frame/24f);
+                        body.position=pos;
+                        fighter.transform.position=pos;
+                        Call(fighter,"PresentPortalStep",heading,heading*2f,1f/32f);
+                        yield return null;
+                        poses.Add(display.sprite);
+                        if(d==4 || frame==6 || frame==14 || frame==22)
+                            Capture(Path.Combine(folder,$"dir{d}-{frame:00}.png"));
+                    }
+                    Call(fighter,"FinishPortalStep");
+                    Object.Destroy(portal.gameObject);
+                    Debug.Log($"Portal stride {d}: {poses.Count} distinct sprites");
+                    Assert.That(poses.Count,Is.GreaterThan(1),$"Frozen stride {d}");
+                    Assert.That(model.Clock,Is.EqualTo(clock).Within(.001f));
+                    body.position=origin;
+                    fighter.transform.position=origin;
+                    yield return null;
+                }
+            }
+            finally
+            {
+                Call(fighter,"FinishPortalStep");
+                lab.SetPaused(false);
+                Time.captureFramerate=rate;
+            }
+        }
+
         [UnityTest] public IEnumerator Veil065RegionCapturesAndSaveFeedback()
         {
             Assert.That(DarklightProgress.HasIsolatedTestStorage && DarklightAutomation.Silent);
@@ -176,7 +252,7 @@ namespace Darklight.Tests
             game.PreviewChapter(7);yield return null;yield return null;
             Assert.That(game.Map.Approved,Is.True);
             var scenery=GameObject.Find("MapaIlustradoAprovado");Assert.That(scenery,Is.Not.Null);
-            var ground=scenery.transform.Find("Composição aprovada")?.GetComponent<SpriteRenderer>();
+            var ground=scenery.transform.Find("ComposiÃ§Ã£o aprovada")?.GetComponent<SpriteRenderer>();
             Assert.That(ground,Is.Not.Null);Assert.That(ground.sprite,Is.Not.Null);
             Assert.That(game.Map.Art.floorDetails,Is.Not.Empty);
             foreach(var detail in game.Map.Art.floorDetails)

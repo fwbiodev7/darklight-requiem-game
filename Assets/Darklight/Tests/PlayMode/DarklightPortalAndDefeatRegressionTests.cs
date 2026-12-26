@@ -82,8 +82,8 @@ namespace Darklight.Tests
             Assert.That(step, Is.Not.Null, "PresentPortalStep must exist on DarklightFighter.");
             Assert.That(finish, Is.Not.Null, "FinishPortalStep must exist on DarklightFighter.");
 
-            step.Invoke(fighter, new object[] { Vector2.up, 0.16f });
-            step.Invoke(fighter, new object[] { Vector2.up, 0.16f });
+            step.Invoke(fighter, new object[] { Vector2.up, Vector2.up * 2f, 0.16f });
+            step.Invoke(fighter, new object[] { Vector2.up, Vector2.up * 2f, 0.16f });
             Assert.That(fighter.Model, Is.SameAs(modelBefore));
             Assert.That(fighter.Model.Clock, Is.EqualTo(clockBefore).Within(0.001f),
                 "Portal presentation must not advance the real combat model clock.");

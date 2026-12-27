@@ -4,7 +4,7 @@ namespace Darklight
 {
     public sealed partial class DarklightProgress
     {
-        public const int CurrentVersion=3,ChapterCapacity=10;
+        public const int CurrentVersion=4,ChapterCapacity=10;
         public int vampireMastery,vampireSkills,vampireSelected,awakeningState,progressionNodes;
         public bool legacyFinaleCompleted,abyssTutorialSeen;
         public int expansionFlags,bossPhase=1,missionWave,missionWeaponHits;
@@ -51,7 +51,7 @@ namespace Darklight
             var resonance=new float[3];for(int i=0;i<3;i++)resonance[i]=DarklightBlood.Finite(s.resonanceRecoveries!=null&&i<s.resonanceRecoveries.Length?s.resonanceRecoveries[i]:s.resonanceCooldown,0,120);s.resonanceRecoveries=resonance;
             s.blood=DarklightBlood.Finite(s.blood,0,100);s.vampireMastery=Mathf.Clamp(s.vampireMastery,0,3);s.vampireSkills&=63;s.vampireSelected=Mathf.Clamp(s.vampireSelected,0,5);s.awakeningState=Mathf.Clamp(s.awakeningState,0,2);
             var recoveries=new float[6];for(int i=0;i<6;i++)recoveries[i]=DarklightBlood.Finite(s.vampireRecoveries!=null&&i<s.vampireRecoveries.Length?s.vampireRecoveries[i]:0,0,120);s.vampireRecoveries=recoveries;
-            DarklightPlayableScope.Migrate(s);s.NormalizeStageResults();s.NormalizeBloodAlliance();return s;
+            DarklightPlayableScope.Migrate(s);s.NormalizeStageResults();s.NormalizeBloodAlliance();s.NormalizeDivineLegacy();return s;
         }
     }
 }

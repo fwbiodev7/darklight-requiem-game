@@ -437,6 +437,7 @@ namespace Darklight
             if(dt<=0)return;
             map=game.Map;camera=center;extent=halfSize;
             reducedMotion=game.ReducedFlashes;
+            if(DarklightMobileQuality.Active)level=Mathf.Min(level,DarklightMobileQuality.Economy?1:2);
             limit=level==1?24:level==2?54:Capacity;
             count=Mathf.Min(count,limit);
             time+=dt;

@@ -24,6 +24,7 @@ namespace Darklight
         Texture lastWorldTex;
         void OnEnable()
         {
+            if(Application.isMobilePlatform)DarklightTouchOverlay.Install(this);
             if(death!=null && death.gameObject.activeSelf)death.gameObject.SetActive(false);
         }
         void LateUpdate()

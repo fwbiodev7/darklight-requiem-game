@@ -8,7 +8,7 @@ namespace Darklight
     {
         const string ContentFile = "darklight-requiem-content";
         static AssetBundle content;
-        static AssetBundle mysticAlpha, surfacePack;
+        static AssetBundle mysticAlpha, surfacePack, divine;
         static bool lookedUp;
 
         static AssetBundle Content()
@@ -20,22 +20,31 @@ namespace Darklight
                 if (File.Exists(surfaces)) surfacePack = AssetBundle.LoadFromFile(surfaces);
                 var file = Path.Combine(Application.streamingAssetsPath, ContentFile);
                 if (File.Exists(file)) content = AssetBundle.LoadFromFile(file);
+                var divineFile = Path.Combine(Application.streamingAssetsPath, "darklight-divine");
+                if (File.Exists(divineFile)) divine = AssetBundle.LoadFromFile(divineFile);
                 var correction = Path.Combine(Application.streamingAssetsPath, "darklight-mystic-alpha");
                 if (File.Exists(correction)) mysticAlpha = AssetBundle.LoadFromFile(correction);
             }
             return content;
         }
 
+        static AssetBundle BundleForAddress(string address)
+            => divine != null && divine.Contains(address) ? divine
+                : mysticAlpha != null && mysticAlpha.Contains(address) ? mysticAlpha : content;
+
         internal static Sprite[] LoadSpriteFolder(string key)
         {
-            var bundle = Content();
-            if (bundle == null) return Resources.LoadAll<Sprite>(key);
-
+            Content();
             string prefix = key.ToLowerInvariant().TrimEnd('/') + "/";
             var sprites = new System.Collections.Generic.List<Sprite>();
-            foreach (string address in bundle.GetAllAssetNames())
-                if (address.StartsWith(prefix, StringComparison.Ordinal))
-                    sprites.AddRange(bundle.LoadAssetWithSubAssets<Sprite>(address));
+            var seen = new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);
+            foreach (var bundle in new[] { divine, mysticAlpha, content })
+            {
+                if (bundle == null) continue;
+                foreach (string address in bundle.GetAllAssetNames())
+                    if (address.StartsWith(prefix, StringComparison.Ordinal) && seen.Add(address))
+                        sprites.AddRange(bundle.LoadAssetWithSubAssets<Sprite>(address));
+            }
             return sprites.Count == 0 ? Resources.LoadAll<Sprite>(key) : sprites.ToArray();
         }
 
@@ -43,7 +52,7 @@ namespace Darklight
         {
             Content();
             string address = key.ToLowerInvariant();
-            var bundle = mysticAlpha != null && mysticAlpha.Contains(address) ? mysticAlpha : content;
+            var bundle = BundleForAddress(address);
             if (bundle != null && bundle.Contains(address))
                 return bundle.LoadAssetAsync<Texture2D>(address);
             return Resources.LoadAsync<Texture2D>(key);
@@ -56,7 +65,7 @@ namespace Darklight
                 && surfacePack.Contains(key.ToLowerInvariant()))
                 return surfacePack.LoadAsset<T>(key.ToLowerInvariant());
             string address = key.ToLowerInvariant();
-            var bundle = mysticAlpha != null && mysticAlpha.Contains(address) ? mysticAlpha : content;
+            var bundle = BundleForAddress(address);
             if (bundle != null && bundle.Contains(address))
             {
                 var asset = bundle.LoadAsset<T>(address);

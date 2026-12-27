@@ -117,7 +117,45 @@ namespace Darklight.Editor
             File.WriteAllLines(Path.Combine(stage,"resources.txt"),bundle.addressableNames);
         }
 
-        static int ValidateNormals()
+        // Supplemental cosmetic content; keep the verified requiem base bundle unchanged.
+        public static void DivineIncremental()
+        {
+            DarklightDistributionAudioGuard.ValidateAssetTree();
+            ValidateNormals();
+            var args = Environment.GetCommandLineArgs();
+            int index = Array.IndexOf(args, "-darklightIncrementalOutput");
+            if (index < 0 || index + 1 >= args.Length || !args.Contains("-darklightIncrementalScriptsOnly"))
+                throw new InvalidOperationException("Supply a new stage and the scripts-only compilation flag.");
+            var stage = Path.GetFullPath(args[index + 1]);
+            if (Directory.Exists(stage) || File.Exists(stage)) throw new IOException("Stage must be new.");
+            const string root = "Assets/Darklight/Resources/";
+            var assets = Directory.GetFiles(root + "Darklight/Divine", "*.png")
+                .Select(path => path.Replace('\\', '/')).OrderBy(path => path, StringComparer.Ordinal).ToList();
+            if (assets.Count != 9) throw new InvalidOperationException("Expected nine Divine sheets.");
+            assets.Add(root + "Darklight/Divine/layout.json");
+            var effects = Directory.GetFiles(root + "Darklight/PixelFX", "thunder-*.png")
+                .Select(path => path.Replace('\\', '/')).OrderBy(path => path, StringComparer.Ordinal).ToArray();
+            var expectedEffects = new[] { "thunder-dodge.png", "thunder-ground.png", "thunder-strike.png", "thunder-trail.png" };
+            if (!effects.Select(Path.GetFileName).SequenceEqual(expectedEffects))
+                throw new InvalidOperationException("Expected the four original Thunder effect sheets.");
+            assets.AddRange(effects);
+            if (assets.Count != 14 || assets.Any(path => !File.Exists(path)))
+                throw new InvalidOperationException("Incomplete Divine supplemental content (expected 14 assets).");
+            var addresses = assets.Select(path => Path.ChangeExtension(path.Substring(root.Length), null).ToLowerInvariant()).ToArray();
+            if (addresses.Distinct(StringComparer.Ordinal).Count() != 14)
+                throw new InvalidOperationException("Divine resource addresses must be unique.");
+            DarklightIncrementalTestBuild.BuildBundleAndScripts();
+            var bundle = new AssetBundleBuild {
+                assetBundleName = "darklight-divine", assetNames = assets.ToArray(), addressableNames = addresses
+            };
+            var manifest = BuildPipeline.BuildAssetBundles(Path.Combine(stage, "BundleStage"), new[] { bundle },
+                BuildAssetBundleOptions.ChunkBasedCompression, BuildTarget.StandaloneWindows64);
+            if (manifest == null) throw new InvalidOperationException("Divine supplemental content build failed.");
+            File.WriteAllLines(Path.Combine(stage, "resources.txt"), addresses);
+            Debug.Log("[065] Divine supplemental bundle built with 14 addresses; retain darklight-requiem-content.");
+        }
+
+        internal static int ValidateNormals()
         {
             var paths = Directory.GetFiles(NormalRoot,"*.png",SearchOption.AllDirectories);
             if (paths.Length != 294 || !DarklightNormalMapImporter.UseBc5Compression)

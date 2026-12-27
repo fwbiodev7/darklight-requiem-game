@@ -77,13 +77,13 @@ namespace Darklight
             shownBlood=GaugeStep(shownBlood,Blood.Amount);
             MeterWidth(hudBloodFill,shownBlood,6);
             MeterWidth(bloodShine,shownBlood,1);
-            Color accent=EquippedCosmetic==1?new Color(.12f,.84f,.52f):
+            Color accent=EquippedCosmetic==2?new Color(1f,.78f,.2f):EquippedCosmetic==1?new Color(.12f,.84f,.52f):
                 Form==2?new Color(1,.31f,.18f):Form==1?new Color(.94f,.19f,.4f):new Color(.72f,.41f,1);
             var emerald=new Color(.035f,.81f,.51f);
             hudBloodFill.color=Blood.Amount>=60?emerald:Color.Lerp(Color.black,emerald,.72f);
             bloodShine.color=new Color(.77f,1,.83f,Blood.Amount>=60&&!ReducedFlashes?.57f+.18f*Mathf.Sin(Time.unscaledTime*3):.36f);
-            portraitBorder.color=EquippedCosmetic==1?new Color(.97f,.79f,.39f):new Color(.86f,.69f,.43f);
-            var trim=EquippedCosmetic==1?new Color(.04f,.46f,.27f):new Color(.53f,.32f,.18f);
+            portraitBorder.color=EquippedCosmetic==2?new Color(1f,.83f,.3f):EquippedCosmetic==1?new Color(.97f,.79f,.39f):new Color(.86f,.69f,.43f);
+            var trim=EquippedCosmetic==2?new Color(.8f,.57f,.1f):EquippedCosmetic==1?new Color(.04f,.46f,.27f):new Color(.53f,.32f,.18f);
             portraitTrim.color=Color.Lerp(portraitTrim.color,Form>0||Transforming?accent:trim,Mathf.Min(1,Time.unscaledDeltaTime*10));
         }
         void GaugeLabel(string id,int y)
@@ -187,6 +187,7 @@ namespace Darklight
         {
             TickStyleHUD();
             if(hudPortrait==null)return;
+            hudPortrait.preserveAspect=EquippedCosmetic==2;
             var portraitSprite=FabiusPortraitSprite();
             if(portraitSprite!=null&&hudPortrait.sprite!=portraitSprite)hudPortrait.sprite=portraitSprite;
             TickGauges();
@@ -203,18 +204,18 @@ namespace Darklight
             }
             statusText.resizeTextForBestFit=true;statusText.resizeTextMinSize=4;statusText.resizeTextMaxSize=5;
             statusText.text="NV "+Progress.level+" | XP "+Progress.xp+"/"+Progress.NeededXP+" | R "+Progress.potions;
-            bool abyss=AbyssRider?.Active==true;hudSkillName.text=abyss?"ESMAGAMENTO":"ONDA DO VÉU";hudAttackName.text=abyss?"Serras":Weapons?.Equipped?.id==DarklightWeaponId.Chain?"Golpe":"Corte";
-            hudSkillKey.text=lab.Input.BindingLabel("Skill");hudAttackKey.text=lab.Input.BindingLabel(AbyssRider?.Active==true?"AbyssSaw":"Light");hudParryKey.text=lab.Input.BindingLabel("Parry");
+            bool hammer=EquippedCosmetic==2;bool abyss=AbyssRider?.Active==true;hudSkillName.text=hammer?"TROVOADA":abyss?"ESMAGAMENTO":"ONDA DO VÉU";hudAttackName.text=hammer?"Pesado":abyss?"Serras":Weapons?.Equipped?.id==DarklightWeaponId.Chain?"Golpe":"Corte";
+            hudSkillKey.text=lab.Input.BindingLabel(hammer?"Heavy":"Skill");hudAttackKey.text=lab.Input.BindingLabel(hammer?"Heavy":AbyssRider?.Active==true?"AbyssSaw":"Light");hudParryKey.text=lab.Input.BindingLabel("Parry");
             var dodge=lab.Input.BindingLabel("Dodge");hudDodgeKey.text=dodge=="SPACE"||dodge=="ESPAÇO"?"ESP":dodge;
             hudPauseKey.text=lab.Input.BindingLabel("Pause");hudPotionKey.text=lab.Input.BindingLabel("Potion");hudPotionCount.text="ELIXIR "+Progress.potions;
-            hudCycleKey.text=lab.Input.BindingLabel("WeaponNext")+": TROCAR ARMA";
+            hudCycleKey.text=hammer?"GOLPE PESADO":lab.Input.BindingLabel("WeaponNext")+": TROCAR ARMA";
             if (Weapons?.Equipped != null)
             {
                 var weapon = Weapons.Equipped.id;
                 bool arcane = EquippedCosmetic == 1 && weapon == DarklightWeaponId.Chain && DarklightRuinFistsBank.Ready;
-                weaponText.text = arcane ? "PUNHOS ARCANOS" :
+                weaponText.text = hammer ? "TROVOADA" : arcane ? "PUNHOS ARCANOS" :
                     weapon == DarklightWeaponId.AbyssRider ? "CAVALEIRO" : Weapons.Equipped.displayName.ToUpperInvariant();
-                hudWeaponHint.text = weapon switch
+                hudWeaponHint.text = hammer ? "Martelo rúnico" : weapon switch
                 {
                     DarklightWeaponId.Daggers => "Golpes rápidos",
                     DarklightWeaponId.Chain => arcane ? "Rajada arcana" : DarklightRuinFistsBank.Ready ? "Socos e chutes" : "Longo alcance",
@@ -230,6 +231,8 @@ namespace Darklight
         /// </summary>
         public Sprite FabiusPortraitSprite()
         {
+            if (EquippedCosmetic == 2 && DarklightThunderBank.Portrait != null)
+                return DarklightThunderBank.Portrait;
             if (EquippedCosmetic == 1)
             {
                 var stories = DarklightStoriesBank.Preview;

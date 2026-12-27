@@ -26,20 +26,26 @@ namespace Darklight
         internal bool OnlyUltimateLokiForm => EquippedCosmetic == 1;
 
         /// <summary>
-        /// All forms, including Ultimate Loki (SwordLight / ArcaneCast), allow the light attack chain.
+        /// All forms, including God of Timelines (SwordLight / ArcaneCast), allow the light attack chain.
         /// </summary>
         internal bool FormHasLightChain(int form, DarklightWeaponId? weapon = null) => true;
 
         string PresentedFormName(int form) => UsesStoriesFormPilot(form)
-            ? (form == 1 ? "RUPTURA ARCANA" : "SOBERANO DOS FIOS")
+            ? (form == 1 ? "RUPTURA ARCANA" : CosmeticName(1, Application.systemLanguage == SystemLanguage.English))
             : DarklightPlayableScope.FormName(form);
+
+        internal void EnforceCosmeticForm()
+        {
+            if (EquippedCosmetic == 2 && (Form > 0 || Transforming)) EndForm(false);
+        }
 
         public bool TryTransformPlayer()
         {
+            if(EquippedCosmetic == 2) return false;
             if(!isActiveAndEnabled||!Active||MenuDismissedThisFrame||health.IsDead||Transforming||VampireCasting||WearingHeadphones||Weapons.Swapping||lab.Player.Model.State!=CombatState.Neutral)return false;
             if(Form>0){EndForm();return true;}
             int unlocked=Progress.FormUnlocked;
-            if(unlocked==0){Notice(OnlyUltimateLokiForm?"SOBERANO DOS FIOS DESPERTA NA CAMPANHA":"RUPTURA DESPERTA NA CAMPANHA");return false;}
+            if(unlocked==0){Notice(OnlyUltimateLokiForm?CosmeticName(1, Application.systemLanguage == SystemLanguage.English) + " DESPERTA NA CAMPANHA":"RUPTURA DESPERTA NA CAMPANHA");return false;}
             if(Energy<60){Notice("TRANSFORMACAO: PRECISA 60 DE SANGUE");return false;}
             Form=OnlyUltimateLokiForm
                 ? DarklightPlayableScope.FinalForm
@@ -69,6 +75,7 @@ namespace Darklight
         }
         void TickFormState(float dt)
         {
+            if (EquippedCosmetic == 2 && (Form > 0 || Transforming)) { EndForm(false); return; }
             // Training can revive Fabius without running the campaign game-over path.
             if(health.IsDead&&(Form>0||Transforming)){EndForm(false);return;}
             if(dt<=0)return;

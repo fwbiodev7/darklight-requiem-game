@@ -187,7 +187,10 @@ namespace Darklight
             b.text.font=rowFont;b.text.fontSize=textSize;
             b.text.rectTransform.anchoredPosition=new Vector2(textX,saveSummary?-2:0);
             b.text.rectTransform.sizeDelta=new Vector2(width-textX-4,saveSummary?19:h);
-            b.text.horizontalOverflow=HorizontalWrapMode.Overflow;b.text.verticalOverflow=VerticalWrapMode.Overflow;
+            bool fitDivineName=panel=="Skins"||panel=="Transformations";
+            b.text.horizontalOverflow=fitDivineName?HorizontalWrapMode.Wrap:HorizontalWrapMode.Overflow;
+            b.text.verticalOverflow=VerticalWrapMode.Overflow;
+            b.text.resizeTextForBestFit=fitDivineName;b.text.resizeTextMinSize=7;b.text.resizeTextMaxSize=textSize;
             if(b.text.TryGetComponent<UnityEngine.UI.Outline>(out var outline))outline.effectDistance=new Vector2(.45f,-.45f);
             if(b.rect.Find("IconeArma") is RectTransform icon&&panel=="Weapons")PlaceGothic(icon,8,3,24,22);
             var mark=b.rect.Find("MarcadorDaOpção");

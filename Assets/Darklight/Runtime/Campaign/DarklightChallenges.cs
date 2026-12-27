@@ -19,7 +19,7 @@ namespace Darklight
         public static readonly string[] Tasks = {
             "Derrote cinco inimigos consecutivos sem sofrer dano.",
             "Acerte dez ataques pesados consecutivos, sem errar um pesado.",
-            "Vença um chefe na forma Deus das Histórias.",
+            "Vença um chefe na forma Deus das Linhas Temporais.",
             "Acerte com Katana e Punhos durante o mesmo confronto.",
             "Vença um confronto sem sofrer dano.",
             "Leia um vestígio secreto de outro mundo.",

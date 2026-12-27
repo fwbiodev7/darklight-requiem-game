@@ -210,7 +210,7 @@ namespace Darklight
         float lastHd25Sent=-1f;
         static int ReadGraphics(string key,int fallback,int max) =>
             previewQuality>=0 ? fallback : Mathf.Clamp(PlayerPrefs.GetInt(key,fallback),0,max);
-        public static int ShadowQuality => ReadGraphics(ShadowModeKey,QualityLevel,3);
+        public static int ShadowQuality => DarklightMobileQuality.Active ? Mathf.Min(DarklightMobileQuality.Economy?0:1,ReadGraphics(ShadowModeKey,QualityLevel,3)) : ReadGraphics(ShadowModeKey,QualityLevel,3);
         public static int ShadowStrength => ReadGraphics(ShadowPowerKey,100,180);
         public static int ActorLighting => ReadGraphics(ActorLightKey,100,200);
         public static bool NormalMapsEnabled => ReadGraphics(NormalMapsKey,QualityLevel>=2?1:0,1)==1;
@@ -665,6 +665,7 @@ namespace Darklight
             System.Array.Clear(selectedProjectiles,0,selectedProjectiles.Length);
             System.Array.Clear(projectileScores,0,projectileScores.Length);
             int capacity=reduced?0:QualityLevel;
+            if(DarklightMobileQuality.Active)capacity=Mathf.Min(capacity,DarklightMobileQuality.Economy?0:1);
             Vector2 focus=camera!=null?(Vector2)camera.transform.position:(Vector2)player.position;
             for(int index=luminousProjectiles.Count-1;index>=0;index--)
             {

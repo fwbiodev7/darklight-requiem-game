@@ -31,7 +31,7 @@ namespace Darklight
         public List<BindingSlot> Slots(string name,bool pad)
         {
             var action=ConfigurableAction(name);var result=new List<BindingSlot>();
-            for(int i=0;i<action.bindings.Count;i++)if(!action.bindings[i].isComposite&&IsPadBinding(action.bindings[i])==pad)result.Add(new BindingSlot(action,i));
+            for(int i=0;i<action.bindings.Count;i++)if(!action.bindings[i].isComposite&&action.bindings[i].groups!=DarklightMobileInput.BindingGroup&&IsPadBinding(action.bindings[i])==pad)result.Add(new BindingSlot(action,i));
             return result;
         }
         public string SlotLabel(BindingSlot slot)
@@ -45,6 +45,7 @@ namespace Darklight
         }
         public static bool CanAssign(BindingSlot slot,string path)
         {
+            if(slot.binding.groups==DarklightMobileInput.BindingGroup)return false;
             if(string.IsNullOrEmpty(path))return true;
             if(IsPadBinding(slot.binding)!=Pad(path))return false;
             if(path.Equals("<Keyboard>/escape",StringComparison.OrdinalIgnoreCase)||path.Equals("<Gamepad>/start",StringComparison.OrdinalIgnoreCase))return false;
@@ -123,7 +124,7 @@ namespace Darklight
             var file=new BindingFile{version=2};
             foreach(var action in Asset)for(int i=0;i<action.bindings.Count;i++)
             {
-                var b=action.bindings[i];if(!b.hasOverrides)continue;
+                var b=action.bindings[i];if(!b.hasOverrides||b.groups==DarklightMobileInput.BindingGroup)continue;
                 file.bindings.Add(new BindingRecord{map=action.actionMap.name,action=action.name,index=i,defaultPath=b.path,path=b.overridePath,interactions=b.overrideInteractions,processors=b.overrideProcessors});
             }
             if(file.bindings.Count==0)PlayerPrefs.DeleteKey(BindingsKey);else PlayerPrefs.SetString(BindingsKey,JsonUtility.ToJson(file));PlayerPrefs.Save();
@@ -141,7 +142,7 @@ namespace Darklight
                         var action=Asset.FindActionMap(record.map)?.FindAction(record.action);if(action==null)continue;
                         int index=record.index;
                         bool previousDriftDefault=action.name=="AbyssDrift"&&record.defaultPath=="<Gamepad>/rightShoulder"&&index==1&&action.bindings.Count>1&&action.bindings[1].path=="<Gamepad>/dpad/up";
-                        if(index<0||index>=action.bindings.Count||action.bindings[index].path!=record.defaultPath&&!previousDriftDefault)continue;
+                        if(index<0||index>=action.bindings.Count||action.bindings[index].groups==DarklightMobileInput.BindingGroup||action.bindings[index].path!=record.defaultPath&&!previousDriftDefault)continue;
                         action.ApplyBindingOverride(index,new InputBinding{overridePath=record.path=="null"?null:record.path,overrideInteractions=Optional(record.interactions),overrideProcessors=Optional(record.processors)});
                     }
                 }

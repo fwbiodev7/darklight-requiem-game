@@ -42,6 +42,9 @@ namespace Darklight
             gothicWeaponTitle=TextAt(menuRoot,"NomeDoEquipamento",332,104,272,18,8);gothicWeaponTitle.alignment=TextAnchor.MiddleCenter;gothicWeaponTitle.font=menuHeadingFont;gothicWeaponTitle.fontSize=16;
             gothicFormTitle=TextAt(menuRoot,"NomeDaForma",420,128,185,28,19);
             gothicFormTitle.font=menuHeadingFont;gothicFormTitle.alignment=TextAnchor.MiddleCenter;
+            gothicFormTitle.rectTransform.sizeDelta=new Vector2(185,48);
+            gothicFormTitle.horizontalOverflow=HorizontalWrapMode.Wrap;
+            gothicFormTitle.resizeTextForBestFit=true;gothicFormTitle.resizeTextMinSize=9;gothicFormTitle.resizeTextMaxSize=14;
             gothicFormCosts=TextAt(menuRoot,"CustoDaForma",429,210,168,31,11);
             gothicFormCosts.font=menuReadingFont;
             for(int i=0;i<creditHeadings.Length;i++)
@@ -232,7 +235,7 @@ namespace Darklight
             if (!FormHasLightChain(Form, (DarklightWeaponId)index))
             {
                 gothicWeaponTitle.text = "ESPADA MÍSTICA";
-                bodyText.text = "SOBERANO DOS FIOS\n\n" + lab.Input.BindingLabel("Heavy") + ": TIME SEVERANCE\n" +
+                bodyText.text = "DEUS DAS LINHAS TEMPORAIS\n\n" + lab.Input.BindingLabel("Heavy") + ": TIME SEVERANCE\n" +
                     lab.Input.BindingLabel("WeaponSpecial") + ": ESPECIAL DA ARMA\n\nConsulte COMBOS E ESPECIAIS para os comandos.";
             }
         }
@@ -248,10 +251,10 @@ namespace Darklight
             else if(selectable)art=OnlyUltimateLokiForm?DarklightStoriesBank.Preview:null;
             if(art==null&&selectable)DarklightOfficialTransitionBank.TryPose(form,1f,out art);
             gothicFormArt.sprite=art;gothicFormArt.enabled=art!=null;
-            gothicFormTitle.text=OnlyUltimateLokiForm&&selectable?"SOBERANO DOS FIOS":selectable?DarklightPlayableScope.FormName(form):form==0?"NORMAL":"VOLTAR";
+            gothicFormTitle.text=OnlyUltimateLokiForm&&selectable?"DEUS DAS LINHAS TEMPORAIS":selectable?DarklightPlayableScope.FormName(form):form==0?"NORMAL":"VOLTAR";
             gothicFormCosts.text=selectable?
                 "◈  Duração mínima   "+(TransformationDuration(Progress.mastery)/60f).ToString("0.#")+" min\n◈  Custo   60 de sangue":"";
-            bodyText.text=OnlyUltimateLokiForm&&selectable?"Desperta a forma definitiva do Tecelão do Véu: Espada Mística e magia temporal.":
+            bodyText.text=OnlyUltimateLokiForm&&selectable?"Desperta a forma definitiva do Deus das Linhas Temporais: Espada Mística e magia temporal.":
                 form==1?"Libera o instinto de Fabius e aumenta o poder de combate.":
                 form>1&&selectable?"Desperta o estágio final da transformação de Fabius.":
                 form==0?"Retorne à forma base de Fabius.":"Voltar ao registro de Fabius.";

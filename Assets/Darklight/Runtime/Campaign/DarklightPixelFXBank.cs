@@ -122,6 +122,11 @@ namespace Darklight
 
         static EffectProfile GetProfile(string key) => key switch
         {
+            // Original gold lightning; the strike remains vertical at its bottom anchor.
+            "thunder-strike" => new(3f, 1f, .40f, false),
+            "thunder-ground" => new(1.9f, 1f, .40f, false),
+            "thunder-dodge" => new(1.35f, 1f, .30f, true),
+            "thunder-trail" => new(1.9f, 1f, .30f, true),
             // Light impacts & sparks: crisp, compact, fast.
             "hit-spark"      => new(1.15f, 1.45f, 0.34f, true),
             "hit-flash"      => new(0.95f, 1.60f, 0.24f, false),
@@ -233,6 +238,11 @@ namespace Darklight
             RegisterVeil("arc065-hit",42);
             RegisterVeil("arc065-heavy",34);
             RegisterVeil("arc065-break",38);
+            RegisterVeil("thunder-strike",30);
+            catalog["thunder-strike"].pivotY = 0f;
+            RegisterVeil("thunder-ground",30);
+            RegisterVeil("thunder-dodge",40);
+            RegisterVeil("thunder-trail",40);
             var text = DarklightDeliveryAssets.Load<TextAsset>(ManifestResource);
             if (text == null) return;
             var manifest = JsonUtility.FromJson<Manifest>(text.text);

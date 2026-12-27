@@ -108,7 +108,7 @@ namespace Darklight
             Button("NORMAL",()=>{StopPower();Close();});
             if(OnlyUltimateLokiForm)
             {
-                Button("SOBERANO DOS FIOS [EQUIPADO]",()=>{Progress.preferredForm=DarklightPlayableScope.FinalForm;SaveCheckpoint();RefreshPanel();});
+                Button("DEUS DAS LINHAS TEMPORAIS [EQUIPADO]",()=>{Progress.preferredForm=DarklightPlayableScope.FinalForm;SaveCheckpoint();RefreshPanel();});
             }
             else
             {

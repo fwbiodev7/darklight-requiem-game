@@ -43,8 +43,8 @@ namespace Darklight
 
         public bool RecordAwardUnlocked(int index)
         {
-            if (index < 0 || index >= 25) return false;
-            if (awardDates == null || awardDates.Length < 25) Array.Resize(ref awardDates, 25);
+            if (index < 0 || index >= 28) return false;
+            if (awardDates == null || awardDates.Length < 28) Array.Resize(ref awardDates, 28);
             if (!string.IsNullOrEmpty(awardDates[index])) return false;
             awardDates[index] = DateTime.Now.ToString("yyyy-MM-dd");
             lastAwardIndex = index;
@@ -103,6 +103,7 @@ namespace Darklight
 
         static DarklightAwardRarity AwardRarity(int n)
         {
+            if (n >= 25) return n == 27 ? DarklightAwardRarity.Lendaria : DarklightAwardRarity.Epica;
             if (n == 24) return DarklightAwardRarity.Suprema;
             if (n == 23 || n == 9 || n == 19) return DarklightAwardRarity.Lendaria;
             if (n == 22 || n == 8 || n == 18 || n == 7) return DarklightAwardRarity.Epica;
@@ -113,6 +114,7 @@ namespace Darklight
 
         static string AwardCategory(int n)
         {
+            if (n >= 25) return "LEGADOS DIVINOS";
             if (n < 10) return "DESAFIOS";
             if (n < 20) return "EXPLORAÇÃO";
             if (n < 24) return "ASCENSÃO";
@@ -122,15 +124,16 @@ namespace Darklight
         static bool IsSecretAward(int n) => n >= 20 && n <= 22;
 
         static string AwardName(int n) =>
-            n < 10 ? DarklightChallengeCatalog.Names[n] : n < 20 ? "Relíquia de " + DarklightStory.Places[n - 10] : Goals[n - 20];
+            n >= 25 ? DarklightDivineLore.Awards[n - 25] : n < 10 ? DarklightChallengeCatalog.Names[n] : n < 20 ? "Relíquia de " + DarklightStory.Places[n - 10] : Goals[n - 20];
 
         static string AwardTask(int n) =>
-            n < 10 ? DarklightChallengeCatalog.Tasks[n] : n < 20 ? "Encontre a relíquia do capítulo " + (n - 9) + "." : Tasks[n - 20];
+            n >= 25 ? DarklightDivineLore.Tasks[n - 25] : n < 10 ? DarklightChallengeCatalog.Tasks[n] : n < 20 ? "Encontre a relíquia do capítulo " + (n - 9) + "." : Tasks[n - 20];
 
-        static string AwardReward(int n) => n == 24 ? "Recompensa: Menu Obsidiana Dourada" : n == 19 ? "Recompensa: +1 Elixir / Registro" : "";
+        static string AwardReward(int n) => n == 25 ? "Legado: Deus das Linhas Temporais" : n == 26 ? "Legado: Deus da Trovoada e Martelo da Trovoada Eterna" : n == 24 ? "Recompensa: Menu Obsidiana Dourada" : n == 19 ? "Recompensa: +1 Elixir / Registro" : "";
 
         static string AwardDisplayLore(int n)
         {
+            if (n >= 25) return DarklightDivineLore.Tasks[n - 25];
             if (n < 10) return DarklightChallengeCatalog.Tasks[n];
             if (n < 20) return "Fragmento preservado em " + DarklightStory.Places[n - 10] + ".";
             return GoalLore[n - 20];
@@ -140,9 +143,9 @@ namespace Darklight
         Text awardName, awardInfo, awardStatus, awardMeta, awardProgressText, toastKicker, toastTitle, toastDesc;
         Image awardFill, toastAccent, toastTop, toastBottom, featuredBorder;
         RawImage toastMedal, featuredMedal;
-        readonly RectTransform[] nodes = new RectTransform[25];
-        readonly Image[] rims = new Image[25];
-        readonly Image[] nodeFrames = new Image[25];
+        readonly RectTransform[] nodes = new RectTransform[28];
+        readonly Image[] rims = new Image[28];
+        readonly Image[] nodeFrames = new Image[28];
         int indexAward, awardMask, awardCount, queued, observed, toastIndex, lastAwardFocus = -1;
         float awardTime, repeatAward, toastTime, toastDuration = 3f, treeZoom = 1f;
         Vector2 treePan;
@@ -167,7 +170,7 @@ namespace Darklight
         }
 
         Texture2D medalSheet;
-        static Rect MedalUV(int i) => new Rect(i % 5 * .2f + .003f, (4 - i / 5) * .2f + .003f, .194f, .194f);
+        static Rect MedalUV(int i) { i = Mathf.Min(i,24); return new Rect(i % 5 * .2f + .003f, (4 - i / 5) * .2f + .003f, .194f, .194f); }
 
         void FrameAwards(float top, float bottom)
         {
@@ -196,7 +199,7 @@ namespace Darklight
         internal void ShowAwards()
         {
             var data = panel == "Main" ? DarklightProgress.Load() : Progress;
-            awardMask = data?.AchievementMask ?? 0;
+            awardMask = (data?.AchievementMask ?? 0) | (data?.DivineAchievementMask ?? 0);
             awardCount = data?.Earned ?? 0;
             lastAwardFocus = data?.lastAwardIndex ?? -1;
             awardsOpen = true; awardTime = 0; treeZoom = 1f; treePan = new Vector2(0f, 53f);
@@ -246,7 +249,7 @@ namespace Darklight
             var tree = RectAt(treeViewport, "Ramos", 0, 0, 640, 360).gameObject.AddComponent<AwardTree>();
             tree.mask = awardMask; tree.raycastTarget = false;
 
-            int visibleNodes = awardCount == 24 ? 25 : 24;
+            int visibleNodes = 28;
             for (int i = 0; i < visibleNodes; i++)
             {
                 var pos = AwardTree.Point(i);
@@ -265,7 +268,7 @@ namespace Darklight
                 var glyph = RectAt(nodes[i], "Selo", 15 - size / 2, 15 - size / 2, size, size).gameObject.AddComponent<AchievementIcon>();
                 glyph.rarityColor = RarityColors[(int)rarity];
                 glyph.isRecent = (i == lastAwardFocus && Unlocked(i));
-                if (medalSheet)
+                if (medalSheet && i < 25)
                 {
                     var icon = glyph.gameObject.transform;
                     var raw = RectAt(icon, "Medalhão", 0, 0, size, size).gameObject.AddComponent<RawImage>();
@@ -304,7 +307,7 @@ namespace Darklight
         void UpdateAwardSelection()
         {
             var data = panel == "Main" ? DarklightProgress.Load() : Progress;
-            int visibleNodes = awardCount == 24 ? 25 : 24;
+            int visibleNodes = 28;
             for (int i = 0; i < visibleNodes; i++)
             {
                 bool sel = i == indexAward;
@@ -320,6 +323,7 @@ namespace Darklight
 
             featuredBorder.color = unlocked ? rCol : new Color(.38f, .42f, .48f);
             featuredMedal.uvRect = MedalUV(indexAward);
+            featuredMedal.enabled = medalSheet != null && indexAward < 25;
             featuredMedal.color = unlocked ? Color.white : (hiddenSecret ? new Color(.16f, .18f, .24f) : Color.gray);
 
             awardName.color = unlocked ? rCol : Brass;
@@ -347,7 +351,7 @@ namespace Darklight
                     ? $"RELÍQUIAS\n{CountBits(awardMask, 10, 10)} / 10\n{(unlocked ? "1 / 1" : "0 / 1")}"
                     : indexAward == 24
                         ? $"CONCLUSÃO\n{awardCount} / 24\n{awardCount * 100 / 24}%"
-                        : $"ASCENSÃO\n{CountBits(awardMask, 20, 4)} / 4\n{(unlocked ? "1 / 1" : "0 / 1")}";
+                        : indexAward >= 25 ? $"LEGADOS DIVINOS\n{CountBits(awardMask, 25, 3)} / 3" : $"ASCENSÃO\n{CountBits(awardMask, 20, 4)} / 4\n{(unlocked ? "1 / 1" : "0 / 1")}";
             awardProgressText.text = prog + (treeZoom > 1.01f ? "\n[Z] 1x" : "\n[Z] ZOOM");
         }
 
@@ -386,7 +390,7 @@ namespace Darklight
                 else if (scroll < -0.1f) treeZoom = Mathf.Max(1f, treeZoom - 0.15f);
             }
 
-            int visibleNodes = awardCount == 24 ? 25 : 24;
+            int visibleNodes = 28;
             int old = indexAward;
             if (mouse != null && (click || mouse.delta.ReadValue().sqrMagnitude > 0))
                 for (int i = 0; i < visibleNodes; i++) if (Over(nodes[i])) indexAward = i;
@@ -472,17 +476,17 @@ namespace Darklight
             if (observedProfile != Progress)
             {
                 observedProfile = Progress;
-                observed = Progress?.AchievementMask ?? 0;
+                observed = (Progress?.AchievementMask ?? 0) | (Progress?.DivineAchievementMask ?? 0);
                 queued = 0; toastTime = 0;
                 if (awardToast) awardToast.gameObject.SetActive(false);
             }
             if (Progress == null || Training || previewMode) return;
-            int current = Progress.AchievementMask;
+            int current = Progress.AchievementMask | Progress.DivineAchievementMask;
             int newlyUnlocked = current & ~observed;
-            if (current == 0xffffff && observed != 0xffffff) newlyUnlocked |= 1 << 24;
+            if ((current & 0xffffff) == 0xffffff && (observed & 0xffffff) != 0xffffff) newlyUnlocked |= 1 << 24;
             if (newlyUnlocked != 0)
             {
-                for (int b = 0; b < 25; b++)
+                for (int b = 0; b < 28; b++)
                     if ((newlyUnlocked & (1 << b)) != 0) Progress.RecordAwardUnlocked(b);
                 SaveCheckpoint();
             }
@@ -521,7 +525,7 @@ namespace Darklight
                 }
 
                 if (!medalSheet) medalSheet = DarklightDeliveryAssets.Load<Texture2D>("Darklight/Rendering/Medals31");
-                if (medalSheet) { medalSheet.filterMode = FilterMode.Point; toastMedal.texture = medalSheet; toastMedal.uvRect = MedalUV(toastIndex); toastMedal.enabled = true; toastIcon.medallion = true; }
+                if (medalSheet && toastIndex < 25) { medalSheet.filterMode = FilterMode.Point; toastMedal.texture = medalSheet; toastMedal.uvRect = MedalUV(toastIndex); toastMedal.enabled = true; toastIcon.medallion = true; }
                 else { toastMedal.enabled = false; toastIcon.medallion = false; }
 
                 toastAccent.color = rCol;
@@ -579,6 +583,7 @@ namespace Darklight
         static readonly int[] parents = { 20, 0, 1, 2, 0, 4, 5, 4, 7, 8 };
         public static Vector2 Point(int i)
         {
+            if (i >= 25) return i == 25 ? new Vector2(278,219) : i == 26 ? new Vector2(362,219) : new Vector2(362,176);
             if (i >= 20) return new Vector2(320, 227 - (i - 20) * 36);
             var p = branch[i % 10]; return i < 10 ? p : new Vector2(640 - p.x, p.y);
         }
@@ -680,7 +685,7 @@ namespace Darklight
                     Dot((x + 8.5f) * u, (y + 8.5f) * u, u, c);
                 }
             float step = r.width / 15;
-            for (int i = 0; i < 64; i++) if ((seals[id] & (1UL << i)) != 0)
+            for (int i = 0; i < 64; i++) if ((seals[id % seals.Length] & (1UL << i)) != 0)
                     Dot((i % 8 + 3.5f) * step, (i / 8 + 3.5f) * step, step, Color.Lerp(color, Color.white, i / 8 * .055f));
             if (pulse > 0) for (int i = 0; i < 7; i++)
                 {

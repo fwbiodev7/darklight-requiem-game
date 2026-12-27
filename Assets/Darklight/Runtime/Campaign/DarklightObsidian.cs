@@ -36,7 +36,7 @@ namespace Darklight
                 goldHint.alignment=TextAnchor.MiddleCenter;
             }
             goldHint.gameObject.SetActive(true);
-            goldHint.text="<  "+(titleTheme==0?"ORIGINAL":titleTheme==1?"DEUS DAS HISTÓRIAS":"OBSIDIANA DOURADA")+"  >"+(titleTheme==2?"    R / Y  REVER":"");
+            goldHint.text="<  "+(titleTheme==0?"ORIGINAL":titleTheme==1?"DEUS DAS LINHAS TEMPORAIS":"OBSIDIANA DOURADA")+"  >"+(titleTheme==2?"    R / Y  REVER":"");
             if(goldArt!=null)
             {
                 goldArt.transform.SetAsLastSibling();

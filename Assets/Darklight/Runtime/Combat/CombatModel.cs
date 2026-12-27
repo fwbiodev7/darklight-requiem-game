@@ -25,8 +25,9 @@ namespace Darklight
         public int Branch { get;private set; }
         public int FormStyle {get;set;}
         public bool StoriesSkin {get;set;}
+        public bool HammerSkin => loadout?.weapon == DarklightDivineHammerProfile.WeaponIndex;
         /// <summary>
-        /// A form that answers only with the heavy sweep and the weapon special. Ultimate Loki
+        /// A form that answers only with the heavy sweep and the weapon special. God of Timelines
         /// has no light chain; the flag is set by the owner and never changes reach or cadence.
         /// </summary>
         bool lightChainSuppressed;
@@ -49,7 +50,7 @@ namespace Darklight
             }
         }
         public bool Invulnerable => State == CombatState.Dodge && StateTime >= .02f && StateTime < (FormStyle==2?.21f:FormStyle==1?.18f:.19f);
-        public bool PerfectParry => State == CombatState.Parry && StateTime < .14f;
+        public bool PerfectParry => State == CombatState.Parry && (HammerSkin || StateTime < .14f);
         public float SkillRemaining => Mathf.Max(0, skillReady - Clock);
         public float AttackDamage => Attack == null ? 0 : Attack.damage * (Attack.kind == StrikeKind.Heavy ? 1 + ComboCount * .15f : 1);
         CombatLoadout loadout;
@@ -76,6 +77,20 @@ namespace Darklight
         public void Tick(float delta, CombatInput input, float attackSpeed = 1)
         {
             ActiveThisTick = false;ContactPulses=0;
+            if (HammerSkin)
+            {
+                FormStyle = 0;
+                attackSpeed = 1f;
+                // A press starts one committed strike. Holding and recovery presses never queue a combo.
+                input.heavyPressed = State == CombatState.Neutral && (input.lightPressed || input.heavyPressed);
+                input.lightPressed = input.lightHeld = input.lightReleased = false;
+                input.heavyHeld = false;
+                input.heavyReleased = true;
+                input.skillPressed = input.aerialPressed = input.weaponSpecialPressed = false;
+                ClearQueue();
+                pendingSkill = pendingAerial = pendingWeaponSpecial = false;
+                ComboCount = 0;
+            }
             if (State != CombatState.Dead)
             {
                 if(input.lightPressed && !LightChainSuppressed)Queue(StrikeKind.Light,delta);
@@ -200,6 +215,7 @@ namespace Darklight
         }
         void BeginAttack(AttackDefinition attack)
         {
+            if (HammerSkin && attack != loadout.heavy) return;
             if (attack == null || (LightChainSuppressed && attack.kind == StrikeKind.Light)) return;
             Attack = attack; State = CombatState.Attack; StateTime = 0;contactFinished=false;
             // Starting the selected move consumes competing earlier commands.
@@ -210,7 +226,7 @@ namespace Darklight
         public bool TryMountedFollowup(AttackDefinition expected,AttackDefinition next)=>TryWeaponFollowup(expected,next);
         public bool TryWeaponFollowup(AttackDefinition expected,AttackDefinition next)
         {
-            if(loadout.weapon!=3||State!=CombatState.Attack||Attack!=expected||expected==null||next==null||ActiveThisTick||StateTime<expected.startup+expected.active)return false;
+            if(HammerSkin||loadout.weapon!=3||State!=CombatState.Attack||Attack!=expected||expected==null||next==null||ActiveThisTick||StateTime<expected.startup+expected.active)return false;
             if(next.kind==StrikeKind.Skill){if(Clock<skillReady)return false;skillReady=Clock+Mathf.Max(3,next.cooldown);}
             ClearQueue();BeginAttack(next);Motion=Vector2.zero;return true;
         }
@@ -224,6 +240,7 @@ namespace Darklight
         }
         public bool TriggerSwitchStrike(AttackDefinition strike, Vector2 aim = default)
         {
+            if (HammerSkin) return false;
             if (strike == null || (LightChainSuppressed && strike.kind == StrikeKind.Light)) return false;
             if (aim.sqrMagnitude > .04f) Facing = aim.normalized;
             BeginAttack(strike);
@@ -233,16 +250,16 @@ namespace Darklight
         // Contextual air moves obey the same committed contact and recovery windows.
         public bool TryAirFollowup(AttackDefinition next, CombatInput input)
         {
-            if(next==null||(LightChainSuppressed && next.kind==StrikeKind.Light)||State!=CombatState.Neutral&&
+            if(HammerSkin||next==null||(LightChainSuppressed && next.kind==StrikeKind.Light)||State!=CombatState.Neutral&&
                 !(State==CombatState.Attack&&AttackConnected&&!ActiveThisTick&&StateTime>=Attack.startup+Attack.active+Attack.recovery*.12f))return false;
             Face(input);ClearQueue();BeginAttack(next);Motion=Vector2.zero;return true;
         }
         public void FinishAttackContact(){if(State!=CombatState.Attack||Attack==null)return;contactFinished=true;StateTime=Mathf.Max(StateTime,Attack.startup+Attack.active);ActiveThisTick=false;ContactPulses=0;Motion=Vector2.zero;}
         public bool Defend()
         {
-            if (Invulnerable) { if (!StoriesSkin && StateTime <= .14f) counterUntil = Mathf.Max(counterUntil, Clock + .65f); return true; }
+            if (Invulnerable) { if (!StoriesSkin && !HammerSkin && StateTime <= .14f) counterUntil = Mathf.Max(counterUntil, Clock + .65f); return true; }
             if (!PerfectParry) return false;
-            if (!StoriesSkin) counterUntil = Clock + .8f;
+            if (!StoriesSkin && !HammerSkin) counterUntil = Clock + .8f;
             return true;
         }
         public bool Defend(Vector2 towardAttacker)

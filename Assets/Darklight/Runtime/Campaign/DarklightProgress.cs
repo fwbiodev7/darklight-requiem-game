@@ -50,7 +50,8 @@ namespace Darklight
         {
             try
             {
-                return File.Exists(CosmeticPath) && File.ReadAllText(CosmeticPath).Trim()=="1" ? 1 : 0;
+                return File.Exists(CosmeticPath) && int.TryParse(File.ReadAllText(CosmeticPath).Trim(), out int selected)
+                    && selected >= 0 && selected <= 2 ? selected : 0;
             }
             catch (IOException) { return 0; }
             catch (UnauthorizedAccessException) { return 0; }
@@ -61,7 +62,7 @@ namespace Darklight
             string path=CosmeticPath;
             Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
             string temp=path+".tmp";
-            File.WriteAllText(temp,selected==1?"1":"0");
+            File.WriteAllText(temp,(selected >= 0 && selected <= 2 ? selected : 0).ToString(System.Globalization.CultureInfo.InvariantCulture));
             if(File.Exists(path))ReplaceWithTransientRetry(temp,path,null);
             else File.Move(temp,path);
         }
@@ -86,6 +87,7 @@ namespace Darklight
             legacyTitleUnlocked = HasCompletedCampaign(this) || HasCompletedCampaign(primary)
                 || HasCompletedCampaign(ReadSaveFile(Path + ".bak"));
             var recovery=ReadSaveFile(Path+".bak");
+            PreserveDivineLegacy(primary,recovery);
             obsidianUnlocked=ObsidianAvailable || primary?.ObsidianAvailable==true || recovery?.ObsidianAvailable==true;
             obsidianSeen=obsidianUnlocked && (obsidianSeen || primary?.obsidianSeen==true || recovery?.obsidianSeen==true);
             // An unreadable primary must never replace a working recovery copy.

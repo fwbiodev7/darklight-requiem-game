@@ -15,7 +15,7 @@ namespace Darklight.Tests
             for (int i=0;i<10;i++) { original.relics[i]=true;original.stageResults[i]=new DarklightStageResult { completed=true };original.awardDates[i]="2026-12-20"; }
             original.awardDates[10]="2026-12-21";original.awardDates[24]="2026-12-22";
             var restored=DarklightProgress.Decode(JsonUtility.ToJson(original));
-            Assert.That(restored.version,Is.EqualTo(3));Assert.That(restored.challengeMask,Is.Zero);
+            Assert.That(restored.version,Is.EqualTo(DarklightProgress.CurrentVersion));Assert.That(restored.challengeMask,Is.Zero);
             Assert.That(restored.AchievementMask,Is.EqualTo(0xfffc00));Assert.That(restored.Earned,Is.EqualTo(14));
             Assert.That(restored.ObsidianAvailable,Is.True);Assert.That(restored.stageResults[3].completed,Is.True);
             Assert.That(restored.legacyChapterAwardDates[3],Is.EqualTo("2026-12-20"));Assert.That(restored.GetAwardDate(3),Is.Null);
@@ -123,7 +123,7 @@ namespace Darklight.Tests
             {
                 System.IO.File.WriteAllText(path,"{}");System.IO.File.WriteAllText(path+".bak",original);
                 var loaded=DarklightProgress.LoadFromPath(path);
-                Assert.That(loaded.version,Is.EqualTo(3));Assert.That(loaded.chapter,Is.EqualTo(3));Assert.That(loaded.challengeMask,Is.Zero);
+                Assert.That(loaded.version,Is.EqualTo(DarklightProgress.CurrentVersion));Assert.That(loaded.chapter,Is.EqualTo(3));Assert.That(loaded.challengeMask,Is.Zero);
                 Assert.That(loaded.legacyChapterAwardDates[0],Is.EqualTo("2026-12-02"));
                 Assert.That(System.IO.File.ReadAllText(path+".bak"),Is.EqualTo(original));
                 Assert.That(System.IO.File.ReadAllText(path),Is.EqualTo("{}"));

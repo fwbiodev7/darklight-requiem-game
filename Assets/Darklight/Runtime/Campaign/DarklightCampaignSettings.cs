@@ -27,11 +27,14 @@ namespace Darklight
             skinPreview=ImageAt(menuRoot,"PreviaVisualAnimada",330,105,112,201,null);skinPreview.preserveAspect=true;skinPreview.material=null;
             skinTitle=TextAt(menuRoot,"NomeVisual",462,105,146,26,12);
             skinTitle.alignment=TextAnchor.MiddleCenter;
+            skinTitle.horizontalOverflow=HorizontalWrapMode.Wrap;
+            skinTitle.resizeTextForBestFit=true;skinTitle.resizeTextMinSize=8;skinTitle.resizeTextMaxSize=12;
             skinTitle.color=new Color(1f,.82f,.58f);
             skinDescription=TextAt(menuRoot,"DescricaoVisual",465,137,140,117,10);
             skinDescription.horizontalOverflow=HorizontalWrapMode.Wrap;
             skinDescription.alignment=TextAnchor.MiddleCenter;
             skinDescription.lineSpacing=1.15f;
+            skinDescription.resizeTextForBestFit=true;skinDescription.resizeTextMinSize=8;skinDescription.resizeTextMaxSize=10;
             skinEquipped=TextAt(menuRoot,"VisualEquipado",462,264,146,24,10);
             skinEquipped.alignment=TextAnchor.MiddleCenter;
             AmbientVolume=PlayerPrefs.GetFloat("Darklight.Ambient",.45f);InterfaceVolume=PlayerPrefs.GetFloat("Darklight.UI",.35f);InitializeAudioPreferences();
@@ -45,36 +48,44 @@ namespace Darklight
             if(skin)
             {
                 int preview=selection>=0&&selection<=3 ? selection : cosmeticSkin;
-                bool available=preview==0||preview==1&&DarklightStoriesBank.Ready;
-                skinPreview.sprite=preview==0?DarklightWeaponRedesignBank.CurrentIdle(0,0):preview==1?DarklightStoriesBank.Preview:null;
+                bool available=CosmeticAvailable(preview);
+                skinPreview.sprite=preview==0?DarklightWeaponRedesignBank.CurrentIdle(0,0):preview==1?DarklightStoriesBank.Preview:preview==2?DarklightThunderBank.Portrait:null;
                 skinPreview.enabled=skinPreview.sprite!=null;
                 // The V3 atlas includes extra transparent space around the idle pose.
                 if(preview==1)PlaceGothic(skinPreview.rectTransform,198,25,304,304);
                 else PlaceGothic(skinPreview.rectTransform,250,97,200,200);
-                LayoutSkinDetails(preview>=2);
+                LayoutSkinDetails(preview>=3);
                 skinTitle.text=SkinNames[preview];
-                skinDescription.text=preview switch
-                {
-                    0=>"Cavaleiro das Jornadas\n\n<color=#E99B89>FORMAS</color>\nRuptura Arcana\nSerafim Carmesim\n\n<color=#E99B89>ALIADA</color>\nLady Arqueira",
-                    1=>"Manto verde e magia temporal\n\n<color=#E99B89>FORMA</color>\nSoberano dos Fios\n\n<color=#E99B89>ALIADA</color>\nLysara",
-                    _=>"Visual em desenvolvimento."
-                };
+                skinDescription.text=SkinDescription(preview);
                 bool equipped=available&&cosmeticSkin==preview;
-                skinEquipped.text=equipped?"EQUIPADA":available?"DISPONÍVEL":"EM BREVE";
+                skinEquipped.text=equipped?SkinText("EQUIPADA","EQUIPPED"):available?SkinText("DISPONÍVEL","AVAILABLE"):SkinText("EM BREVE","COMING SOON");
                 skinEquipped.color=equipped?new Color(.54f,.91f,.73f):new Color(.94f,.82f,.68f);
             }
             foreach(var row in settingsSliders.Values)if(row.slider!=null){int percent=VolumePercent(row.read());row.slider.SetValueWithoutNotify(percent);row.percent.text=percent+"%";}
             if(audioPreferencesDirty&&Time.unscaledTime>=audioSaveAt&&(Mouse.current==null||!Mouse.current.leftButton.isPressed))FlushAudioPreferences();
         }
-        static readonly string[] SkinNames={"FABIUS ORIGINAL","TECELÃO DO VÉU","SOBERANO DA RUÍNA","FABIUS TROVÃO"};
+        static string SkinText(string portuguese,string english) => Application.systemLanguage==SystemLanguage.English?english:portuguese;
+        static readonly string[] PortugueseSkinNames={"FABIUS ORIGINAL","DEUS DAS LINHAS TEMPORAIS","DEUS DA TROVOADA","SOBERANO DA RUÍNA"};
+        static readonly string[] EnglishSkinNames={"ORIGINAL FABIUS","GOD OF TIMELINES","GOD OF THUNDERSTORMS","SOVEREIGN OF RUIN"};
+        static string[] SkinNames => Application.systemLanguage==SystemLanguage.English?EnglishSkinNames:PortugueseSkinNames;
+        public static string CosmeticName(int index,bool english=false) => index>=0&&index<PortugueseSkinNames.Length?(english?EnglishSkinNames:PortugueseSkinNames)[index]:"";
+        static string SkinDescription(int index) => index switch
+        {
+            0=>SkinText("Cavaleiro das Jornadas\n\nFORMAS\nRuptura Arcana\nSerafim Carmesim\n\nALIADA\nLady Arqueira","Knight of Journeys\n\nFORMS\nArcane Rupture\nCrimson Seraph\n\nALLY\nLady Archer"),
+            1=>SkinText("Deus das Linhas Temporais\n\nMagia esmeralda, runas e domínio do tempo.\n\nALIADA\nLysara","God of Timelines\n\nEmerald magic, runes and mastery of time.\n\nALLY\nLysara"),
+            2=>SkinText("Deus da Trovoada\n\nEletricidade dourada e força divina.\n\nARMA\nMartelo da Trovoada Eterna","God of Thunderstorms\n\nGolden lightning and divine strength.\n\nWEAPON\nHammer of Eternal Thunder"),
+            _=>SkinText("Visual em desenvolvimento.","Appearance in development.")
+        };
         void BuildVisualPicker()
         {
-            heading.text="SKINS ESPECIAIS";bodyText.text="";
-            Button(SkinNames[0]+(cosmeticSkin==0?" [EQUIPADA]":""),()=>{TryEquipCosmetic(0);RefreshPanel();});
-            Button(SkinNames[1]+(cosmeticSkin==1?" [EQUIPADA]":""),()=>{TryEquipCosmetic(1);RefreshPanel();},DarklightStoriesBank.Ready);
-            Button(SkinNames[2]+" · EM BREVE",()=>{},false);
-            Button(SkinNames[3]+" · EM BREVE",()=>{},false);
-            Button("VOLTAR",()=>Open(returnPanel));
+            heading.text=SkinText("SKINS ESPECIAIS","SPECIAL SKINS");bodyText.text="";
+            for(int i=0;i<3;i++)
+            {
+                int index=i;
+                Button(SkinNames[index]+(cosmeticSkin==index?SkinText(" [EQUIPADA]"," [EQUIPPED]"):""),()=>{TryEquipCosmetic(index);RefreshPanel();},CosmeticAvailable(index));
+            }
+            Button(SkinNames[3]+SkinText(" · EM BREVE"," · COMING SOON"),()=>{},false);
+            Button(SkinText("VOLTAR","BACK"),()=>Open(returnPanel));
         }
         void SliderRow(string name,Func<float> read,Action<float> write)
         {
@@ -279,6 +290,17 @@ namespace Darklight
 
         void BuildDisplaySettings()
         {
+            if(DarklightMobileQuality.Active)
+            {
+                Button(DarklightMobileQuality.Economy?"ECONOMIA • 30 FPS":"ADAPTATIVO • 60 FPS",() =>
+                {
+                    DarklightMobileQuality.Configure(!DarklightMobileQuality.Economy);
+                    PlayerPrefs.SetInt("Darklight.Mobile.Economy",DarklightMobileQuality.Economy?1:0);
+                    PlayerPrefs.Save();
+                    RefreshPanel();
+                });
+                return;
+            }
             Button("TELA: " + (Screen.fullScreen ? "CHEIA" : "JANELA"), () =>
             {
                 Screen.fullScreen = !Screen.fullScreen;
@@ -305,7 +327,7 @@ namespace Darklight
 
         void ApplySavedVideoPreferences()
         {
-            if(Application.isEditor||DarklightAutomation.Silent)return;
+            if(Application.isEditor||DarklightAutomation.Silent||DarklightMobileQuality.Active)return;
             var args=Environment.GetCommandLineArgs();bool explicitSize=Array.Exists(args,x=>x=="-screen-width"||x=="-screen-height"||x=="-screen-fullscreen");
             if(!explicitSize&&(PlayerPrefs.HasKey("Darklight.Width")||PlayerPrefs.HasKey("Darklight.Fullscreen")))
             {int width=PlayerPrefs.GetInt("Darklight.Width",1280),height=PlayerPrefs.GetInt("Darklight.Height",720);bool valid=Array.Exists(WindowSizes,size=>size.x==width&&size.y==height);Screen.SetResolution(valid?width:1280,valid?height:720,PlayerPrefs.GetInt("Darklight.Fullscreen",0)==1);}

@@ -11,24 +11,29 @@ namespace Darklight
         public int EquippedCosmetic => cosmeticSkin;
         public bool TryEquipCosmetic(int index)
         {
-            if (index<0 || index>1 || index==1&&!DarklightStoriesBank.Ready) return false;
+            if (!CosmeticAvailable(index)) return false;
             if (cosmeticSkin==index) return true;
             try { DarklightProgress.SaveCosmetic(index); }
-            catch (System.IO.IOException) { Notice("Não foi possível salvar a skin."); return false; }
-            catch (UnauthorizedAccessException) { Notice("Não foi possível salvar a skin."); return false; }
+            catch (System.IO.IOException) { Notice(SkinText("Não foi possível salvar a skin.","Unable to save the skin.")); return false; }
+            catch (UnauthorizedAccessException) { Notice(SkinText("Não foi possível salvar a skin.","Unable to save the skin.")); return false; }
             cosmeticSkin=index;
             if(cosmeticSkin==1)
             {
                 if(Progress!=null&&Progress.preferredForm==1)Progress.preferredForm=DarklightPlayableScope.FinalForm;
                 if(Form==1){Form=DarklightPlayableScope.FinalForm;if(Transforming)BeginFormPresentation(Form,true);}
             }
+            Weapons?.RefreshCosmeticCombat();
             RefreshLadyBody();
             return true;
         }
 
+        internal static bool CosmeticAvailable(int index) => index == 0 ||
+            index == 1 && DarklightStoriesBank.Ready || index == 2 && DarklightThunderBank.Ready;
+
         void LoadEquippedCosmetic()
         {
-            cosmeticSkin=DarklightProgress.ReadCosmetic()==1&&DarklightStoriesBank.Ready?1:0;
+            int saved=DarklightProgress.ReadCosmetic();
+            cosmeticSkin=CosmeticAvailable(saved)?saved:0;
             RefreshLadyBody();
         }
 

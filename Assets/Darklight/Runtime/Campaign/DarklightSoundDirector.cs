@@ -33,7 +33,7 @@ namespace Darklight
             nature = Loop("Exterior", Resources.Load<AudioClip>("Darklight/Audio/park_ambience_wind"));
             dungeon = Loop("Veu", Resources.Load<AudioClip>("Darklight/Audio/dungeon_ambient_1"));
             regional = Loop("Regional", null); outgoing = Loop("RegionalTransition", null);
-            reverbZone = gameObject.GetComponent<AudioReverbZone>() ?? gameObject.AddComponent<AudioReverbZone>();
+            if (!TryGetComponent(out reverbZone)) reverbZone = gameObject.AddComponent<AudioReverbZone>();
             reverbZone.minDistance = 40f; reverbZone.maxDistance = 90f; reverbZone.reverbPreset = AudioReverbPreset.Off;
             if (nature != null) nature.reverbZoneMix = 0f;
             if (dungeon != null) dungeon.reverbZoneMix = 0f;

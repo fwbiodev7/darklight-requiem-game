@@ -7,6 +7,7 @@ namespace Darklight
         static Vector3 RenderScale=>Vector3.one*WorldVisualScale;
         public Sprite[] idle,walk,slash,actions,motion;
         Sprite[] baseIdle,baseWalk,baseSlash,baseActions,baseMotion;
+        DarklightThunderEffects thunderEffects;
         bool rock,previewing;int previewForm;WeaponDefinition previewWeapon;
         SpriteRenderer display;CharacterAppearanceSystem appearance;DarklightOriginalVampireView originalForms;
         int trailSerial=-1;float nextTrail,airHeight;
@@ -253,6 +254,8 @@ namespace Darklight
             int activeForm = previewing ? previewForm : game?.PresentedForm ?? 0;
             int fallbackDirection = direction;
             pendingBladeTip=null;
+            bool thunder=!previewing && !riding && game?.EquippedCosmetic==2 && DarklightCombatLab.Instance?.Player?.transform==transform;
+            int thunderPose=0;
             Sprite stories=null;
             bool useStories = !previewing && !riding && skin == 0 && (weapon == 0 || weapon == 2) &&
                 game?.EquippedCosmetic == 1 && DarklightCombatLab.Instance?.Player?.gameObject == gameObject;
@@ -264,7 +267,7 @@ namespace Darklight
             bool formPilot = useStories && weapon == 0 && DarklightStoriesBank.HasFormPilot(storiesForm);
             bool arcanePresentation = useStories && weapon == DarklightRuinFistsProfile.WeaponIndex &&
                 (!game.Transforming || storiesTransition);
-            if (storiesBase || formPilot || arcanePresentation) TrackStoriesWalk(model, movement, presentationDelta ?? DarklightCombatLab.Instance?.CombatDelta ?? 0, ref direction);
+            if (thunder || storiesBase || formPilot || arcanePresentation) TrackStoriesWalk(model, movement, presentationDelta ?? DarklightCombatLab.Instance?.CombatDelta ?? 0, ref direction);
             bool storiesActionTick = model.State != CombatState.Neutral || model.ActiveThisTick;
             bool formMotion = formPilot && !storiesActionTick &&
                 DarklightStoriesBank.TryFormLocomotion(activeForm, direction, storiesMotionGrace > 0,
@@ -312,19 +315,24 @@ namespace Darklight
                     UsesWeaponRedesignSprite = UsesPoseFallback = UsesUserWholeSprite = false;
                 }
             }
+            if(thunder)
+            {
+                selected=DarklightThunderBank.Resolve(direction,model,storiesMotionGrace>0,storiesStride/StoriesStrideLength,out thunderPose);
+                UsesWeaponRedesignSprite=UsesPoseFallback=UsesUserWholeSprite=false;
+            }
             if(!previewing)temporalPresentation=storiesEffects;
             if(selected!=null||currentOnly)display.sprite=selected;
-            display.transform.localScale=RenderScale;display.flipX=!UsesWeaponRedesignSprite&&!DarklightMotorcycleRedesignBank.IsAuthored(selected)&&(locomotionSelected?abyssLocomotion.Mirror:!previewing&&game?.AbyssRider?.Active==true?DarklightAbyssSpriteBank.Mirror(model):UsesUserWholeSprite&&model.Facing.x<-.1f);
+            display.transform.localScale=RenderScale;display.flipX=!thunder&&!UsesWeaponRedesignSprite&&!DarklightMotorcycleRedesignBank.IsAuthored(selected)&&(locomotionSelected?abyssLocomotion.Mirror:!previewing&&game?.AbyssRider?.Active==true?DarklightAbyssSpriteBank.Mirror(model):UsesUserWholeSprite&&model.Facing.x<-.1f);
             display.transform.localRotation=model.State==CombatState.Dead&&(UsesPoseFallback||UsesUserWholeSprite)?Quaternion.Euler(0,0,-75):Quaternion.Euler(0,0,!previewing&&game?.AbyssRider?.MountedPresentation==true?game.AbyssRider.LeanAngle+game.AbyssRider.RunOverPitch:0);
             UsesWholeCharacterSprite=selected!=null&&!UsesUserWholeSprite;
-            bool authored=special||DarklightWeaponRedesignBank.IsAuthored(display.sprite)||DarklightMotorcycleRedesignBank.IsAuthored(display.sprite)||DarklightFabiusFormsBank.IsAuthored(display.sprite);
+            bool authored=thunder||special||DarklightWeaponRedesignBank.IsAuthored(display.sprite)||DarklightMotorcycleRedesignBank.IsAuthored(display.sprite)||DarklightFabiusFormsBank.IsAuthored(display.sprite);
             display.color=authored?Color.white:model.State==CombatState.Hurt?new Color(1,.4f,.4f):model.State==CombatState.Parry?new Color(.7f,.8f,1):Color.white;
             display.sortingOrder=DarklightSorting.OrderForY(transform.position.y);appearance?.Present(display,direction,skin,game?.Form??0,model);
             originalForms??=GetComponent<DarklightOriginalVampireView>()??gameObject.AddComponent<DarklightOriginalVampireView>();
             originalForms.Present(display,skin,0,direction,previewing?previewForm:game?.PresentedForm??0,model.Clock,model.State==CombatState.Dead,UsesUserWholeSprite||UsesWholeCharacterSprite,model.State==CombatState.Dodge,!previewing,formMotion || formAction || storiesTransition || (storiesForm > 0 && (arcaneMotion || arcaneAction || arcaneSafeHold)));
             DarklightCanonicalComplexion.Apply(display,model.State!=CombatState.Dead);
             if(model.State!=CombatState.Dead)DarklightAbyssSpriteBank.ApplyWholeOwnership(display);
-            if(!previewing){pendingParticleModel=model;pendingParticleWeapon=weapon;pendingParticleForm=activeForm;}
+            if(!previewing){pendingParticleModel=thunder?null:model;pendingParticleWeapon=weapon;pendingParticleForm=activeForm;}
             DarklightWeaponRedesignBank.ApplyAuthoredOwnership(display,special);
             DarklightMotorcycleRedesignBank.ApplyOwnership(display);
             DarklightFabiusFormsBank.ApplyOwnership(display);
@@ -365,6 +373,14 @@ namespace Darklight
             PresentMantle(mantleIdle, direction, model.Clock,
                 storiesBase && special && weapon == 0 && !storiesTransition ? DarklightStoriesBank.CutStance(direction,model) :
                 arcaneAction && !storiesTransition ? UnarmedReaction(model, storiesDeath.Progress * DarklightDeathReversion.Duration) : Vector4.zero);
+            if(combatTrail.gameObject.activeSelf==thunder)combatTrail.gameObject.SetActive(!thunder);
+            if(thunder)
+            {
+                thunderEffects??=new DarklightThunderEffects();
+                thunderEffects.Present(display,model,direction,thunderPose);
+                return;
+            }
+            thunderEffects?.Clear();
             combatTrail.Reveal = storiesReveal;
             if(!storiesEffects)combatTrail.Present(display,weapon,model,previewing?previewForm:game?.PresentedForm??0);
             if(model.ActiveThisTick&&trailSerial!=model.AttackSerial)

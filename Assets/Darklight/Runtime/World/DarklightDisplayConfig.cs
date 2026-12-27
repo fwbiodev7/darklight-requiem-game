@@ -11,6 +11,14 @@ namespace Darklight
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void InitializeDisplay()
         {
+            if (DarklightMobileQuality.Active)
+            {
+                Screen.autorotateToPortrait = Screen.autorotateToPortraitUpsideDown = false;
+                Screen.autorotateToLandscapeLeft = Screen.autorotateToLandscapeRight = true;
+                Screen.orientation = ScreenOrientation.AutoRotation;
+                DarklightMobileQuality.Configure(PlayerPrefs.GetInt("Darklight.Mobile.Economy",SystemInfo.systemMemorySize<4096?1:0)!=0);
+                return;
+            }
             // Unlock FPS cap to match high refresh rate gaming monitors (up to 144/240Hz)
             Application.targetFrameRate = Screen.currentResolution.refreshRateRatio.value > 0 
                 ? Mathf.RoundToInt((float)Screen.currentResolution.refreshRateRatio.value) 

@@ -21,15 +21,15 @@
 ## Destaques das Últimas Atualizações (`0.6` → `0.6.4-pre`)
 
 ### Gothic Eclipse HD Rendering 2.0 (`0.6.4-pre`)
-- **Normal Map Pipeline global (`294/294` validados em BC5):** integração do algoritmo open source [`Hugo-Dz/spritefusion-sprite-normals`](https://github.com/Hugo-Dz/spritefusion-sprite-normals) (**MIT**) cobrindo **todos os 10 mapas (`01`–`10`)** e **16 planilhas 8-direções** do Deus das Histórias (`3904×1952`).
+- **Normal Map Pipeline global (`294/294` validados em BC5):** integração do algoritmo open source [`Hugo-Dz/spritefusion-sprite-normals`](https://github.com/Hugo-Dz/spritefusion-sprite-normals) (**MIT**) cobrindo **todos os 10 mapas (`01`–`10`)** e **16 planilhas 8-direções** do Deus das Linhas Temporais (`3904×1952`).
 - **Compressão BC5 (-75% VRAM):** erro angular médio `< 0,03°` com reconstrução automática de `Z` no shader `RemasterSpriteLit.shader` e carregamento sob demanda (LRU máx. 4 planilhas).
 - **Material Evolution 1.0 & Living World 2.0:** perfis individuais por mapa e classificação automática de materiais em runtime (`metal/Katana`, `pedra molhada`, `madeira`, `tecido`, `vegetação` com `_WindSway`, `magia` emissiva), além de água pixel art reativa (`ReactiveWaterHD`), feixes direcionais únicos e luz indireta econômica (`IndirectBounceHD`).
-- **Ultimate Loki Power Evolution:** aura esmeralda dinâmica (6 fios temporais + 7 fragmentos rúnicos), `ContactLight` esmeralda na transformação e impactos arcanos, e ressonância luminosa no ambiente.
+- **Deus das Linhas Temporais Power Evolution:** aura esmeralda dinâmica (6 fios temporais + 7 fragmentos rúnicos), `ContactLight` esmeralda na transformação e impactos arcanos, e ressonância luminosa no ambiente.
 - **Opções gráficas escaláveis:** `Normal Maps (HD Pixel)`, `Força do Relevo (0%–150%)` e `HD Pixel (Global 10 Mapas)` em *Opções → Vídeo / Gráficos*.
 - **Benchmark RTX 3050 (`1920×1080`):** build `2,85 GB` (`-0,08 GB` vs `0.6.3`), VRAM `3212 MB` (`-113 MB` vs `0.6.3`), RAM `851,9 MB`, GPU `66%`, `0` erros no `Player.log`.
 
 <p align="center">
-  <img src="Docs/Images/Showcase064/ultimate-loki-064.gif" alt="Ultimate Loki — Aura Esmeralda e Golpe Pesado 0.6.4" width="68%" />
+  <img src="Docs/Images/Showcase064/ultimate-loki-064.gif" alt="Deus das Linhas Temporais — Aura Esmeralda e Golpe Pesado 0.6.4" width="68%" />
 </p>
 
 ### Árvore de Conquistas 2.0 (`0.6.3-pre`)
@@ -55,7 +55,7 @@
 ### PixelFX Evolution — 48 Efeitos Exclusivos (`0.6.1` → `0.6.2-pre`)
 - Integração de **48 efeitos distintos** do catálogo [`patch-gg/pixelfx`](https://github.com/patch-gg/pixelfx) (**MIT**), empacotados em `darklight-surfaces` (`8,64 MB`, `FilterMode.Point`, escala estritamente uniforme).
 - **Zero sobreposição visual:** na `0.6.2`, emissores antigos de impacto, corte e faísca foram substituídos exclusivamente pelo PixelFX (preservando iluminação de contato e impulso de câmera).
-- **Cobertura completa:** Katana Normal, Punhos & Grevas Abissais, Defesa/Parry, Ruptura, Serafim Carmesim, Deus das Histórias (esmeralda & dourado), Lucius (Normal e Arconte), transformações, habilidades de forma, esquiva, ambiente dos 10 mapas, cura/elixir, level-up e conquistas.
+- **Cobertura completa:** Katana Normal, Punhos & Grevas Abissais, Defesa/Parry, Ruptura, Serafim Carmesim, Deus das Linhas Temporais (esmeralda & dourado), Lucius (Normal e Arconte), transformações, habilidades de forma, esquiva, ambiente dos 10 mapas, cura/elixir, level-up e conquistas.
 - **Licença Leira PixelFX auditada** em `Docs/Darklight/ThirdParty/LeiraPixelFX/` (1.046 efeitos verificados no catálogo oficial `beta-1.7.78`).
 
 <p align="center">
@@ -81,7 +81,7 @@
 
 ## Histórico de Versões Recentes
 
-- **`0.6.4-pre`** — **Gothic Eclipse HD Rendering 2.0**: 294 Normal Maps (BC5, `-75%` VRAM) nos 10 mapas e 8 direções, perfis visuais individuais por região, `Material Evolution 1.0`, `Living World 2.0` (`_WindSway` + vento global), água pixel art reativa e **Ultimate Loki** esmeralda.
+- **`0.6.4-pre`** — **Gothic Eclipse HD Rendering 2.0**: 294 Normal Maps (BC5, `-75%` VRAM) nos 10 mapas e 8 direções, perfis visuais individuais por região, `Material Evolution 1.0`, `Living World 2.0` (`_WindSway` + vento global), água pixel art reativa e **Deus das Linhas Temporais** esmeralda.
 - **`0.6.3-pre`** — Achievement Evolution 2.0 (6 raridades, zoom/pan, datas, secretas), Depth Evolution nos 10 mapas, `PrewarmCombat` (+24,3 FPS no 1% low) e licenças oficiais Leira PixelFX.
 - **`0.6.2-pre`** — Substituição exclusiva de impactos, cortes e faíscas legados pelo PixelFX, perfis individuais por efeito e deduplicação por frame.
 - **`0.6.1-pre`** — Integração funcional de 48 efeitos PixelFX (MIT) em pool reutilizável, correção da altura de impacto e auditoria completa das 25 conquistas.

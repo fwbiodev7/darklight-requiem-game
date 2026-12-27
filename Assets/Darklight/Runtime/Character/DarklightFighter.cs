@@ -86,21 +86,22 @@ namespace Darklight
             if(game?.Transforming==true)input=default;
             weapons?.BeforeTick(delta,!mapPointer&&!lab.Paused&&game?.WearingHeadphones!=true&&game?.VampireCasting!=true&&game?.Transforming!=true);
             if(lab.Paused){delta=0;input=default;}
-            Model.FormStyle = game?.Form ?? 0;
+            Model.FormStyle = Model.HammerSkin ? 0 : game?.Form ?? 0;
             Model.StoriesSkin = game?.OnlyUltimateLokiForm == true;
             if (lab.Player == this && Model.Loadout != null) PrepareEquippedAttacks(game);
-            Model.LightChainSuppressed = game != null && !game.FormHasLightChain(game.Form);
+            Model.LightChainSuppressed = !Model.HammerSkin && game != null && !game.FormHasLightChain(game.Form);
             if (Model.LightChainSuppressed)
                 input.lightPressed = input.lightHeld = input.lightReleased = false;
             AirCombo??=GetComponent<DarklightAirCombo>()??gameObject.AddComponent<DarklightAirCombo>();
-            AirCombo.BeforeCombat(delta,ref input);
-            game?.AbyssRider?.BeforeCombat(delta,ref input);
+            if (Model.HammerSkin) AirCombo.ResetMotion();
+            else AirCombo.BeforeCombat(delta,ref input);
+            if (!Model.HammerSkin) game?.AbyssRider?.BeforeCombat(delta,ref input);
             float baseSpeed = game?.AbyssRider?.AttackClockSpeed(game.AttackSpeed) ?? game?.AttackSpeed ?? 1f;
             float styleSpeed = 1f + (game?.Style?.SpeedBonus ?? 0f);
-            Model.Tick(delta, input, baseSpeed * styleSpeed * UltimateLokiSpeedMultiplier(Model));
+            Model.Tick(delta, input, Model.HammerSkin ? 1f : baseSpeed * styleSpeed * UltimateLokiSpeedMultiplier(Model));
             if(delta>0)game?.AbyssRider?.AfterCombat();
             if(delta>0)weapons?.AfterTick();
-            if (delta > 0 && Model.ActiveThisTick){game?.WeaponSwing(Model.Attack,Model.AttackSerial);ResolveStrike(game);}
+            if (delta > 0 && Model.ActiveThisTick){if (!Model.HammerSkin) game?.WeaponSwing(Model.Attack,Model.AttackSerial);ResolveStrike(game);}
             TickStoriesArcaneBurst(delta, game);
             // Animate the motion accepted by physics, including wall sliding,
             // rather than walking in place against an obstacle from input alone.

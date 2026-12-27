@@ -8,6 +8,7 @@ namespace Darklight
     {
         public readonly InputActionAsset Asset;
         public readonly InputActionMap Gameplay, UI;
+        public readonly DarklightMobileInput Mobile;
         int lastGameplayCommandFrame = -1;
         public bool GameplayCommandThisFrame => lastGameplayCommandFrame == Time.frameCount;
         public bool UsingGamepad { get; private set; }
@@ -70,6 +71,7 @@ namespace Darklight
             UI.AddAction("PointerActivity", InputActionType.Value, "<Mouse>/delta", expectedControlLayout: "Vector2");
             InputSystem.onDeviceChange += DeviceChanged;
             AddOptionalDeviceBindings();InitializeAbyssBindings();
+            Mobile = new DarklightMobileInput(Gameplay, UI);
             foreach (var action in Asset) action.performed += Track;
             LoadBindings();
             Asset.Enable();
@@ -84,11 +86,13 @@ namespace Darklight
         }
         void DeviceChanged(InputDevice device, InputDeviceChange change)
         { if (device is Gamepad && (change == InputDeviceChange.Removed || change == InputDeviceChange.Disconnected)) UsingGamepad = false; }
-        public void SetGameplay(bool enabled) { if (enabled) Gameplay.Enable(); else Gameplay.Disable(); }
+        public void SetGameplay(bool enabled) { if (enabled) Gameplay.Enable(); else { Gameplay.Disable(); Mobile.ClearGameplay(); } }
         public CombatInput Read(Vector2 player, Camera camera, Rect viewport)
         {
             Vector2 movement = Action("Move").ReadValue<Vector2>();
-            return new CombatInput { move = movement, aim = movement,
+            Vector2 aim = Action("Aim").ReadValue<Vector2>();
+            if (Action("Aim").activeControl?.device is not DarklightMobileDevice) aim = movement;
+            return new CombatInput { move = movement, aim = aim.sqrMagnitude > .04f ? aim : movement,
                 lightPressed = Action("Light").WasPressedThisFrame(),lightHeld=Action("Light").IsPressed(),lightReleased=Action("Light").WasReleasedThisFrame(), heavyPressed = Action("Heavy").WasPressedThisFrame(),
                 heavyHeld = Action("Heavy").IsPressed(), heavyReleased = Action("Heavy").WasReleasedThisFrame(),
                 dodgePressed = Action("Dodge").WasPressedThisFrame(), parryPressed = Action("Parry").WasPressedThisFrame(), parryHeld = Action("Parry").IsPressed(),
@@ -110,6 +114,7 @@ namespace Darklight
         }
         public void Dispose()
         {
+            Mobile.Dispose();
             InputSystem.onDeviceChange -= DeviceChanged; Asset.Disable();
             foreach (var action in Asset) action.performed -= Track;
             if (Application.isPlaying) Object.Destroy(Asset); else Object.DestroyImmediate(Asset);

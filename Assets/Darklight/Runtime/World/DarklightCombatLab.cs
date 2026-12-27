@@ -36,8 +36,14 @@ namespace Darklight
             WorldCamera.aspect = 1280f / 720f;WorldCamera.allowHDR=false;WorldCamera.allowMSAA=false;WorldCamera.allowDynamicResolution=false;QualitySettings.antiAliasing=0;QualitySettings.anisotropicFiltering=AnisotropicFiltering.Disable;
             InputSystem.onDeviceChange += OnDeviceChange;
         }
+        readonly DarklightMobileQuality mobileQuality=new();
         int WorldRenderHeight()
         {
+            if (DarklightMobileQuality.Active)
+            {
+                int cap=mobileQuality.Sample(Time.unscaledDeltaTime,SystemInfo.systemMemorySize,DarklightMobileQuality.Limit,DarklightMobileQuality.Economy);
+                return 9*Mathf.Clamp(Mathf.FloorToInt(Viewport.height/9f),36,cap/9);
+            }
             int maxHeight=DarklightRemaster.QualityLevel==3?1440:DarklightRemaster.QualityLevel==2?1080:720;
             int steps=Mathf.Clamp(Mathf.RoundToInt(Viewport.height/9f),80,maxHeight/9);
             return 9*steps;

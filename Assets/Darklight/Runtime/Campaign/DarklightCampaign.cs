@@ -75,7 +75,7 @@ namespace Darklight
             if(Active&&!Training&&health!=null&&health.IsDead){BeginGameOver();return;}
             FinishPendingChallengeDuel();ObserveAwards();TickUI(); if(!Active||MenuDismissedThisFrame)return;
             float dt=lab.CombatDelta;if(dt<=0)return;
-            TickChallenges();TickFormState(dt);TickVampire(dt);noticeTime=Mathf.Max(0,noticeTime-dt); idleStyle+=dt;
+            TickDivineLegacy(dt);TickChallenges();TickFormState(dt);TickVampire(dt);noticeTime=Mathf.Max(0,noticeTime-dt); idleStyle+=dt;
             Style.Tick(dt);style=Style.Points;if(!Training&&!ExploringNewRegion&&!previewMode)StageStats.Tick(dt);
             slowTime=Mathf.Max(0,slowTime-dt);
 
@@ -87,7 +87,7 @@ namespace Darklight
             if(Training){TickTraining(dt);return;}
             if(ExploringNewRegion){UpdateRegionExploration();return;}
             if(lab.Input.Action("LadyAssist").WasPressedThisFrame())CallLady();
-            if(!encounterStarted&&!chapterCleared&&!FinalRitualReady&&Map.InArena(encounter,lab.Player.transform.position)){StartEncounter();return;}
+            if(!DivineTrialActive&&!encounterStarted&&!chapterCleared&&!FinalRitualReady&&Map.InArena(encounter,lab.Player.transform.position)){StartEncounter();return;}
             if(encounterStarted&&enemies.TrueForAll(e=>e==null||e.ReadyForCampaignClear))ClearEncounter();
 
             // Walking contacts are emitted in TodayCampaignSoundDesign after movement presentation.
@@ -145,7 +145,7 @@ namespace Darklight
             PrepareNarrativeMap();PrepareFinalRitual();MaterializeCampaignExit(true);Objective=Goal();music.Stop();ambient.clip=null;ambient.volume=0;AudioDirector?.Region(chapter);InitializeRemaster(chapter);InitializeRegionAtmosphere(chapter);
             DarklightPixelFXBank.PlaceAmbientForMap(chapter,Map.Spawn,Map.Ally,Map.Relic);
             DarklightPixelFXBank.PrewarmCombat();
-            BuildMultiverse(chapter);
+            BuildMultiverse(chapter);BuildDivineLegacy(chapter);
             RegroupLady();
             SetLoadingProgress(.99f,"CONCLUINDO A PASSAGEM");yield return null;
         }
@@ -322,6 +322,7 @@ namespace Darklight
         }
         public void EnemyDefeated(DarklightEnemy enemy)
         {
+            if(DivineEnemyDefeated(enemy))return;
             if(enemy.IsLucius)
             {
                 FinishLuciusDuel(enemy);

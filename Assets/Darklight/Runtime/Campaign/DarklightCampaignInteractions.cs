@@ -58,6 +58,7 @@ namespace Darklight
                 if(!encounterStarted)Consider("checkpoint","SALVAR E RECUPERAR VIDA",CheckpointPoint,2.3f);
             }
             ConsiderMultiverse(Consider);
+            ConsiderDivineLegacy(ConsiderPoint);
             target=nearest;return nearest.Id!=null;
         }
         public bool TryInteract()
@@ -76,7 +77,7 @@ namespace Darklight
             }
             if(interactionButton==null)return;
             bool available=TryGetInteraction(out var target);interactionButton.gameObject.SetActive(available);if(!available)return;
-            interactionKey.text=lab.Input.BindingLabel("Interact");interactionText.text=target.Label;
+            interactionKey.text=DarklightMobileQuality.Active?"USAR":lab.Input.BindingLabel("Interact");interactionText.text=target.Label;
             bool hover=Mouse.current!=null&&RectTransformUtility.RectangleContainsScreenPoint(interactionButton,Mouse.current.position.ReadValue());
             interactionBackground.color=hover?new Color(.22f,.025f,.07f,.96f):new Color(.025f,.022f,.03f,.92f);
             if(hover&&Mouse.current.leftButton.wasPressedThisFrame){interactionClickFrame=Time.frameCount;PerformInteraction(target);interactionButton.gameObject.SetActive(false);}
@@ -114,6 +115,7 @@ namespace Darklight
         }
         void PerformInteraction(DarklightInteractionTarget target)
         {
+            if(InteractDivineLegacy(target.Id))return;
             if(InteractMultiverse(target.Id))return;
             if(InteractAbyssSecret(target.Id))return;
             if(ExploringNewRegion)

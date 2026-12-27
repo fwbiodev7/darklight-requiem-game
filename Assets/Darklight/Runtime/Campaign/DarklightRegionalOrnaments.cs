@@ -137,10 +137,13 @@ namespace Darklight
             {
                 var r = new GameObject("MicroAmbiente065_" + i).AddComponent<SpriteRenderer>();
                 r.transform.SetParent(root.transform, false);
-                // Reuse the ornament's support; the pilot uses its existing entry area.
-                Vector2 point = design != null
+                // Reuse the ornament's support; the pilot uses its existing entry area (fallback to spawn if areas absent).
+                Vector2 anchor = art.areas != null && art.areas.Length > 0 && art.areas[0] != null
+                    ? art.areas[0].point
+                    : art.spawn;
+                Vector2 point = design != null && design.Mounts != null && i < design.Mounts.Length
                     ? new Vector2(design.Mounts[i].X, design.Mounts[i].Y - 16)
-                    : art.areas[0].point + new Vector2(i == 0 ? -76 : 76, -24);
+                    : anchor + new Vector2(i == 0 ? -76 : 76, -24);
                 r.transform.localPosition = art.World(point);
                 r.transform.localScale = Vector3.one * .85f;
                 r.sortingOrder = DarklightSorting.OrderForY(scenery.TransformPoint(r.transform.localPosition).y) + 2;

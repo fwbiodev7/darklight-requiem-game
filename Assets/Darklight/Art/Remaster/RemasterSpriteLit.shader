@@ -182,12 +182,13 @@ Shader "Darklight/Remaster/SpriteLit"
                     half4 rawN=SAMPLE_TEXTURE2D(_DLNormalMap,sampler_DLNormalMap,input.uv);
                     normalTS=DecodeSpriteNormal(rawN,_NormalStrength);
                 }
-                // Material Evolution 2.5: polished metal, wet stone, cloth/foliage wrap backlight.
+                // Material Evolution 2.5.1: metal, gold filigree (Ultimate Loki), wet stone, and cloth/foliage wrap.
                 half luma=dot(main.rgb,half3(0.2126h,0.7152h,0.0722h));
                 half chroma=max(main.r,max(main.g,main.b))-min(main.r,min(main.g,main.b));
                 half metalMask=smoothstep(0.24h,0.70h,luma)*(1.0h-smoothstep(0.08h,0.28h,chroma));
+                half goldMask=smoothstep(0.22h,0.58h,main.r)*smoothstep(0.14h,0.44h,main.g)*(1.0h-smoothstep(0.22h,0.48h,main.b))*step(main.g*0.95h,main.r);
                 half wetEff=max(_MaterialWetness,_DLRegionWetness*0.35h);
-                if(_UseNormalMap>.5 && (_MaterialSpecular>0.01 || wetEff>0.05 || _MaterialRoughness>=0.70))
+                if(_UseNormalMap>.5 && (_MaterialSpecular>0.01 || wetEff>0.05 || _MaterialRoughness>=0.70 || goldMask>0.05))
                 {
                     half3 lightDir=normalize(half3(_ActorLightDirection.xy,0.68h));
                     half3 halfVec=normalize(lightDir+half3(0.0h,0.0h,1.0h));
@@ -198,10 +199,14 @@ Shader "Darklight/Remaster/SpriteLit"
                         ndl=floor(ndl*_DLBandSteps+0.5h)/_DLBandSteps;
                         ndh=floor(ndh*_DLBandSteps+0.5h)/_DLBandSteps;
                     }
-                    half specPow=lerp(24.0h,6.0h,saturate(_MaterialRoughness));
-                    half spec=pow(max(0.0h,ndh),specPow)*(_MaterialSpecular*metalMask*0.52h+wetEff*0.18h*(1.0h-metalMask));
+                    half specPow=lerp(26.0h,6.0h,saturate(_MaterialRoughness));
+                    half baseSpec=pow(max(0.0h,ndh),specPow);
+                    half spec=baseSpec*(_MaterialSpecular*metalMask*0.56h+wetEff*0.20h*(1.0h-metalMask));
                     half3 specTint=lerp(main.rgb,lerp(half3(0.84h,0.88h,0.96h),_ActorLightColor.rgb,0.42h),1.0h-metalMask*0.45h);
                     main.rgb+=specTint*spec;
+                    // Crisp directional sheen on gold trim/filigree without washing dark obsidian cloth.
+                    if(goldMask>0.05)
+                        main.rgb+=lerp(half3(1.0h,0.86h,0.52h),_ActorLightColor.rgb,0.28h)*(baseSpec*goldMask*0.28h);
                     // Subtle backlight / subsurface wrap for cloth, cloaks, and foliage (never washes skin/armor).
                     if(_MaterialRoughness>=0.70)
                     {

@@ -409,14 +409,17 @@ namespace Darklight
                 actor.SetPropertyBlock(textureBinding);
             }
         }
-        public Vector2 ShadowDirection(Vector2 foot,out float length)
+        public Vector2 ShadowDirection(Vector2 foot,out float length) => ShadowDirection(foot,out length,out _);
+        public Vector2 ShadowDirection(Vector2 foot,out float length,out float strength)
         {
-            // Fade into ambient projection at a light's edge instead of flipping at a tie.
+            // Fade smoothly into ambient projection at a light's edge; scale length & contrast by strongest local light.
             var light = SampleLight(foot);
-            Vector2 ambient = new Vector2(.40f,-.30f);
-            var vector = light.sum > .0001f ? Vector2.Lerp(ambient, -light.toward / light.sum * .78f,
-                Mathf.Clamp01(light.peak * 3f)) : ambient;
-            length = vector.magnitude;
+            float focus = Mathf.Clamp01(light.peak * 3.2f);
+            Vector2 ambient = new Vector2(.38f,-.28f);
+            Vector2 directional = light.sum > .0001f ? -light.toward / light.sum * Mathf.Lerp(.68f,.92f,focus) : ambient;
+            var vector = light.sum > .0001f ? Vector2.Lerp(ambient, directional, focus) : ambient;
+            length = Mathf.Clamp(vector.magnitude, .36f, .96f);
+            strength = Mathf.Lerp(.78f, 1.12f, focus);
             return vector.normalized;
         }
         // Pool reuse can clear the property block without changing the texture.
@@ -739,7 +742,7 @@ namespace Darklight
             Vector2 foot=source.transform.position;
             if(source.name=="FabioVisual" && source.transform.parent!=null)
                 foot=source.transform.parent.position;
-            Vector2 away=lights.ShadowDirection(foot,out float length);
+            Vector2 away=lights.ShadowDirection(foot,out float length,out float shadowStrength);
             float sine=Mathf.Sin(stance.z * stance.w), cosine=Mathf.Cos(stance.z * stance.w);
             for(int i=0;i<points.Length;i++)
             {
@@ -769,7 +772,7 @@ namespace Darklight
             mesh.vertices=vertices;mesh.RecalculateBounds();display.sortingLayerID=source.sortingLayerID;display.sortingOrder=source.sortingOrder-2;
             block.SetTexture("_MainTex",previous.texture);
             block.SetFloat("_ProjectionMode",lights.ProjectionMode);
-            block.SetColor("_ShadowColor",new Color(.012f,.016f,.032f,.5f*lights.ProjectionPower));
+            block.SetColor("_ShadowColor",new Color(.012f,.016f,.032f,Mathf.Clamp01(.48f*lights.ProjectionPower*shadowStrength)));
             display.SetPropertyBlock(block);
         }
         void OnDestroy(){if(mesh!=null)Destroy(mesh);if(display!=null)Destroy(display.gameObject);}

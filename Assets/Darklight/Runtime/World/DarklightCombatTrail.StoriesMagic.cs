@@ -170,19 +170,18 @@ namespace Darklight
             }
             storiesMagic.Stamp(7, floor + Vector3.up * .515f, new Vector2(2.28f, 1.07f),
                 alive && auraForm == 1 ? pulse : 0, behind: true);
-            storiesMagic.Stamp(8, floor + Vector3.up * .935f, new Vector2(2.46f, 1.91f),
-                alive && auraForm == 2 ? pulse : 0, behind: true);
+            // Keep Ultimate Loki free of the green aura filter/swirls; only his particles remain.
+            storiesMagic.Stamp(8, floor + Vector3.up * .935f, new Vector2(2.46f, 1.91f), 0, behind: true);
             bool ascending = revealing && Reveal.To == 2;
             float progress = ascending ? Reveal.Progress : 0;
-            bool ornaments = alive && auraForm == 2 && game?.ReducedFlashes != true;
             float cycle = Mathf.Repeat(model.Clock * .88f, 1f);
             storiesMagic.Cel(DarklightStoriesMagicView.Mantle, cycle, floor + Vector3.up*1.22f,
-                new Vector2(2.9f,2.6f), ornaments ? pulse*.67f : 0);
+                new Vector2(2.9f,2.6f), 0);
             float rise = ascending ? Mathf.Sin(progress*Mathf.PI)*intensity : 0;
             storiesMagic.Cel(DarklightStoriesMagicView.Diadem, progress, floor + Vector3.up*2.28f,
                 Vector2.one*2.35f, rise);
             storiesMagic.Cel(DarklightStoriesMagicView.Wake, cycle, floor + Vector3.up*.08f,
-                new Vector2(2.8f,.87f), ornaments ? (ascending ? rise : pulse*.52f) : 0);
+                new Vector2(2.8f,.87f), ascending ? rise : 0);
             storiesMagic.Rune(DarklightStoriesMagicView.Crown, progress, floor + Vector3.up * (.18f + progress * 1.87f),
                 new Vector2(2.6f, .92f), ascending ? intensity * Mathf.Sin(progress * Mathf.PI) : 0);
             if (revealing)

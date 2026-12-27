@@ -492,17 +492,18 @@ namespace Darklight
             int form=game?.PresentedForm??0;
             bool showAuras=QualityLevel>0&&game?.Active==true;
             bool isLokiUlt=showAuras&&IsStoriesUltimate(game,form);
-            DarklightWindController.SetLokiResonance(player.position, isLokiUlt?1f:0f);
+            // Disable global green wash/filter around Ultimate Loki so his sprite keeps true obsidian/gold contrast.
+            DarklightWindController.SetLokiResonance(player.position, 0f);
             DarklightWindController.NotifyPlayerMove(player.position);
             weaponLight.enabled=showAuras&&form>0;
             if(weaponLight.enabled)
             {
                 bool lokiUltimate=IsStoriesUltimate(game,form);
-                float pulse=reduced?0f:Mathf.Sin(time*3.8f)*.08f;
+                float pulse=reduced?0f:Mathf.Sin(time*3.8f)*.04f;
                 weaponLight.transform.position=player.position+Vector3.up*(form==2?1.2f:.85f);
-                weaponLight.color=lokiUltimate?UltimateLokiEmerald:(form==2?new Color(1f,.32f,.43f):DarklightFormController.ColorRuptura);
-                weaponLight.pointLightOuterRadius=lokiUltimate?4.6f:(form==2?4f:2.8f);
-                weaponLight.intensity=reduced?(lokiUltimate?.42f:.33f):(lokiUltimate?.72f+pulse:form==2?.63f:.54f);
+                weaponLight.color=lokiUltimate?new Color(.96f,.97f,.95f):(form==2?new Color(1f,.32f,.43f):DarklightFormController.ColorRuptura);
+                weaponLight.pointLightOuterRadius=lokiUltimate?2.6f:(form==2?4f:2.8f);
+                weaponLight.intensity=reduced?(lokiUltimate?.18f:.33f):(lokiUltimate?.22f+pulse:form==2?.63f:.54f);
             }
             var boss=showAuras?game.CurrentBoss:null;
             arconteLight.enabled=boss!=null&&boss.IsLucius&&boss.LuciusView?.appearance==DarklightLuciusAppearance.Arconte;

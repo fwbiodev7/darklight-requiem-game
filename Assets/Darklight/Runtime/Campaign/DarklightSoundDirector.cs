@@ -14,7 +14,8 @@ namespace Darklight
         AudioClip[] allClips;
         DarklightCampaign game;
         AudioSource nature, dungeon, regional, outgoing;
-        float windGain=.28f,veilGain=.025f, layerBlend = 1, duck, nextOccasion;
+        AudioReverbZone reverbZone;
+        float windGain=.28f,veilGain=.025f, layerBlend = 1, duck, nextOccasion, combatBlend;
         int swingSerial = -1, region;
         public int AllocatedVoices => voices.Length;
         public int ActiveVoices { get { int n = 0; foreach (var v in voices) if (v?.source != null && v.source.isPlaying) n++; return n; } }
@@ -32,6 +33,12 @@ namespace Darklight
             nature = Loop("Exterior", Resources.Load<AudioClip>("Darklight/Audio/park_ambience_wind"));
             dungeon = Loop("Veu", Resources.Load<AudioClip>("Darklight/Audio/dungeon_ambient_1"));
             regional = Loop("Regional", null); outgoing = Loop("RegionalTransition", null);
+            reverbZone = gameObject.GetComponent<AudioReverbZone>() ?? gameObject.AddComponent<AudioReverbZone>();
+            reverbZone.minDistance = 40f; reverbZone.maxDistance = 90f; reverbZone.reverbPreset = AudioReverbPreset.Off;
+            if (nature != null) nature.reverbZoneMix = 0f;
+            if (dungeon != null) dungeon.reverbZoneMix = 0f;
+            if (regional != null) regional.reverbZoneMix = .2f;
+            if (outgoing != null) outgoing.reverbZoneMix = .2f;
         }
         AudioSource NewSource(string name)
         {
@@ -96,37 +103,62 @@ namespace Darklight
                 if (offset.sqrMagnitude > 564f) return false;
             }
             ready[key] = now + interval;
-            int index = variants.TryGetValue(key, out int last) ? (last + 1) % samples.Length : 0; variants[key] = index;
-            voice.category = category; voice.gain = Mathf.Clamp01(gain) * Random.Range(.94f, 1.04f); voice.attenuation = 1; voice.began = now; voice.finishWhenInactive = finishWhenInactive;
+            int index = 0;
+            if (samples.Length > 1)
+            {
+                int last = variants.TryGetValue(key, out int prev) ? prev : -1;
+                index = samples.Length >= 3 ? (last + Random.Range(1, samples.Length)) % samples.Length : (last + 1) % samples.Length;
+            }
+            variants[key] = index;
+            bool expressive = category == DarklightAudioCategory.Combat || category == DarklightAudioCategory.Character || category == DarklightAudioCategory.Enemy;
+            float gainJitter = expressive ? Random.Range(.90f, 1.08f) : Random.Range(.96f, 1.03f);
+            float pitchJitter = expressive ? Random.Range(-.065f, .065f) : Random.Range(-.02f, .02f);
+            voice.category = category; voice.gain = Mathf.Clamp01(gain) * gainJitter; voice.attenuation = 1; voice.began = now; voice.finishWhenInactive = finishWhenInactive;
             if (position.HasValue)
             {
-                voice.source.panStereo = Mathf.Clamp(offset.x / 12, -.65f, .65f);
-                voice.attenuation = 1 / (1 + offset.sqrMagnitude / 36);
+                voice.source.panStereo = Mathf.Clamp(offset.x / 10f, -.78f, .78f);
+                voice.attenuation = 1f / (1f + offset.sqrMagnitude / 32f);
             }
             else voice.source.panStereo = 0;
-            voice.source.clip = samples[index]; voice.source.pitch = Mathf.Clamp(pitch + Random.Range(-.035f, .035f), .7f, 1.35f);
+            var profile = DarklightRegionSoundProfile.ForChapter(region);
+            voice.source.reverbZoneMix = category == DarklightAudioCategory.Interface ? 0f : profile.ReverbMix;
+            voice.source.clip = samples[index]; voice.source.pitch = Mathf.Clamp(pitch + pitchJitter, .68f, 1.38f);
             voice.source.priority = category == DarklightAudioCategory.Enemy ? 145 : category == DarklightAudioCategory.Ambient ? 185 : 85;
             voice.source.volume = Gain(voice); voice.source.Play(); return true;
         }
-        float Gain(Voice voice) => Mathf.Min(.65f, voice.gain * voice.attenuation * game.CategoryVolume(voice.category));
+        float Gain(Voice voice) => Mathf.Min(.68f, voice.gain * voice.attenuation * game.CategoryVolume(voice.category));
         public void Swing(AttackDefinition attack, int serial, int weapon)
         {
             if (swingSerial == serial) return; swingSerial = serial;
             string supplied = SwingDelivery(attack, weapon);
-            Preferred(supplied, weapon >= 2 ? "rpg-metalLatch" : weapon == 1 ? "rpg-drawKnife" : "rpg-knifeSlice", DarklightAudioCategory.Combat, attack.kind == StrikeKind.Light ? .28f : .4f, null, weapon == 1 ? 1.16f : .96f);
-            if (attack.kind == StrikeKind.Counter) Play("dl-power-counter", DarklightAudioCategory.Combat, .3f);
+            bool heavy = attack.kind == StrikeKind.Heavy || attack.kind == StrikeKind.Charged || attack.kind == StrikeKind.Skill || attack.finisher;
+            float swingPitch = (weapon == 1 ? 1.14f : .98f) * (attack.kind == StrikeKind.Light && !attack.finisher ? 1.07f : heavy ? .86f : 1f);
+            float swingGain = attack.finisher ? .46f : heavy ? .42f : .29f;
+            Preferred(supplied, weapon >= 2 ? "rpg-metalLatch" : weapon == 1 ? "rpg-drawKnife" : "rpg-knifeSlice", DarklightAudioCategory.Combat, swingGain, null, swingPitch);
+            if (attack.kind == StrikeKind.Counter) Play("dl-power-counter", DarklightAudioCategory.Combat, .34f);
         }
         public void Contact(DarklightCombatant target, AttackDefinition attack)
         {
             var enemy = target.GetComponent<DarklightEnemy>(); bool metal = enemy != null && (enemy.kind == RequiemEnemyKind.Armored || enemy.kind == RequiemEnemyKind.Sentinel || enemy.kind == RequiemEnemyKind.Valtherion);
             string impact = attack.ruinStrike == DarklightRuinStrike.Punch || attack.ruinStrike == DarklightRuinStrike.Uppercut ? "WM04" : null;
-            // The supplied punch is a body impact; armour retains its authored metal response.
-            Preferred(metal ? null : impact, metal ? attack.kind == StrikeKind.Light ? "impact-impactMetal_light" : "impact-impactMetal_heavy" : attack.kind == StrikeKind.Light ? "impact-impactPunch_medium" : "impact-impactPunch_heavy", DarklightAudioCategory.Combat, .42f, target.transform.position);
-            if (attack.kind == StrikeKind.Charged) Play("dl-power-critical", DarklightAudioCategory.Combat, .26f, target.transform.position);
-            if (target.Health.IsDead) Play("dl-power-finisher", DarklightAudioCategory.Combat, .3f, target.transform.position, .95f, .2f);
+            bool heavy = attack.kind == StrikeKind.Heavy || attack.kind == StrikeKind.Charged || attack.kind == StrikeKind.Skill || attack.finisher;
+            float hitGain = attack.finisher ? .50f : heavy ? .46f : .35f;
+            float hitPitch = attack.kind == StrikeKind.Light && !attack.finisher ? 1.06f : heavy ? .90f : 1f;
+            Preferred(metal ? null : impact, metal ? heavy ? "impact-impactMetal_heavy" : "impact-impactMetal_light" : heavy ? "impact-impactPunch_heavy" : "impact-impactPunch_medium", DarklightAudioCategory.Combat, hitGain, target.transform.position, hitPitch);
+            if (attack.kind == StrikeKind.Charged) Play("dl-power-critical", DarklightAudioCategory.Combat, .34f, target.transform.position, .98f, .08f);
+            if (attack.finisher || target.Health.IsDead)
+            {
+                duck = Mathf.Max(duck, target.Health.IsDead ? .55f : .32f);
+                Play("dl-power-finisher", DarklightAudioCategory.Combat, target.Health.IsDead ? .38f : .30f, target.transform.position, target.Health.IsDead ? .92f : 1.02f, .18f);
+            }
             else if (metal) EnemyIdentity(enemy.kind, "block", target.transform.position);
         }
-        public void Footstep(TodayFootstepSurface surface, Vector2 p) => Play(TodaySurfaces.Prefix(surface), DarklightAudioCategory.Character, surface == TodayFootstepSurface.Metal ? .13f : .16f, p, 1, .13f);
+        public void Footstep(TodayFootstepSurface surface, Vector2 p)
+        {
+            float vol = surface == TodayFootstepSurface.Metal ? .15f : surface == TodayFootstepSurface.Water ? .14f : .18f;
+            float pBase = surface == TodayFootstepSurface.Metal ? 1.04f : surface == TodayFootstepSurface.Mud ? .90f : 1f;
+            Play(TodaySurfaces.Prefix(surface), DarklightAudioCategory.Character, vol, p, pBase, .13f);
+        }
         public void Land(TodayFootstepSurface surface,Vector2 p)=>Play(TodaySurfaces.Prefix(surface),DarklightAudioCategory.Character,.24f,p,.82f,.18f);
         public void Footstep(bool wood, bool grass, Vector2 p) => Footstep(wood ? TodayFootstepSurface.Wood : grass ? TodayFootstepSurface.Grass : TodayFootstepSurface.Stone, p);
         public static string EnemyPrefix(RequiemEnemyKind kind) => "dl-enemy-" + kind.ToString().ToLowerInvariant();
@@ -153,7 +185,11 @@ namespace Darklight
             var clip = Resources.Load<AudioClip>("Darklight/Audio/Expansion/dl-ambient-" + (game.Map?.Art?.revision>=2&&chapter>=6?DarklightRegionAtmosphere.Bed(chapter):RegionLayer(chapter)));
             if (regional != null && regional.clip != clip)
             { outgoing.Stop(); var old = outgoing; outgoing = regional; regional = old; regional.clip = clip; layerBlend = 0; }
-            if(regional!=null)regional.pitch=chapter>=6&&game.Map?.Art?.revision>=2?new[]{.92f,1.12f,.78f,.88f}[Mathf.Clamp(chapter-6,0,3)]:1;
+            var profile = DarklightRegionSoundProfile.ForChapter(chapter);
+            if (regional != null) regional.pitch = chapter >= 6 && game.Map?.Art?.revision >= 2
+                ? new[] { .92f, 1.10f, .80f, .86f }[Mathf.Clamp(chapter - 6, 0, 3)]
+                : profile.PitchTilt;
+            if (reverbZone != null) reverbZone.reverbPreset = profile.Reverb;
             nextOccasion = Time.unscaledTime + 4;
         }
         public void StopCombat() { foreach (var voice in voices) if (voice?.source != null && voice.category != DarklightAudioCategory.Interface) voice.source.Stop(); }
@@ -172,10 +208,13 @@ namespace Darklight
             if (!game.Active && !conversation) { nature.Pause(); dungeon.Pause(); regional.Pause(); outgoing.Pause(); return; }
             Resume(nature); Resume(dungeon); Resume(regional); if (layerBlend < 1) Resume(outgoing);
             float dt = Time.unscaledDeltaTime; duck = Mathf.Max(0, duck - dt);
+            bool inBoss = game.CurrentBoss != null;
+            bool inCombat = inBoss || ActiveVoices > 0 && System.Array.Exists(voices, v => v?.source != null && v.source.isPlaying && v.category == DarklightAudioCategory.Combat);
+            combatBlend = Mathf.MoveTowards(combatBlend, inBoss ? 1f : inCombat ? .55f : 0f, dt * (inBoss || inCombat ? 2.2f : .55f));
             var profile=DarklightRegionSoundProfile.ForChapter(region);
             windGain=Mathf.MoveTowards(windGain,profile.Wind,dt*.18f);veilGain=Mathf.MoveTowards(veilGain,profile.Veil,dt*.18f);
             layerBlend = Mathf.MoveTowards(layerBlend, 1, dt / 1.4f);
-            float volume = game.AmbientVolume * (duck > 0 ? .5f : 1);
+            float volume = game.AmbientVolume * (duck > 0 ? .5f : 1) * Mathf.Lerp(1f, .64f, combatBlend);
             if (conversation) volume *= .42f;
             nature.volume = volume * windGain; dungeon.volume = volume * veilGain;
             regional.volume = volume * profile.Regional * layerBlend; outgoing.volume = volume * profile.Regional * (1 - layerBlend);

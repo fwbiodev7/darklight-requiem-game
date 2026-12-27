@@ -1,3 +1,7 @@
+## 27/12/2026 • Retomada 2
+
+Ver [relatório de inspeção e pendências](RETOMADA-2-20261227.md). Branch codex/divine-identity-10, commits cc1af230 e c7a498f3. EditMode 64/64, PlayMode 11/11 e Windows smoke3 aprovado. APK pendente de provisionamento, aceite e teste. Sem nova retomada automática.
+
 # Checkpoint técnico · 25/12/2026
 
 Branch local codex/veil065 em ../work/veil065. Base origin/main 6003cfd3, diferença para a6a9beab restrita ao handoff. Sem publicação. Checkout seletivo com Assets, Packages, ProjectSettings, Website, documentação e manutenção. Library é junction compartilhada. Não abrir dois editores. Builds 063 e 064 preservadas. Unity 6000.6.0f1, URP 17.6.0. Reserva semanal não mensurável nesta interface.

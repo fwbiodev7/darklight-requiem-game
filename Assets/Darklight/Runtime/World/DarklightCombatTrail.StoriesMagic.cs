@@ -45,9 +45,11 @@ namespace Darklight
                 : 0;
             bool arcaneGuard = weapon == DarklightRuinFistsProfile.WeaponIndex && holdingGuard;
             Vector2 guardDir = model.Facing.sqrMagnitude > .01f ? model.Facing.normalized : Vector2.down;
-            Vector3 guardFallback = body.transform.position + Vector3.up * .92f + (Vector3)guardDir * .55f;
+            Vector3 bodyCenter = body.transform.position + Vector3.up * DarklightArcaneBurstGeometry.VisualPalmHeight;
+            Vector3 guardFallback = body.transform.position + Vector3.up * .92f +
+                new Vector3(guardDir.x * .55f, guardDir.y * (guardDir.y < 0 ? .26f : .55f), 0f);
             bool validGuardAnchor = arcaneGuard && anchor.HasValue &&
-                Vector2.Dot((Vector2)(anchor.Value - body.transform.position), guardDir) >= -.05f;
+                Vector2.Dot((Vector2)(anchor.Value - bodyCenter), guardDir) >= -.25f;
             Vector3 guardCenter = validGuardAnchor ? anchor.Value : guardFallback;
             bool runicGuard = arcaneGuard && form == 2;
             bool shield = runicGuard && storiesMagic.HasLayer(DarklightStoriesMagicView.Ward);
@@ -76,10 +78,12 @@ namespace Darklight
                     : 1 - Mathf.Clamp01(sinceContact / .024f);
 
             Vector2 axis = model.Facing.sqrMagnitude > .01f ? model.Facing.normalized : Vector2.down;
-            Vector3 palmFallback = body.transform.position + Vector3.up * DarklightArcaneBurstGeometry.VisualPalmHeight +
-                (Vector3)DarklightArcaneBurstGeometry.PalmFloorOffset(axis);
+            Vector3 chestOrigin = body.transform.position + Vector3.up * DarklightArcaneBurstGeometry.VisualPalmHeight;
+            Vector2 fallbackOff = DarklightArcaneBurstGeometry.PalmFloorOffset(axis);
+            if (axis.y < 0f) fallbackOff.y *= .28f;
+            Vector3 palmFallback = chestOrigin + (Vector3)fallbackOff;
             bool validPalm = hand.HasValue &&
-                Vector2.Dot((Vector2)(hand.Value - body.transform.position), axis) >= 0f;
+                Vector2.Dot((Vector2)(hand.Value - chestOrigin), axis) >= -.25f;
             Vector3 palm = validPalm ? hand.Value : palmFallback;
             bool authoredCharge = storiesMagic.HasLayer(DarklightStoriesMagicView.ArcaneGather);
             int gatherFrame = sinceContact >= 0 ? 3 : charge >= .55f ? 2 : 1;

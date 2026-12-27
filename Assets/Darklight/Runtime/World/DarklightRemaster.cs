@@ -204,18 +204,23 @@ namespace Darklight
         }
         const string ShadowModeKey="Darklight.ShadowQuality", ShadowPowerKey="Darklight.ShadowStrength",
             ActorLightKey="Darklight.ActorLighting", NormalMapsKey="Darklight.NormalMaps",
-            HdPixelKey="Darklight.HdPixel", NormalStrengthKey="Darklight.NormalStrength";
+            HdPixelKey="Darklight.HdPixel", NormalStrengthKey="Darklight.NormalStrength",
+            Hd25EffectsKey="Darklight.Hd25Effects";
+        static readonly int Hd25IntensityId=Shader.PropertyToID("_DLHd25Intensity");
+        float lastHd25Sent=-1f;
         static int ReadGraphics(string key,int fallback,int max) =>
             previewQuality>=0 ? fallback : Mathf.Clamp(PlayerPrefs.GetInt(key,fallback),0,max);
         public static int ShadowQuality => ReadGraphics(ShadowModeKey,QualityLevel,3);
-        public static int ShadowStrength => ReadGraphics(ShadowPowerKey,100,100);
-        public static int ActorLighting => ReadGraphics(ActorLightKey,100,120);
+        public static int ShadowStrength => ReadGraphics(ShadowPowerKey,100,180);
+        public static int ActorLighting => ReadGraphics(ActorLightKey,100,200);
         public static bool NormalMapsEnabled => ReadGraphics(NormalMapsKey,QualityLevel>=2?1:0,1)==1;
         public static bool HdPixelEnabled => ReadGraphics(HdPixelKey,QualityLevel>=1?1:0,1)==1;
-        public static int NormalStrengthPercent => ReadGraphics(NormalStrengthKey,100,150);
+        public static int NormalStrengthPercent => ReadGraphics(NormalStrengthKey,100,200);
+        public static int Hd25EffectsPercent => ReadGraphics(Hd25EffectsKey,100,200);
         public static bool CustomGraphics => ShadowQuality!=QualityLevel || ShadowStrength!=100 ||
             ActorLighting!=100 || NormalMapsEnabled!=(QualityLevel>=2) ||
             HdPixelEnabled!=(QualityLevel>=1) || NormalStrengthPercent!=100 ||
+            Hd25EffectsPercent!=100 ||
             PlayerPrefs.GetInt("Darklight.Atmosphere",1)!=1;
 
         public void ApplyGraphicsPreset(int level)
@@ -226,11 +231,20 @@ namespace Darklight
             PlayerPrefs.DeleteKey(NormalMapsKey);
             PlayerPrefs.DeleteKey(HdPixelKey);
             PlayerPrefs.DeleteKey(NormalStrengthKey);
+            PlayerPrefs.DeleteKey(Hd25EffectsKey);
             PlayerPrefs.SetInt("Darklight.Atmosphere",1);
             DarklightAtmosphereController.Current?.SetEffectsEnabled(true);
             SetQuality(level);
+            PushHd25Global(true);
             if (!NormalMapsEnabled)
                 DarklightNormalMapRegistry.UnloadUnused();
+        }
+        void PushHd25Global(bool force=false)
+        {
+            float v=Hd25EffectsPercent*.01f;
+            if(!force && Mathf.Abs(v-lastHd25Sent)<.001f)return;
+            lastHd25Sent=v;
+            Shader.SetGlobalFloat(Hd25IntensityId,v);
         }
         void SetGraphicsValue(string key,int value,int maximum)
         {
@@ -240,8 +254,8 @@ namespace Darklight
             nextLightSelection=0;
         }
         public void SetShadowQuality(int mode)=>SetGraphicsValue(ShadowModeKey,mode,3);
-        public void SetShadowStrength(int value)=>SetGraphicsValue(ShadowPowerKey,value,100);
-        public void SetActorLighting(int value)=>SetGraphicsValue(ActorLightKey,value,120);
+        public void SetShadowStrength(int value)=>SetGraphicsValue(ShadowPowerKey,value,180);
+        public void SetActorLighting(int value)=>SetGraphicsValue(ActorLightKey,value,200);
         public void SetNormalMaps(bool enabled)
         {
             SetGraphicsValue(NormalMapsKey, enabled ? 1 : 0, 1);
@@ -252,7 +266,8 @@ namespace Darklight
             }
         }
         public void SetHdPixel(bool enabled)=>SetGraphicsValue(HdPixelKey,enabled?1:0,1);
-        public void SetNormalStrength(int value)=>SetGraphicsValue(NormalStrengthKey,value,150);
+        public void SetNormalStrength(int value)=>SetGraphicsValue(NormalStrengthKey,value,200);
+        public void SetHd25Effects(int value){SetGraphicsValue(Hd25EffectsKey,value,200);PushHd25Global(true);}
         internal int ProjectionMode { get; private set; }
         internal float ProjectionPower { get; private set; }
 
@@ -398,7 +413,7 @@ namespace Darklight
                 best*=strength;
                 actor.GetPropertyBlock(textureBinding);
                 textureBinding.SetVector("_ActorTexel",new Vector4(1f/actor.sprite.texture.width,1f/actor.sprite.texture.height,0,0));
-                textureBinding.SetFloat("_ActorLightStrength",Mathf.Min(.48f,best)*lightingScale);
+                textureBinding.SetFloat("_ActorLightStrength",Mathf.Min(.95f,best*1.55f)*lightingScale);
                 if(light.sum > .0001f)
                 {
                     Vector2 direction = light.toward / light.sum;
@@ -414,12 +429,12 @@ namespace Darklight
         {
             // Fade smoothly into ambient projection at a light's edge; scale length & contrast by strongest local light.
             var light = SampleLight(foot);
-            float focus = Mathf.Clamp01(light.peak * 3.2f);
-            Vector2 ambient = new Vector2(.38f,-.28f);
-            Vector2 directional = light.sum > .0001f ? -light.toward / light.sum * Mathf.Lerp(.68f,.92f,focus) : ambient;
+            float focus = Mathf.Clamp01(light.peak * 3.6f);
+            Vector2 ambient = new Vector2(.42f,-.32f);
+            Vector2 directional = light.sum > .0001f ? -light.toward / light.sum * Mathf.Lerp(.76f,1.16f,focus) : ambient;
             var vector = light.sum > .0001f ? Vector2.Lerp(ambient, directional, focus) : ambient;
-            length = Mathf.Clamp(vector.magnitude, .36f, .96f);
-            strength = Mathf.Lerp(.78f, 1.12f, focus);
+            length = Mathf.Clamp(vector.magnitude, .42f, 1.18f);
+            strength = Mathf.Lerp(.85f, 1.45f, focus);
             return vector.normalized;
         }
         // Pool reuse can clear the property block without changing the texture.
@@ -471,6 +486,7 @@ namespace Darklight
             if(spriteTemplate==null||player==null)return;
             ProjectionMode=ShadowQuality;
             ProjectionPower=ShadowStrength*.01f;
+            PushHd25Global();
             bool curNormals=NormalMapsEnabled;
             int curStrength=NormalStrengthPercent;
             if(curNormals!=lastNormalsEnabled || curStrength!=lastNormalStrength || activeChapter!=lastBoundChapter)
@@ -772,7 +788,7 @@ namespace Darklight
             mesh.vertices=vertices;mesh.RecalculateBounds();display.sortingLayerID=source.sortingLayerID;display.sortingOrder=source.sortingOrder-2;
             block.SetTexture("_MainTex",previous.texture);
             block.SetFloat("_ProjectionMode",lights.ProjectionMode);
-            block.SetColor("_ShadowColor",new Color(.012f,.016f,.032f,Mathf.Clamp01(.48f*lights.ProjectionPower*shadowStrength)));
+            block.SetColor("_ShadowColor",new Color(.01f,.014f,.028f,Mathf.Clamp(.62f*lights.ProjectionPower*shadowStrength,0f,.86f)));
             display.SetPropertyBlock(block);
         }
         void OnDestroy(){if(mesh!=null)Destroy(mesh);if(display!=null)Destroy(display.gameObject);}

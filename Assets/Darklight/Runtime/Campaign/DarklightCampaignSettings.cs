@@ -212,12 +212,17 @@ namespace Darklight
             }, remaster != null);
             Button("INTENSIDADE DAS SOMBRAS: " + DarklightRemaster.ShadowStrength + "%", () =>
             {
-                remaster.SetShadowStrength(NextVideoPercent(DarklightRemaster.ShadowStrength, 100));
+                remaster.SetShadowStrength(NextVideoPercent(DarklightRemaster.ShadowStrength, 180));
                 RefreshPanel();
             }, remaster != null);
             Button("ILUMINAÇÃO DOS PERSONAGENS: " + DarklightRemaster.ActorLighting + "%", () =>
             {
-                remaster.SetActorLighting(NextVideoPercent(DarklightRemaster.ActorLighting, 120));
+                remaster.SetActorLighting(NextVideoPercent(DarklightRemaster.ActorLighting, 200));
+                RefreshPanel();
+            }, remaster != null);
+            Button("EFEITOS HD 2.5 (REFLEXO/OURO): " + DarklightRemaster.Hd25EffectsPercent + "%", () =>
+            {
+                remaster.SetHd25Effects(NextVideoPercent(DarklightRemaster.Hd25EffectsPercent, 200));
                 RefreshPanel();
             }, remaster != null);
             bool atmosphere = PlayerPrefs.GetInt("Darklight.Atmosphere", 1) == 1;
@@ -241,7 +246,7 @@ namespace Darklight
             }, remaster != null);
             Button("FORÇA DO RELEVO: " + DarklightRemaster.NormalStrengthPercent + "%", () =>
             {
-                remaster.SetNormalStrength(NextVideoPercent(DarklightRemaster.NormalStrengthPercent, 150));
+                remaster.SetNormalStrength(NextVideoPercent(DarklightRemaster.NormalStrengthPercent, 200));
                 RefreshPanel();
             }, remaster != null);
             Button("HD PIXEL (GLOBAL 10 MAPAS): " + (DarklightRemaster.HdPixelEnabled ? "ATIVO" : "DESATIVADO"), () =>

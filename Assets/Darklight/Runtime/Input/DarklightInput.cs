@@ -91,7 +91,7 @@ namespace Darklight
             return new CombatInput { move = movement, aim = movement,
                 lightPressed = Action("Light").WasPressedThisFrame(),lightHeld=Action("Light").IsPressed(),lightReleased=Action("Light").WasReleasedThisFrame(), heavyPressed = Action("Heavy").WasPressedThisFrame(),
                 heavyHeld = Action("Heavy").IsPressed(), heavyReleased = Action("Heavy").WasReleasedThisFrame(),
-                dodgePressed = Action("Dodge").WasPressedThisFrame(), parryPressed = Action("Parry").WasPressedThisFrame(),
+                dodgePressed = Action("Dodge").WasPressedThisFrame(), parryPressed = Action("Parry").WasPressedThisFrame(), parryHeld = Action("Parry").IsPressed(),
                 skillPressed = Action("Skill").WasPerformedThisFrame(),aerialPressed=Action("Aerial").WasPressedThisFrame(),weaponSpecialPressed=Action("WeaponSpecial").WasPressedThisFrame() };
         }
         public string BindingLabel(string name)

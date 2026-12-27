@@ -136,8 +136,19 @@ namespace Darklight
             StateTime += delta;
             if (State == CombatState.Dodge)
             { Motion = dodgeDirection * 2.8f; if (StateTime >= DodgeDuration) EnterNeutral(); return; }
-            if (State == CombatState.Parry || State == CombatState.Hurt)
-            { Motion = Vector2.zero; if (StateTime >= (State == CombatState.Parry ? .26f : hurtDuration)) EnterNeutral(); return; }
+            if (State == CombatState.Parry)
+            {
+                Motion = Vector2.zero;
+                if (StateTime >= .26f)
+                {
+                    if (!input.parryHeld) { EnterNeutral(); return; }
+                    if (pendingDodge && Clock >= dodgeReady) { BeginDodge(input); return; }
+                    Face(input);
+                }
+                return;
+            }
+            if (State == CombatState.Hurt)
+            { Motion = Vector2.zero; if (StateTime >= hurtDuration) EnterNeutral(); return; }
             if (State == CombatState.Charging)
             {
                 Motion = Vector2.ClampMagnitude(input.move, 1) * .55f;

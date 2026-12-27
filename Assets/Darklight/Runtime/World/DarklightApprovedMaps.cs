@@ -184,11 +184,16 @@ namespace Darklight
         {
             float time=Time.time;
             bool steady=DarklightCampaign.Instance?.ReducedFlashes==true;
+            var wind=DarklightWindController.Active;
+            float impact=steady||wind==null?0f:wind.ActiveImpactStrength;
             foreach(var (light,initial,offset,crystal) in pulse)
             {
+                if(light==null)continue;
+                if(steady){light.intensity=initial;continue;}
                 float variation=crystal ? Mathf.Sin(time*1.12f+offset)*.065f :
                     (Mathf.PerlinNoise(time*3.7f,offset)-.5f)*.14f;
-                light.intensity=initial*(steady?1:1+variation);
+                float flare=impact>0.01f ? Mathf.Sin(time*28f+offset)*impact*.12f : 0f;
+                light.intensity=initial*(1+variation+flare);
             }
         }
 

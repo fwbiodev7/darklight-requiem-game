@@ -126,8 +126,12 @@ namespace Darklight
             if (layer == null) return;
             if (alpha <= .015f) { layer.Renderer.enabled = false; return; }
             if (axis == Vector2.zero) axis = Vector2.right;
-            Vector3 x = (Vector3)axis * size.x * .5f;
-            Vector3 y = new Vector3(-axis.y, axis.x) * size.y * .5f;
+            Vector2 dir = axis.normalized;
+            // Avoid flipping horizontal left-facing stamps upside down: mirror X via UV while keeping Y upright.
+            bool mirrorLeft = dir.x < -0.01f && Mathf.Abs(dir.x) >= Mathf.Abs(dir.y);
+            if (mirrorLeft) { dir = new Vector2(-dir.x, -dir.y); flip = !flip; }
+            Vector3 x = (Vector3)dir * size.x * .5f;
+            Vector3 y = new Vector3(-dir.y, dir.x) * size.y * .5f;
             Rect uv = region ?? new Rect(0, 0, 1, 1);
             Quad(layer, 0, center-x-y, center-x+y, center+x+y, center+x-y,
                 flip ? uv.xMax : uv.xMin, flip ? uv.xMin : uv.xMax, alpha, alpha, uv.yMin, uv.yMax);

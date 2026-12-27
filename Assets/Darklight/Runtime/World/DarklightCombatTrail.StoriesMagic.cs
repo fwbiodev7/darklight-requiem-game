@@ -34,20 +34,30 @@ namespace Darklight
             PresentHorizontalWake(body, model, intensity);
             PresentArcaneBurst(body, model, weapon, form, intensity, anchor);
             PresentFormMagic(body, model, form, intensity);
-            float guardProgress = Mathf.Clamp01(model.StateTime / .26f);
-            float guardGlow = model.State == CombatState.Parry ? Mathf.Sin(Mathf.PI * guardProgress) : 0;
-            bool arcaneGuard = weapon == DarklightRuinFistsProfile.WeaponIndex && model.State == CombatState.Parry;
-            Vector3 guardCenter = arcaneGuard && anchor.HasValue ? anchor.Value :
-                body.transform.position + Vector3.up * .92f + (Vector3)model.Facing * .46f;
+            bool holdingGuard = model.State == CombatState.Parry;
+            float rawGuard = Mathf.Clamp01(model.StateTime / .26f);
+            // Keep the runic ward open while Q is held instead of fading out at 0.26s.
+            float guardProgress = holdingGuard && model.StateTime > .14f
+                ? .45f + .18f * Mathf.Sin(model.Clock * 6.0f) * .5f + .09f
+                : rawGuard;
+            float guardGlow = holdingGuard
+                ? (model.StateTime > .14f ? .92f + .08f * Mathf.Sin(model.Clock * 6.0f) : Mathf.Sin(Mathf.PI * Mathf.Min(rawGuard, .5f)))
+                : 0;
+            bool arcaneGuard = weapon == DarklightRuinFistsProfile.WeaponIndex && holdingGuard;
+            Vector2 guardDir = model.Facing.sqrMagnitude > .01f ? model.Facing.normalized : Vector2.down;
+            Vector3 guardFallback = body.transform.position + Vector3.up * .92f + (Vector3)guardDir * .55f;
+            bool validGuardAnchor = arcaneGuard && anchor.HasValue &&
+                Vector2.Dot((Vector2)(anchor.Value - body.transform.position), guardDir) >= -.05f;
+            Vector3 guardCenter = validGuardAnchor ? anchor.Value : guardFallback;
             bool runicGuard = arcaneGuard && form == 2;
             bool shield = runicGuard && storiesMagic.HasLayer(DarklightStoriesMagicView.Ward);
             storiesMagic.Rune(DarklightStoriesMagicView.Ward, guardProgress, guardCenter,
-                Vector2.one * 1.64f, shield ? intensity * .82f : 0, behind: model.Facing.y > .1f);
+                Vector2.one * 1.64f, shield ? intensity * .92f : 0, behind: guardDir.y > .1f);
             storiesMagic.Cel(DarklightStoriesMagicView.WardTips,guardProgress,guardCenter,
-                Vector2.one * 1.71f, shield ? guardGlow * intensity : 0, model.Facing.y > .1f);
+                Vector2.one * 1.71f, shield ? guardGlow * intensity : 0, guardDir.y > .1f);
             if (shield) guardGlow = 0;
             storiesMagic.Stamp(2, guardCenter, new Vector2(2.12f, 1.3f), intensity * guardGlow * .86f,
-                behind: arcaneGuard && model.Facing.y > .65f);
+                behind: arcaneGuard && guardDir.y > .65f);
             float phase = Mathf.Clamp01(impactAge / .23f);
             storiesMagic.Stamp(3, parryPoint, Vector2.one * Mathf.Lerp(.35f, 1.15f, phase),
                 impactAge >= 0 && impactAge < .23f ? intensity * (1-phase) * (1-phase) : 0);
@@ -66,8 +76,11 @@ namespace Darklight
                     : 1 - Mathf.Clamp01(sinceContact / .024f);
 
             Vector2 axis = model.Facing.sqrMagnitude > .01f ? model.Facing.normalized : Vector2.down;
-            Vector3 palm = hand ?? body.transform.position + Vector3.up * DarklightArcaneBurstGeometry.VisualPalmHeight +
+            Vector3 palmFallback = body.transform.position + Vector3.up * DarklightArcaneBurstGeometry.VisualPalmHeight +
                 (Vector3)DarklightArcaneBurstGeometry.PalmFloorOffset(axis);
+            bool validPalm = hand.HasValue &&
+                Vector2.Dot((Vector2)(hand.Value - body.transform.position), axis) >= 0f;
+            Vector3 palm = validPalm ? hand.Value : palmFallback;
             bool authoredCharge = storiesMagic.HasLayer(DarklightStoriesMagicView.ArcaneGather);
             int gatherFrame = sinceContact >= 0 ? 3 : charge >= .55f ? 2 : 1;
             bool readySpark = arcane && attack == null && model.State == CombatState.Neutral && hand.HasValue && Reveal?.Active != true;

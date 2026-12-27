@@ -153,22 +153,27 @@ Shader "Darklight/Remaster/SpriteLit"
                     #endif
                 }
                 if(_ResonanceTint>.5)main.rgb=max(main.r,max(main.g,main.b));
+                // Gothic Eclipse HD 2.5: crisp quantized directional rim light (zero interior wash).
+                half lumaPre=dot(main.rgb,half3(0.2126h,0.7152h,0.0722h));
                 if(_ActorLightStrength>0)
                 {
                     float2 toward=_ActorLightDirection.zw;
                     float2 texel=_ActorTexel.xy;
                     float neighbor=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,input.uv+toward*texel*1.5).a;
                     float edge=1-smoothstep(.05,.65,neighbor);
+                    float rimStep=_DLBandSteps>1.5 ? floor(edge*_DLBandSteps+0.5h)/_DLBandSteps : edge;
                     float2 relative=(input.bridgeWorld-_ActorLightBounds.xy)/_ActorLightBounds.zw;
                     float facing=saturate(dot(relative,_ActorLightDirection.xy));
-                    float amount=(edge*.48+facing*facing*.12)*_ActorLightStrength;
+                    float amount=(rimStep*.54+facing*facing*.08)*_ActorLightStrength;
                     if (_DLSurfaceLevel>.01) {
                         // Narrow neutral glints on polished edges, broader dimmer response on cloth.
-                        float chroma=max(main.r,max(main.g,main.b))-min(main.r,min(main.g,main.b));
-                        float metal=smoothstep(.23,.72,main.g)*(1-smoothstep(.08,.28,chroma));
-                        amount*=lerp(1,.82+metal*(.45+.7*edge),_DLSurfaceLevel);
+                        float chromaPre=max(main.r,max(main.g,main.b))-min(main.r,min(main.g,main.b));
+                        float metal=smoothstep(.23,.72,lumaPre)*(1-smoothstep(.08,.28,chromaPre));
+                        amount*=lerp(1,.78+metal*(.55+.65*rimStep),_DLSurfaceLevel);
                     }
-                    main.rgb+=_ActorLightColor.rgb*amount;
+                    // Keep saturation gothic & restrained by blending gently toward neutral highlight.
+                    half3 rimTint=lerp(_ActorLightColor.rgb,half3(0.92h,0.93h,0.96h),0.28h);
+                    main.rgb+=rimTint*amount;
                 }
                 main*=input.color;
                 half3 normalTS=half3(0,0,1);
@@ -177,25 +182,45 @@ Shader "Darklight/Remaster/SpriteLit"
                     half4 rawN=SAMPLE_TEXTURE2D(_DLNormalMap,sampler_DLNormalMap,input.uv);
                     normalTS=DecodeSpriteNormal(rawN,_NormalStrength);
                 }
-                // Material Evolution 1.0: differentiate polished metal (Katana/armor), wet stone, and soft cloth.
+                // Material Evolution 2.5: polished metal, wet stone, cloth/foliage wrap backlight.
                 half luma=dot(main.rgb,half3(0.2126h,0.7152h,0.0722h));
                 half chroma=max(main.r,max(main.g,main.b))-min(main.r,min(main.g,main.b));
                 half metalMask=smoothstep(0.24h,0.70h,luma)*(1.0h-smoothstep(0.08h,0.28h,chroma));
                 half wetEff=max(_MaterialWetness,_DLRegionWetness*0.35h);
-                if(_UseNormalMap>.5 && (_MaterialSpecular>0.01 || wetEff>0.05))
+                if(_UseNormalMap>.5 && (_MaterialSpecular>0.01 || wetEff>0.05 || _MaterialRoughness>=0.70))
                 {
-                    half3 lightDir=normalize(half3(_ActorLightDirection.xy,0.72h));
+                    half3 lightDir=normalize(half3(_ActorLightDirection.xy,0.68h));
+                    half3 halfVec=normalize(lightDir+half3(0.0h,0.0h,1.0h));
                     half ndl=saturate(dot(normalTS,lightDir));
+                    half ndh=saturate(dot(normalTS,halfVec));
                     if(_DLBandSteps>1.5)
+                    {
                         ndl=floor(ndl*_DLBandSteps+0.5h)/_DLBandSteps;
-                    half specPow=lerp(18.0h,5.0h,saturate(_MaterialRoughness));
-                    half spec=pow(max(0.0h,ndl),specPow)*(_MaterialSpecular*metalMask*0.42h+wetEff*0.14h*(1.0h-metalMask));
-                    main.rgb+=lerp(half3(0.76h,0.82h,0.96h),_ActorLightColor.rgb,0.45h)*spec;
+                        ndh=floor(ndh*_DLBandSteps+0.5h)/_DLBandSteps;
+                    }
+                    half specPow=lerp(24.0h,6.0h,saturate(_MaterialRoughness));
+                    half spec=pow(max(0.0h,ndh),specPow)*(_MaterialSpecular*metalMask*0.52h+wetEff*0.18h*(1.0h-metalMask));
+                    half3 specTint=lerp(main.rgb,lerp(half3(0.84h,0.88h,0.96h),_ActorLightColor.rgb,0.42h),1.0h-metalMask*0.45h);
+                    main.rgb+=specTint*spec;
+                    // Subtle backlight / subsurface wrap for cloth, cloaks, and foliage (never washes skin/armor).
+                    if(_MaterialRoughness>=0.70)
+                    {
+                        half wrap=saturate((-dot(normalTS.xy,lightDir.xy))*0.5h+0.15h)*(1.0h-abs(normalTS.z))*_MaterialRim;
+                        main.rgb+=main.rgb*_ActorLightColor.rgb*(wrap*0.26h);
+                    }
+                }
+                // Reactive combat impact edge catch on nearby geometry & props.
+                if(_DLImpactPulse.z>0.02)
+                {
+                    float dImp=length(input.bridgeWorld-_DLImpactPulse.xy);
+                    float impFall=saturate(1.0-dImp/3.6)*_DLImpactPulse.z;
+                    float edgeCatch=saturate(1.0-abs(normalTS.z))*0.75+0.25;
+                    main.rgb+=half3(0.95h,0.92h,0.86h)*(impFall*edgeCatch*0.12h);
                 }
                 if(_MaterialEmissive>0.001)
                 {
-                    half emMask=smoothstep(0.45h,0.85h,luma);
-                    main.rgb+=main.rgb*emMask*_MaterialEmissive*0.28h;
+                    half emMask=smoothstep(0.52h,0.90h,luma);
+                    main.rgb+=main.rgb*emMask*_MaterialEmissive*0.24h;
                 }
                 // Reactive World: subtle emerald rim when Ultimate Loki resonates nearby.
                 if(_DLLokiEmerald.w>0.01)

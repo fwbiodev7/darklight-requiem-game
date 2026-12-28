@@ -1,14 +1,18 @@
 <div align="center">
 
-<img src="Website/dist/assets/darklight-logo-pixel.png" alt="Darklight: Requiem" width="420" />
+<img src="Website/dist/assets/banner-severance.jpg" alt="Darklight: Severance" width="100%" />
 
-# DARKLIGHT: REQUIEM
+<br />
+
+<img src="Website/dist/assets/darklight-logo-pixel.png" alt="Darklight: Severance" width="420" />
+
+# DARKLIGHT: SEVERANCE
 
 **Hack and Slash 2D em Pixel Art · Fantasia Sombria · Gothic Eclipse**
 
 *Atravesse o Véu e enfrente seu irmão nas ruínas de Vespera.*
 
-[![Status](https://img.shields.io/badge/Vers%C3%A3o-Pr%C3%A9--Oficial%200.6.4-2bb89c?style=flat-square)](https://github.com/fwbiodev7/darklight-requiem-game/releases)
+[![Status](https://img.shields.io/badge/Vers%C3%A3o-Pr%C3%A9--Oficial%200.6.6.1--pre%20%E2%80%A2%20Branding%201.0-2bb89c?style=flat-square)](https://github.com/fwbiodev7/darklight-requiem-game/releases)
 [![Engine](https://img.shields.io/badge/Unity-6000.6%20URP%202D-1f2937?style=flat-square&logo=unity)](https://unity.com/)
 [![Normal Maps](https://img.shields.io/badge/Normal%20Maps-294%20BC5%20%28-75%25%20VRAM%29-16a34a?style=flat-square)](Docs/GOTHIC_ECLIPSE_HD_20_RESEARCH.md)
 [![PixelFX](https://img.shields.io/badge/PixelFX-48%20efeitos%20MIT-7c3aed?style=flat-square)](Docs/Darklight/ThirdParty/PixelFX-MIT.txt)
@@ -18,7 +22,21 @@
 
 ---
 
-## Destaques das Últimas Atualizações (`0.6` → `0.6.4-pre`)
+## Pré-Oficial 0.6.6 — Divine & Mobile Evolution
+
+Versão em validação. Deus da Trovoada e Deus das Linhas Temporais preservam a identidade de Fabius; a interface touch reúne movimento, mira, combate, menus e safe area. O polimento elétrico da 0.6.6 possui um comparador preparado para novas capturas reais.
+
+[Comparador e galeria local](Website/dist/divine066.html) · [Website preparado](Website/dist/index.html)
+
+<p align="center"><img src="Website/dist/assets/divine066/map-7.png" alt="Deus da Trovoada em uma captura real da build Windows Divine 1.0, mapa 07" width="78%" /></p>
+
+<p align="center"><img src="Website/dist/assets/divine066/mobile-landscape.png" alt="Interface touch em simulação na Unity; não é uma captura de aparelho Android" width="78%" /></p>
+
+As imagens são da build Windows Divine 1.0 e da inspeção de interface na Unity. **Pendentes:** build final 0.6.6, novas comparações com luzes ligadas/desligadas, benchmark Windows, APK e testes em aparelho Android. Layout vertical não certifica suporte de gameplay vertical. Nenhum número histórico de FPS, RAM, VRAM ou tamanho descreve a 0.6.6 sem nova medição.
+
+---
+
+## Histórico das atualizações (`0.6` → `0.6.4-pre`)
 
 ### Gothic Eclipse HD Rendering 2.0 (`0.6.4-pre`)
 - **Normal Map Pipeline global (`294/294` validados em BC5):** integração do algoritmo open source [`Hugo-Dz/spritefusion-sprite-normals`](https://github.com/Hugo-Dz/spritefusion-sprite-normals) (**MIT**) cobrindo **todos os 10 mapas (`01`–`10`)** e **16 planilhas 8-direções** do Deus das Linhas Temporais (`3904×1952`).
@@ -110,5 +128,5 @@
 ---
 
 <div align="center">
-  <sub>© 2026 Darklight: Requiem · Abra <code>Assets/Darklight/Scenes/DarklightCampaign.unity</code> no Unity 6000.6.0f1</sub>
+  <sub>© 2026 Darklight: Severance (anteriormente Darklight: Requiem) · Abra <code>Assets/Darklight/Scenes/DarklightCampaign.unity</code> no Unity 6000.6.0f1</sub>
 </div>

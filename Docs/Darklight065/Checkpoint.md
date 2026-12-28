@@ -28,3 +28,22 @@ Branch local codex/veil065 em ../work/veil065. Base origin/main 6003cfd3, difere
 
 ## Roteiro de teste humano
 Em perfil descartável, orientar um jogador novo a chegar ao primeiro checkpoint sem instruções verbais. Registrar tempo, desvios e confusão de ícones. No observatório, pedir que descubra o peregrino e use o checkpoint em sequência. Registrar qual interação esperava e qual recebeu. Em combate, pedir para apontar preparação, contato e defesa e repetir com densidade mínima. Comparar teclado e controle. Registrar resolução, dispositivo, versão, mapa, tempo, relato literal e evidência consentida. Não registrar resultado antes da sessão.
+
+## 27/12 • 17h • 0.6.6 em andamento
+[Prioridade APK na retomada de 22h27](RETOMADA-066-ANDROID.md). Alterações locais em validação, não publicadas.
+## Entrega local 0.6.6 • 27–28/12/2026
+Prioridade atual do dono atendida em ../build-0.6.6-pre. PC Windows/Jogar-066.cmd completo D3D11, pc4.log exit 0, 294 BC5, 1 aviso opcional com.unity.pipeline sem RuntimePipelineConfig. Android/Darklight-Requiem-0.6.6-pre.apk verificado, assinatura v2, 698444165 bytes, ARM64 IL2CPP. apk2.log saiu -1 pelo limite após cópia, hash idêntico ao Gradle, CRC íntegro. Sem aparelho ADB. Guias e SHA256 por plataforma. Trovoada/after-east-lights-on.gif, comparação e esquiva geradas da Unity. Teste capture2.xml passou após corrigir ciclo das luzes no capturador. BC7 temporário em 1213 folhas de cor no PC, restauradas por ../qa066/pc-bc7.py restore. Para reproduzir, usar cópia do script e novo diretório de backup. Trabalho local não publicado. Ver ../qa066/performance e relatórios. Não repetir builds sem necessidade. Recuperados 4,98 GB na compactação dos intermediários Android. Exclusão bloqueada pela revisão de segurança. Meta de 40 GB não atingida. Roteiro-campanha-066.md aprovado como direção, produção definitiva somente após consolidação. Não agendar duplicata.
+ 
+## 28/12/2026 • 0.6.6.1-pre • entrega local
+
+codex/divine-identity-10, base 28dee365 e mudanças locais preservadas. Windows integral validado em ../build-0.6.6.1-pre/Windows. APK 107 gerado e verificado em ../build-0.6.6.1-pre/Android, teste de aparelho pendente. Trovoada 2.0, HUD touch simplificado e seis retratos. Benchmark visível em 1080p na RTX 3050, 25/25 no orçamento de p95, pior 5,65 ms. Preservados os 294 mapas normais e restauradas 1.213 opções BC7 temporárias. Sem publicação. Documentos em ../qa0661/Relatorio.md, ../qa0661/Benchmark.md e ../qa0661/HANDOFF-ANTIGRAVITY-0661.md. Consultar o handoff antes de assumir a revisão Android 108 de tela larga.
+
+## 28/12/2026 • DARKLIGHT: SEVERANCE (Branding Evolution 1.0 + Website Evolution 2.0 Polish)
+
+- **Marca definitiva:** `DARKLIGHT: REQUIEM → DARKLIGHT: SEVERANCE` (versão `0.6.6.1-pre`), preservando `applicationId` (`com.darklight.requiem.inspection`), assinatura Android v2 e migração idempotente e não destrutiva de saves (`DarklightProgress.MigrateLegacyDirectory`).
+- **Testes:** `androidWide.xml` (5/5), `severance-edit4.xml` (2/2 — migração de relíquias, skins `.visual`, conquistas, Obsidiana, Legados Divinos, idempotência e proteção contra sobrescrita).
+- **Android 108 (fallback Requiem):** `../build-0.6.6.1-pre/Android/108/Darklight-Requiem-0.6.6.1-pre.apk`, 708.052.981 bytes, SHA-256 `5c79e58411ba38e23d16c0783f78ccc74ae83703d29cdc6802ab023d64aa4e16`.
+- **Android 109 (Severance):** `../build-0.6.6.1-pre/Android/109/Darklight-Severance-0.6.6.1-pre.apk`, 704.784.689 bytes, SHA-256 `439fb0ed8e0557a06184155e4d1e8319795ca105e70217d1e27e0b31aedabc22`. Status: **GERADA — AGUARDANDO HOMOLOGAÇÃO FÍSICA** (sem aparelho ADB).
+- **Windows x64 (Severance):** `../build-0.6.6.1-pre/Windows-Severance/DarklightSeverance.exe` + `Jogar-Severance-0661.cmd`, 3.059.954.424 bytes (233 arquivos), 0 erros, 294 normal maps BC5, EXE SHA-256 `3c586ab2da13b49fd8a98895d82065f39771aafb11a91c7f06ecad06a0b49810`.
+- **Site oficial:** Website Evolution 2.0 Polish (`A Fenda da Ruptura`) em `Website/dist/` com comparador diagonal isolado, cenário original `Vespera.png` (WebP lossless), áudio CC0 opcional sem autoplay, Branding Kit 1.0 e SEO/OG/favicons.
+- **Próxima sessão:** `Darklight: Severance 0.6.6.2-pre — Mobile Evolution 2.0`.

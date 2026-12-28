@@ -35,8 +35,12 @@ namespace Darklight.Editor
             var version=PlayerSettings.bundleVersion;
             var code=PlayerSettings.Android.bundleVersionCode;
             var architecture=PlayerSettings.Android.targetArchitectures;
+            var targetApi=PlayerSettings.Android.targetSdkVersion;
             var backend=PlayerSettings.GetScriptingBackend(target);
             var orientation=PlayerSettings.defaultInterfaceOrientation;
+            var apis=PlayerSettings.GetGraphicsAPIs(BuildTarget.Android);
+            var auto=PlayerSettings.GetUseDefaultGraphicsAPIs(BuildTarget.Android);
+            var texture=EditorUserBuildSettings.androidBuildSubtarget;
             bool bundle=EditorUserBuildSettings.buildAppBundle;
             bool export=EditorUserBuildSettings.exportAsGoogleAndroidProject;
             bool split=PlayerSettings.Android.splitApplicationBinary;
@@ -44,24 +48,31 @@ namespace Darklight.Editor
             try
             {
                 PlayerSettings.SetApplicationIdentifier(target,"com.darklight.requiem.inspection");
-                PlayerSettings.bundleVersion="1.0";
-                PlayerSettings.Android.bundleVersionCode=100;
+                PlayerSettings.bundleVersion="0.6.6.1-pre";
+                PlayerSettings.Android.bundleVersionCode=109;
+                PlayerSettings.Android.targetSdkVersion=AndroidSdkVersions.AndroidApiLevel36;
                 PlayerSettings.defaultInterfaceOrientation=UIOrientation.LandscapeLeft;
                 PlayerSettings.SetScriptingBackend(target,ScriptingImplementation.IL2CPP);
                 PlayerSettings.Android.targetArchitectures=AndroidArchitecture.ARM64;
+                PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android,false);
+                PlayerSettings.SetGraphicsAPIs(BuildTarget.Android,new[]{UnityEngine.Rendering.GraphicsDeviceType.OpenGLES3,UnityEngine.Rendering.GraphicsDeviceType.Vulkan});
+                EditorUserBuildSettings.androidBuildSubtarget=MobileTextureSubtarget.ASTC;
                 EditorUserBuildSettings.buildAppBundle=false;
                 EditorUserBuildSettings.exportAsGoogleAndroidProject=false;
                 PlayerSettings.Android.splitApplicationBinary=false;
-                string apk=Path.Combine(output,"Darklight-Mobile-1.0.apk");
+                string apk=Path.Combine(output,"Darklight-Severance-0.6.6.1-pre.apk");
                 var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions {
                     scenes=scenes,target=BuildTarget.Android,locationPathName=apk,options=BuildOptions.CompressWithLz4HC
                 });
                 if(report.summary.result!=BuildResult.Succeeded || !File.Exists(apk))
                     throw new InvalidOperationException("APK failed: "+report.summary.result);
-                Debug.Log("DARKLIGHT MOBILE 1.0 ARM64 "+new FileInfo(apk).Length+" bytes");
+                Debug.Log("DARKLIGHT MOBILE 0.6.6.1-pre ARM64 "+new FileInfo(apk).Length+" bytes");
             }
             finally
             {
+                EditorUserBuildSettings.androidBuildSubtarget=texture;
+                PlayerSettings.SetGraphicsAPIs(BuildTarget.Android,apis);
+                PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android,auto);
                 EditorUserBuildSettings.buildAppBundle=bundle;
                 EditorUserBuildSettings.exportAsGoogleAndroidProject=export;
                 PlayerSettings.Android.splitApplicationBinary=split;
@@ -69,6 +80,7 @@ namespace Darklight.Editor
                 PlayerSettings.SetScriptingBackend(target,backend);
                 PlayerSettings.defaultInterfaceOrientation=orientation;
                 PlayerSettings.Android.bundleVersionCode=code;
+                PlayerSettings.Android.targetSdkVersion=targetApi;
                 PlayerSettings.bundleVersion=version;
                 PlayerSettings.SetApplicationIdentifier(target,id);
             }

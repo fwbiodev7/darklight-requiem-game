@@ -27,7 +27,9 @@ namespace Darklight.Editor
         }
 
         [MenuItem("Darklight/Build/Pre-Oficial 0.6.5 Windows")]
-        public static void Build()
+        public static void Build()=>BuildWindows(Version);
+        public static void Consolidated066()=>BuildWindows("0.6.6.1-pre");
+        static void BuildWindows(string release)
         {
             string project = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
             string output = Environment.GetEnvironmentVariable("DARKLIGHT_065_BUILD_OUTPUT");
@@ -53,16 +55,16 @@ namespace Darklight.Editor
             const BuildTarget windows = BuildTarget.StandaloneWindows64;
             var automatic = PlayerSettings.GetUseDefaultGraphicsAPIs(windows);
             var previousApis = PlayerSettings.GetGraphicsAPIs(windows);
-            var receipt = new Receipt { version=Version, utc=DateTime.UtcNow.ToString("O"),
+            var receipt = new Receipt { version=release, utc=DateTime.UtcNow.ToString("O"),
                 unity=Application.unityVersion, output=output, normalMaps=normals, result="NotStarted" };
             try
             {
                 PlayerSettings.SetUseDefaultGraphicsAPIs(windows, false);
                 PlayerSettings.SetGraphicsAPIs(windows, new[]{UnityEngine.Rendering.GraphicsDeviceType.Direct3D11});
-                PlayerSettings.bundleVersion = Version;
+                PlayerSettings.bundleVersion = release;
                 AssetDatabase.SaveAssets();
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions {
-                    scenes = new[] { Scene }, locationPathName = Path.Combine(output,"DarklightRequiem.exe"),
+                    scenes = new[] { Scene }, locationPathName = Path.Combine(output,"DarklightSeverance.exe"),
                     target = BuildTarget.StandaloneWindows64, options = BuildOptions.CompressWithLz4HC
                 });
                 receipt.result = report.summary.result.ToString();
@@ -72,7 +74,7 @@ namespace Darklight.Editor
                 receipt.seconds = report.summary.totalTime.TotalSeconds;
                 Debug.Log($"[065] result={receipt.result} bytes={receipt.playerBytes} errors={receipt.errors} warnings={receipt.warnings} seconds={receipt.seconds:F1} output={output}");
                 if (report.summary.result != BuildResult.Succeeded)
-                    throw new InvalidOperationException("Windows 0.6.5-pre build failed: " + receipt.result);
+                    throw new InvalidOperationException("Windows build failed: " + receipt.result);
             }
             finally
             {
@@ -102,7 +104,7 @@ namespace Darklight.Editor
             if(assets.Count!=9) throw new InvalidOperationException("Expected nine Veil sheets.");
             var art = Directory.GetFiles(root+"Darklight/PixelFX","*065-*.png")
                 .Select(path=>path.Replace('\\','/')).OrderBy(path=>path,StringComparer.Ordinal).ToArray();
-            if(art.Length != 21) throw new InvalidOperationException("Expected 21 animated art sheets.");
+            if(art.Length != 20) throw new InvalidOperationException("Expected 21 animated art sheets.");
             assets.AddRange(art);
             assets.Add(root+"Darklight/Rendering/SpriteLit.mat");
             assets.Add(root+"Darklight/StoriesMagic/StoriesRunes065.png");
@@ -131,7 +133,8 @@ namespace Darklight.Editor
             const string root = "Assets/Darklight/Resources/";
             var assets = Directory.GetFiles(root + "Darklight/Divine", "*.png")
                 .Select(path => path.Replace('\\', '/')).OrderBy(path => path, StringComparer.Ordinal).ToList();
-            if (assets.Count != 9) throw new InvalidOperationException("Expected nine Divine sheets.");
+            if (assets.Count != 13 || new[]{"Bolt20","Swing20","Step20","StepWest20"}.Any(key=>!assets.Contains(root+"Darklight/Divine/"+key+".png")))
+                throw new InvalidOperationException("Expected nine Divine sheets and four Thunder 2.0 sheets.");
             assets.Add(root + "Darklight/Divine/layout.json");
             var effects = Directory.GetFiles(root + "Darklight/PixelFX", "thunder-*.png")
                 .Select(path => path.Replace('\\', '/')).OrderBy(path => path, StringComparer.Ordinal).ToArray();
@@ -139,10 +142,12 @@ namespace Darklight.Editor
             if (!effects.Select(Path.GetFileName).SequenceEqual(expectedEffects))
                 throw new InvalidOperationException("Expected the four original Thunder effect sheets.");
             assets.AddRange(effects);
-            if (assets.Count != 14 || assets.Any(path => !File.Exists(path)))
-                throw new InvalidOperationException("Incomplete Divine supplemental content (expected 14 assets).");
+            assets.Add(root+"Darklight/HUD/TouchIcons.png");
+            assets.Add(root+"Darklight/HUD/SkinFaces.png");
+            if (assets.Count != 20 || assets.Any(path => !File.Exists(path)))
+                throw new InvalidOperationException("Incomplete Divine supplemental content (expected 20 assets).");
             var addresses = assets.Select(path => Path.ChangeExtension(path.Substring(root.Length), null).ToLowerInvariant()).ToArray();
-            if (addresses.Distinct(StringComparer.Ordinal).Count() != 14)
+            if (addresses.Distinct(StringComparer.Ordinal).Count() != 20)
                 throw new InvalidOperationException("Divine resource addresses must be unique.");
             DarklightIncrementalTestBuild.BuildBundleAndScripts();
             var bundle = new AssetBundleBuild {
@@ -152,7 +157,7 @@ namespace Darklight.Editor
                 BuildAssetBundleOptions.ChunkBasedCompression, BuildTarget.StandaloneWindows64);
             if (manifest == null) throw new InvalidOperationException("Divine supplemental content build failed.");
             File.WriteAllLines(Path.Combine(stage, "resources.txt"), addresses);
-            Debug.Log("[065] Divine supplemental bundle built with 14 addresses; retain darklight-requiem-content.");
+            Debug.Log("[065] Divine supplemental bundle built with 20 addresses; retain darklight-requiem-content.");
         }
 
         internal static int ValidateNormals()

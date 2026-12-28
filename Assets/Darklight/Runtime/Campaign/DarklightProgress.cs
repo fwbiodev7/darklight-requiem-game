@@ -109,8 +109,66 @@ namespace Darklight
                 {System.Threading.Thread.Sleep(10<<attempt);}
             }
         }
+        public static void MigrateLegacySaveIfNeeded()
+        {
+            if (IsolatedTestPath != null) return;
+            string currentDir = System.IO.Path.GetDirectoryName(Path);
+            if (string.IsNullOrWhiteSpace(currentDir)) return;
+            string parent = System.IO.Path.GetDirectoryName(currentDir);
+            if (string.IsNullOrWhiteSpace(parent)) return;
+            string legacyDir = System.IO.Path.Combine(parent, "DARKLIGHT REQUIEM");
+            if (string.Equals(System.IO.Path.GetFullPath(currentDir), System.IO.Path.GetFullPath(legacyDir), StringComparison.OrdinalIgnoreCase))
+                return;
+            MigrateLegacyDirectory(currentDir, legacyDir);
+        }
+
+        // Idempotent and non-destructive: never overwrites an existing valid save in destination
+        // and never modifies or deletes files in the legacy directory.
+        public static bool MigrateLegacyDirectory(string currentDir, string legacyDir)
+        {
+            if (string.IsNullOrWhiteSpace(currentDir) || string.IsNullOrWhiteSpace(legacyDir) || !Directory.Exists(legacyDir))
+                return false;
+            string currentSave = System.IO.Path.Combine(currentDir, "requiem-campaign.json");
+            if (File.Exists(currentSave) && ReadSaveFile(currentSave) != null)
+                return false;
+            string legacySave = System.IO.Path.Combine(legacyDir, "requiem-campaign.json");
+            string legacyBak = legacySave + ".bak";
+            bool hasPrimary = File.Exists(legacySave) && ReadSaveFile(legacySave) != null;
+            bool hasBackup = File.Exists(legacyBak) && ReadSaveFile(legacyBak) != null;
+            if (!hasPrimary && !hasBackup) return false;
+            Directory.CreateDirectory(currentDir);
+            bool copied = false;
+            if (hasPrimary && !File.Exists(currentSave))
+            {
+                CopyAtomicIfMissing(legacySave, currentSave);
+                copied = true;
+            }
+            if (hasBackup && !File.Exists(currentSave + ".bak"))
+            {
+                CopyAtomicIfMissing(legacyBak, currentSave + ".bak");
+                copied = true;
+            }
+            string legacyVisual = legacySave + ".visual";
+            string currentVisual = currentSave + ".visual";
+            if (File.Exists(legacyVisual) && !File.Exists(currentVisual))
+                CopyAtomicIfMissing(legacyVisual, currentVisual);
+            return copied;
+        }
+
+        static void CopyAtomicIfMissing(string source, string destination)
+        {
+            if (File.Exists(destination)) return;
+            string temp = destination + ".migrate.tmp";
+            File.Copy(source, temp, true);
+            if (!File.Exists(destination)) File.Move(temp, destination);
+            else File.Delete(temp);
+        }
+
         public static DarklightProgress Load()
-            => LoadFromPath(Path);
+        {
+            MigrateLegacySaveIfNeeded();
+            return LoadFromPath(Path);
+        }
         // The same reader can validate imported/local backup files without
         // touching the player's active save location.
         public static DarklightProgress LoadFromPath(string savePath)
@@ -138,7 +196,7 @@ namespace Darklight
     public enum RequiemEnemyKind { Crawler, Shooter, Armored, Hunter, Spectral, Kael, Cantor, Matriarch, Sentinel, Warden, Lucien, Valtherion, Seraphine, KaelFractured, Nocthar }
     public static class DarklightStory
     {
-        public static readonly string[] Chapters=new[]{"A NOITE DA RUPTURA","VOZES DO ABISMO","SANGUE DESPERTO","O PROJETO ECLIPSE","ALEM DO VEU","O ULTIMO ECLIPSE","HERANÇA CARMESIM","A CIDADE SEM AMANHECER","O TRONO DO VAZIO","DARKLIGHT: REQUIEM"};
+        public static readonly string[] Chapters=new[]{"A NOITE DA RUPTURA","VOZES DO ABISMO","SANGUE DESPERTO","O PROJETO ECLIPSE","ALEM DO VEU","O ULTIMO ECLIPSE","HERANÇA CARMESIM","A CIDADE SEM AMANHECER","O TRONO DO VAZIO","DARKLIGHT: SEVERANCE"};
         public static readonly string[] Places=new[]{"Rua das Cinzas","Distrito do Vinil","Catedral do Sangue","Laboratorio Eclipse","Jardim dos Ecos","Observatorio Vespera","Cripta dos Primeiros","Catedral do Crepúsculo","Véu Profundo","Coração do Eclipse"};
         public static readonly string[] Bosses=new[]{"NERO","CANTOR DO ABISMO","MATRIARCA RUBRA","SENTINELA ECLIPSE","GUARDIAO DO VEU","LUCIEN VEYR","VALTHERION — PRIMEIRO GUARDIÃO","SERAPHINE — RAINHA DA NOITE","NERO FRATURADO","NOCTHAR — REI DO VAZIO"};
         public static readonly string[][] Introductions={

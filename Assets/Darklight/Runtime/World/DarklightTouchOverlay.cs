@@ -47,7 +47,7 @@ namespace Darklight
         static readonly string[] HiddenHints={"ArmaHUD","ArmaEquipada","Arma","ArmaDescricao","TrocaArma","Comandos31","TeclaAtaque","RotuloAtaque","TeclaParry","RotuloParry","TeclaEsquiva","RotuloEsquiva","MenuHUD","Consumiveis31","TeclaElixir","ElixiresHUD"};
         DarklightPixelHUD hud;Canvas canvas;RectTransform safeRoot,hudRoot,gameplay,menu,drawer;
         RectTransform move,aim,navigate,mapPan,mapCursor;DarklightTouchButton submit;
-        Text gear,drawerTitle;Font font;string lastPanel;bool drawerOpen,lastRider;
+        Text drawerTitle;Font font;string lastPanel;bool drawerOpen,lastRider;
         Vector2? simulatedScreen;Rect? simulatedSafe;
         readonly Dictionary<GameObject,bool> originalHints=new();
         Vector2 oldHUDPosition;Vector3 oldHUDScale;readonly List<DarklightTouchButton> gameplayButtons=new();
@@ -96,7 +96,6 @@ namespace Darklight
             Add(gameplay,"Light","CORTE");Add(gameplay,"Heavy","PESADO");Add(gameplay,"Dodge","ESQUIVA");
             Add(gameplay,"Parry","DEFESA");Add(gameplay,"Skill","PODER");Add(gameplay,"Interact","USAR");
             var more=Button(gameplay,"Mais","MAIS",null);more.LocalAction=ToggleDrawer;gameplayButtons.Add(more);
-            gear=Label(gameplay,"Equipamento","",12);gear.alignment=TextAnchor.MiddleRight;
             var back=Button(menu,"Voltar","VOLTAR","UI/Cancel");extras["back"]=back.GetComponent<RectTransform>();
             submit=Button(menu,"Confirmar","OK","UI/Submit");extras["submit"]=submit.GetComponent<RectTransform>();
             extras["zoomIn"]=Button(menu,"ZoomMais","ZOOM +","UI/MapZoomIn").GetComponent<RectTransform>();
@@ -128,21 +127,83 @@ namespace Darklight
             label.horizontalOverflow=HorizontalWrapMode.Overflow;label.verticalOverflow=VerticalWrapMode.Truncate;
             label.resizeTextForBestFit=true;label.resizeTextMinSize=9;label.resizeTextMaxSize=size;return label;
         }
+        static readonly Sprite[] TouchSprites=new Sprite[18];
+        // Whole painted glyphs in the compact atlas, specified from the top left.
+        // The plate includes a transparent inset so the pointer target stays large.
+        static readonly RectInt[] Glyphs = {
+            new(55,70,266,266), new(340,76,264,264), new(635,65,264,264), new(930,70,264,264),
+            new(60,355,264,264), new(346,357,264,264), new(630,366,264,264), new(930,359,264,264),
+            new(58,646,264,264), new(347,639,264,264), new(635,647,264,264), new(930,648,264,264)
+        };
+        internal static Sprite TouchArt(int id)
+        {
+            if(id is 1 or 2 || id<0 || id>=TouchSprites.Length)return null;
+            if(TouchSprites[id]!=null)return TouchSprites[id];
+            var sheet=DarklightDeliveryAssets.Load<Texture2D>("Darklight/HUD/TouchIcons");
+            if(sheet==null||sheet.width!=1254||sheet.height!=1254)return null;
+            RectInt box = id switch {
+                0 => new RectInt(922,918,276,276),
+                3 => new RectInt(40,918,300,300),
+                4 => new RectInt(654,945,228,228),
+                5 => new RectInt(339,918,282,282),
+                _ => Glyphs[id-6]
+            };
+            var rect=new Rect(box.x,sheet.height-box.yMax,box.width,box.height);
+            var sprite=Sprite.Create(sheet,rect,Vector2.one*.5f,id==0?280:100,0,SpriteMeshType.FullRect,
+                id==0?new Vector4(82,82,82,82):Vector4.zero);
+            sprite.name=sheet.name+"-"+id;
+            return TouchSprites[id]=sprite;
+        }
+
         DarklightTouchButton Button(Transform parent,string name,string label,string action)
         {
             var rect=Node(parent,name);var image=rect.gameObject.AddComponent<DarklightTouchPlate>();image.color=Ink;
             image.Command=action??name;
-            var control=rect.gameObject.AddComponent<DarklightTouchButton>();control.Action=action;control.Face=image;
+            image.sprite=TouchArt(0);
+            if(image.sprite!=null){image.type=Image.Type.Sliced;image.color=new Color(1,1,1,.74f);}
+            int slot=name switch{
+                "Light"=>0,"Heavy"=>1,"Dodge"=>2,"Parry"=>3,"Skill"=>4,"Interact"=>5,
+                "Mais"=>6,"Mapa"=>7,"Pausa"=>8,"Potion"=>9,"Journal"=>10,"Voltar"=>11,_=>-1
+            };
+            Image controlIcon=null;
+            bool compact=parent==gameplay||parent==safeRoot;
+            if(slot>=0)
+            {
+                var icon=Node(rect,"Icon");
+                icon.anchorMin=icon.anchorMax=new Vector2(.5f,compact ? .5f : .60f);
+                icon.pivot=Vector2.one*.5f;
+                icon.sizeDelta=Vector2.one*(compact?(slot==7||slot==8?32:48):32);
+                var glyph=icon.gameObject.AddComponent<Image>();
+                glyph.sprite=TouchArt(slot+6);glyph.raycastTarget=false;
+                glyph.enabled=glyph.sprite!=null;
+                controlIcon=glyph;
+            }
+            var control=rect.gameObject.AddComponent<DarklightTouchButton>();control.Action=action;control.Face=image;control.Icon=controlIcon;
             var text=Label(rect,"Label",label,12);text.rectTransform.anchorMin=Vector2.zero;text.rectTransform.anchorMax=Vector2.one;
-            text.rectTransform.offsetMin=new Vector2(3,5);text.rectTransform.offsetMax=new Vector2(-3,-5);return control;
+            text.rectTransform.offsetMin=new Vector2(3,5);text.rectTransform.offsetMax=new Vector2(-3,-5);
+            if(slot>=0&&!compact)
+            {
+                text.rectTransform.anchorMax=Vector2.right;
+                text.rectTransform.offsetMin=new Vector2(3,slot==7||slot==8?7:10);
+                text.rectTransform.offsetMax=new Vector2(-3,slot==7||slot==8?21:28);
+                text.resizeTextMaxSize=slot==7||slot==8?10:11;
+            }
+            control.Caption=text;
+            text.enabled=!compact||controlIcon==null||!controlIcon.enabled;
+            return control;
         }
         RectTransform Stick(Transform parent,string label,int axis)
         {
             var rect=Node(parent,label);var image=rect.gameObject.AddComponent<DarklightTouchPlate>();image.color=new Color(.025f,.10f,.11f,.53f);
             image.Round=true;
-            var knob=Node(rect,"Thumb");knob.anchorMin=knob.anchorMax=knob.pivot=Vector2.one*.5f;knob.sizeDelta=new Vector2(54,54);
+            image.sprite=TouchArt(axis==1||axis==4?5:3);
+            if(image.sprite!=null)image.color=new Color(1,1,1,.62f);
+            var knob=Node(rect,"Thumb");knob.anchorMin=knob.anchorMax=knob.pivot=Vector2.one*.5f;knob.sizeDelta=new Vector2(48,48);
             var thumb=knob.gameObject.AddComponent<DarklightTouchPlate>();thumb.Round=true;thumb.color=new Color(.1f,.54f,.45f,.76f);thumb.raycastTarget=false;
-            var text=Label(rect,"Label",label,11);Place(text.rectTransform,0,16,axis==1?140:180,18);
+            thumb.sprite=TouchArt(4);
+            if(thumb.sprite!=null)thumb.color=Color.white;
+            var text=Label(rect,"Label",label,11);text.enabled=axis>=2||image.sprite==null;Place(text.rectTransform,0,axis==1?20:29,axis==1?140:180,18);
+            var outline=text.gameObject.AddComponent<Outline>();outline.effectColor=Color.black;
             var stick=rect.gameObject.AddComponent<DarklightTouchStick>();stick.Axis=axis;stick.Knob=knob;return rect;
         }
         void ToggleDrawer(){DarklightMobileInput.Current?.ReleaseAll();drawerOpen=!drawerOpen;drawer.gameObject.SetActive(drawerOpen);}
@@ -161,11 +222,14 @@ namespace Darklight
             if(rider!=lastRider){DarklightMobileInput.Current?.ReleaseAll();lastRider=rider;}
             string[] routes=rider?BikeRoutes:FootRoutes;
             string[] captions=rider?BikeCaptions:FootCaptions;
-            for(int i=0;i<routes.Length;i++){gameplayButtons[i].Action=routes[i];var label=gameplayButtons[i].GetComponentInChildren<Text>();if(label.text!=captions[i])label.text=captions[i];}
-            if(playing&&DarklightCampaign.Instance?.Weapons?.Equipped!=null)
+            for(int i=0;i<routes.Length;i++)
             {
-                string name=DarklightCampaign.Instance.EquippedCosmetic==2?"MARTELO DA TROVOADA":DarklightCampaign.Instance.Weapons.Equipped.displayName;
-                if(gear.text!=name)gear.text=name;
+                var button=gameplayButtons[i];
+                button.Action=routes[i];
+                bool contextual=rider && routes[i]!=FootRoutes[i];
+                if(button.Icon!=null) button.Icon.enabled=!contextual&&button.Icon.sprite!=null;
+                button.Caption.enabled=contextual||button.Icon==null||!button.Icon.enabled;
+                if(button.Caption.text!=captions[i])button.Caption.text=captions[i];
             }
             Layout();
         }
@@ -176,22 +240,24 @@ namespace Darklight
             Place(safeRoot,safe.x/scale,safe.y/scale,safe.width/scale,safe.height/scale);
             float w=safeRoot.sizeDelta.x,h=safeRoot.sizeDelta.y;bool portrait=h>w;
             Place(gameplay,0,0,w,h);Place(menu,0,0,w,h);
-            Place(move,24,24,180,180);Place(aim,portrait?24:w-520,portrait?228:24,140,140);
+            Place(move,24,24,180,180);
             Place(navigate,24,24,180,180);Place(mapPan,24,24,180,180);Place(mapCursor,w-204,220,180,180);
-            const float side=88,gap=10;float right=w-24;
+            const float side=88,gap=4;float right=w-24;
             bool hammer=DarklightCampaign.Instance?.EquippedCosmetic==2 && DarklightCampaign.Instance?.AbyssRider?.Active!=true;
+            Place(aim,portrait ? 24 : w-(hammer ? 396 : 488),portrait ? 228 : 24,140,140);
             gameplayButtons[0].gameObject.SetActive(!hammer);
             gameplayButtons[4].gameObject.SetActive(!hammer);
             for(int i=0;i<gameplayButtons.Count;i++)
             {
                 int column=i%3,row=i/3;
-                bool wide=hammer&&(i==1||i==3);
-                if(wide)column=0;
-                Place(gameplayButtons[i].GetComponent<RectTransform>(),right-(3-column)*(side+gap)+gap,24+row*(side+gap),wide?2*side+gap:side,side);
+                if(hammer)column=i==2||i==5?2:1;
+                Place(gameplayButtons[i].GetComponent<RectTransform>(),right-(3-column)*(side+gap)+gap,24+row*(side+gap),side,side);
             }
-            Place(gear.rectTransform,w-320,326,296,30);
             Place(extras["back"],w-218,24,88,88);Place(extras["submit"],w-112,24,88,88);
-            float panelEdge=w-(portrait?16:228);
+            // The minimap is inside the centered 16:9 HUD even on ultrawide phones.
+            // Convert that right edge back to safe-root units before placing buttons.
+            float hudRight = (FitHUD(safe).xMax - safe.xMin) / scale;
+            float panelEdge = portrait ? w - 16 : hudRight - 228;
             Place(extras["pause"],panelEdge-80,h-80,80,64);Place(extras["map"],panelEdge-172,h-80,80,64);
             extras["pause"].gameObject.SetActive(gameplay.gameObject.activeSelf);extras["map"].gameObject.SetActive(gameplay.gameObject.activeSelf);
             Place(extras["zoomOut"],w-218,130,88,68);Place(extras["zoomIn"],w-112,130,88,68);
@@ -251,6 +317,7 @@ namespace Darklight
         // through the centre instead of stacking several full opaque UI shadows.
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
+            if(sprite!=null){base.OnPopulateMesh(mesh);return;}
             mesh.Clear();
             Rect r=GetPixelAdjustedRect();
             if(r.width<10||r.height<10)return;
@@ -302,18 +369,29 @@ namespace Darklight
 
     public sealed class DarklightTouchButton : MonoBehaviour,IPointerDownHandler,IPointerUpHandler,IPointerExitHandler
     {
+        internal Image Icon;
+        internal Text Caption;
         public string Action;public Image Face;public System.Action LocalAction;
         readonly HashSet<int> pointers=new();
         public void OnPointerDown(PointerEventData data)
         {
             if(!pointers.Add(data.pointerId))return;
-            Face.color=new Color(.08f,.4f,.32f,.96f);
+            SetPressed(true);
             if(LocalAction!=null)LocalAction();else DarklightMobileInput.Current?.Press(Action,data.pointerId);
         }
         public void OnPointerUp(PointerEventData data)=>Release(data.pointerId);
         public void OnPointerExit(PointerEventData data)=>Release(data.pointerId);
-        void Release(int pointer){if(!pointers.Remove(pointer))return;DarklightMobileInput.Current?.Release(pointer);if(pointers.Count==0)Face.color=new Color(.025f,.12f,.125f,.84f);}
-        public void Cancel(){foreach(int pointer in pointers)DarklightMobileInput.Current?.Release(pointer);pointers.Clear();if(Face!=null)Face.color=new Color(.025f,.12f,.125f,.84f);}
+        void SetPressed(bool down)
+        {
+            if(Face.sprite!=null)
+            {
+                Face.color=down?new Color(.58f,1f,.78f,1f):new Color(1,1,1,.74f);
+                if(Icon!=null)Icon.rectTransform.anchoredPosition=down?Vector2.down*3:Vector2.zero;
+            }
+            else Face.color=down?new Color(.08f,.4f,.32f,.96f):new Color(.025f,.12f,.125f,.84f);
+        }
+        void Release(int pointer){if(!pointers.Remove(pointer))return;DarklightMobileInput.Current?.Release(pointer);if(pointers.Count==0)SetPressed(false);}
+        public void Cancel(){foreach(int pointer in pointers)DarklightMobileInput.Current?.Release(pointer);pointers.Clear();if(Face!=null)SetPressed(false);}
         void OnDisable()=>Cancel();
     }
     public sealed class DarklightTouchStick : MonoBehaviour,IPointerDownHandler,IDragHandler,IPointerUpHandler

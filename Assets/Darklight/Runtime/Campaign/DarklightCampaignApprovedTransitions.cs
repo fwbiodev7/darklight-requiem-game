@@ -26,7 +26,7 @@ namespace Darklight
             var seal=ImageAt(veilRoot,"SeloOriginal",278,74,84,130,Resources.Load<Sprite>("Darklight/Props/CheckpointShrine"));
             seal.preserveAspect=true;seal.material=null;
             veilTitle=TextAt(veilRoot,"DestinoDoRetorno",120,235,400,20,10);veilTitle.alignment=TextAnchor.MiddleCenter;
-            var note=TextAt(veilRoot,"Continuidade",120,268,400,14,5);note.text="DARKLIGHT: REQUIEM";note.alignment=TextAnchor.MiddleCenter;note.color=new Color(.61f,.52f,.66f);
+            var note=TextAt(veilRoot,"Continuidade",120,268,400,14,5);note.text="DARKLIGHT: SEVERANCE";note.alignment=TextAnchor.MiddleCenter;note.color=new Color(.61f,.52f,.66f);
             veilRoot.gameObject.SetActive(false);
         }
         IEnumerator FadeVeil(bool covering,string label,float duration)

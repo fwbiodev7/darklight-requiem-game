@@ -52,6 +52,13 @@ namespace Darklight.Tests
                 var canvas=overlay.GetComponent<Canvas>();
                 var primary=overlay.transform.Find("SafeArea/Gameplay/Light").GetComponent<DarklightTouchButton>();
                 var heavy=overlay.transform.Find("SafeArea/Gameplay/Heavy").GetComponent<DarklightTouchButton>();
+                Assert.That(heavy.Face.sprite,Is.Not.Null);
+                Assert.That(heavy.Face.sprite.texture.filterMode,Is.EqualTo(FilterMode.Point));
+                Assert.That(heavy.transform.Find("Icon").GetComponent<UnityEngine.UI.Image>().sprite,Is.Not.Null);
+                Assert.That(heavy.Face.sprite.texture.width,Is.EqualTo(1254));
+                Assert.That(heavy.transform.Find("Label").GetComponent<Text>().enabled,Is.False);
+                Assert.That(heavy.GetComponent<RectTransform>().rect.width,Is.GreaterThanOrEqualTo(88));
+                Assert.That(overlay.transform.Find("SafeArea/Gameplay/MOVER/Label").GetComponent<Text>().enabled,Is.False);
                 lab.SetPaused(false);
                 Assert.That(lab.Input.Mobile,Is.SameAs(DarklightMobileInput.Current));
                 var left=new PointerEventData(EventSystem.current){pointerId=31};
@@ -63,8 +70,12 @@ namespace Darklight.Tests
                 Assert.That(lab.Input.Action("Light").IsPressed(),Is.False);
                 Assert.That(lab.Input.Action("Heavy").IsPressed(),Is.True,"Releasing one finger must preserve the other");
                 heavy.OnPointerUp(right);yield return null;
-                string output=Path.GetFullPath(Path.Combine(Application.dataPath,"../../qa-divine10/Mobile"));Directory.CreateDirectory(output);
+                Image PlayerFace() => System.Array.Find(lab.PixelHUD.GetComponentsInChildren<Image>(), i => i.name == "Fábio");
+                Assert.That(game.TryEquipCosmetic(0), Is.True);
                 yield return null;
+                string output=Path.GetFullPath(Path.Combine(Application.dataPath,"../../qa0661/Mobile"));Directory.CreateDirectory(output);
+                yield return null;
+                Assert.That(PlayerFace().sprite.name, Is.EqualTo("SkinFace-0"));
                 Capture(overlay,lab,1280,720,new Rect(46,18,1188,684),Path.Combine(output,"01-landscape-safe-gameplay.png"));
                 yield return null;
                 Capture(overlay,lab,720,1280,new Rect(0,52,720,1188),Path.Combine(output,"02-portrait-safe-gameplay.png"));
@@ -74,11 +85,21 @@ namespace Darklight.Tests
                 yield return null;
                 Capture(overlay,lab,1280,720,new Rect(46,18,1188,684),Path.Combine(output,"03-extra-actions.png"));
                 more.OnPointerDown(left);more.OnPointerUp(left);
+                Assert.That(game.TryEquipCosmetic(1),Is.True);
+                yield return null;yield return null;
+                Assert.That(PlayerFace().sprite.name, Is.EqualTo("SkinFace-1"));
+                Capture(overlay,lab,1280,720,new Rect(46,18,1188,684),Path.Combine(output,"06-timelines.png"));
                 Assert.That(game.TryEquipCosmetic(2),Is.True);
                 yield return null;yield return null;
+                Assert.That(PlayerFace().sprite.name, Is.EqualTo("SkinFace-2"));
+                Assert.That(DarklightCampaign.SkinFace(0,1).name, Is.EqualTo("SkinFace-3"));
+                Assert.That(DarklightCampaign.SkinFace(0,2).name, Is.EqualTo("SkinFace-4"));
+                Assert.That(DarklightCampaign.SkinFace(1,2).name, Is.EqualTo("SkinFace-5"));
                 Assert.That(primary.gameObject.activeInHierarchy,Is.False);
                 Assert.That(heavy.gameObject.activeInHierarchy,Is.True);
                 Capture(overlay,lab,1280,720,new Rect(46,18,1188,684),Path.Combine(output,"05-thunder.png"));
+                yield return null; // Dispose the previous capture camera before creating another.
+                Capture(overlay,lab,1600,720,new Rect(60,0,1530,720),Path.Combine(output,"07-wide-thunder.png"));
                 game.PreviewPanel("Pause");yield return null;
                 Assert.That(overlay.transform.Find("SafeArea/Gameplay").gameObject.activeSelf,Is.False);
                 Assert.That(overlay.transform.Find("SafeArea/Menu").gameObject.activeSelf,Is.True);
@@ -111,6 +132,14 @@ namespace Darklight.Tests
                 var captureCamera=GameObject.Find("CameraDeCaptura").GetComponent<Camera>();
                 canvas.renderMode=RenderMode.ScreenSpaceCamera;canvas.worldCamera=captureCamera;canvas.planeDistance=1;
                 overlay.SimulateLayoutForTests(new Vector2(width,height),safe);Canvas.ForceUpdateCanvases();frame.RenderFrame();
+                var pause=(RectTransform)overlay.transform.Find("SafeArea/Pausa");
+                if(width>height && pause.gameObject.activeInHierarchy)
+                {
+                    float right=safe.xMin+(pause.anchoredPosition.x+pause.sizeDelta.x)*canvas.scaleFactor;
+                    Rect hud=DarklightTouchOverlay.FitHUD(safe);
+                    Assert.That(right,Is.LessThanOrEqualTo(hud.xMax-hud.width*104f/640f),
+                        "Pause hit area must stay to the left of the minimap");
+                }
                 RenderTexture.active=frame.Target;pixels=new Texture2D(width,height,TextureFormat.RGB24,false);
                 pixels.ReadPixels(new Rect(0,0,width,height),0,0);pixels.Apply();File.WriteAllBytes(path,pixels.EncodeToPNG());
                 Assert.That(new FileInfo(path).Length,Is.GreaterThan(2048));

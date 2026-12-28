@@ -84,7 +84,7 @@ namespace Darklight
             "Salve os sobreviventes (capítulo 8).",
             "Purifique Nero no capítulo 9.",
             "Domine Katana e Punhos no capítulo final.",
-            "Alcance 100% de conclusão em Darklight: Requiem."
+            "Alcance 100% de conclusão em Darklight: Severance."
         };
         static readonly string[] GoalLore =
         {

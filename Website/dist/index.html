@@ -3,49 +3,134 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DARKLIGHT: REQUIEM — Pré-Oficial 0.6.5.3 | Windows</title>
-<meta name="description" content="Explore Vespera com Fabius em um hack and slash 2D de fantasia sombria. Pré-Oficial 0.6.5.3: Audio Evolution 1.0 (101 sons CC0-1.0), Gothic Eclipse HD 2.5 configurável, sombras reativas e 249 FPS em 1080p.">
+<title>DARKLIGHT: SEVERANCE — Pré-Oficial 0.6.6.1-pre | Branding Evolution 1.0</title>
+<meta name="description" content="Explore Vespera com Fabius em Darklight: Severance (anteriormente Darklight: Requiem), hack and slash 2D de fantasia sombria em pixel art. Pré-Oficial 0.6.6.1-pre: Trovoada 2.0, Deus das Linhas Temporais, HUD mobile pixel art e nova identidade visual oficial.">
 <meta name="theme-color" content="#07060b">
-<meta property="og:title" content="DARKLIGHT: REQUIEM • Pré-Oficial 0.6.5.3">
-<meta property="og:description" content="Audio Evolution 1.0 · Gothic Eclipse HD 2.5 · 294 Normal Maps BC5 · 249 FPS em 1080p na RTX 3050.">
-<meta property="og:image" content="https://darklightrequiemgame.vercel.app/assets/vespera-037.webp">
-<link rel="icon" href="favicon.svg">
-<link rel="stylesheet" href="style.css?v=0653-aaa">
-<script src="app.js?v=0653-aaa" defer></script>
+<meta property="og:site_name" content="DARKLIGHT: SEVERANCE">
+<meta property="og:title" content="DARKLIGHT: SEVERANCE • Pré-Oficial 0.6.6.1-pre">
+<meta property="og:description" content="Branding Evolution 1.0 · Trovoada 2.0 · Gothic Eclipse HD 2.5 · 294 Normal Maps BC5 · 25/25 p95 ≤ 8,33 ms em 1080p na RTX 3050.">
+<meta property="og:image" content="https://darklightrequiemgame.vercel.app/assets/og-severance.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="DARKLIGHT: SEVERANCE • Pré-Oficial 0.6.6.1-pre">
+<meta name="twitter:description" content="Nova identidade oficial de Darklight: Severance (0.6.6.1-pre) — Windows x64 e Android ARM64.">
+<meta name="twitter:image" content="https://darklightrequiemgame.vercel.app/assets/og-severance.jpg">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css?v=0661-severance">
+<link rel="stylesheet" href="severance.css?v=2.2-menu-hero">
+<script src="app.js?v=0661-severance" defer></script>
+<script src="severance.js?v=2.1-polish" defer></script>
 </head>
 <body>
+<div class="rift-progress" aria-hidden="true"><i></i></div>
 <a class="skip" href="#conteudo">Pular para o conteúdo</a>
 <header><div class="wrap bar">
-<a href="#inicio" class="brand"><img src="assets/darklight-logo-pixel.png" width="384" height="128" alt="Darklight: Requiem"></a>
+<a href="#inicio" class="brand"><img class="px-art" src="assets/darklight-wordmark-compact.png" width="220" height="78" alt="Darklight: Severance"></a>
 <button id="menu-toggle" aria-expanded="false" aria-controls="nav">Menu ☰</button>
-<nav id="nav"><a href="#noticias">Novidades</a><a href="#universo">O jogo</a><a href="#interface">Galeria</a><a href="#formas">Personagens</a><a href="#mundo">Atlas</a></nav>
-<a class="release" href="#jogar">Baixar 0.6.5.3 ↓</a>
+<nav id="nav"><a href="#ruptura">Comparador</a><a href="#formas-vivas">Formas</a><a href="#noticias">Evolução</a><a href="#jogar">Downloads</a><a href="#imprensa">Imprensa</a></nav>
+<a class="release" href="#jogar">Downloads ↓</a>
 </div></header>
 <main id="conteudo">
-<section id="inicio" class="hero">
-<div class="wrap stage">
-<div class="copy">
-<div class="eyebrow pill"><i></i>Windows x64 · Pré-Oficial 0.6.5.3</div>
-<h1><img src="assets/darklight-logo-pixel.png" width="384" height="128" alt="Darklight: Requiem"></h1>
-<p>Atravesse o Véu e enfrente seu irmão nas ruínas de Vespera. Um hack and slash 2D gótico em pixel art com iluminação reativa e áudio cinematográfico.</p>
-<div class="actions"><a class="cta" href="#jogar">Baixar Pré-Oficial 0.6.5.3 <b>↓</b></a><a class="cta ghost" href="#noticias">Ver evolução técnica ↘</a></div>
+<section id="inicio" class="sev-hero" aria-label="Darklight: Severance">
+<canvas id="rift-canvas" aria-hidden="true"></canvas>
+<div class="sev-hero-inner">
+  <div class="sev-hero-meta">
+    <span class="sev-tag">Pré-Oficial 0.6.6.1-pre</span>
+    <span class="sev-tag emerald">Trovoada 2.0 · PixelFX</span>
+    <span class="sev-tag">Windows x64 &amp; Android ARM64</span>
+  </div>
+  <h1><img class="sev-hero-logo px-art" src="assets/darklight-logo-pixel.png" width="560" height="225" alt="Darklight: Severance"></h1>
+  <p class="sev-hero-lead">Hack and slash 2D gótico em pixel art nas ruínas de Vespera. Combate com iluminação reativa, Legados Divinos e interface touch em validação — agora sob a identidade definitiva <strong>Darklight: Severance</strong>.</p>
+  <div class="sev-actions">
+    <a class="cta" href="#jogar">Baixar 0.6.6.1-pre <b>↓</b></a>
+    <a class="cta ghost" href="#ruptura">Arrastar a lâmina ↘</a>
+    <button type="button" id="sev-audio-toggle" class="sev-audio-btn" aria-pressed="false">Chuva de Vespera: Desligada</button>
+    <audio id="sev-ambient-audio" src="assets/ambient-rain.ogg" loop preload="none"></audio>
+  </div>
 </div>
-<div class="hero-art"><img fetchpriority="high" width="850" height="850" src="assets/fabius-serafim-site.webp" alt="Fabius com as asas rubras do Serafim Carmesim"></div>
-</div></section>
+</section>
 
-<section class="stats-bar" aria-label="Métricas verificadas da 0.6.5.3">
+<section id="ruptura" class="wrap blade-section" aria-label="Comparador diagonal A Fenda da Ruptura">
+  <div class="blade-head">
+    <div>
+      <div class="eyebrow">Website Evolution 2.0 · A Fenda da Ruptura</div>
+      <h2>Arraste a <em>lâmina.</em></h2>
+    </div>
+    <div class="blade-tabs" role="group" aria-label="Escolher comparação real">
+      <button type="button" class="blade-tab active" data-blade-mode="thunder" aria-pressed="true">Trovoada 1.0 × 2.0</button>
+      <button type="button" class="blade-tab" data-blade-mode="lights" aria-pressed="false">Luzes Off × On</button>
+      <button type="button" class="blade-tab" data-blade-mode="hud" aria-pressed="false">HUD Wide 107 × 108</button>
+    </div>
+  </div>
+  <div id="blade-stage" class="blade-stage">
+    <img id="blade-before" class="blade-img px-art" src="assets/divine066/before-east.gif" alt="Captura real anterior">
+    <div class="blade-after-wrap">
+      <img id="blade-after" class="blade-img px-art" src="assets/divine066/after-east-lights-on.gif" alt="Captura real posterior">
+    </div>
+    <svg class="blade-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <line id="blade-line-path" x1="59" y1="0" x2="41" y2="100" stroke="#e0424c" stroke-width="0.65" />
+    </svg>
+    <div class="blade-handle" aria-hidden="true"></div>
+    <span id="blade-left-label" class="blade-label left">Antes · Divine 1.0</span>
+    <span id="blade-right-label" class="blade-label right">Depois · Trovoada 2.0</span>
+    <input id="blade-slider" class="blade-slider" type="range" min="4" max="96" value="50" aria-label="Mover corte diagonal entre antes e depois" aria-valuemin="4" aria-valuemax="96" aria-valuenow="50">
+  </div>
+  <div class="blade-caption">
+    <span id="blade-caption-text">Captura real da Unity (30 Hz): impacto dourado, luzes de contato e faíscas sincronizadas ao tick de dano.</span>
+    <span>Mouse, toque ou setas do teclado</span>
+  </div>
+</section>
+
+<section id="formas-vivas" class="wrap blade-section" aria-label="Vitrine compacta de formas e gameplay">
+  <div class="eyebrow">Gameplay em foco · Capturas reais</div>
+  <h2>Formas &amp; <em>combate.</em></h2>
+  <div class="forms-strip">
+    <article class="form-tile">
+      <img class="px-art" loading="lazy" src="assets/divine066/after-dodge-east.gif" alt="Deus da Trovoada em esquiva elétrica real na Unity">
+      <strong>Deus da Trovoada</strong>
+      <span>Martelo rúnico, raio dourado no impacto e esquiva elétrica.</span>
+    </article>
+    <article class="form-tile">
+      <img class="px-art" loading="lazy" src="assets/ultimate-loki-064.gif" alt="Deus das Linhas Temporais atacando com aura esmeralda">
+      <strong>Deus das Linhas Temporais</strong>
+      <span>Aura esmeralda, fios temporais e golpes arcanos nas 8 direções.</span>
+    </article>
+    <article class="form-tile">
+      <img class="px-art" loading="lazy" src="assets/divine066/mobile-wide-108.png" alt="Interface mobile simplificada em 1600 por 720">
+      <strong>HUD Mobile Pixel Art</strong>
+      <span>Controles touch independentes e safe area validada em tela larga.</span>
+    </article>
+  </div>
+</section>
+
+<section class="stats-bar" aria-label="Escopo da evolução 0.6.6 em validação">
 <div class="wrap stats-grid">
-  <div class="stat"><strong>249,2 FPS</strong><span>Exploração 1080p</span></div>
-  <div class="stat"><strong>120,6+</strong><span>1% Low em Combate</span></div>
-  <div class="stat"><strong>294 BC5</strong><span>Normal Maps Reativos</span></div>
-  <div class="stat"><strong>101 CC0</strong><span>Novos Sons &amp; Foley</span></div>
-  <div class="stat"><strong>490 MiB</strong><span>Pico de RAM</span></div>
+  <div class="stat"><strong>2 identidades</strong><span>Temporal &amp; Trovoada</span></div>
+  <div class="stat"><strong>8 direções</strong><span>Figuras completas</span></div>
+  <div class="stat"><strong>Touch</strong><span>Interface em inspeção</span></div>
+  <div class="stat"><strong>Windows</strong><span>Capturas da build existente</span></div>
+  <div class="stat"><strong>Android</strong><span>APK ainda pendente</span></div>
 </div>
 </section>
 
 <section id="noticias" class="wrap feature reveal">
+<div id="divine066"><div class="eyebrow">Pré-Oficial 0.6.6 · Em validação</div>
+<h2>Divine &amp; <em>Mobile Evolution</em></h2>
+<p>Duas identidades para Fabius: <strong>Deus das Linhas Temporais</strong>, com magia esmeralda, e <strong>Deus da Trovoada</strong>, com martelo rúnico e eletricidade dourada. O próximo refinamento concentra-se na leitura do impacto e na iluminação do combate.</p>
+<ul class="specs"><li><strong>Identidade preservada</strong>Mesmo personagem, figuras completas e armas existentes mantidas.</li><li><strong>Touch integrado</strong>Movimento, mira, ações, menus e áreas seguras de tela.</li><li><strong>Evidência real</strong>Galeria de Unity e Windows; comparador preparado para as novas capturas.</li></ul>
+<p class="evidence-note"><strong>Em validação:</strong> nova build 0.6.6, benchmark Windows, APK e desempenho em aparelho Android. As imagens abaixo não representam medições em celular.</p>
+<a class="link" href="divine066.html">Abrir comparador antes/depois e galeria ↗</a></div>
+<button type="button" class="shot" data-zoom data-caption="Deus da Trovoada · captura real da build Windows Divine 1.0, mapa 07"><img loading="lazy" src="assets/divine066/map-7.png" width="1280" height="720" alt="Deus da Trovoada diante de um santuário dourado no mapa 07"><span>Deus da Trovoada<small>Build Windows existente · mapa 07</small></span></button>
+</section>
+<section class="wrap feature flip reveal">
+<button type="button" class="shot" data-zoom data-caption="Interface touch · simulação na Unity, sem teste em aparelho Android"><img loading="lazy" src="assets/divine066/mobile-landscape.png" width="1280" height="720" alt="Interface móvel com controles de movimento, mira e ações na Unity"><span>O mesmo combate, ao toque<small>Simulação Unity · paisagem e safe area</small></span></button>
+<div><div class="eyebrow">Mobile Evolution · inspeção</div><h2>Espaço para <em>jogar.</em></h2><p>Dois polegares independentes, ações contextuais e menus por toque. A interface considera recortes de tela e reúne comandos secundários no painel MAIS.</p><p>A configuração Android está preparada. O APK, compatibilidade, aquecimento, memória e FPS em aparelho permanecem pendentes; a captura vertical inspeciona somente o layout.</p><a class="link" href="divine066.html#mobile">Ver capturas da interface ↗</a></div>
+</section>
+<section id="audio0653" class="wrap feature reveal">
 <div>
-<div class="eyebrow">26 dez 2026 · Pré-Oficial 0.6.5.3 · Mais recente</div>
+<div class="eyebrow">26 dez 2026 · Histórico · Pré-Oficial 0.6.5.3</div>
 <h2>Audio Evolution <em>1.0</em> &amp; HD 2.5 Configurável</h2>
 <p>Substituição completa de 101 efeitos sonoros e leitos ambientes por ativos <strong>100% CC0-1.0</strong> verificados e normalizados, reduzindo o pacote de áudio em <strong>56,3 MB</strong> sem perder qualidade. As trilhas musicais originais foram preservadas.</p>
 <ul class="specs">
@@ -134,11 +219,27 @@
 <div class="dl-grid">
 <div>
 <div class="eyebrow pill"><i></i>Central de Downloads · Windows x64</div>
-<h2>Pré-Oficial <em>0.6.5.3</em></h2>
+<h2>Versões <em>Windows</em></h2>
+<p class="evidence-note"><strong>0.6.6 em preparação.</strong> O pacote e seus hashes serão adicionados após a validação. As referências de download abaixo pertencem às versões anteriores.</p>
 <p>Inclui <strong>Audio Evolution 1.0</strong> (motor de reverberação contextual, mixagem dinâmica e 101 sons CC0-1.0), <strong>Gothic Eclipse HD 2.5 configurável</strong> no menu Vídeo e correção da <strong>Rajada Arcana</strong> nas 8 direções.</p>
+<div class="platform-grid">
+  <div class="platform-card">
+    <span class="platform-status ready">Windows x64 verificado</span>
+    <h3>Windows x64 · 0.6.6.1-pre</h3>
+    <p><code>DarklightSeverance.exe</code> · 3.059.954.424 bytes (233 arquivos) · Direct3D 11 · 294 Normal Maps BC5 · 0 erros.</p>
+    <button type="button" class="copy-hash" data-hash="3c586ab2da13b49fd8a98895d82065f39771aafb11a91c7f06ecad06a0b49810">Copiar SHA-256 (Windows EXE)</button>
+  </div>
+  <div class="platform-card">
+    <span class="platform-status ready">APK 109 verificado · Sem teste físico</span>
+    <h3>Android ARM64 · 0.6.6.1-pre</h3>
+    <p><code>Darklight-Severance-0.6.6.1-pre.apk</code> · 704.784.689 bytes · <code>versionCode 109</code> · ARM64 IL2CPP · Assinatura v2 compatível com 106/107/108 (<code>com.darklight.requiem.inspection</code>).</p>
+    <button type="button" class="copy-hash" data-hash="439fb0ed8e0557a06184155e4d1e8319795ca105e70217d1e27e0b31aedabc22">Copiar SHA-256 (Android 109)</button>
+  </div>
+</div>
+<p class="continuity-note"><strong>Identidade oficial:</strong> Darklight: Severance (anteriormente Darklight: Requiem). Migração automática e idempotente de saves, conquistas, relíquias, skins e Legados Divinos aprovada (2/2 testes em EditMode).</p>
 <div class="downloads">
-<a class="cta" href="https://github.com/fwbiodev7/darklight-requiem-game/releases"><span>Ver Release 0.6.5.3-pre <small>Windows x64 · 2,81 GB</small></span><b aria-hidden="true">↗</b></a>
-<a class="cta ghost" href="https://github.com/fwbiodev7/darklight-requiem-game/tree/codex/veil065"><span>Código no GitHub <small>Branch codex/veil065</small></span><b aria-hidden="true">↗</b></a>
+<a class="cta" href="https://github.com/fwbiodev7/darklight-requiem-game/releases"><span>Consultar versões publicadas <small>Histórico completo no GitHub</small></span><b aria-hidden="true">↗</b></a>
+<a class="cta ghost" href="https://github.com/fwbiodev7/darklight-requiem-game/tree/codex/divine-identity-10"><span>Código no GitHub <small>Branch codex/divine-identity-10</small></span><b aria-hidden="true">↗</b></a>
 </div>
 <div class="dl-note"><strong>Publicação em andamento:</strong> assim que o pacote <strong>0.6.5.3-pre</strong> for enviado aos Releases (ou Google Drive / itch.io), o link direto aparecerá aqui. Para quem deseja testar imediatamente uma build já publicada no GitHub:</div>
 <div class="download-info">
@@ -148,7 +249,7 @@
 </div>
 </div>
 <aside class="req-box" aria-label="Requisitos e informações da build">
-<h3>Especificações da Build</h3>
+<h3>Referência histórica · 0.6.5.3</h3>
 <dl>
   <dt>Versão</dt><dd>0.6.5.3-pre</dd>
   <dt>Plataforma</dt><dd>Windows 10/11 (x64)</dd>
@@ -170,7 +271,21 @@
 </details>
 </div>
 </div></section>
+<section id="imprensa" class="wrap kit-section" aria-label="Branding Kit 1.0 para imprensa e comunidade">
+  <div class="eyebrow">Imprensa &amp; Comunidade · Branding Kit 1.0</div>
+  <h2>Identidade <em>Darklight: Severance</em></h2>
+  <div class="kit-controls" role="group" aria-label="Alternar variação de marca">
+    <button type="button" class="kit-btn active" data-kit="main">Logo principal</button>
+    <button type="button" class="kit-btn" data-kit="compact">Wordmark compacto</button>
+    <button type="button" class="kit-btn" data-kit="emblem">Emblema</button>
+    <button type="button" class="kit-btn" data-kit="white">Mono branco</button>
+    <button type="button" class="kit-btn" data-kit="black">Mono preto</button>
+  </div>
+  <div id="kit-preview-wrap" class="kit-preview">
+    <img id="kit-preview-img" class="px-art" loading="lazy" src="assets/darklight-logo-pixel.png" alt="Logo principal Darklight: Severance">
+  </div>
+</section>
 </main>
-<footer class="wrap"><span>© 2026 DARKLIGHT: REQUIEM</span><a href="https://github.com/fwbiodev7/darklight-requiem-game">GitHub ↗</a><a href="https://github.com/fwbiodev7/darklight-requiem-game/releases">Releases ↗</a><a href="#inicio">Início ↑</a></footer>
+<footer class="wrap"><span>© 2026 DARKLIGHT: SEVERANCE (ex-Requiem)</span><a href="https://github.com/fwbiodev7/darklight-requiem-game">GitHub ↗</a><a href="https://github.com/fwbiodev7/darklight-requiem-game/releases">Releases ↗</a><a href="#inicio">Início ↑</a></footer>
 <dialog id="lightbox" aria-labelledby="lightbox-title"><div><strong id="lightbox-title"></strong><button id="lightbox-close" aria-label="Fechar imagem">Fechar ✕</button></div><img id="lightbox-image" alt=""></dialog>
 </body></html>

@@ -15,7 +15,7 @@ namespace Darklight
             GuideLayout();Button("COMBOS DAS ARMAS",()=>Open("WeaponCombos"));Button("VOLTAR",()=>Open("CombatOptions"));
         }
         void GuideLayout()
-        {bodyText.rectTransform.anchoredPosition=new UnityEngine.Vector2(312,-59);bodyText.rectTransform.sizeDelta=new UnityEngine.Vector2(260,240);bodyText.fontSize=7;bodyText.lineSpacing=1.35f;}
+        {bodyText.rectTransform.anchoredPosition=new UnityEngine.Vector2(312,-59);DarklightHUD4Bank.SetLogicalSizeDelta(bodyText.rectTransform,new UnityEngine.Vector2(260,240));DarklightHUD4Bank.SetLogicalFontSize(bodyText,7);bodyText.lineSpacing=1.35f;}
         void BuildMotorcycleExpansionGuide()
         {
             heading.text="ARSENAL MOTORIZADO";

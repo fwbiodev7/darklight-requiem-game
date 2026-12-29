@@ -31,12 +31,15 @@ namespace Darklight
         {
             if (lab == null || !lab.Ready || lab.Player.Model == null) return;
             float scale=lab.Viewport.width/640f;
+            float snapped=Mathf.Round(scale);
+            if(Mathf.Abs(scale-snapped)<.02f)scale=snapped;
             if(!Mathf.Approximately(scale,lastScale))
             {
                 lastScale=scale;
-                if(pixelFont.material.mainTexture!=null) pixelFont.material.mainTexture.filterMode=FilterMode.Point;
+                // Font atlases retain their text sampling filter; only world sprites use Point.
                 scaler.scaleFactor=scale;canvas.scaleFactor=scale;
             }
+            DarklightVideo0662.ConfigureWorldImage(worldImage);
             var curWorldTex=lab.WorldCamera.targetTexture;
             if(curWorldTex!=lastWorldTex){lastWorldTex=curWorldTex;worldImage.texture=curWorldTex;}
             var health=lab.Player.GetComponent<HealthSystem>();

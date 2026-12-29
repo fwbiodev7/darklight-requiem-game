@@ -15,7 +15,7 @@ namespace Darklight
                 bodyText.text = "DEUS DAS LINHAS TEMPORAIS\nESPADA MÍSTICA\n\n" + heavy + ": TIME SEVERANCE\n" +
                     lab.Input.BindingLabel("WeaponSpecial") + ": " + special + "\n\n" +
                     lab.Input.BindingLabel("Parry") + ": PARRY\n" + lab.Input.BindingLabel("Dodge") + ": ESQUIVA";
-            bodyText.rectTransform.anchoredPosition=new Vector2(312,-59);bodyText.rectTransform.sizeDelta=new Vector2(260,240);bodyText.fontSize=7;bodyText.lineSpacing=1.45f;
+            bodyText.rectTransform.anchoredPosition=new Vector2(312,-59);DarklightHUD4Bank.SetLogicalSizeDelta(bodyText.rectTransform,new Vector2(260,240));DarklightHUD4Bank.SetLogicalFontSize(bodyText,7);bodyText.lineSpacing=1.45f;
             foreach(int value in new[]{0,2}){int selected=value;Button(value==0?"KATANA":"PUNHOS / GREVAS",()=>{guideWeapon=selected;RefreshPanel();},true,WeaponIcon(weaponDefinitions[value]));}
             Button("VOLTAR",()=>Open("Weapons"));
         }

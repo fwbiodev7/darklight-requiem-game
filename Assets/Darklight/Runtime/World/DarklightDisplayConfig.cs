@@ -16,22 +16,21 @@ namespace Darklight
                 Screen.autorotateToPortrait = Screen.autorotateToPortraitUpsideDown = false;
                 Screen.autorotateToLandscapeLeft = Screen.autorotateToLandscapeRight = true;
                 Screen.orientation = ScreenOrientation.AutoRotation;
+                DarklightMobileQuality.SetProfile(PlayerPrefs.GetInt("Darklight.Mobile.Profile",SystemInfo.systemMemorySize<4096?1:2));
                 DarklightMobileQuality.Configure(PlayerPrefs.GetInt("Darklight.Mobile.Economy",SystemInfo.systemMemorySize<4096?1:0)!=0);
+                DarklightSettings0662.Boot();
                 return;
             }
             // Unlock FPS cap to match high refresh rate gaming monitors (up to 144/240Hz)
-            Application.targetFrameRate = Screen.currentResolution.refreshRateRatio.value > 0 
-                ? Mathf.RoundToInt((float)Screen.currentResolution.refreshRateRatio.value) 
+            Application.targetFrameRate = Screen.currentResolution.refreshRateRatio.value > 0
+                ? Mathf.RoundToInt((float)Screen.currentResolution.refreshRateRatio.value)
                 : 60;
 
             // Ensure VSync to prevent screen tearing in fast combat
             QualitySettings.vSyncCount = 1;
 
-            // Ensure smooth borderless presentation
-            if (!Application.isEditor && Screen.fullScreenMode != FullScreenMode.FullScreenWindow)
-            {
-                Screen.fullScreenMode = FullScreenMode.FullScreenWindow;
-            }
+            DarklightSettings0662.Boot();
+
         }
     }
 }

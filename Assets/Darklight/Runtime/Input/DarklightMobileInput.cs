@@ -101,6 +101,7 @@ namespace Darklight
         readonly InputActionMap gameplay;
         DarklightMobileDevice device;
         bool disposed;
+        Vector2 assistedAim;
         public bool HasDevice => device != null && device.added;
 
         public DarklightMobileInput(InputActionMap gameplay, InputActionMap ui)
@@ -143,6 +144,11 @@ namespace Darklight
             changed |= navigation.Remove(pointerId); changed |= pan.Remove(pointerId); changed |= cursor.Remove(pointerId);
             if (changed) Publish();
         }
+        public void SetAssistedAim(Vector2 value)
+        {
+            value=EightDirections(value);if(disposed||assistedAim==value)return;
+            assistedAim=value;if(HasDevice)Publish();
+        }
         public void SetMove(int pointerId, Vector2 value) { if (gameplay.enabled) Set(movement, pointerId, EightDirections(value)); }
         public void SetAim(int pointerId, Vector2 value) { if (gameplay.enabled) Set(aiming, pointerId, EightDirections(value)); }
         public void SetNavigate(int pointerId, Vector2 value) => Set(navigation, pointerId, EightDirections(value));
@@ -184,6 +190,13 @@ namespace Darklight
                         if (bit < 32) state.buttons0 |= 1u << bit;
                         else state.buttons1 |= 1u << (bit - 32);
                     }
+            if(state.aim==Vector2.zero&&assistedAim!=Vector2.zero)
+            {
+                // Assist only committed touch attacks; preserve neutral facing, movement and desktop input.
+                foreach(var held in fingers.Values)
+                    if(held.Contains("Light")||held.Contains("Heavy")||held.Contains("Skill")||held.Contains("WeaponSpecial")||held.Contains("Aerial"))
+                    {state.aim=assistedAim;break;}
+            }
             state.mapObjective = Mathf.Clamp(state.mapObjective, -1, 1);
             InputSystem.QueueStateEvent(device, state);
         }
@@ -191,11 +204,11 @@ namespace Darklight
         {
             if (disposed || !HasDevice) return;
             foreach (var held in fingers.Values) held.RemoveWhere(action => !action.StartsWith("UI/", StringComparison.Ordinal));
-            movement.Clear(); aiming.Clear(); Publish();
+            movement.Clear(); aiming.Clear(); assistedAim=Vector2.zero; Publish();
         }
         public void ReleaseAll()
         {
-            fingers.Clear(); movement.Clear(); aiming.Clear(); navigation.Clear(); pan.Clear(); cursor.Clear();
+            assistedAim=Vector2.zero;fingers.Clear(); movement.Clear(); aiming.Clear(); navigation.Clear(); pan.Clear(); cursor.Clear();
             if (!disposed && HasDevice) Publish();
         }
         public void Dispose()

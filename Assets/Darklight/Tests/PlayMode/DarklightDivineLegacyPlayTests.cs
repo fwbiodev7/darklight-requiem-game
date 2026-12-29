@@ -165,6 +165,68 @@ namespace Darklight.Tests
             Assert.That(Get<bool>(game,"divineWon"),Is.False);Assert.That(game.Progress.xp,Is.EqualTo(xp));
             yield return null;
         }
+        void FinishDialogueNormally()
+        {
+            int pages=0;
+            while(Get<string>(game,"panel")=="Dialogue" && pages++<32)Call(game,"NextDialogue");
+            Assert.That(Get<string>(game,"panel"),Is.Not.EqualTo("Dialogue"));
+        }
+        [UnityTest] public IEnumerator BothProductionTrialsPuzzleStormAndOathCompleteWithoutVictoryFlags()
+        {
+            // Lower enemy HP and raise player HP to test real hit detection and the full
+            // narrative state machine deterministically; this is not a combat balance test.
+            for(int region=0;region<2;region++)
+            {
+                Prepare(region==0?4:6);lab.Player.GetComponent<HealthSystem>().SetMaxHealth(10000,false);
+                for(int memory=0;memory<3;memory++) { InteractAt(memory+1,"divine_memory_"+memory);FinishDialogueNormally(); }
+                InteractAt(0,"divine_relic");FinishDialogueNormally();
+                Assert.That(game.DivineTrialActive,Is.True);
+                var foes=Get<List<DarklightEnemy>>(game,"divineEnemies");
+                Assert.That(foes.Count,Is.EqualTo(region==0?3:1));
+                var targets=new List<DarklightEnemy>(foes);
+                foreach(var target in targets)
+                {
+                    target.Health.SetMaxHealth(1,false);
+                    float until=Time.realtimeSinceStartup+8;
+                    while(target!=null && !target.Health.IsDead && Time.realtimeSinceStartup<until)
+                    {
+                        if(lab.Player.Model.State==CombatState.Neutral)
+                        {
+                            Vector2 approach=game.Map.SafeSpawn((Vector2)target.transform.position+Vector2.down*.85f);
+                            Move(approach);
+                            var aim=((Vector2)target.transform.position-approach).normalized;
+                            lab.Player.Model.TriggerAttack(target.kind==RequiemEnemyKind.Armored?lab.Player.loadout.heavy:lab.Player.loadout.lights[0],aim);
+                        }
+                        // Leave the production fighter active long enough to enter its hit window.
+                        yield return new WaitForSecondsRealtime(.12f);
+                    }
+                    Assert.That(target==null || target.Health.IsDead,Is.True,"Production player hitbox did not defeat the trial opponent");
+                    yield return null;yield return null;
+                }
+                Assert.That(foes.Count,Is.Zero,"Production death callback removes each trial opponent");
+                Move(game.DivineSanctuaryPoint);
+                if(region==0)
+                {
+                    foreach(int choice in new[]{1,0,2})InteractAt(choice+1,"divine_memory_"+choice);
+                }
+                else
+                {
+                    float until=Time.realtimeSinceStartup+35;
+                    while(game.DivineTrialActive && Time.realtimeSinceStartup<until)yield return null;
+                    Assert.That(Get<float>(game,"divineTime"),Is.GreaterThanOrEqualTo(18));
+                    Assert.That(Get<bool>(game,"divineWarningActive"),Is.False,"The final telegraphed strike must resolve");
+                }
+                Assert.That(Get<bool>(game,"divineWon"),Is.True);
+                InteractAt(0,"divine_relic");yield return FinishManifestation();FinishDialogueNormally();
+                Assert.That(region==0?game.Progress.EternityLegacy:game.Progress.ThunderLegacy,Is.True);
+                Assert.That(game.Progress.GetAwardDate(25+region),Is.Not.Null);
+            }
+            Assert.That(game.Progress.EternityLegacy && game.Progress.ThunderLegacy,Is.True,"Second trial must retain the first relic through production saves");
+            InteractAt(4,"divine_oath");yield return FinishManifestation();FinishDialogueNormally();
+            Assert.That(game.Progress.DivineAchievementMask,Is.EqualTo(7<<25));
+            game.Progress.Save();var restored=DarklightProgress.Load();
+            Assert.That(restored.BrothersOath,Is.True);Assert.That(restored.GetAwardDate(27),Is.Not.Null);
+        }
         [UnityTest] public IEnumerator BothRelicsRevealSecretOathAndPersistThirdInsignia()
         {
             Prepare(6);

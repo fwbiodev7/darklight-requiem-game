@@ -47,16 +47,19 @@ namespace Darklight
                 if(canvas!=null){canvas.renderMode=mode;canvas.worldCamera=oldCamera;canvas.planeDistance=plane;canvas.scaleFactor=scale;}
                 if(lab!=null){lab.PixelHUD.scaler.scaleFactor=scaler;lab.WorldCamera.cullingMask=mask;}
                 foreach(var pair in layers)if(pair.Key!=null)pair.Key.layer=pair.Value;
-                camera.targetTexture=null;Target.Release();Object.Destroy(Target);Object.Destroy(probe);Object.Destroy(obj);Canvas.ForceUpdateCanvases();
+                camera.targetTexture=null;if(RenderTexture.active==Target)RenderTexture.active=null;Target.Release();Object.Destroy(Target);Object.Destroy(probe);Object.Destroy(obj);Canvas.ForceUpdateCanvases();
             }
         }
         public static void Screen(string path,bool nativeResolution=false)
         {
+            var world=DarklightCombatLab.Instance.WorldCamera.targetTexture;
+            Screen(path,nativeResolution?world.width:1280,nativeResolution?world.height:720);
+        }
+        public static void Screen(string path,int width,int height)
+        {
             var active=RenderTexture.active;Texture2D image=null;
             try
             {
-                var world=DarklightCombatLab.Instance.WorldCamera.targetTexture;
-                int width=nativeResolution?world.width:1280,height=nativeResolution?world.height:720;
                 using(var session=new FrameSession(width,height))
                 {
                     session.RenderFrame();RenderTexture.active=session.Target;image=new Texture2D(width,height,TextureFormat.RGB24,false);image.ReadPixels(new Rect(0,0,width,height),0,0);image.Apply();File.WriteAllBytes(path,image.EncodeToPNG());RenderTexture.active=active;

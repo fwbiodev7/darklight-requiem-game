@@ -10,8 +10,16 @@ namespace Darklight
     {
         // The touch view follows existing menu routes; it introduces no parallel menu state.
         public string TouchPanel => panel;
+        public void StartTouchControlTraining(){EnterTraining();Close();}
+        public void ReturnTouchControlTraining(){ExitTraining();}
+        public void SelectTouchControlTraining(){Close();}
         public void ConfigureTouchMenuTargets()
         {
+            if(dialogueBox!=null)
+            {
+                var hit=dialogueBox.GetComponent<Image>();if(hit==null)hit=dialogueBox.gameObject.AddComponent<Image>();hit.color=Color.clear;hit.raycastTarget=true;
+                var direct=dialogueBox.GetComponent<DarklightTouchDialogue>();if(direct==null)direct=dialogueBox.gameObject.AddComponent<DarklightTouchDialogue>();direct.Game=this;
+            }
             for(int i=0;i<buttons.Count;i++)
             {
                 var target=buttons[i].image.GetComponent<DarklightTouchMenuItem>();
@@ -37,7 +45,7 @@ namespace Darklight
     }
 
     [DefaultExecutionOrder(10000)]
-    public sealed class DarklightTouchOverlay : MonoBehaviour
+    public sealed partial class DarklightTouchOverlay : MonoBehaviour
     {
         static readonly Color Ink=new(.025f,.12f,.125f,.84f);
         static readonly string[] ExtraActions={"Potion","Transform","WeaponNext","LadyAssist","Aerial","WeaponSpecial","Vampire","VampireNext","Journal"};
@@ -107,10 +115,12 @@ namespace Darklight
             var background=drawer.gameObject.AddComponent<Image>();background.color=new Color(.035f,.025f,.045f,.97f);background.raycastTarget=true;
             drawerTitle=Label(drawer,"Titulo","OUTRAS AÇÕES",16);
             string[] actions=ExtraActions;
-            string[] labels={"ELIXIR","FORMA","TROCAR ARMA","ALIADA","AÉREO","ESPECIAL","VAMPÍRICO","PRÓX. PODER","DIÁRIO"};
+            string[] labels={"ELIXIR","FORMA","ARMA","ALIADA","AÉREO","ESPECIAL","VAMPÍRICO","PRÓX. PODER","DIÁRIO"};
             for(int i=0;i<actions.Length;i++)extras[actions[i]]=Button(drawer,actions[i],labels[i],actions[i]).GetComponent<RectTransform>();
             var close=Button(drawer,"Fechar","FECHAR",null);close.LocalAction=ToggleDrawer;extras["close"]=close.GetComponent<RectTransform>();
-            drawer.gameObject.SetActive(false);Layout();
+            drawer.gameObject.SetActive(false);
+            extras["Transform"].SetParent(gameplay,false);extras["WeaponNext"].SetParent(gameplay,false);
+            InitializeControlEditor();Layout();DarklightHUD4Bank.SharpenAllTexts(transform,3);
         }
         void Add(RectTransform parent,string action,string label)=>gameplayButtons.Add(Button(parent,action,label,action));
         static RectTransform Node(Transform parent,string name)
@@ -118,13 +128,16 @@ namespace Darklight
             var r=new GameObject(name,typeof(RectTransform)).GetComponent<RectTransform>();r.SetParent(parent,false);r.gameObject.layer=5;
             r.anchorMin=r.anchorMax=r.pivot=Vector2.zero;return r;
         }
-        static void Place(RectTransform r,float x,float y,float width,float height)
-        {r.anchoredPosition=new Vector2(x,y);r.sizeDelta=new Vector2(width,height);}
+        void Place(RectTransform r,float x,float y,float width,float height)
+        {
+            r.anchoredPosition=new Vector2(x,y);
+            DarklightHUD4Bank.SetLogicalSizeDelta(r,new Vector2(width,height));
+        }
         Text Label(Transform parent,string name,string text,int size)
         {
             var label=Node(parent,name).gameObject.AddComponent<Text>();label.font=font;label.text=text;label.fontSize=size;
             label.color=new Color(.97f,.89f,.73f);label.alignment=TextAnchor.MiddleCenter;label.raycastTarget=false;
-            label.horizontalOverflow=HorizontalWrapMode.Overflow;label.verticalOverflow=VerticalWrapMode.Truncate;
+            label.horizontalOverflow=HorizontalWrapMode.Wrap;label.verticalOverflow=VerticalWrapMode.Truncate;
             label.resizeTextForBestFit=true;label.resizeTextMinSize=9;label.resizeTextMaxSize=size;return label;
         }
         static readonly Sprite[] TouchSprites=new Sprite[18];
@@ -159,8 +172,8 @@ namespace Darklight
         {
             var rect=Node(parent,name);var image=rect.gameObject.AddComponent<DarklightTouchPlate>();image.color=Ink;
             image.Command=action??name;
-            image.sprite=TouchArt(0);
-            if(image.sprite!=null){image.type=Image.Type.Sliced;image.color=new Color(1,1,1,.74f);}
+            image.sprite=null;
+            if(image.sprite!=null){image.type=Image.Type.Sliced;image.color=new Color(.73f,.76f,.76f,.72f);}
             int slot=name switch{
                 "Light"=>0,"Heavy"=>1,"Dodge"=>2,"Parry"=>3,"Skill"=>4,"Interact"=>5,
                 "Mais"=>6,"Mapa"=>7,"Pausa"=>8,"Potion"=>9,"Journal"=>10,"Voltar"=>11,_=>-1
@@ -196,13 +209,13 @@ namespace Darklight
         {
             var rect=Node(parent,label);var image=rect.gameObject.AddComponent<DarklightTouchPlate>();image.color=new Color(.025f,.10f,.11f,.53f);
             image.Round=true;
-            image.sprite=TouchArt(axis==1||axis==4?5:3);
+            image.sprite=null;
             if(image.sprite!=null)image.color=new Color(1,1,1,.62f);
             var knob=Node(rect,"Thumb");knob.anchorMin=knob.anchorMax=knob.pivot=Vector2.one*.5f;knob.sizeDelta=new Vector2(48,48);
             var thumb=knob.gameObject.AddComponent<DarklightTouchPlate>();thumb.Round=true;thumb.color=new Color(.1f,.54f,.45f,.76f);thumb.raycastTarget=false;
-            thumb.sprite=TouchArt(4);
+            thumb.sprite=null;thumb.Command="Gem";
             if(thumb.sprite!=null)thumb.color=Color.white;
-            var text=Label(rect,"Label",label,11);text.enabled=axis>=2||image.sprite==null;Place(text.rectTransform,0,axis==1?20:29,axis==1?140:180,18);
+            var text=Label(rect,"Label",label,11);text.enabled=axis>=2;Place(text.rectTransform,0,axis==1?20:29,axis==1?140:180,18);
             var outline=text.gameObject.AddComponent<Outline>();outline.effectColor=Color.black;
             var stick=rect.gameObject.AddComponent<DarklightTouchStick>();stick.Axis=axis;stick.Knob=knob;return rect;
         }
@@ -211,28 +224,41 @@ namespace Darklight
         {
             if(hud==null){Destroy(gameObject);return;}
             string panel=DarklightCampaign.Instance?.TouchPanel??(hud.lab.Paused?"Pause":"");
-            bool playing=panel==""&&!hud.lab.Paused;
+            if(DarklightCampaign.Instance?.CinemaPlaying==true)return;
+            HandleAndroidBack();
+            bool playing=panel==""&&!hud.lab.Paused&&!EditingControls;
+            if(trainingTest&&hud.lab.Paused&&!EditingControls)ReturnFromTrainingTest();
             if(lastPanel!=panel){DarklightMobileInput.Current?.ReleaseAll();drawerOpen=false;drawer.gameObject.SetActive(false);lastPanel=panel;}
             DarklightCampaign.Instance?.ConfigureTouchMenuTargets();
             gameplay.gameObject.SetActive(playing);menu.gameObject.SetActive(!playing);
-            bool map=panel=="Map";navigate.gameObject.SetActive(!map);mapPan.gameObject.SetActive(map);mapCursor.gameObject.SetActive(map);
+            bool map=panel=="Map"&&!DarklightCampaign.Instance.SettingsOpen0662&&!EditingControls;
+            navigate.gameObject.SetActive(false);extras["submit"].gameObject.SetActive(false);extras["back"].gameObject.SetActive(false);mapPan.gameObject.SetActive(map);mapCursor.gameObject.SetActive(map);
             foreach(string key in MapButtons)extras[key].gameObject.SetActive(map);
             submit.Action=panel=="Dialogue"?"UI/DialogueAdvance":"UI/Submit";
             bool rider=DarklightCampaign.Instance?.AbyssRider?.Active==true;
             if(rider!=lastRider){DarklightMobileInput.Current?.ReleaseAll();lastRider=rider;}
             string[] routes=rider?BikeRoutes:FootRoutes;
+            bool hammer=DarklightCampaign.Instance?.EquippedCosmetic==2&&!rider;
             string[] captions=rider?BikeCaptions:FootCaptions;
             for(int i=0;i<routes.Length;i++)
             {
                 var button=gameplayButtons[i];
                 button.Action=routes[i];
                 bool contextual=rider && routes[i]!=FootRoutes[i];
-                if(button.Icon!=null) button.Icon.enabled=!contextual&&button.Icon.sprite!=null;
+                if(button.Icon!=null){
+                    var icon=hammer&&i==1?DarklightCampaign.HammerIcon:TouchArt(i+6);
+                    if(button.Icon.sprite!=icon)button.Icon.sprite=icon;
+                    button.Icon.enabled=!contextual&&button.Icon.sprite!=null;
+                    button.Icon.preserveAspect=true;
+                }
                 button.Caption.enabled=contextual||button.Icon==null||!button.Icon.enabled;
                 if(button.Caption.text!=captions[i])button.Caption.text=captions[i];
             }
+            UpdateControlStates();
             Layout();
         }
+        Vector2 informationalSafeExtension;
+        public static Vector2 InformationalSafeExtension => active!=null&&active.isActiveAndEnabled?active.informationalSafeExtension:Vector2.zero;
         void Layout()
         {
             Vector2 screen=simulatedScreen??new Vector2(Screen.width,Screen.height);Rect safe=ClampSafeArea(simulatedSafe??Screen.safeArea,screen);
@@ -242,46 +268,52 @@ namespace Darklight
             Place(gameplay,0,0,w,h);Place(menu,0,0,w,h);
             Place(move,24,24,180,180);
             Place(navigate,24,24,180,180);Place(mapPan,24,24,180,180);Place(mapCursor,w-204,220,180,180);
-            const float side=88,gap=4;float right=w-24;
             bool hammer=DarklightCampaign.Instance?.EquippedCosmetic==2 && DarklightCampaign.Instance?.AbyssRider?.Active!=true;
-            Place(aim,portrait ? 24 : w-(hammer ? 396 : 488),portrait ? 228 : 24,140,140);
-            gameplayButtons[0].gameObject.SetActive(!hammer);
-            gameplayButtons[4].gameObject.SetActive(!hammer);
+            Place(aim,portrait?24:w-590,portrait?230:24,140,140);
+            // Semicircle: primary under the thumb, defense/dodge immediately inside it.
+            Vector2[] centers={new(w-100,132),new(w-100,275),new(w-235,76),new(w-235,210),new(w-370,86),new(w-370,215),new(w-370,340)};
+            float[] sizes={128,108,112,104,104,96,80};
             for(int i=0;i<gameplayButtons.Count;i++)
-            {
-                int column=i%3,row=i/3;
-                if(hammer)column=i==2||i==5?2:1;
-                Place(gameplayButtons[i].GetComponent<RectTransform>(),right-(3-column)*(side+gap)+gap,24+row*(side+gap),side,side);
-            }
+                Place(gameplayButtons[i].GetComponent<RectTransform>(),centers[i].x-sizes[i]*.5f,centers[i].y-sizes[i]*.5f,sizes[i],sizes[i]);
+            Place(extras["Transform"],w-274,299,80,80);Place(extras["WeaponNext"],w-172,354,76,76);
+            gameplayButtons[0].gameObject.SetActive(!hammer);gameplayButtons[4].gameObject.SetActive(!hammer);
             Place(extras["back"],w-218,24,88,88);Place(extras["submit"],w-112,24,88,88);
             // The minimap is inside the centered 16:9 HUD even on ultrawide phones.
             // Convert that right edge back to safe-root units before placing buttons.
-            float hudRight = (FitHUD(safe).xMax - safe.xMin) / scale;
-            float panelEdge = portrait ? w - 16 : hudRight - 228;
+            float hudRight = safe.width / scale;
+            float mapReservation=(120f*.8f*Mathf.Clamp(DarklightSettings0662.Current.map,.75f,1.25f)+8)*FitHUD(safe).width/640f/scale;
+            float panelEdge = portrait ? w - 16 : hudRight - mapReservation - 4;
             Place(extras["pause"],panelEdge-80,h-80,80,64);Place(extras["map"],panelEdge-172,h-80,80,64);
             extras["pause"].gameObject.SetActive(gameplay.gameObject.activeSelf);extras["map"].gameObject.SetActive(gameplay.gameObject.activeSelf);
             Place(extras["zoomOut"],w-218,130,88,68);Place(extras["zoomIn"],w-112,130,88,68);
             Place(extras["objectivePrevious"],w*.5f-94,24,88,68);Place(extras["objectiveNext"],w*.5f+6,24,88,68);
-            float dw=Mathf.Min(600,w-32),dh=hammer?250:440;Place(drawer,(w-dw)*.5f,Mathf.Max(16,(h-dh)*.5f),dw,dh);
+            float dw=Mathf.Min(600,w-32),dh=440;Place(drawer,(w-dw)*.5f,Mathf.Max(16,(h-dh)*.5f),dw,dh);
             Place(drawerTitle.rectTransform,16,dh-52,dw-32,32);
             string[] actions=ExtraActions;
             float cell=(dw-48)/3;
             int slot=0;
             for(int i=0;i<actions.Length;i++)
             {
+                if(actions[i]=="Transform"||actions[i]=="WeaponNext")continue;
                 var control=extras[actions[i]];
                 bool visible=!hammer || actions[i]=="Potion" || actions[i]=="LadyAssist" || actions[i]=="Journal";
                 control.gameObject.SetActive(visible);
-                if(!visible)continue;
                 Place(control,16+(slot%3)*(cell+8),dh-156-(slot/3)*92,cell,80);
                 slot++;
             }
             Place(extras["close"],dw-128,12,112,54);
+            ApplyControlProfile(w,h,hammer);
+            LayoutControlEditor(w,h);
+            // Stretched labels need fresh anchor compensation after their parent resizes.
+            DarklightHUD4Bank.RefreshTextLayouts(transform);
             if(hudRoot!=null)
             {
                 Rect hudSafe=safe;
-                if(lastPanel!=""){float reserve=Mathf.Min(safe.height*.3f,180*scale);hudSafe.yMin+=reserve;}
-                Rect fitted=FitHUD(hudSafe);float hudScale=Mathf.Max(.001f,hud.canvas.scaleFactor);
+
+                Rect fitted=FitHUD(hudSafe);
+                informationalSafeExtension=new Vector2((safe.width/fitted.width-1)*320,(safe.height/fitted.height-1)*180);
+                DarklightCampaign.Instance?.ApplyInformationalHUDScale();
+                float hudScale=Mathf.Max(.001f,hud.canvas.scaleFactor);
                 hudRoot.localScale=Vector3.one*(fitted.width/(640*hudScale));
                 hudRoot.anchoredPosition=(fitted.center-screen*.5f)/hudScale;
                 foreach(string name in HiddenHints)
@@ -313,38 +345,74 @@ namespace Darklight
     {
         public bool Round;
         public string Command;
-        // One mesh, a clipped silhouette and two narrow rims. Keep the world visible
-        // through the centre instead of stacking several full opaque UI shadows.
+        public bool Pressed;
+        // Pixel-aligned metal, a narrow bevel and small inset emeralds share one mesh.
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
             if(sprite!=null){base.OnPopulateMesh(mesh);return;}
-            mesh.Clear();
-            Rect r=GetPixelAdjustedRect();
-            if(r.width<10||r.height<10)return;
-            Ring(mesh,r,0,2,new Color(.015f,.024f,.04f,.9f));
-            Ring(mesh,r,2,4,new Color(.87f,.69f,.37f,.88f));
-            Ring(mesh,r,4,5,new Color(.16f,.48f,.39f,.87f));
-            Vector2 centre=r.center;
+            mesh.Clear();Rect r=GetPixelAdjustedRect();if(r.width<10||r.height<10)return;
+            if(Command=="Gem"){Gem(mesh,r.center,Mathf.Min(r.width,r.height)*.43f);return;}
+            Color shade=new(.035f,.045f,.06f,.94f);
+            Color gold=new(.63f,.47f,.23f,.91f);
+            Ring(mesh,r,0,2,shade);
+            Ring(mesh,r,2,4,gold);
+            Ring(mesh,r,4,5,new Color(.95f,.77f,.42f,.94f));
+            Ring(mesh,r,5,7,new Color(.08f,.14f,.17f,.88f));
+            Ring(mesh,r,7,8,Pressed?new Color(.1f,.8f,.57f,.95f):new Color(.18f,.3f,.31f,.7f));
             int start=mesh.currentVertCount;
-            mesh.AddVert(centre,color,Vector2.zero);
-            for(int i=0;i<8;i++)mesh.AddVert(Corner(r,5,i),color,Vector2.zero);
+            Color fill=Round?new Color(.015f,.075f,.08f,.18f):Pressed?new Color(.025f,.25f,.20f,.66f):color;
+            mesh.AddVert(r.center,fill,Vector2.zero);
+            for(int i=0;i<8;i++)mesh.AddVert(Corner(r,8,i),fill,Vector2.zero);
             for(int i=0;i<8;i++)mesh.AddTriangle(start,start+1+i,start+1+(i+1)%8);
-            if(Round||r.height<80||Command==null)return;
-            Vector2 p=centre+Vector2.up*(r.height*.29f);
-            Color accent=Command=="Heavy"?new Color(1,.74f,.26f):new Color(.39f,.9f,.75f);
-            int j=mesh.currentVertCount;
-            mesh.AddVert(p+Vector2.up*5,accent,Vector2.zero);
-            mesh.AddVert(p+Vector2.right*4,accent,Vector2.zero);
-            mesh.AddVert(p+Vector2.down*5,accent,Vector2.zero);
-            mesh.AddVert(p+Vector2.left*4,accent,Vector2.zero);
-            mesh.AddTriangle(j,j+1,j+2);mesh.AddTriangle(j,j+2,j+3);
+            if(Round)
+            {
+                float x=r.width*.5f-4,y=r.height*.5f-4;
+                for(int i=0;i<4;i++){
+                    var at=r.center+(i switch{0=>Vector2.up*y,1=>Vector2.right*x,2=>Vector2.down*y,_=>Vector2.left*x});
+                    Diamond(mesh,at,8,new Color(.53f,.37f,.15f,.96f));
+                    Diamond(mesh,at,4,new Color(.14f,.66f,.43f,.94f));
+                }
+            }
+            else if(r.width>=64&&r.height>=64)
+            {
+                float x=r.width*.5f-10,y=r.height*.5f-10;
+                foreach(var side in new[]{new Vector2(-x,y),new Vector2(x,y),new Vector2(-x,-y),new Vector2(x,-y)}){
+                    Diamond(mesh,r.center+side,4,shade);
+                    Diamond(mesh,r.center+side,2,new Color(.08f,.64f,.44f,.96f));
+                }
+            }
+            // A short highlight along the upper bevel retains a hand-worked metal edge.
+            float hw=r.width*.32f;
+            Quad(mesh,new Rect(Mathf.Round(r.center.x-hw),Mathf.Round(r.yMax-4),Mathf.Round(hw*2),1),new Color(1,.86f,.55f,.7f));
+        }
+        static void Quad(VertexHelper m,Rect r,Color c)
+        {
+            int i=m.currentVertCount;
+            m.AddVert(new Vector2(r.xMin,r.yMin),c,Vector2.zero);m.AddVert(new Vector2(r.xMax,r.yMin),c,Vector2.zero);
+            m.AddVert(new Vector2(r.xMax,r.yMax),c,Vector2.zero);m.AddVert(new Vector2(r.xMin,r.yMax),c,Vector2.zero);
+            m.AddTriangle(i,i+1,i+2);m.AddTriangle(i,i+2,i+3);
+        }
+        static void Diamond(VertexHelper m,Vector2 p,float radius,Color c)
+        {
+            int k=m.currentVertCount;
+            m.AddVert(p+Vector2.up*radius,c,Vector2.zero);m.AddVert(p+Vector2.right*radius,c,Vector2.zero);
+            m.AddVert(p+Vector2.down*radius,c,Vector2.zero);m.AddVert(p+Vector2.left*radius,c,Vector2.zero);
+            m.AddTriangle(k,k+1,k+2);m.AddTriangle(k,k+2,k+3);
+        }
+        static void Gem(VertexHelper m,Vector2 p,float radius)
+        {
+            Diamond(m,p,radius,new Color(.04f,.1f,.1f,.96f));
+            Diamond(m,p,radius-3,new Color(.65f,.48f,.24f,.95f));
+            Diamond(m,p,radius-5,new Color(.01f,.40f,.29f,.93f));
+            Diamond(m,p+new Vector2(-radius*.15f,radius*.15f),radius*.48f,new Color(.08f,.72f,.48f,.94f));
+            Quad(m,new Rect(p.x-radius*.3f,p.y+radius*.1f,Mathf.Max(2,radius*.2f),2),new Color(.65f,1f,.83f,.96f));
         }
 
         Vector2 Corner(Rect r,float margin,int i)
         {
-            float x=r.width*.5f-margin,y=r.height*.5f-margin;
+            float x=Mathf.Round(r.width*.5f-margin),y=Mathf.Round(r.height*.5f-margin);
             float cut=Round?.58f*Mathf.Min(x,y):Mathf.Min(12,Mathf.Min(x,y)*.35f);
-            return r.center+(i switch {
+            return new Vector2(Mathf.Round(r.center.x),Mathf.Round(r.center.y))+(i switch {
                 0=>new Vector2(-x+cut,y),1=>new Vector2(x-cut,y),
                 2=>new Vector2(x,y-cut),3=>new Vector2(x,-y+cut),
                 4=>new Vector2(x-cut,-y),5=>new Vector2(-x+cut,-y),
@@ -372,10 +440,40 @@ namespace Darklight
         internal Image Icon;
         internal Text Caption;
         public string Action;public Image Face;public System.Action LocalAction;
+        public bool Available=true;
+        public float Cooldown;
+        internal Text StateCaption;
+        static float lastVibration;
+        internal static void Vibrate()
+        {
+            if(!Application.isMobilePlatform||!DarklightSettings0662.Current.vibration||Time.unscaledTime-lastVibration<.065f)return;
+            lastVibration=Time.unscaledTime;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            try
+            {
+                using var player=new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+                using var activity=player.GetStatic<AndroidJavaObject>("currentActivity");
+                using var vibrator=activity.Call<AndroidJavaObject>("getSystemService","vibrator");
+                if(vibrator==null||!vibrator.Call<bool>("hasVibrator"))return;
+                using var build=new AndroidJavaClass("android.os.Build$VERSION");
+                if(build.GetStatic<int>("SDK_INT")>=26)
+                {
+                    using var effects=new AndroidJavaClass("android.os.VibrationEffect");
+                    using var effect=effects.CallStatic<AndroidJavaObject>("createOneShot",12L,-1);
+                    vibrator.Call("vibrate",effect);
+                }
+                else vibrator.Call("vibrate",12L);
+            }
+            catch(AndroidJavaException) { }
+#elif UNITY_IOS && !UNITY_EDITOR
+            Handheld.Vibrate();
+#endif
+        }
         readonly HashSet<int> pointers=new();
         public void OnPointerDown(PointerEventData data)
         {
-            if(!pointers.Add(data.pointerId))return;
+            if(DarklightTouchOverlay.EditingControls||!Available||!pointers.Add(data.pointerId))return;
+            Vibrate();
             SetPressed(true);
             if(LocalAction!=null)LocalAction();else DarklightMobileInput.Current?.Press(Action,data.pointerId);
         }
@@ -383,9 +481,10 @@ namespace Darklight
         public void OnPointerExit(PointerEventData data)=>Release(data.pointerId);
         void SetPressed(bool down)
         {
+            if(Face is DarklightTouchPlate plate){plate.Pressed=down;plate.SetVerticesDirty();}
             if(Face.sprite!=null)
             {
-                Face.color=down?new Color(.58f,1f,.78f,1f):new Color(1,1,1,.74f);
+                Face.color=down?new Color(.62f,.86f,.76f,.96f):new Color(.73f,.76f,.76f,.72f);
                 if(Icon!=null)Icon.rectTransform.anchoredPosition=down?Vector2.down*3:Vector2.zero;
             }
             else Face.color=down?new Color(.08f,.4f,.32f,.96f):new Color(.025f,.12f,.125f,.84f);
@@ -397,15 +496,24 @@ namespace Darklight
     public sealed class DarklightTouchStick : MonoBehaviour,IPointerDownHandler,IDragHandler,IPointerUpHandler
     {
         public int Axis;public RectTransform Knob;int pointer=int.MinValue;
-        public void OnPointerDown(PointerEventData data){if(pointer!=int.MinValue)return;pointer=data.pointerId;OnDrag(data);}
+        public float Deadzone=.16f;public bool Floating;
+        Vector2 origin;
+        public static Vector2 ApplyDeadzone(Vector2 value,float deadzone)=>value.magnitude<Mathf.Clamp(deadzone,.05f,.6f)?Vector2.zero:Vector2.ClampMagnitude(value,1);
+        public void OnPointerDown(PointerEventData data)
+        {
+            if(DarklightTouchOverlay.EditingControls||pointer!=int.MinValue)return;
+            pointer=data.pointerId;var rect=(RectTransform)transform;origin=rect.rect.center;
+            if(Floating&&RectTransformUtility.ScreenPointToLocalPointInRectangle(rect,data.position,data.pressEventCamera,out var local))origin=local;
+            OnDrag(data);
+        }
         public void OnDrag(PointerEventData data)
         {
             if(data.pointerId!=pointer)return;
             var rect=(RectTransform)transform;
             if(!RectTransformUtility.ScreenPointToLocalPointInRectangle(rect,data.position,data.pressEventCamera,out var local))return;
-            Vector2 value=Vector2.ClampMagnitude((local-rect.rect.center)/(Mathf.Min(rect.rect.width,rect.rect.height)*.36f),1);
-            if(value.magnitude<.16f)value=Vector2.zero;
-            Knob.anchoredPosition=value*(Mathf.Min(rect.rect.width,rect.rect.height)*.3f);
+            Vector2 value=Vector2.ClampMagnitude((local-origin)/(Mathf.Min(rect.rect.width,rect.rect.height)*.36f),1);
+            value=ApplyDeadzone(value,Deadzone);
+            Knob.anchoredPosition=origin-rect.rect.center+value*(Mathf.Min(rect.rect.width,rect.rect.height)*.3f);
             var input=DarklightMobileInput.Current;if(input==null)return;
             if(Axis==0)input.SetMove(pointer,value);else if(Axis==1)input.SetAim(pointer,value);
             else if(Axis==2)input.SetNavigate(pointer,value);else if(Axis==3)input.SetMapPan(pointer,value);else input.SetMapCursor(pointer,value);
@@ -415,16 +523,30 @@ namespace Darklight
         public void Cancel()=>Clear();
         void OnDisable()=>Clear();
     }
-    public sealed class DarklightTouchMenuItem : MonoBehaviour,IPointerDownHandler,IDragHandler,IPointerUpHandler
+    public sealed class DarklightTouchDialogue : MonoBehaviour,IPointerClickHandler
     {
-        public DarklightCampaign Game;public int Index;int pointer=int.MinValue;bool slider;
+        public DarklightCampaign Game;
+        public void OnPointerClick(PointerEventData data)
+        {
+            if(!DarklightTouchOverlay.EditingControls&&Game.TouchPanel=="Dialogue")Game.AdvanceDialogue();
+        }
+    }
+    public sealed class DarklightTouchMenuItem : MonoBehaviour,IPointerDownHandler,IDragHandler,IPointerUpHandler,IScrollHandler
+    {
+        public DarklightCampaign Game;public int Index;int pointer=int.MinValue;bool slider,scrolled;Vector2 start;
         public void OnPointerDown(PointerEventData data)
-        {if(pointer!=int.MinValue)return;pointer=data.pointerId;slider=Game.TouchMenuPress(Index,data.position);}
-        public void OnDrag(PointerEventData data){if(data.pointerId==pointer&&slider)Game.TouchMenuDrag(Index,data.position);}
+        {if(DarklightTouchOverlay.EditingControls||Game.SettingsOpen0662||pointer!=int.MinValue)return;pointer=data.pointerId;start=data.position;scrolled=false;slider=Game.TouchMenuPress(Index,data.position);}
+        public void OnDrag(PointerEventData data)
+        {
+            if(data.pointerId!=pointer)return;
+            if(slider)Game.TouchMenuDrag(Index,data.position);
+            else if(Vector2.Distance(start,data.position)>12){scrolled=true;Game.TouchMenuScroll(data.delta);}
+        }
+        public void OnScroll(PointerEventData data){if(!Game.SettingsOpen0662&&!DarklightTouchOverlay.EditingControls)Game.TouchMenuScroll(data.scrollDelta*32);}
         public void OnPointerUp(PointerEventData data)
         {
             if(data.pointerId!=pointer)return;pointer=int.MinValue;
-            if(RectTransformUtility.RectangleContainsScreenPoint((RectTransform)transform,data.position,data.pressEventCamera)||slider)Game.TouchMenuRelease(Index,slider);
+            if(!scrolled&&(RectTransformUtility.RectangleContainsScreenPoint((RectTransform)transform,data.position,data.pressEventCamera)||slider))Game.TouchMenuRelease(Index,slider);
         }
         void OnDisable(){pointer=int.MinValue;slider=false;}
     }

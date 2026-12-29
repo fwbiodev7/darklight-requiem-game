@@ -53,7 +53,7 @@ namespace Darklight
         int region=-1,focus,firstObjective;bool pendingSave;
         string storage;
         public bool IsOpen {get;private set;}
-        public bool Available=>game!=null&&game.Map?.Art!=null;
+        public bool Available=>game!=null&&!game.WinterPrologueActive&&game.Map?.Art!=null;
         public int TerrainUploads {get;private set;}
         public int RevealQueries {get;private set;}
         public int VisibleEnemyCount {get;private set;}
@@ -69,13 +69,13 @@ namespace Darklight
             MakeSymbols();
             miniRoot=Rect(hud,"Minimapa",536,8,120,82);miniRoot.localScale=new Vector3(.8f,.8f,1);DarklightHUDTheme.Frame(miniRoot,new Color(.72f,.55f,.32f));miniRoot.GetComponent<UnityEngine.UI.Image>().color=new Color(.03f,.02f,.03f,.74f);
             miniTitle=Text(miniRoot,"Local","MAPA",6,5,35,10,5);
-            miniBinding=Text(miniRoot,"Atalho","",42,5,44,10,4);miniBinding.alignment=TextAnchor.MiddleRight;miniBinding.resizeTextForBestFit=true;miniBinding.resizeTextMinSize=3;miniBinding.resizeTextMaxSize=4;miniBinding.lineSpacing=1;miniBinding.horizontalOverflow=HorizontalWrapMode.Wrap;miniBinding.verticalOverflow=VerticalWrapMode.Truncate;miniRoot.gameObject.AddComponent<UnityEngine.UI.RectMask2D>();
+            miniBinding=Text(miniRoot,"Atalho","",42,5,44,10,4);miniBinding.alignment=TextAnchor.MiddleRight;miniBinding.resizeTextForBestFit=true;DarklightHUD4Bank.SetLogicalBestFit(miniBinding,3,4);miniBinding.lineSpacing=1;miniBinding.horizontalOverflow=HorizontalWrapMode.Wrap;miniBinding.verticalOverflow=VerticalWrapMode.Truncate;miniRoot.gameObject.AddComponent<UnityEngine.UI.RectMask2D>();
             miniZoomOut=Rect(miniRoot,"DiminuirZoom",90,4,11,12);Panel(miniZoomOut,new Color(.09f,.035f,.05f));Text(miniZoomOut,"Rotulo","-",0,0,11,12,5);
             miniZoomIn=Rect(miniRoot,"AumentarZoom",103,4,11,12);Panel(miniZoomIn,new Color(.09f,.035f,.05f));Text(miniZoomIn,"Rotulo","+",0,0,11,12,5);
             miniViewport=Rect(miniRoot,"Territorio",4,18,112,60);Panel(miniViewport,Color.black);miniViewport.gameObject.AddComponent<UnityEngine.UI.RectMask2D>();miniArt=Raw(miniViewport,"Microarte",0,0,112,60,null);miniTerrain=Raw(miniViewport,"Geometria",0,0,112,60,null);MakeIcons(miniViewport,miniIcons,4);
             trackedRoot=Rect(hud,"DestinoAcompanhado",508,94,124,22);trackedContext=trackedRoot.gameObject.AddComponent<UnityEngine.CanvasGroup>();trackedContext.alpha=0;trackedContext.blocksRaycasts=false;DarklightHUDTheme.Frame(trackedRoot);
             trackedIcon=Raw(trackedRoot,"Simbolo",7,8,8,8,symbols[1]);trackedIcon.color=symbolColors[1];
-            trackedTitle=Text(trackedRoot,"Titulo","",21,5,72,11,5);trackedDistance=Text(trackedRoot,"Distancia","",94,5,24,11,5);trackedDistance.alignment=TextAnchor.MiddleRight;trackedRoot.gameObject.AddComponent<UnityEngine.UI.RectMask2D>();trackedTitle.resizeTextForBestFit=true;trackedTitle.resizeTextMinSize=4;trackedTitle.resizeTextMaxSize=5;trackedTitle.lineSpacing=1;
+            trackedTitle=Text(trackedRoot,"Titulo","",21,5,72,11,5);trackedDistance=Text(trackedRoot,"Distancia","",94,5,24,11,5);trackedDistance.alignment=TextAnchor.MiddleRight;trackedRoot.gameObject.AddComponent<UnityEngine.UI.RectMask2D>();trackedTitle.resizeTextForBestFit=true;DarklightHUD4Bank.SetLogicalBestFit(trackedTitle,4,5);trackedTitle.lineSpacing=1;
             trackedHUD=Text(trackedRoot,"Rotulo","",21,19,98,13,5);
             routeArrow=Raw(trackedRoot,"DirecaoDoDestino",7,35,8,8,symbols[0]);routeArrow.color=symbolColors[1];
             routeHint=Text(trackedRoot,"Orientacao","",21,35,98,11,4);
@@ -96,7 +96,7 @@ namespace Darklight
             var readable=Resources.Load<Font>("Darklight/Fonts/PixelifySans")??font;
             var identity=Text(fullRoot,"Identidade","MAPA DA REGIÃO",127,14,220,18,13);identity.font=serif;
             fullTitle=Text(fullRoot,"Local","MAPA DA FASE",27,39,390,22,17);
-            fullTitle.font=serif;fullTitle.resizeTextForBestFit=true;fullTitle.resizeTextMinSize=12;fullTitle.resizeTextMaxSize=17;
+            fullTitle.font=serif;fullTitle.resizeTextForBestFit=true;DarklightHUD4Bank.SetLogicalBestFit(fullTitle,12,17);
             MapPanel(Rect(fullRoot,"PainelDaJornada",20,78,185,111),0);
             var objectivesHeading=Text(fullRoot,"ObjetivosTitulo","OBJETIVOS DA REGIÃO",29,81,165,13,9);
             objectivesHeading.font=readable;objectivesHeading.alignment=TextAnchor.MiddleCenter;
@@ -118,7 +118,7 @@ namespace Darklight
             }
             MapPanel(Rect(fullRoot,"MolduraDaDescricao",30,151,167,30),0);
             description=Text(fullRoot,"Descricao","",38,153,151,26,8);description.font=readable;description.lineSpacing=1.15f;
-            description.resizeTextForBestFit=true;description.resizeTextMinSize=6;description.resizeTextMaxSize=8;
+            description.resizeTextForBestFit=true;DarklightHUD4Bank.SetLogicalBestFit(description,6,8);
             MapPanel(Rect(fullRoot,"MolduraDaLegenda",20,198,185,128),0);
             var legendHeading=Text(fullRoot,"LegendaTitulo","LEGENDA",29,200,165,14,9);
             legendHeading.font=readable;legendHeading.alignment=TextAnchor.MiddleCenter;
@@ -341,9 +341,34 @@ namespace Darklight
             UpdateAtlas();
             if(measure)LastUpdateMilliseconds=(System.Diagnostics.Stopwatch.GetTimestamp()-started)*1000d/System.Diagnostics.Stopwatch.Frequency;
         }
+        float shownMapScale=-1,shownMapText=-1;
+        Vector2 shownMapExtension=new(float.NaN,float.NaN);
+        readonly List<(UnityEngine.UI.Text label,int size,int min,int max)> mapTexts=new();
+        void ApplyMinimapPreferences()
+        {
+            var settings=DarklightSettings0662.Current;
+            float mapScale=.8f*Mathf.Clamp(settings.map,.75f,1.25f);
+            var extension=DarklightTouchOverlay.InformationalSafeExtension;
+            if(!Mathf.Approximately(shownMapScale,mapScale)||extension!=shownMapExtension)
+            {
+                shownMapScale=mapScale;shownMapExtension=extension;miniRoot.localScale=Vector3.one*mapScale;
+                miniRoot.anchoredPosition=new Vector2(632-120*mapScale+extension.x,-8+extension.y);
+            }
+            if(mapTexts.Count==0)foreach(var label in miniRoot.GetComponentsInChildren<UnityEngine.UI.Text>(true))
+                mapTexts.Add((label,label.fontSize/DarklightHUD4Bank.SamplingFactor(label),label.resizeTextMinSize/DarklightHUD4Bank.SamplingFactor(label),label.resizeTextMaxSize/DarklightHUD4Bank.SamplingFactor(label)));
+            if(Mathf.Approximately(shownMapText,settings.text))return;
+            shownMapText=settings.text;
+            foreach(var item in mapTexts)
+            {
+                if(item.label==null)continue;
+                DarklightHUD4Bank.SetLogicalFontSize(item.label,Mathf.RoundToInt(item.size*shownMapText));
+                DarklightHUD4Bank.SetLogicalBestFit(item.label,Mathf.RoundToInt(item.min*shownMapText),Mathf.RoundToInt(item.max*shownMapText));
+            }
+        }
         void UpdateAtlas()
         {
             if(miniRoot==null)return;
+            ApplyMinimapPreferences();
             miniRoot.gameObject.SetActive(Available&&game.Active);fullFade=Mathf.MoveTowards(fullFade,IsOpen?1:0,Time.unscaledDeltaTime*10);fullFadeGroup.alpha=fullFade;fullRoot.gameObject.SetActive(IsOpen||fullFade>0);shownMiniZoom=Mathf.Lerp(shownMiniZoom,miniZoom,1-Mathf.Exp(-Time.unscaledDeltaTime*14));
             if(!Available){trackedFade=0;trackedContext.alpha=0;trackedRoot.gameObject.SetActive(false);return;}EnsureGeometry();miniBinding.text="["+lab.Input.BindingLabel("Map")+"]";float now=Time.unscaledTime;
             if(now>=nextReveal){nextReveal=now+.2f;Reveal();}
@@ -529,7 +554,7 @@ namespace Darklight
         static void Border(RectTransform r,float w,float h)
         {for(int n=0;n<4;n++){var edge=Rect(r,"Borda"+n,n==3?w-.5f:0,n==1?h-.5f:0,n<2?w:.5f,n<2?.5f:h);Panel(edge,new Color(.27f,.3f,.34f));}}
         UnityEngine.UI.Text Text(Transform parent,string name,string value,float x,float y,float w,float h,int size)
-        {var t=Rect(parent,name,x,y,w,h).gameObject.AddComponent<UnityEngine.UI.Text>();t.font=font;t.fontSize=size;t.text=value;t.color=new Color(.89f,.88f,.83f);t.raycastTarget=false;t.lineSpacing=1.7f;t.horizontalOverflow=HorizontalWrapMode.Wrap;t.verticalOverflow=VerticalWrapMode.Truncate;return t;}
+        {var t=Rect(parent,name,x,y,w,h).gameObject.AddComponent<UnityEngine.UI.Text>();t.font=font;t.fontSize=size;t.text=value;t.color=new Color(.89f,.88f,.83f);t.raycastTarget=false;t.lineSpacing=1.7f;t.horizontalOverflow=HorizontalWrapMode.Wrap;t.verticalOverflow=VerticalWrapMode.Truncate;DarklightHUD4Bank.SharpenText(t);return t;}
         static UnityEngine.UI.RawImage Raw(Transform parent,string name,float x,float y,float w,float h,Texture texture)
         {var i=Rect(parent,name,x,y,w,h).gameObject.AddComponent<UnityEngine.UI.RawImage>();i.texture=texture;i.raycastTarget=false;return i;}
         static bool Hit(RectTransform r,Vector2 p)=>RectTransformUtility.RectangleContainsScreenPoint(r,p);

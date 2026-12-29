@@ -51,7 +51,10 @@ namespace Darklight
                 ? DarklightPlayableScope.FinalForm
                 : (Progress.preferredForm>0?Mathf.Min(unlocked,DarklightPlayableScope.Form(Progress.preferredForm)):unlocked);
             Energy-=60;FormTime=TransformationDuration(Progress.mastery);BeginFormPresentation(Form,true);
-            Notice(PresentedFormName(Form));Sound(3);return true;
+            Notice(PresentedFormName(Form));Sound(3);
+            if(Form==DarklightPlayableScope.FinalForm && (EquippedCosmetic==0 || OnlyUltimateLokiForm))
+                PlayStoryFilm(OnlyUltimateLokiForm?7:4);
+            return true;
         }
         void BeginFormPresentation(int form,bool entering)
         {

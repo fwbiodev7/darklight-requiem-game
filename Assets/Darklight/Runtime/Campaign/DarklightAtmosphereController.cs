@@ -310,7 +310,7 @@ namespace Darklight
                 var reflection=lampReflections[i];
                 var light=reflectionLights[i];
                 bool wetSurface = preset.Rain>0 || preset.Wetness>=.20f;
-                reflection.enabled=visible&&quality>0&&wetSurface&&light!=null;
+                reflection.enabled=DarklightSettings0662.Current.reflections&&visible&&quality>0&&wetSurface&&light!=null;
                 if(!reflection.enabled)continue;
                 reflection.transform.position=reflectionPoints[i]+Vector2.down*.40f;
                 Fit(reflection,.98f,1.66f);
@@ -384,7 +384,7 @@ namespace Darklight
         static float Fraction(int seed) => (seed%101)/101f;
         public void SetEffectsEnabled(bool enabled) { EffectsEnabled=enabled; Refresh(); }
         public void SetAllRegionsEnabled(bool enabled) { AllRegionsEnabled=enabled; Refresh(); }
-        bool Allowed => EffectsEnabled && isActiveAndEnabled && (PresetIndex==0 || AllRegionsEnabled) && intensity>0 && DarklightRemaster.QualityLevel>0 && built && mapRoot!=null && view!=null;
+        bool Allowed => DarklightSettings0662.Current.atmosphere && EffectsEnabled && isActiveAndEnabled && (PresetIndex==0 || AllRegionsEnabled) && intensity>0 && DarklightRemaster.QualityLevel>0 && built && mapRoot!=null && view!=null;
 
         void Build()
         {
@@ -525,13 +525,18 @@ namespace Darklight
             renderer.sharedMaterial=material; renderer.sortingOrder=order; renderer.enabled=false;
             return renderer;
         }
+        public void RefreshVideo() { EffectsEnabled=DarklightSettings0662.Current.atmosphere; Refresh(); }
+        float FogScale => Mathf.Clamp01(DarklightSettings0662.Current.fog);
         void Refresh()
         {
+            Shader.SetGlobalFloat("_DLVideoFogOff",1-FogScale);
+            Shader.SetGlobalFloat("_DLVideoShaftsOff",DarklightSettings0662.Current.shafts?0:1);
+            Shader.SetGlobalFloat("_DLVideoReflectionsOff",DarklightSettings0662.Current.reflections?0:1);
             quality=DarklightRemaster.QualityLevel;
             reduced=game!=null && game.ReducedFlashes;
             // Pausing freezes the world clock, but must preserve its lighting and fog.
             visible=Allowed;
-            density=DarklightParticleSettings.Density;
+            density=DarklightVideo0662.Particles;
             if(!visible || density==0) living?.Clear();
             UpdateSurfaces();
             weatherOpacityStep=-1;
@@ -542,7 +547,7 @@ namespace Darklight
             {
                 filterMaterial.SetColor("_FilterColor",preset.Ground);
                 filterMaterial.SetFloat("_Strength",preset.FilterStrength*intensity*.85f);
-                filterMaterial.SetFloat(Wetness,quality>0 ? Mathf.Clamp01(preset.Wetness*1.12f) : 0);
+                filterMaterial.SetFloat(Wetness,quality>0 && DarklightSettings0662.Current.reflections ? Mathf.Clamp01(preset.Wetness*1.12f) : 0);
                 filterMaterial.SetFloat(Palette,ClimatePalette);
                 // Chromatic response of existing floor modules. No new light objects.
                 var hue=preset.MoteB;
@@ -567,7 +572,7 @@ namespace Darklight
             {
                 var reflection=lampReflections[i];
                 if(reflection==null) continue;
-                reflection.enabled=visible && quality>0 && preset.Rain>0 && i<reflectionCount;
+                reflection.enabled=DarklightSettings0662.Current.reflections&&visible && quality>0 && preset.Rain>0 && i<reflectionCount;
                 if(!reflection.enabled) continue;
                 reflection.transform.position=reflectionPoints[i]+Vector2.down*.72f;
                 Fit(reflection,1.05f,1.85f);
@@ -624,29 +629,29 @@ namespace Darklight
                 }
                 particles[i]=p;
             }
-            ActiveFogLayerCount=visible ? (quality==1?2:3) : 0;
+            ActiveFogLayerCount=visible && FogScale>0 ? (quality==1?2:3) : 0;
             bool sceneryDepth = useSceneryDepth;
             for(int i=0;i<fog.Length;i++) if(fog[i]!=null)
             {
                 // Broad veils stay below actors. Near rain and ice particles supply foreground depth.
                 bool budgetAllows = sceneryDepth && quality == 1 ? i != 1 : i < ActiveFogLayerCount;
-                fog[i].enabled = visible && budgetAllows;
+                fog[i].enabled = visible && FogScale>0 && budgetAllows;
                 fog[i].sortingOrder = sceneryDepth ? -193 - i : -195 + i;
                 string ge3FogName = PresetIndex == 1 ? "urban_haze" : PresetIndex == 8 ? "fog_spectral" : (i == 0 ? "fog_ground" : "fog_veil");
                 fog[i].sprite = DarklightGraphicEvolution.GetTexture(ge3FogName) ?? mistArt[i];
                 var color=preset.Fog;
-                color.a=(sceneryDepth ? DepthPlanes[i].Alpha * RegionDepth[PresetIndex].Density : i==0?.24f:i==1?.155f:.10f)*preset.FogStrength*intensity;
+                color.a=(sceneryDepth ? DepthPlanes[i].Alpha * RegionDepth[PresetIndex].Density : i==0?.24f:i==1?.155f:.10f)*preset.FogStrength*intensity*FogScale;
                 fog[i].color=color;
             }
-            ActiveBoundaryFogCount=visible&&hasBoundary ? boundaryFog.Length : 0;
+            ActiveBoundaryFogCount=visible&&FogScale>0&&hasBoundary ? boundaryFog.Length : 0;
             foreach(var edge in boundaryFog) if(edge!=null)
             {
-                edge.enabled=visible&&hasBoundary;
-                edge.color=new Color(preset.Boundary.r,preset.Boundary.g,preset.Boundary.b,.78f*intensity);
+                edge.enabled=visible&&FogScale>0&&hasBoundary;
+                edge.color=new Color(preset.Boundary.r,preset.Boundary.g,preset.Boundary.b,.78f*intensity*FogScale);
             }
             for(int i=0;i<moon.Length;i++) if(moon[i]!=null)
             {
-                moon[i].enabled=visible && preset.LightStrength>0 && i<(quality==1?1:2);
+                moon[i].enabled=DarklightSettings0662.Current.shafts && visible && preset.LightStrength>0 && i<(quality==1?1:2);
                 string rayName = preset.Daylight ? "sun_rays" : (PresetIndex is 2 or 7 or 9 ? "stained_rays" : "moon_rays");
                 moon[i].sprite=DarklightGraphicEvolution.GetTexture(rayName) ?? (preset.Daylight ? sunArt : (moonArt[i]!=null?moonArt[i]:soft));
                 var light=preset.Light; light.a=preset.LightStrength*(i==0?1f:.5f)*intensity;
@@ -756,7 +761,7 @@ namespace Darklight
         void UpdateSurfaces()
         {
             if(reliquaries==null || ashProps[0].enabled!=ShowReliquaries) DressAshStreet();
-            if (!visible || PresetIndex!=0 || quality<2 || CompareLegacy || game==null || game.Training)
+            if (!DarklightSettings0662.Current.reflections || !visible || PresetIndex!=0 || quality<2 || CompareLegacy || game==null || game.Training)
             {
                 if(air!=null)air.enabled=false;
                 if(mirror!=null)mirror.enabled=false;
@@ -781,7 +786,7 @@ namespace Darklight
         void LateUpdate()
         {
             bool active=Allowed;
-            if(active!=visible || density!=DarklightParticleSettings.Density || quality!=DarklightRemaster.QualityLevel || reduced!=(game!=null && game.ReducedFlashes)) Refresh();
+            if(active!=visible || density!=DarklightVideo0662.Particles || quality!=DarklightRemaster.QualityLevel || reduced!=(game!=null && game.ReducedFlashes)) Refresh();
             float dt=DarklightCombatLab.Instance!=null ? DarklightCombatLab.Instance.CombatDelta : Time.deltaTime;
             bool microActive = visible && density > 0 && game != null && game.Active && !CompareLegacy;
             ornaments?.AnimateMicro(dt, microActive, intensity, reduced);
@@ -891,7 +896,7 @@ namespace Darklight
                     float depth=i*.5f;
                     float dispersion=Mathf.Lerp(1f,.64f,dynamicTension*(1f-depth));
                     Color mist=Color.Lerp(preset.Fog,preset.Light,.12f*depth);
-                    mist.a=layer.Alpha*regionDepth.Density*preset.FogStrength*intensity
+                    mist.a=layer.Alpha*regionDepth.Density*preset.FogStrength*intensity*FogScale
                         *Mathf.Lerp(.76f,1.18f,depth)*dispersion;
                     fog[i].color=mist;
                     float sway = reduced ? 0f : Mathf.Sin(clock * (.245f - i * .055f) + i * 1.8f)
@@ -934,7 +939,7 @@ namespace Darklight
             }
             // Shared low-frequency gust across the field. Keep the reduced
             // effects path and the existing cold-region storm unmodified.
-            float breeze = reduced || deepCold ? 1f : 1f + .12f*Mathf.Sin(clock*.71f)*Mathf.Sin(clock*.29f);
+            float breeze = !DarklightSettings0662.Current.wind ? 0f : reduced || deepCold ? 1f : 1f + .12f*Mathf.Sin(clock*.71f)*Mathf.Sin(clock*.29f);
             for(int i=0;i<ActiveParticleCount;i++)
             {
                 var p=particles[i];

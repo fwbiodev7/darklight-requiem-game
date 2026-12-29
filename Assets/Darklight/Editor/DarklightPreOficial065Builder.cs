@@ -28,7 +28,7 @@ namespace Darklight.Editor
 
         [MenuItem("Darklight/Build/Pre-Oficial 0.6.5 Windows")]
         public static void Build()=>BuildWindows(Version);
-        public static void Consolidated066()=>BuildWindows("0.6.6.1-pre");
+        public static void Consolidated066()=>BuildWindows("0.6.6.5-pre");
         static void BuildWindows(string release)
         {
             string project = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));

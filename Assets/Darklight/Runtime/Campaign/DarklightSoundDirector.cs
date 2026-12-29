@@ -130,6 +130,7 @@ namespace Darklight
         public void Swing(AttackDefinition attack, int serial, int weapon)
         {
             if (swingSerial == serial) return; swingSerial = serial;
+            if(IsThunderHammer(attack)){ThunderCue(ThunderSwingPrefix);return;}
             string supplied = SwingDelivery(attack, weapon);
             bool heavy = attack.kind == StrikeKind.Heavy || attack.kind == StrikeKind.Charged || attack.kind == StrikeKind.Skill || attack.finisher;
             float swingPitch = (weapon == 1 ? 1.14f : .98f) * (attack.kind == StrikeKind.Light && !attack.finisher ? 1.07f : heavy ? .86f : 1f);
@@ -142,7 +143,7 @@ namespace Darklight
             var enemy = target.GetComponent<DarklightEnemy>(); bool metal = enemy != null && (enemy.kind == RequiemEnemyKind.Armored || enemy.kind == RequiemEnemyKind.Sentinel || enemy.kind == RequiemEnemyKind.Valtherion);
             string impact = attack.ruinStrike == DarklightRuinStrike.Punch || attack.ruinStrike == DarklightRuinStrike.Uppercut ? "WM04" : null;
             bool heavy = attack.kind == StrikeKind.Heavy || attack.kind == StrikeKind.Charged || attack.kind == StrikeKind.Skill || attack.finisher;
-            float hitGain = attack.finisher ? .50f : heavy ? .46f : .35f;
+            float hitGain = IsThunderHammer(attack) ? .14f : attack.finisher ? .50f : heavy ? .46f : .35f;
             float hitPitch = attack.kind == StrikeKind.Light && !attack.finisher ? 1.06f : heavy ? .90f : 1f;
             Preferred(metal ? null : impact, metal ? heavy ? "impact-impactMetal_heavy" : "impact-impactMetal_light" : heavy ? "impact-impactPunch_heavy" : "impact-impactPunch_medium", DarklightAudioCategory.Combat, hitGain, target.transform.position, hitPitch);
             if (attack.kind == StrikeKind.Charged) Play("dl-power-critical", DarklightAudioCategory.Combat, .34f, target.transform.position, .98f, .08f);
@@ -204,6 +205,15 @@ namespace Darklight
             foreach (var voice in voices) if (voice?.source != null && voice.source.isPlaying)
             { if (!game.Active && voice.category != DarklightAudioCategory.Interface && !voice.finishWhenInactive) voice.source.Stop(); else voice.source.volume = Gain(voice); }
             if (nature == null || dungeon == null) return;
+            // Winter owns its ambience. Keep managing combat/UI voices while the
+            // four original campaign beds remain paused throughout this region.
+            if (game.WinterPrologueActive)
+            {
+                nature.Pause(); dungeon.Pause(); regional.Pause(); outgoing.Pause();
+                duck = Mathf.Max(0, duck - Time.unscaledDeltaTime);
+                nextOccasion = Mathf.Max(nextOccasion, Time.unscaledTime + 3f);
+                return;
+            }
             bool conversation = game.LuciusCinematicAudioActive;
             if (!game.Active && !conversation) { nature.Pause(); dungeon.Pause(); regional.Pause(); outgoing.Pause(); return; }
             Resume(nature); Resume(dungeon); Resume(regional); if (layerBlend < 1) Resume(outgoing);

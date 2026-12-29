@@ -9,7 +9,7 @@ namespace Darklight
     {
         public static readonly string[] QualityNames={"BAIXA","MEDIA","ALTA","ULTRA"};
         static int previewQuality=-1;
-        public static int QualityLevel=>previewQuality>=0?previewQuality:Mathf.Clamp(PlayerPrefs.GetInt("Darklight.VisualQuality",2),0,3);
+        public static int QualityLevel=>previewQuality>=0?previewQuality:Mathf.Max(1,Mathf.Clamp(DarklightSettings0662.Current.pixelFX,0,3));
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]static void ResetPreviewQuality()=>previewQuality=-1;
         Camera camera;Transform player,mapRoot;Volume volume;ParticleSystem embers;
         readonly List<Light2D> lamps=new();readonly List<DarklightWholeShadow> shadows=new();
@@ -210,13 +210,13 @@ namespace Darklight
         float lastHd25Sent=-1f;
         static int ReadGraphics(string key,int fallback,int max) =>
             previewQuality>=0 ? fallback : Mathf.Clamp(PlayerPrefs.GetInt(key,fallback),0,max);
-        public static int ShadowQuality => DarklightMobileQuality.Active ? Mathf.Min(DarklightMobileQuality.Economy?0:1,ReadGraphics(ShadowModeKey,QualityLevel,3)) : ReadGraphics(ShadowModeKey,QualityLevel,3);
-        public static int ShadowStrength => ReadGraphics(ShadowPowerKey,100,180);
-        public static int ActorLighting => ReadGraphics(ActorLightKey,100,200);
-        public static bool NormalMapsEnabled => ReadGraphics(NormalMapsKey,QualityLevel>=2?1:0,1)==1;
-        public static bool HdPixelEnabled => ReadGraphics(HdPixelKey,QualityLevel>=1?1:0,1)==1;
-        public static int NormalStrengthPercent => ReadGraphics(NormalStrengthKey,100,200);
-        public static int Hd25EffectsPercent => ReadGraphics(Hd25EffectsKey,100,200);
+        public static int ShadowQuality => previewQuality>=0 ? QualityLevel : Mathf.Clamp(DarklightSettings0662.Current.shadows,0,3);
+        public static int ShadowStrength => previewQuality>=0?100:Mathf.Clamp(DarklightSettings0662.Current.shadowStrength,0,180);
+        public static int ActorLighting => previewQuality>=0 ? 100 : DarklightSettings0662.Current.lighting==0 ? 0 : Mathf.Clamp(DarklightSettings0662.Current.actorLight,0,200);
+        public static bool NormalMapsEnabled => previewQuality>=0 ? QualityLevel>=2 : DarklightSettings0662.Current.normals;
+        public static bool HdPixelEnabled => previewQuality>=0 ? QualityLevel>=1 : DarklightSettings0662.Current.hdPixel;
+        public static int NormalStrengthPercent => previewQuality>=0?100:Mathf.Clamp(DarklightSettings0662.Current.relief,0,200);
+        public static int Hd25EffectsPercent => previewQuality>=0 ? 100 : Mathf.Clamp(DarklightSettings0662.Current.hd25,0,200);
         public static bool CustomGraphics => ShadowQuality!=QualityLevel || ShadowStrength!=100 ||
             ActorLighting!=100 || NormalMapsEnabled!=(QualityLevel>=2) ||
             HdPixelEnabled!=(QualityLevel>=1) || NormalStrengthPercent!=100 ||
@@ -249,6 +249,17 @@ namespace Darklight
         void SetGraphicsValue(string key,int value,int maximum)
         {
             previewQuality=-1;
+            var settings=DarklightSettings0662.Current;
+            switch(key)
+            {
+                case ShadowModeKey:settings.shadows=Mathf.Clamp(value,0,3);break;
+                case ShadowPowerKey:settings.shadowStrength=Mathf.Clamp(value,0,180);break;
+                case ActorLightKey:settings.actorLight=Mathf.Clamp(value,0,200);break;
+                case NormalMapsKey:settings.normals=value!=0;break;
+                case HdPixelKey:settings.hdPixel=value!=0;break;
+                case NormalStrengthKey:settings.relief=Mathf.Clamp(value,0,200);break;
+                case Hd25EffectsKey:settings.hd25=Mathf.Clamp(value,0,200);break;
+            }
             PlayerPrefs.SetInt(key,Mathf.Clamp(value,0,maximum));
             PlayerPrefs.Save();
             nextLightSelection=0;
@@ -276,14 +287,15 @@ namespace Darklight
             quality=Mathf.Clamp(quality,0,3);previewQuality=persist?-1:quality;
             if(persist){PlayerPrefs.SetInt("Darklight.VisualQuality",quality);PlayerPrefs.Save();}ApplyQuality();
         }
+        public void RefreshVideo() { ApplyQuality(); SyncScene(); PushHd25Global(true); }
         void ApplyQuality()
         {
             int q=QualityLevel;
             SelectLocalLights();
             nextLightSelection=0;
-            if(volume!=null){volume.enabled=q>0;volume.weight=q==1?.65f:1;}
-            if(camera!=null){var data=camera.GetComponent<UniversalAdditionalCameraData>();if(data!=null)data.renderPostProcessing=q>0;}
-            if(embers!=null){var main=embers.main;main.maxParticles=new[]{20,40,70,96}[q];var emission=embers.emission;emission.rateOverTime=new[]{3,7,12,16}[q];}
+            if(volume!=null){volume.enabled=q>0 && DarklightSettings0662.Current.postFX;volume.weight=q==1?.65f:1;}
+            if(camera!=null){var data=camera.GetComponent<UniversalAdditionalCameraData>();if(data!=null)data.renderPostProcessing=q>0 && DarklightSettings0662.Current.postFX;}
+            if(embers!=null){var main=embers.main;main.maxParticles=new[]{0,40,70,96}[DarklightVideo0662.Particles];var emission=embers.emission;emission.rateOverTime=new[]{0,7,12,16}[DarklightVideo0662.Particles];}
         }
         public void SyncScene()
         {
@@ -500,7 +512,7 @@ namespace Darklight
             foreach(var renderer in boundSprites)BindSpriteTexture(renderer);
             float time=DarklightCombatLab.Instance?.Player.Model.Clock??Time.time;
             var game=DarklightCampaign.Instance;
-            bool reduced=game?.ReducedFlashes==true;
+            bool reduced=game?.ReducedFlashes==true || DarklightSettings0662.Current.flashes<=0;
             if(moon!=null&&ambientBlend<1)
             {
                 ambientBlend=Mathf.Min(1,ambientBlend+Time.unscaledDeltaTime/.8f);
@@ -572,12 +584,13 @@ namespace Darklight
             if(moon!=null&&!HasOtherGlobalLight())moon.enabled=true;
             System.Array.Clear(selectedSources,0,selectedSources.Length);
             System.Array.Clear(selectedScores,0,selectedScores.Length);
-            int count=3+QualityLevel*4;
+            int lightQuality=Mathf.Clamp(DarklightSettings0662.Current.lighting,0,3);
+            int count=lightQuality==0 ? 0 : 3+lightQuality*4;
             Vector2 focus=camera!=null?(Vector2)camera.transform.position:(Vector2)player.position;
             foreach(var light in localSources)
             {
                 if(light==null)continue;
-                if(!light.gameObject.activeInHierarchy||light.intensity<=0){light.enabled=false;continue;}
+                if(count==0||!light.gameObject.activeInHierarchy||light.intensity<=0){light.enabled=false;continue;}
                 float radius=Mathf.Max(.1f,light.pointLightOuterRadius);
                 float distance=Vector2.Distance(focus,light.transform.position);
                 float halfHeight=camera!=null?camera.orthographicSize:5;
@@ -664,8 +677,7 @@ namespace Darklight
         {
             System.Array.Clear(selectedProjectiles,0,selectedProjectiles.Length);
             System.Array.Clear(projectileScores,0,projectileScores.Length);
-            int capacity=reduced?0:QualityLevel;
-            if(DarklightMobileQuality.Active)capacity=Mathf.Min(capacity,DarklightMobileQuality.Economy?0:1);
+            int capacity=reduced?0:Mathf.Clamp(DarklightSettings0662.Current.lighting,0,3);
             Vector2 focus=camera!=null?(Vector2)camera.transform.position:(Vector2)player.position;
             for(int index=luminousProjectiles.Count-1;index>=0;index--)
             {
@@ -760,6 +772,13 @@ namespace Darklight
             if(source.name=="FabioVisual" && source.transform.parent!=null)
                 foot=source.transform.parent.position;
             Vector2 away=lights.ShadowDirection(foot,out float length,out float shadowStrength);
+            bool winterGround=DarklightCampaign.Instance?.WinterPrologueActive==true;
+            if(winterGround)
+            {
+                // Keep winter snow shadows compact and grounded on the terrain plane so they never spill vertically off cliffs or stairs.
+                away=new Vector2(away.x,away.y*.36f).normalized;
+                length=Mathf.Clamp(length,.38f,.54f);
+            }
             float sine=Mathf.Sin(stance.z * stance.w), cosine=Mathf.Cos(stance.z * stance.w);
             for(int i=0;i<points.Length;i++)
             {
@@ -789,7 +808,10 @@ namespace Darklight
             mesh.vertices=vertices;mesh.RecalculateBounds();display.sortingLayerID=source.sortingLayerID;display.sortingOrder=source.sortingOrder-2;
             block.SetTexture("_MainTex",previous.texture);
             block.SetFloat("_ProjectionMode",lights.ProjectionMode);
-            block.SetColor("_ShadowColor",new Color(.01f,.014f,.028f,Mathf.Clamp(.62f*lights.ProjectionPower*shadowStrength,0f,.86f)));
+            var shadowTint=winterGround
+                ?new Color(.07f,.11f,.22f,Mathf.Clamp(.36f*lights.ProjectionPower*shadowStrength,0f,.44f))
+                :new Color(.01f,.014f,.028f,Mathf.Clamp(.62f*lights.ProjectionPower*shadowStrength,0f,.86f));
+            block.SetColor("_ShadowColor",shadowTint);
             display.SetPropertyBlock(block);
         }
         void OnDestroy(){if(mesh!=null)Destroy(mesh);if(display!=null)Destroy(display.gameObject);}

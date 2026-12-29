@@ -20,33 +20,33 @@ namespace Darklight
         public bool ContactFocusActive=>contactUntil>Time.unscaledTime;
         public void ConfirmContact(Vector3 point)
         {
-            if(DarklightCampaign.Instance?.ReducedFlashes==true||PlayerPrefs.GetInt("Darklight.Shake",1)==0){contactUntil=0;return;}
+            if(DarklightCampaign.Instance?.ReducedFlashes==true||DarklightVideo0662.Shake<=0){contactUntil=0;return;}
             contactFocus=point;contactUntil=Time.unscaledTime+.16f;
         }
-        public void Impulse(int pixels){if(PlayerPrefs.GetInt("Darklight.Shake",1)==0)return;impulsePixels=Mathf.Clamp(pixels,0,2);impulseTime=.09f;}
+        public void Impulse(int pixels){if(DarklightVideo0662.Shake<=0)return;impulsePixels=Mathf.Clamp(pixels,0,2);impulseTime=.09f;}
         void Awake()
         {
             view=GetComponent<Camera>();view.orthographic=true;
             Fit();if(target!=null) transform.position=Constrain(target.position+new Vector3(followOffset.x,followOffset.y,-10));
         }
-        float FramingHeight => DarklightCampaign.Instance?.Training == true ? 5.5f : GameplayHalfHeight;
+        float FramingHeight => (DarklightCampaign.Instance?.Training == true ? 5.5f : GameplayHalfHeight) / DarklightVideo0662.Zoom;
         void Fit() { view.orthographicSize=Mathf.Min(FramingHeight,Mathf.Min(bounds.height*.5f,bounds.width*.5f/Mathf.Max(.01f,view.aspect))); }
         Vector3 Constrain(Vector3 p)
         {
             float height=view.orthographicSize,width=height*view.aspect;
-            p.x=Mathf.Clamp(p.x,bounds.xMin+width,bounds.xMax-width);
-            p.y=Mathf.Clamp(p.y,bounds.yMin+height,bounds.yMax-height);return p;
+            p.x=width*2>=bounds.width ? bounds.center.x : Mathf.Clamp(p.x,bounds.xMin+width,bounds.xMax-width);
+            p.y=height*2>=bounds.height ? bounds.center.y : Mathf.Clamp(p.y,bounds.yMin+height,bounds.yMax-height);return p;
         }
         // Ease into the release, then give the player their full field of view before input resumes.
         static float TransformationFocus(DarklightCampaign game)
         {
             if (game == null || !game.Transforming || game.ReducedFlashes ||
-                PlayerPrefs.GetInt("Darklight.Shake", 1) == 0) return 0f;
+                DarklightVideo0662.Shake <= 0) return 0f;
             float t = game.TransformationProgress;
             float peak = game.EnteringTransformation ? .48f : .35f;
             float weight = t < peak ? t / peak : (1f - t) / (1f - peak);
             float depth = !game.EnteringTransformation ? .06f : game.TransformationForm == 1 ? .13f : .18f;
-            return depth * Mathf.SmoothStep(0f, 1f, weight);
+            return DarklightVideo0662.Shake * depth * Mathf.SmoothStep(0f, 1f, weight);
         }
         void LateUpdate()
         {
@@ -73,7 +73,7 @@ namespace Darklight
             if(DarklightCombatLab.Instance?.Paused == true)return;
             float priorSize = view.orthographicSize;
             Fit();
-            Vector3 focus=target.position+new Vector3(followOffset.x,followOffset.y,-10);
+            Vector3 focus=target.position+new Vector3(followOffset.x,followOffset.y-(DarklightMobileQuality.Active?.35f:0),-10);
             if(duelOpponent!=null && duelOpponent.gameObject.activeInHierarchy)
             {
                 Vector3 separation=duelOpponent.position-target.position;
@@ -97,7 +97,7 @@ namespace Darklight
             float grid=(view.targetTexture!=null?view.targetTexture.height:720f)/(view.orthographicSize*2);
             impulseTime=Mathf.Max(0,impulseTime-(DarklightCombatLab.Instance?.CombatDelta??Time.deltaTime));
             int offset=impulseTime>0?((Time.frameCount&1)==0?impulsePixels:-impulsePixels):0;
-            p=Constrain(new Vector3(Mathf.Round(p.x*grid)/grid+offset/grid,Mathf.Round(p.y*grid)/grid,p.z));
+            p=Constrain(new Vector3(Mathf.Round(p.x*grid)/grid+offset*DarklightVideo0662.Shake/grid,Mathf.Round(p.y*grid)/grid,p.z));
             transform.position=p;
         }
     }

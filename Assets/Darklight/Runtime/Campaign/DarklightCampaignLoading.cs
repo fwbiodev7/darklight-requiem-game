@@ -42,8 +42,8 @@ namespace Darklight
             loadingTitleScene=DarklightCrimsonMenu.Artwork("SceneTransit");
             loadingChapterScene=DarklightCrimsonMenu.Artwork("SceneChapter");
             loadingScenery=ImageAt(loadingRoot,"Céu do eclipse",0,0,640,360,null);
-            var logo=ImageAt(loadingRoot,"Marca",20,14,112,35,DarklightCrimsonMenu.Artwork("TitleWordmark"));
-            logo.material=null;logo.preserveAspect=true;logo.enabled=logo.sprite!=null;
+            var logo=ImageAt(loadingRoot,"Marca",262,2,116,32,Resources.Load<Sprite>("Darklight/Branding/GameLogo"));
+            logo.material=null;logo.preserveAspect=true;logo.enabled=logo.sprite!=null;PlaceSeveranceMark(logo,2,32);
             loadingChapterArt=RectAt(loadingRoot,"DestinoDaCampanha",0,0,640,360);
             var separator=ImageAt(loadingChapterArt,"Friso",188,60,264,11,DarklightCrimsonMenu.Artwork("Divider"));
             separator.material=null;separator.enabled=separator.sprite!=null;
@@ -92,7 +92,7 @@ namespace Darklight
             PlaceGothic(loadingLabel.rectTransform,loadingFromTitle?220:70,loadingFromTitle?245:283,loadingFromTitle?200:180,16);
             loadingLabel.text="CARREGANDO...";
             loadingLabel.font=loadingFromTitle?menuHeadingFont:menuReadingFont;
-            loadingLabel.fontSize=loadingFromTitle?13:10;
+            DarklightHUD4Bank.SetLogicalFontSize(loadingLabel,loadingFromTitle?13:10);
             loadingLabel.alignment=loadingFromTitle?TextAnchor.MiddleCenter:TextAnchor.MiddleLeft;
             loadingState.gameObject.SetActive(!loadingFromTitle);
             PlaceGothic(loadingHint.rectTransform,345,loadingRailTop+12,loadingFromTitle?163:227,15);
@@ -110,12 +110,12 @@ namespace Darklight
         {
             if(!phaseLoading||loadingRoot==null||!loadingRoot.gameObject.activeSelf)return;loadingRoot.SetAsLastSibling();
             // A dynamic font atlas can be rebuilt after a new chapter introduces glyphs.
-            if(font!=null&&font.material.mainTexture!=null)font.material.mainTexture.filterMode=FilterMode.Point;
+
             float elapsed=Time.unscaledTime-loadingStarted;
             float mascotPath=loadingFromTitle?150+loadingProgress.Value*46:285+loadingProgress.Value*41;
             PlaceGothic(loadingMascotRect,mascotPath+11,loadingRailTop-46,42,42);
             loadingState.text=loadingProgress.Stage+(loadingReady?"":new string('.',(int)(elapsed*3)%4));
-            loadingPulse.rectTransform.anchoredPosition=new Vector2(loadingRailLeft,-loadingRailTop);loadingPulse.rectTransform.sizeDelta=new Vector2(loadingRailWidth*loadingProgress.Value,loadingPulseHeight);
+            loadingPulse.rectTransform.anchoredPosition=new Vector2(loadingRailLeft,-loadingRailTop);DarklightHUD4Bank.SetLogicalSizeDelta(loadingPulse.rectTransform,new Vector2(loadingRailWidth*loadingProgress.Value,loadingPulseHeight));
             if(loadingGem!=null){loadingGem.enabled=loadingProgress.Value>0;loadingGem.rectTransform.anchoredPosition=new Vector2(Mathf.Round(loadingRailLeft+loadingRailWidth*loadingProgress.Value),-loadingRailTop-loadingPulseHeight*.5f);loadingGem.gameObject.SetActive(loadingProgress.Value>0);}
             loadingHint.text=Mathf.RoundToInt(loadingProgress.Value*100)+"%"+(loadingReady?(lab.Input.UsingGamepad?"  A: CONTINUAR":"  ENTER: CONTINUAR"):"");
             if(loadingReady&&elapsed>.65f&&(lab.Input.Menu("Submit").WasPressedThisFrame()||UnityEngine.InputSystem.Mouse.current?.leftButton.wasPressedThisFrame==true))loadingContinue=true;

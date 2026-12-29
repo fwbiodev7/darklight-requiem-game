@@ -22,18 +22,33 @@ namespace Darklight
         DarklightEnemy presentedBoss;
         Sprite UIArt(int index,Sprite fallback)=>uiArt!=null&&uiArt.Length>index?uiArt[index]:fallback;
         Sprite HUDArt(int index,Sprite fallback)=>hudArt!=null&&hudArt.Length>index?hudArt[index]:fallback;
+        static Sprite hammerIcon;
+        public static Sprite HammerIcon
+        {
+            get {
+                if(hammerIcon!=null)return hammerIcon;
+                var source=Resources.Load<Texture2D>("Darklight/Divine/HammerHUD");
+                if(source==null)return null;
+                hammerIcon=Sprite.Create(source,new Rect(0,0,source.width,source.height),Vector2.one*.5f,100,0,SpriteMeshType.FullRect);
+                hammerIcon.name="Martelo rúnico";
+                return hammerIcon;
+            }
+        }
         Sprite WeaponIcon(WeaponDefinition weapon)=>weapon==null?null:DarklightWeaponRedesignBank.Icon((int)weapon.id,PresentedForm,weapon.icon);
         readonly List<(RectTransform rect,Text text,Image image,Action action,bool enabled)> buttons=new();
         InputActionRebindingExtensions.RebindingOperation rebinding;
         readonly Dictionary<DarklightEnemy,(RectTransform rect,Image fill)> enemyBars=new();
-        public void PauseForFocus(){if(Active)Open("Pause");}
+        public void PauseForFocus(){if(!CinemaPlaying&&Active)Open("Pause");}
         public void PreviewPanel(string name,int previewSelection=0)
         {
             Open(name);selection=Mathf.Clamp(previewSelection,0,Mathf.Max(0,buttons.Count-1));
         }
         void CreateUI()
         {
-            font=lab.PixelHUD.pixelFont;if(font.material.mainTexture!=null)font.material.mainTexture.filterMode=FilterMode.Point;uiRoot=lab.PixelHUD.transform.Find("HUD640x360") as RectTransform;
+            var modernPixelFont=Resources.Load<Font>("Darklight/Fonts/PixelifySans");
+            font=modernPixelFont!=null?modernPixelFont:lab.PixelHUD.pixelFont;
+            if(font!=null&&font.material!=null&&font.material.mainTexture!=null)font.material.mainTexture.filterMode=FilterMode.Bilinear;
+            uiRoot=lab.PixelHUD.transform.Find("HUD640x360") as RectTransform;
             PolishHUD();
             weaponIcon=ImageAt(uiRoot,"ArmaEquipada",12,310,24,24,WeaponIcon(weaponDefinitions[0]));weaponIcon.preserveAspect=true;weaponText=TextAt(uiRoot,"Arma",42,310,196,26,5);
             chapterText=TextAt(uiRoot,"Capitulo",264,31,112,10,5);chapterText.alignment=TextAnchor.MiddleCenter;
@@ -56,7 +71,7 @@ namespace Darklight
         {
             if(uiRoot==null)return;
             TickMenuPolish();TickGameOverArtwork();UpdateEnemyBars();
-            if(Weapons?.Equipped!=null){weaponIcon.sprite=WeaponIcon(Weapons.Equipped);weaponText.text=Weapons.Equipped.displayName+"  "+lab.Input.BindingLabel("WeaponNext")+"\n"+(Weapons.Equipped.id==DarklightWeaponId.Katana?lab.Input.BindingLabel("Skill")+": ONDA":lab.Player.Model.WeaponSpecialRemaining>0?"ESPECIAL: "+lab.Player.Model.WeaponSpecialRemaining.ToString("0.0")+"s":lab.Input.BindingLabel("WeaponSpecial")+": ESPECIAL");}
+            if(Weapons?.Equipped!=null){weaponIcon.sprite=EquippedCosmetic==2?HammerIcon:WeaponIcon(Weapons.Equipped);weaponText.text=Weapons.Equipped.displayName+"  "+lab.Input.BindingLabel("WeaponNext")+"\n"+(Weapons.Equipped.id==DarklightWeaponId.Katana?lab.Input.BindingLabel("Skill")+": ONDA":lab.Player.Model.WeaponSpecialRemaining>0?"ESPECIAL: "+lab.Player.Model.WeaponSpecialRemaining.ToString("0.0")+"s":lab.Input.BindingLabel("WeaponSpecial")+": ESPECIAL");}
             chapterText.text=(ExploringNewRegion?"REGIÃO "+(RegionChapter+1):"CAP. "+(Progress.chapter+1))+"  "+Rank;
             Vector2 goal=ExploringNewRegion?RegionGoal:CampaignPortalVisible?CampaignPortalPoint:Map.Arenas[encounter];Vector2 delta=goal-(Vector2)lab.Player.transform.position;
             string compass=new[]{"S","SO","O","NO","N","NE","L","SE"}[DarklightCharacterView.DirectionIndex(delta)];
@@ -65,6 +80,7 @@ namespace Darklight
             var boss=CurrentBoss;
             PresentFeaturedBossBar(boss);
             music.volume=MusicVolume;ambient.volume=AmbientVolume*(CurrentBoss!=null?.7f:1);TickMinimalHUD();TickPlaytestGuide();TickTechnicalHUD();TickFocusedHUD();
+            if(WinterPrologueActive)UpdateWinterHUD();
         }
         void TickUI()
         {
@@ -74,6 +90,11 @@ namespace Darklight
             if(screenTransitionBusy)return;
             if(bindingWaiting||rebinding!=null){TickBindingCapture();return;}
             if(Time.unscaledTime<captureAfter)return;
+            if(DarklightTouchOverlay.EditingControls || DarklightTouchOverlay.TestingControls){
+                if(optionsView!=null)optionsView.gameObject.SetActive(false);
+                return;
+            }
+            if(SettingsOpen0662){if(optionsView!=null)optionsView.gameObject.SetActive(true);TickSettings();return;}
             TickInteractionInput();if(atlas!=null&&!Training&&atlas.TickInput())return;var input=lab.Input;
             bool emergencyPause=Keyboard.current?.escapeKey.wasPressedThisFrame==true;
             foreach(var pad in Gamepad.all)emergencyPause|=pad.startButton.wasPressedThisFrame;
@@ -104,9 +125,9 @@ namespace Darklight
             {
                 Vector2 mouse=Mouse.current.position.ReadValue();bool click=Mouse.current.leftButton.wasPressedThisFrame;
                 if(panel=="Controls"&&Mathf.Abs(Mouse.current.scroll.y.ReadValue())>.01f)MoveSelection(Mouse.current.scroll.y.ReadValue()>0?-1:1);
-                bool dragging=TickAudioDrag(mouse);
+                bool dragging=false;
                 if(!dragging)for(int i=0;i<buttons.Count;i++)if(buttons[i].rect.gameObject.activeSelf&&RectTransformUtility.RectangleContainsScreenPoint(buttons[i].rect,mouse))
-                {if(buttons[i].enabled&&(click||Mouse.current.delta.ReadValue().sqrMagnitude>0)&&selection!=i){selection=i;MenuSound();}if(!TickSettingsPointer(i,mouse,click)&&click){Activate(i);break;}}
+                {if(buttons[i].enabled&&(click||Mouse.current.delta.ReadValue().sqrMagnitude>0)&&selection!=i){selection=i;MenuSound();}if(click){Activate(i);break;}}
             }
             int first=Mathf.Max(0,selection-7);
             for(int i=0;i<buttons.Count;i++)StyleCinematicButton(i,first);
@@ -118,7 +139,7 @@ namespace Darklight
         {
             if(hudPortrait!=null){RestoreMinimalHUDVisibility();return;}
             void Place(string name,float x,float y,float w,float h,int size=0)
-            {var child=uiRoot.Find(name) as RectTransform;if(child==null)return;child.anchoredPosition=new Vector2(x,-y);child.sizeDelta=new Vector2(w,h);if(size>0&&child.TryGetComponent<Text>(out var t))t.fontSize=size;}
+            {var child=uiRoot.Find(name) as RectTransform;if(child==null)return;child.anchoredPosition=new Vector2(x,-y);DarklightHUD4Bank.SetLogicalSizeDelta(child,new Vector2(w,h));if(size>0&&child.TryGetComponent<Text>(out var t))DarklightHUD4Bank.SetLogicalFontSize(t,size);}
             Place("VidaMoldura",10,8,168,53);Place("Nome",57,17,102,9,6);Place("Vida",57,30,76,10);Place("VidaValor",57,31,76,9,5);
             var life=uiRoot.Find("VidaMoldura").GetComponent<Image>();life.sprite=HUDArt(0,life.sprite);life.type=Image.Type.Simple;
             Place("HabilidadeMoldura",504,91,128,44);Place("HabilidadeNome",546,100,76,8,5);Place("HabilidadeProntidao",541,111,62,8);Place("HabilidadeTempo",541,112,62,7,5);
@@ -130,6 +151,7 @@ namespace Darklight
         void Open(string value)
         {
             if(!DarklightPlayableScope.WeaponActive(3)&&(value=="AbyssHelp"||value=="MotorcycleExpansion"))value="Weapons";
+            if(SettingsOpen0662 && value!="Options")LeaveSettings();
             if(value=="Main")StartMenuMusic();
             if(value=="Weapons")arsenalReturnPanel=panel=="Training"?"Training":"Pause";
             if(value=="Regions"&&panel!="RegionDetails")regionMenuReturn=panel=="Extras"?"Extras":"Pause";
@@ -140,9 +162,9 @@ namespace Darklight
             else if(value=="VampireSkills"||value=="Skills"||value=="Inventory"||value=="Weapons"||value=="WeaponCombos"||value=="StageResults"||value=="AbyssHelp"||value=="Journal")returnPanel="Pause";
             focusMemory[panel]=selection;panel=value;selection=focusMemory.TryGetValue(value,out var savedFocus)?savedFocus:0;nextNav=Time.unscaledTime+.15f;lab.SetPaused(true);AudioDirector?.StopCombat();music.Pause();ambient.Pause();RefreshPanel();
         }
-        void Close(){menuDismissFrame=Time.frameCount;StopMenuMusic();panel="";SetHUDVisible(true);overlay.gameObject.SetActive(false);lab.SetPaused(screenTransitionBusy);if(!screenTransitionBusy&&!DarklightAutomation.Silent&&HasFirstAwakeningMusic)music.UnPause();}
+        void Close(){if(SettingsOpen0662)LeaveSettings();menuDismissFrame=Time.frameCount;StopMenuMusic();panel="";SetHUDVisible(true);overlay.gameObject.SetActive(false);lab.SetPaused(screenTransitionBusy);if(!screenTransitionBusy&&!DarklightAutomation.Silent&&HasFirstAwakeningMusic)music.UnPause();}
         void SetHUDVisible(bool value){foreach(Transform child in uiRoot)if(child.name!="Mundo640x360"&&child.name!="Menus"&&child.name!="PassagemDeFase"&&child.name!="TransicaoAprovada"&&child.name!="ApresentacaoAprovada")child.gameObject.SetActive(value);if(loadingRoot!=null)loadingRoot.gameObject.SetActive(phaseLoading);if(value)PolishHUD();overlay.SetAsLastSibling();}
-        void ClearButtons(){foreach(var b in buttons)Destroy(b.rect.gameObject);buttons.Clear();menuBorders.Clear();menuHalos.Clear();}
+        void ClearButtons(){foreach(var b in buttons)if(b.rect!=null)Destroy(b.rect.gameObject);buttons.Clear();menuBorders.Clear();menuHalos.Clear();}
         void Button(string label,Action action,bool enabled=true,Sprite icon=null)
         {
             int i=buttons.Count;float y=62+i*28;
@@ -151,21 +173,22 @@ namespace Darklight
             if(icon!=null)
             {
                 var equipment=ImageAt(image.transform,"IconeArma",5,2,20,20,icon);equipment.preserveAspect=true;equipment.raycastTarget=false;
-                text.rectTransform.anchoredPosition=new Vector2(30,0);text.rectTransform.sizeDelta=new Vector2(248,24);
+                text.rectTransform.anchoredPosition=new Vector2(30,0);DarklightHUD4Bank.SetLogicalSizeDelta(text.rectTransform,new Vector2(248,24));
             }
             buttons.Add((image.rectTransform,text,image,action,enabled));
             if(CinematicFront||CinematicPause)AddCinematicBorder(image,text,i);
         }
         void RefreshPanel()
         {
+            DestroySettingsView();
             if(gameOverArtwork!=null)gameOverArtwork.gameObject.SetActive(false);
             if(panel=="Dialogue"){ShowDialogue();return;}
             if(dialogueRoot!=null)dialogueRoot.gameObject.SetActive(false);
             menuRoot.gameObject.SetActive(true);FlushAudioPreferences();draggedAudioSlider=-1;ClearButtons();settingsSliders.Clear();SetHUDVisible(!(panel=="Main"||panel=="Skins"||panel=="ConfirmNew"||((panel=="Options"||panel=="Controls"||panel=="Credits"||panel=="BindingDevice")&&returnPanel=="Main")));overlay.gameObject.SetActive(true);portrait.gameObject.SetActive(false);
             bool front=CinematicFront;
-            menuRoot.Find("Moldura").GetComponent<Image>().color=front?new Color(1,1,1,.72f):Color.white;heading.fontSize=10;heading.color=Color.white;heading.rectTransform.sizeDelta=new Vector2(548,24);heading.alignment=TextAnchor.UpperLeft;
+            menuRoot.Find("Moldura").GetComponent<Image>().color=front?new Color(1,1,1,.72f):Color.white;DarklightHUD4Bank.SetLogicalFontSize(heading,10);heading.color=Color.white;DarklightHUD4Bank.SetLogicalSizeDelta(heading.rectTransform,new Vector2(548,24));heading.alignment=TextAnchor.UpperLeft;
             menuBackdrop.sprite=null;menuBackdrop.color=new Color(.02f,.02f,.04f,.88f);
-            bodyText.fontSize=7;bodyText.rectTransform.anchoredPosition=new Vector2(334,-155);bodyText.rectTransform.sizeDelta=new Vector2(232,132);bodyText.alignment=TextAnchor.UpperLeft;portrait.rectTransform.anchoredPosition=new Vector2(367,-62);portrait.rectTransform.sizeDelta=new Vector2(160,82);
+            DarklightHUD4Bank.SetLogicalFontSize(bodyText,7);bodyText.rectTransform.anchoredPosition=new Vector2(334,-155);DarklightHUD4Bank.SetLogicalSizeDelta(bodyText.rectTransform,new Vector2(232,132));bodyText.alignment=TextAnchor.UpperLeft;portrait.rectTransform.anchoredPosition=new Vector2(367,-62);DarklightHUD4Bank.SetLogicalSizeDelta(portrait.rectTransform,new Vector2(160,82));
             if(abyssHelpImage!=null)abyssHelpImage.gameObject.SetActive(false);if(resultRank!=null)resultRank.gameObject.SetActive(false);bodyText.lineSpacing=1;
             switch(panel)
             {
@@ -186,6 +209,14 @@ namespace Darklight
                 case "Skins":BuildVisualPicker();break;
                 case "ConfirmNew":heading.text="NOVO JOGO";bodyText.text="Iniciar uma nova campanha substitui o save atual.\nA copia anterior fica no arquivo .bak.";Button("INICIAR CAMPANHA",NewGame);Button("VOLTAR",()=>Open("Main"));break;
                 case "Pause":
+                    if(WinterPrologueActive)
+                    {
+                        heading.text="PRÓLOGO DE INVERNO";bodyText.text="";
+                        Button("CONTINUAR",Close);
+                        Button("CONFIGURAÇÕES",()=>Open("Options"));
+                        Button("REGISTRO DO DEGELO",OpenWinterJournal,winter.Discoveries==3);
+                        Button("MENU PRINCIPAL",()=>ExitWinterPrologue());break;
+                    }
                     if(ExploringNewRegion){heading.text="EXPLORAÇÃO";bodyText.text=Map.Art.title;Button("RETOMAR",Close);Button("ESCOLHER REGIÃO",()=>Open("Regions"));Button("MAPA DA FASE",()=>atlas.TryOpen());Button("CONQUISTAS",ShowAwards);Button("OPÇÕES",()=>Open("Options"));Button("MENU PRINCIPAL",()=>Open("Main"));break;}
                     heading.text="PAUSA";bodyText.text=DarklightStory.Chapters[Progress.chapter]+"\n"+DarklightStory.Places[Progress.chapter];
                     Button("CONTINUAR",Close);Button("PERSONAGEM",()=>Open("Character"));Button("SKINS ESPECIAIS",()=>Open("Skins"));Button("ARSENAL",()=>Open("Weapons"));Button("MAPA",()=>atlas.TryOpen());Button("CONQUISTAS",ShowAwards);Button("CONFIGURAÇÕES",()=>Open("Options"));Button("MENU PRINCIPAL",()=>{if(Training){trainingFromMain=true;ExitTraining();}else{StopPower();SaveCheckpoint();Open("Main");}});if(PlaytestSession)Button("FERRAMENTAS DE TESTE",()=>Open("Playtest"));break;
@@ -202,7 +233,7 @@ namespace Darklight
                 case "Journal":
                     heading.text="DIARIO";bodyText.text=Objective+"\n\nMemorias opcionais: aproxime-se dos fragmentos e use E / A.";
                     Button("VOLTAR",()=>Open("Pause"));break;
-                case "Options":BuildSettings();break;
+                case "Options":BuildSettings();DarklightHUD4Bank.SharpenAllTexts(optionsView,3);return;
                 case "Controls":BuildControls();break;
                 case "BindingDevice":BuildControls();break;
                 case "BindingSlot":BuildBindingSlot();break;
@@ -225,12 +256,12 @@ namespace Darklight
                         Button("SAIR SEM SALVAR",()=>{endingSavePending=false;Open("Main");});
                         break;
                     }
-                    heading.text="REQUIEM CONCLUIDO";bodyText.text=EndingDescription+(Progress.luciusFate>0?"\nLucius sobreviveu e guarda a fronteira a seu modo.":Progress.luciusFate<0?"\nFabius enterrou a espada ao lado do irmao.":"");
+                    heading.text="JORNADA CONCLUÍDA";bodyText.text=EndingDescription+(Progress.luciusFate>0?"\nLucius sobreviveu e guarda a fronteira a seu modo.":Progress.luciusFate<0?"\nFabius enterrou a espada ao lado do irmao.":"");
                     bodyText.text+="\nMemorias: "+Progress.shards+"/10 | Nivel: "+Progress.level;if(Progress.legacyFinaleCompleted&&Progress.chapter<=5)Button("CONTINUAR: HERANÇA CARMESIM",ResumeLegacyExpansion);Button("CREDITOS",()=>Open("Credits"));Button("REVISITAR CAPITULOS",()=>Open("ChapterSelect"));Button("MENU PRINCIPAL",()=>Open("Main"));break;
                 case "ChapterSelect":heading.text="REVISITAR VESPERA";bodyText.text="Rejogue com seus atributos atuais.\nO save concluido e preservado ate escolher uma fase.";for(int i=0;i<DarklightStory.Chapters.Length;i++){int chapter=i;Button((i+1)+" - "+DarklightStory.Chapters[i],()=>TravelToChapter(chapter));}Button("VOLTAR",()=>Open("Victory"));break;
                 case "Credits":BuildCredits();break;
             }
-            RefreshAppearancePortrait();LayoutCinematicPanel(front);if(panel=="Death")LayoutGameOver();selection=Mathf.Clamp(selection,0,Mathf.Max(0,buttons.Count-1));if(buttons.Count>0&&!buttons[selection].enabled)MoveSelection(1);
+            RefreshAppearancePortrait();LayoutCinematicPanel(front);DarklightHUD4Bank.SharpenAllTexts(menuRoot,3);if(panel=="Death")LayoutGameOver();selection=Mathf.Clamp(selection,0,Mathf.Max(0,buttons.Count-1));if(buttons.Count>0&&!buttons[selection].enabled)MoveSelection(1);
         }
         
         static Sprite luciusBossArt,matriarchBossArt;
@@ -286,9 +317,9 @@ namespace Darklight
             }
             if(health>featuredBossDisplayedHealth)featuredBossDisplayedHealth=health;
             featuredBossDisplayedHealth=Mathf.MoveTowards(featuredBossDisplayedHealth,health,Time.unscaledDeltaTime*.28f);
-            featuredBossFill.rectTransform.sizeDelta=new Vector2(Mathf.Round(258*health),6);
-            featuredBossHighlight.rectTransform.sizeDelta=new Vector2(Mathf.Round(258*health),1);
-            featuredBossEcho.rectTransform.sizeDelta=new Vector2(Mathf.Round(258*featuredBossDisplayedHealth),6);
+            DarklightHUD4Bank.SetLogicalSizeDelta(featuredBossFill.rectTransform,new Vector2(Mathf.Round(258*health),6));
+            DarklightHUD4Bank.SetLogicalSizeDelta(featuredBossHighlight.rectTransform,new Vector2(Mathf.Round(258*health),1));
+            DarklightHUD4Bank.SetLogicalSizeDelta(featuredBossEcho.rectTransform,new Vector2(Mathf.Round(258*featuredBossDisplayedHealth),6));
             featuredBossTitle.text=!boss.IsLucius&&!matriarch?DarklightStory.Bosses[(int)boss.kind-5]:matriarch?"MATRIARCA RUBRA":boss.Phase>=2?"LUCIUS  -  ARCONTE":"LUCIUS";
             string phase=!boss.IsLucius?"FASE "+boss.Phase:boss.Phase==3?"III  ÚLTIMO CONFRONTO":boss.Phase==2?"II  O DESPERTAR":"I  DUELO DOS IRMÃOS";
             featuredBossPhase.text=phase+"  |  "+Mathf.CeilToInt(boss.Health.CurrentHealth)+" / "+Mathf.CeilToInt(boss.Health.MaxHealth);
@@ -308,7 +339,7 @@ namespace Darklight
                 Vector3 p=lab.WorldCamera.WorldToScreenPoint(item.Key.transform.position+Vector3.up*(DarklightWorldScale.EnemyHeight(item.Key.kind)+.15f));p.x*=640f/lab.WorldCamera.pixelWidth;p.y*=360f/lab.WorldCamera.pixelHeight;
                 bool visible=Active&&!item.Key.Health.IsDead&&(item.Key.Health.HealthPercent<1||Vector2.Distance(item.Key.transform.position,lab.Player.transform.position)<2.2f)&&p.x>26&&p.x<614&&p.y>45&&p.y<290;
                 item.Value.rect.gameObject.SetActive(visible);item.Value.rect.anchoredPosition=new Vector2(Mathf.Round(p.x)-26,-Mathf.Round(360-p.y));
-                item.Value.fill.rectTransform.sizeDelta=new Vector2(40*item.Key.Health.HealthPercent,3);
+                DarklightHUD4Bank.SetLogicalSizeDelta(item.Value.fill.rectTransform,new Vector2(40*item.Key.Health.HealthPercent,3));
             }
             foreach(var enemy in removed)enemyBars.Remove(enemy);
         }
@@ -334,6 +365,6 @@ namespace Darklight
         Image ImageAt(Transform parent,string name,float x,float y,float w,float h,Sprite sprite)
         {var image=RectAt(parent,name,x,y,w,h).gameObject.AddComponent<Image>();image.sprite=sprite;image.raycastTarget=false;if(sprite!=null)image.material=pixelMaterial;return image;}
         Text TextAt(Transform parent,string name,float x,float y,float w,float h,int size)
-        {var text=RectAt(parent,name,x,y,w,h).gameObject.AddComponent<Text>();text.font=font;text.fontSize=size;text.color=new Color(.94f,.9f,.87f);text.raycastTarget=false;text.horizontalOverflow=HorizontalWrapMode.Overflow;text.verticalOverflow=VerticalWrapMode.Overflow;var outline=text.gameObject.AddComponent<Outline>();outline.effectColor=Color.black;outline.effectDistance=new Vector2(1,-1);return text;}
+        {var text=RectAt(parent,name,x,y,w,h).gameObject.AddComponent<Text>();text.font=font;DarklightHUD4Bank.SetLogicalFontSize(text,size);text.lineSpacing=1.12f;text.color=new Color(.94f,.92f,.89f);text.raycastTarget=false;text.horizontalOverflow=HorizontalWrapMode.Overflow;text.verticalOverflow=VerticalWrapMode.Overflow;var shadow=text.gameObject.AddComponent<Shadow>();shadow.effectColor=new Color(0,0,0,.85f);shadow.effectDistance=new Vector2(.6f,-.6f);DarklightHUD4Bank.SharpenText(text);return text;}
     }
 }

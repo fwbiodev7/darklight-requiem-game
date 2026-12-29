@@ -209,6 +209,9 @@ namespace Darklight
                 frameWidth=64, frameHeight=64, pivotX=.5f, pivotY=.5f, fps=fps };
         }
 
+        internal static Sprite ThunderDischarge(int variant, int cel)
+            => DarklightThunderBoltAtlas.Frame(variant,cel);
+
         internal static Sprite Frame065(string key, int frame)
         {
             var sheet = EnsureInstance().Load(key);

@@ -19,6 +19,7 @@ namespace Darklight
         public bool InteractionClickConsumed=>interactionClickFrame==Time.frameCount;
         public bool TryGetInteraction(out DarklightInteractionTarget target)
         {
+            if(WinterPrologueActive)return TryWinterInteraction(out target);
             target=default;if(Training||!Active||Map==null||lab.Player.Model.State!=CombatState.Neutral||WearingHeadphones)return false;
             Vector2 player=lab.Player.transform.position;float best=float.MaxValue;DarklightInteractionTarget nearest=default;
             void Consider(string id,string label,Vector2 authored,float range) =>
@@ -70,16 +71,22 @@ namespace Darklight
         {
             if(interactionButton==null&&uiRoot!=null)
             {
-                interactionButton=RectAt(uiRoot,"BotaoInteragir",239,250,162,18);
+                interactionButton=RectAt(uiRoot,"BotaoInteragir",234,244,176,22);
                 interactionBackground=interactionButton.gameObject.AddComponent<Image>();interactionBackground.raycastTarget=false;
-                DarklightHUDTheme.Frame(interactionButton);interactionKey=DarklightHUDTheme.Key(interactionButton,font,"TeclaInteragir",5,2,19,14);
-                interactionText=TextAt(interactionButton,"Acao",26,2,132,14,5);interactionText.alignment=TextAnchor.MiddleCenter;interactionText.horizontalOverflow=HorizontalWrapMode.Wrap;interactionText.verticalOverflow=VerticalWrapMode.Truncate;
+                DarklightHUD4Bank.ApplyPanel(interactionBackground);
+                interactionKey=DarklightHUDTheme.Key(interactionButton,font,"TeclaInteragir",5,4,19,14);
+                var keyBg=interactionKey.transform.parent!=null?interactionKey.transform.parent.GetComponent<Image>():null;if(keyBg!=null)DarklightHUD4Bank.ApplyKey(keyBg);
+                interactionText=TextAt(interactionButton,"Acao",26,4,128,14,6);interactionText.alignment=TextAnchor.MiddleCenter;interactionText.horizontalOverflow=HorizontalWrapMode.Wrap;interactionText.verticalOverflow=VerticalWrapMode.Truncate;
+                var goldKey=ImageAt(interactionButton,"ChaveHUD4",158,5,11,11,DarklightHUD4Bank.KeyGold);goldKey.preserveAspect=true;goldKey.material=null;
+                DarklightHUD4Bank.SharpenAllTexts(interactionButton,3);
             }
             if(interactionButton==null)return;
             bool available=TryGetInteraction(out var target);interactionButton.gameObject.SetActive(available);if(!available)return;
-            interactionKey.text=DarklightMobileQuality.Active?"USAR":lab.Input.BindingLabel("Interact");interactionText.text=target.Label;
+            var actionPosition=new Vector2(239,WinterPrologueActive?-246:-250);
+            if(interactionButton.anchoredPosition!=actionPosition)interactionButton.anchoredPosition=actionPosition;
+            SetKeyHint(interactionKey,ref interactTouchIcon,"Interact",11);interactionText.text=target.Label;
             bool hover=Mouse.current!=null&&RectTransformUtility.RectangleContainsScreenPoint(interactionButton,Mouse.current.position.ReadValue());
-            interactionBackground.color=hover?new Color(.22f,.025f,.07f,.96f):new Color(.025f,.022f,.03f,.92f);
+            interactionBackground.color=hover?new Color(1.15f,1.06f,.92f,1f):Color.white;
             if(hover&&Mouse.current.leftButton.wasPressedThisFrame){interactionClickFrame=Time.frameCount;PerformInteraction(target);interactionButton.gameObject.SetActive(false);}
         }
         DarklightEnemy finalDuelOpponent;
@@ -96,7 +103,7 @@ namespace Darklight
             lines.Add("LUCIUS|A gente prometeu que nunca ia chegar ao três de lados opostos.");
             lines.Add("FABIUS|Ainda dá tempo de baixar a espada, Lucius.");
             lines.Add("LUCIUS|Olha pra mim, irmão. Três.");
-            SpeakLuciusCinematic(lines.ToArray(), Map.SafeSpawn(Map.Arenas[3], .32f), true, ()=>
+            PlayStoryFilm(6,()=>SpeakLuciusCinematic(lines.ToArray(), Map.SafeSpawn(Map.Arenas[3], .32f), true, ()=>
             {
                 Vector2 origin=Map.Arenas[3];
                 Vector2 stand=Map.SafeSpawn(origin+Vector2.down*1.8f);
@@ -104,7 +111,7 @@ namespace Darklight
                 lab.Player.GetComponent<Rigidbody2D>().position=stand;
                 finalDuelOpponent=SpawnLucius(origin);
                 Objective="CONFRONTE LUCIUS";
-            });
+            }));
         }
         void ChooseLuciusStance(int stance)
         {
@@ -115,6 +122,7 @@ namespace Darklight
         }
         void PerformInteraction(DarklightInteractionTarget target)
         {
+            if(WinterPrologueActive){winter.Interact();return;}
             if(InteractDivineLegacy(target.Id))return;
             if(InteractMultiverse(target.Id))return;
             if(InteractAbyssSecret(target.Id))return;

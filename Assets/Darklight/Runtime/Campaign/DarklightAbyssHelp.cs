@@ -16,6 +16,11 @@ namespace Darklight
         void BuildWeaponGuides()
         {
             gothicWeaponSelection=-1;heading.text="ARSENAL";bodyText.text="Katana e Punhos/Grevas Abissais.\n\nEscolha o equipamento ou consulte os combos existentes.";
+            if(EquippedCosmetic==2)
+            {
+                Button("MARTELO RÚNICO",Close,true,HammerIcon);
+                Button("VOLTAR",()=>Open(arsenalReturnPanel));return;
+            }
             foreach(int index in new[]{0,2}){int selected=index;Button(index==0?"KATANA":"PUNHOS / GREVAS",()=>{Weapons.Request(selected);Close();},Weapons.Unlocked(index),WeaponIcon(weaponDefinitions[index]));}
             Button("COMBOS E ESPECIAIS",()=>{guideWeapon=(int)(Weapons?.Equipped?.id??DarklightWeaponId.Katana)==2?2:0;Open("WeaponCombos");});Button("VOLTAR",()=>Open(arsenalReturnPanel));
         }

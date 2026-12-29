@@ -246,7 +246,9 @@ namespace Darklight
             Inscription(treeViewport, 464, 57, 148, 15, 7, $"RELÍQUIAS {relDone}/10", Brass);
             Inscription(treeViewport, 245, 245, 150, 15, 6, $"ASCENSÃO {objDone}/4", Brass);
 
-            var tree = RectAt(treeViewport, "Ramos", 0, 0, 640, 360).gameObject.AddComponent<AwardTree>();
+            var branches = RectAt(treeViewport, "Ramos", 0, 0, 640, 360).gameObject;
+            branches.AddComponent<CanvasRenderer>();
+            var tree = branches.AddComponent<AwardTree>();
             tree.mask = awardMask; tree.raycastTarget = false;
 
             int visibleNodes = 28;
@@ -628,6 +630,7 @@ namespace Darklight
         }
     }
 
+    [RequireComponent(typeof(CanvasRenderer))]
     internal sealed class AchievementIcon : MaskableGraphic
     {
         static readonly ulong[] seals = {

@@ -73,6 +73,8 @@ namespace Darklight
                 (camera.targetTexture!=null?camera.targetTexture.height:camera.pixelHeight>0?camera.pixelHeight:720f)/(camera.orthographicSize*2f);
             return new Vector3(Mathf.Round(position.x*grid)/grid,Mathf.Round(position.y*grid)/grid,position.z);
         }
+        void OnDisable() => thunderEffects?.Clear();
+
         void LateUpdate()
         {
             if(display==null)return;
@@ -153,6 +155,14 @@ namespace Darklight
         }
         Vector2 storiesPreviousPosition;
         float storiesStride, storiesMotionGrace;
+        float thunderStopUntil, thunderLastClock;
+        bool thunderWalking;
+        // Winter reads the same authored gait that was selected for the renderer.
+        // -1 is a passing pose; unknown banks retain the winter distance fallback.
+        bool winterGaitKnown;
+        int winterFoot = -1;
+        internal bool TryGetWinterFootContact(out int foot)
+        { foot = winterFoot; return winterGaitKnown; }
         bool hadWalkIntent;
         int storiesWalkDirection;
         // Lady advances five poses per 1.4 world units. Keep that
@@ -317,9 +327,22 @@ namespace Darklight
             }
             if(thunder)
             {
-                selected=DarklightThunderBank.Resolve(direction,model,storiesMotionGrace>0,storiesStride/StoriesStrideLength,out thunderPose);
+                bool walking=storiesMotionGrace>0;
+                if(model.Clock<thunderLastClock || model.State!=CombatState.Neutral || walking)
+                    thunderStopUntil=0;
+                else if(thunderWalking) thunderStopUntil=model.Clock+.065f;
+                thunderWalking=walking;
+                thunderLastClock=model.Clock;
+                selected=DarklightThunderBank.Resolve(direction,model,walking,storiesStride/StoriesStrideLength,
+                    model.Clock<thunderStopUntil,out thunderPose);
                 UsesWeaponRedesignSprite=UsesPoseFallback=UsesUserWholeSprite=false;
             }
+            winterGaitKnown = !previewing && !riding && (thunder || special) &&
+                model.State == CombatState.Neutral && storiesMotionGrace > 0;
+            int winterFrame = Mathf.Clamp((int)(storiesStride / StoriesStrideLength * 8), 0, 7);
+            winterFoot = !winterGaitKnown ? -1 : thunder ?
+                (thunderPose == 1 ? 0 : thunderPose == 3 ? 1 : -1) :
+                (winterFrame == 0 ? 0 : winterFrame == 4 ? 1 : -1);
             if(!previewing)temporalPresentation=storiesEffects;
             if(selected!=null||currentOnly)display.sprite=selected;
             display.transform.localScale=RenderScale;display.flipX=!thunder&&!UsesWeaponRedesignSprite&&!DarklightMotorcycleRedesignBank.IsAuthored(selected)&&(locomotionSelected?abyssLocomotion.Mirror:!previewing&&game?.AbyssRider?.Active==true?DarklightAbyssSpriteBank.Mirror(model):UsesUserWholeSprite&&model.Facing.x<-.1f);
@@ -380,6 +403,7 @@ namespace Darklight
                 thunderEffects.Present(display,model,direction,thunderPose);
                 return;
             }
+            thunderWalking=false;thunderStopUntil=0;
             thunderEffects?.Clear();
             combatTrail.Reveal = storiesReveal;
             if(!storiesEffects)combatTrail.Present(display,weapon,model,previewing?previewForm:game?.PresentedForm??0);

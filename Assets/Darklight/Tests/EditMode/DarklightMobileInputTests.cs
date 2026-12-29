@@ -135,6 +135,16 @@ namespace Darklight.Tests
             Assert.That(DarklightMobileInput.Current, Is.Null);
         }
 
+        [Test] public void AssistanceOnlyAffectsTouchAttacksAndExplicitAimWins()
+        {
+            input.Mobile.SetAssistedAim(Vector2.left);input.Mobile.SetMove(1,Vector2.up);Pump();
+            Assert.That(input.Action("Aim").ReadValue<Vector2>(),Is.EqualTo(Vector2.zero));
+            input.Mobile.Press("Heavy",2);Pump();Assert.That(input.Action("Aim").ReadValue<Vector2>().x,Is.LessThan(-.99f));
+            input.Mobile.SetAim(3,Vector2.right);Pump();Assert.That(input.Action("Aim").ReadValue<Vector2>().x,Is.GreaterThan(.99f));
+            input.Mobile.ReleaseAll();Pump();Assert.That(input.Action("Aim").ReadValue<Vector2>(),Is.EqualTo(Vector2.zero));
+            input.Mobile.Press("Heavy",2);Pump();Assert.That(input.Action("Aim").ReadValue<Vector2>(),Is.EqualTo(Vector2.zero));
+        }
+
         [Test] public void ExistingKeyboardBindingStillDrivesCombatAlongsideTouch()
         {
             var keyboard = InputSystem.AddDevice<Keyboard>();

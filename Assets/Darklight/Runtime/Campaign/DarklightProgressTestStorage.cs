@@ -9,7 +9,7 @@ namespace Darklight
             get
             {
 #if UNITY_EDITOR
-                return editorTestPath;
+                return editorTestPath ?? BatchStorage.Path;
 #else
                 var profile = DarklightManualProfile.DirectoryPath;
                 return playerTestPath ?? (profile == null ? null : System.IO.Path.Combine(profile,"requiem-campaign.json"));
@@ -40,6 +40,18 @@ namespace Darklight
 #endif
 #if UNITY_EDITOR
         static string editorTestPath;
+        static class BatchStorage
+        {
+            internal static readonly string Path = Create();
+            static string Create()
+            {
+                if (!Application.isBatchMode || Array.IndexOf(Environment.GetCommandLineArgs(),"-darklightSilent")<0)
+                    return null;
+                var dir=System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath,"../work/qa066",Guid.NewGuid().ToString("N")));
+                System.IO.Directory.CreateDirectory(dir);
+                return System.IO.Path.Combine(dir,"campaign.json");
+            }
+        }
         // Editor fixtures and explicit standalone QA use distinct process-local scopes.
         public static IDisposable IsolateStorageForTests(string path)
         {

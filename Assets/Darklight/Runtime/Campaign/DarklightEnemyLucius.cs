@@ -98,6 +98,7 @@ namespace Darklight
                 game?.BossPhaseTwo();
                 game?.Notice("LUCIUS | Voce ainda reconhece seu irmao?");
                 luciusTransformationTime = LuciusTransformationDuration;
+                game?.ArconteFilm();
             }
             if (luciusTransformationTime > 0)
             {

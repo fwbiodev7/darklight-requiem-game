@@ -44,7 +44,7 @@ namespace Darklight
             bool formUnlocked=Progress.FormUnlocked>0;
             if(Transforming)statusText.text=EnteringTransformation?"DESPERTANDO...":"RETORNANDO...";
             else if(Form>0)statusText.text=PresentedFormName(Form)+" "+Mathf.CeilToInt(FormTime)+"s";
-            else if(formUnlocked&&now>=focusedProgressUntil)statusText.text=Blood.Amount>=60?lab.Input.BindingLabel("Transform")+": TRANSFORMAR":"";
+            else if(formUnlocked&&now>=focusedProgressUntil)statusText.text=Blood.Amount>=60?CampaignHint("Transform")+": TRANSFORMAR":"";
             FocusedElement("Progresso",Active&&(training||Transforming||formUnlocked||Form>0||now<focusedProgressUntil));
             // Health, blood, active gear timing, boss warnings and interaction prompts remain intact.
         }

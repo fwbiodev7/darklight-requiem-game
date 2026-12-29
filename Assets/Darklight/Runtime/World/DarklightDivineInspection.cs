@@ -20,6 +20,79 @@ namespace Darklight
             runner.AddComponent<DarklightDivineInspection>();
         }
 
+        static void Require(bool value,string check)
+        {
+            if(!value)throw new InvalidOperationException("Inspection failed: "+check);
+            Debug.Log("DIVINE_CHECK "+check);
+        }
+
+        // Only called by the opt-in standalone inspection with an isolated, silent profile.
+        IEnumerator InspectRelease(DarklightCampaign game,DarklightCombatLab lab,string output)
+        {
+            deadline=Time.realtimeSinceStartup+180;
+            for(int i=0;i<8;i++)yield return null;
+            Require(Application.version=="0.6.6.5-pre","version "+Application.version);
+            Require(!game.Active && UnityEngine.Object.FindFirstObjectByType<DarklightTouchOverlay>()==null,"desktop startup without touch");
+            DarklightNativeCapture.Screen(Path.Combine(output,"menu.png"));
+            game.NewGame();
+            yield return null;
+            float until=Time.realtimeSinceStartup+45;
+            while((!game.Active||game.PhaseLoading)&&Time.realtimeSinceStartup<until)
+            {
+                game.AdvanceDialogue();
+                yield return null;
+            }
+            Require(game.Active&&game.Progress.chapter==0,"chapter loaded");
+            game.Progress.Save();
+            var loaded=DarklightProgress.Load();
+            Require(loaded!=null && loaded.chapter==game.Progress.chapter && loaded.level==game.Progress.level,"isolated save reload");
+            Require(game.TryEquipCosmetic(2) && DarklightProgress.ReadCosmetic()==2,"Thunder loadout persisted");
+            var player=lab.Player;
+            var body=player.GetComponent<Rigidbody2D>();
+            var origin=body.position;
+            for(int i=0;i<12;i++)
+            {
+                DarklightNavigation.SafeStep(body,Vector2.down*.045f);
+                yield return null;
+            }
+            Require(Vector2.Distance(origin,body.position)>.08f,"movement");
+            var face=Array.Find(lab.PixelHUD.GetComponentsInChildren<UnityEngine.UI.Image>(),i=>i.name=="Fábio");
+            Require(face!=null && face.sprite==DarklightCampaign.SkinFace(2,0),"desktop Thunder portrait");
+            player.Model.TriggerAttack(player.loadout.heavy,Vector2.right);
+            bool lightning=false;
+            until=Time.realtimeSinceStartup+3;
+            while(Time.realtimeSinceStartup<until)
+            {
+                yield return null;
+                var strike=player.transform.Find("thunder-strike");
+                var visible=strike!=null?strike.GetComponent<SpriteRenderer>():null;
+                if(!lightning && visible!=null && visible.enabled && visible.gameObject.activeInHierarchy && visible.sprite!=null && visible.sprite.name.StartsWith("thunder-bolt-"))
+                {
+                    lightning=true;
+                    DarklightNativeCapture.Screen(Path.Combine(output,"thunder.png"));
+                }
+                if(lightning && player.Model.State==CombatState.Neutral)break;
+            }
+            Require(lightning&&player.Model.State==CombatState.Neutral,"hammer discharge and recovery");
+            foreach(int variant in new[]{1,2,3})
+            {
+                int skin=variant==3?1:0;
+                int form=variant==1?1:2;
+                game.PreviewChapter(0);
+                Require(game.TryEquipCosmetic(skin),"skin "+skin);
+                yield return null;yield return null;
+                player.ResetModel();
+                game.Progress.preferredForm=form;
+                game.Blood.Set(100);
+                Require(game.TryTransformPlayer(),"transform "+skin);
+                until=Time.realtimeSinceStartup+8;
+                while(game.Transforming&&Time.realtimeSinceStartup<until)yield return null;
+                yield return null;yield return null;
+                Require(!game.Transforming&&game.PresentedForm==form && face.sprite==DarklightCampaign.SkinFace(skin,form),"transformed portrait "+skin);
+                DarklightNativeCapture.Screen(Path.Combine(output,"form-"+variant+".png"));
+            }
+        }
+
         float deadline;
         void Update(){if(deadline>0 && Time.realtimeSinceStartup>deadline)Application.Quit(4);}
 
@@ -33,6 +106,8 @@ namespace Darklight
             var lab=DarklightCombatLab.Instance;
             var game=DarklightCampaign.Instance;
             if(lab==null || game==null || !DarklightThunderBank.Ready){Application.Quit(2);yield break;}
+            if(Array.IndexOf(args,"--divine-consolidated")>=0)
+                yield return InspectRelease(game,lab,output);
             for(int d=0;d<8;d++)if(DarklightThunderBank.Legacy(d)==null){Application.Quit(5);yield break;}
             foreach(var key in new[]{"thunder-trail","thunder-strike","thunder-ground","thunder-dodge"})
                 for(int n=0;n<12;n++)if(DarklightPixelFXBank.Frame065(key,n)==null){Application.Quit(6);yield break;}

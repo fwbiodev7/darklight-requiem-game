@@ -39,12 +39,12 @@ namespace Darklight
             gothicColumnRule.color=new Color(.54f,.13f,.19f,.7f);
             gothicFormArt=ImageAt(menuRoot,"FormaEmExibicao",220,104,168,201,null);gothicFormArt.preserveAspect=true;gothicFormArt.material=null;
             gothicKatana=DarklightCrimsonMenu.Artwork("Katana");gothicRuptura=DarklightCrimsonMenu.Artwork("Ruptura");
-            gothicWeaponTitle=TextAt(menuRoot,"NomeDoEquipamento",332,104,272,18,8);gothicWeaponTitle.alignment=TextAnchor.MiddleCenter;gothicWeaponTitle.font=menuHeadingFont;gothicWeaponTitle.fontSize=16;
+            gothicWeaponTitle=TextAt(menuRoot,"NomeDoEquipamento",332,104,272,18,8);gothicWeaponTitle.alignment=TextAnchor.MiddleCenter;gothicWeaponTitle.font=menuHeadingFont;DarklightHUD4Bank.SetLogicalFontSize(gothicWeaponTitle,16);
             gothicFormTitle=TextAt(menuRoot,"NomeDaForma",420,128,185,28,19);
             gothicFormTitle.font=menuHeadingFont;gothicFormTitle.alignment=TextAnchor.MiddleCenter;
-            gothicFormTitle.rectTransform.sizeDelta=new Vector2(185,48);
+            DarklightHUD4Bank.SetLogicalSizeDelta(gothicFormTitle.rectTransform,new Vector2(185,48));
             gothicFormTitle.horizontalOverflow=HorizontalWrapMode.Wrap;
-            gothicFormTitle.resizeTextForBestFit=true;gothicFormTitle.resizeTextMinSize=9;gothicFormTitle.resizeTextMaxSize=14;
+            gothicFormTitle.resizeTextForBestFit=true;DarklightHUD4Bank.SetLogicalBestFit(gothicFormTitle,9,14);
             gothicFormCosts=TextAt(menuRoot,"CustoDaForma",429,210,168,31,11);
             gothicFormCosts.font=menuReadingFont;
             for(int i=0;i<creditHeadings.Length;i++)
@@ -60,7 +60,16 @@ namespace Darklight
             gothicWeaponArt=ImageAt(menuRoot,"EquipamentoDoArsenal",388,126,160,86,null);gothicWeaponArt.preserveAspect=true;
         }
         static void PlaceGothic(RectTransform r,float x,float y,float w,float h)
-        {r.anchoredPosition=new Vector2(x,-y);r.sizeDelta=new Vector2(w,h);}
+        {r.anchoredPosition=new Vector2(x,-y);DarklightHUD4Bank.SetLogicalSizeDelta(r,new Vector2(w,h));}
+        // Unity preserves aspect relative to the top-left pivot of this HUD.
+        // Fit the actual sprite before centering instead of centering its empty box.
+        static void PlaceSeveranceMark(UnityEngine.UI.Image mark,float top,float height)
+        {
+            if(mark==null||mark.sprite==null)return;
+            Rect source=mark.sprite.rect;
+            float width=height*source.width/source.height;
+            PlaceGothic(mark.rectTransform,(640-width)*.5f,top,width,height);
+        }
         void LayoutGothicMenuChrome()
         {
             bool visible=CinematicFront||CinematicPause;
@@ -102,50 +111,56 @@ namespace Darklight
             menuFooter.gameObject.SetActive(!main&&!pause);
             menuFooter.alignment=TextAnchor.MiddleCenter;
             menuFooter.font=menuReadingFont;
-            menuFooter.fontSize=7;
+            DarklightHUD4Bank.SetLogicalFontSize(menuFooter,7);
             menuFooter.horizontalOverflow=HorizontalWrapMode.Wrap;
             menuFooter.verticalOverflow=VerticalWrapMode.Truncate;
             PlaceGothic(menuFooter.rectTransform,140,330,360,17);
             heading.font=reference&&!pause?menuHeadingFont:font;
-            heading.fontSize=pause?13:reference?23:11;
+            DarklightHUD4Bank.SetLogicalFontSize(heading,pause?13:reference?23:11);
             heading.alignment=TextAnchor.MiddleCenter;
             heading.horizontalOverflow=HorizontalWrapMode.Wrap;
             heading.verticalOverflow=VerticalWrapMode.Truncate;
             PlaceGothic(heading.rectTransform,40,22,560,37);
             bodyText.font=reference?menuReadingFont:font;
-            bodyText.fontSize=reference?10:6;
+            DarklightHUD4Bank.SetLogicalFontSize(bodyText,reference?10:6);
             bodyText.lineSpacing=1.25f;
             bodyText.horizontalOverflow=HorizontalWrapMode.Wrap;
             bodyText.verticalOverflow=VerticalWrapMode.Truncate;
             PlaceGothic(bodyText.rectTransform,332,110,272,204);
             gameLogo.gameObject.SetActive((main||pause||load||credits||arsenal||forms)&&gameLogo.sprite!=null);
-            PlaceGothic(gameLogo.rectTransform,22,12,104,35);
+            PlaceSeveranceMark(gameLogo,2,34);
+            // Secondary headings occupy their own line below the centered brand.
+            if(credits||arsenal||forms)
+            {
+                PlaceGothic(heading.rectTransform,40,37,560,29);
+                PlaceGothic(gothicDivider.rectTransform,244,66,152,10);
+            }
             menuTagline.font=menuReadingFont;
-            menuTagline.fontSize=12;
+            DarklightHUD4Bank.SetLogicalFontSize(menuTagline,12);
             menuTagline.alignment=TextAnchor.MiddleCenter;
-            PlaceGothic(menuTagline.rectTransform,200,94,240,20);
+            PlaceGothic(menuTagline.rectTransform,200,73,240,18);
             if(main)
             {
-                PlaceGothic(gameLogo.rectTransform,185,13,270,77);
-                PlaceGothic(gothicDivider.rectTransform,254,113,132,15);
-                PlaceGothic(gothicLowerRule.rectTransform,299,296,42,12);
+                PlaceSeveranceMark(gameLogo,5,69);
+                PlaceGothic(gothicDivider.rectTransform,254,91,132,13);
+                PlaceGothic(gothicLowerRule.rectTransform,299,306,42,10);
             }
             if(pause)
             {
-                PlaceGothic(gameLogo.rectTransform,219,28,202,42);
+                PlaceSeveranceMark(gameLogo,28,42);
                 PlaceGothic(heading.rectTransform,190,74,260,22);
                 PlaceGothic(gothicDivider.rectTransform,224,99,192,13);
                 PlaceGothic(gothicLowerRule.rectTransform,224,298,192,13);
             }
             if(load)
             {
-                PlaceGothic(gameLogo.rectTransform,235,8,170,34);
+                PlaceSeveranceMark(gameLogo,8,34);
                 PlaceGothic(gothicHeader,182,56,276,37);
                 PlaceGothic(heading.rectTransform,182,55,276,37);
                 PlaceGothic(gothicDivider.rectTransform,130,47,380,13);
                 PlaceGothic(gothicDetails,323,119,194,90);
                 PlaceGothic(bodyText.rectTransform,335,129,171,75);
-                bodyText.fontSize=9;bodyText.lineSpacing=1.0f;
+                DarklightHUD4Bank.SetLogicalFontSize(bodyText,9);bodyText.lineSpacing=1.0f;
                 PlaceGothic(gothicColumnRule.rectTransform,310,110,2,140);
             }
             if(credits)
@@ -153,7 +168,7 @@ namespace Darklight
                 PlaceGothic(gothicList,61,82,158,100);
                 PlaceGothic(gothicDetails,233,82,269,229);
                 PlaceGothic(bodyText.rectTransform,247,92,241,202);
-                bodyText.alignment=TextAnchor.UpperCenter;bodyText.fontSize=10;
+                bodyText.alignment=TextAnchor.UpperCenter;DarklightHUD4Bank.SetLogicalFontSize(bodyText,10);
                 bodyText.gameObject.SetActive(showLicenses);
             }
             if(arsenal)
@@ -162,7 +177,7 @@ namespace Darklight
                 PlaceGothic(gothicWeaponArt.rectTransform,364,81,150,96);
                 PlaceGothic(gothicWeaponTitle.rectTransform,341,177,198,24);
                 PlaceGothic(bodyText.rectTransform,342,202,242,105);
-                bodyText.fontSize=9;bodyText.lineSpacing=1.04f;
+                DarklightHUD4Bank.SetLogicalFontSize(bodyText,9);bodyText.lineSpacing=1.04f;
                 bodyText.verticalOverflow=VerticalWrapMode.Overflow;
                 UpdateGothicArsenal();
             }
@@ -172,18 +187,18 @@ namespace Darklight
                 PlaceGothic(gothicDetails,410,117,205,137);
                 PlaceGothic(gothicFormArt.rectTransform,230,66,164,214);
                 PlaceGothic(bodyText.rectTransform,434,163,157,40);
-                bodyText.fontSize=10;bodyText.lineSpacing=1.05f;
+                DarklightHUD4Bank.SetLogicalFontSize(bodyText,10);bodyText.lineSpacing=1.05f;
                 UpdateGothicForm();
             }
             if(arena)
             {
                 PlaceGothic(gothicHeader,192,18,256,36);
                 PlaceGothic(heading.rectTransform,196,17,248,38);
-                heading.fontSize=15;
+                DarklightHUD4Bank.SetLogicalFontSize(heading,15);
                 PlaceGothic(gothicList,64,62,512,260);
                 gothicDetails.gameObject.SetActive(false);
                 PlaceGothic(gothicColumnRule.rectTransform,344,74,2,236);
-                PlaceGothic(bodyText.rectTransform,358,76,206,234);bodyText.fontSize=8;bodyText.lineSpacing=1.1f;
+                PlaceGothic(bodyText.rectTransform,358,76,206,234);DarklightHUD4Bank.SetLogicalFontSize(bodyText,8);bodyText.lineSpacing=1.1f;
             }
             if(options)
             {
@@ -204,7 +219,7 @@ namespace Darklight
                 skinDescription.font=menuReadingFont;
                 skinEquipped.font=menuReadingFont;
             }
-            if(font.material.mainTexture!=null)font.material.mainTexture.filterMode=FilterMode.Point;
+
         }
 
         void LayoutSkinDetails(bool lockedSkin)
@@ -223,6 +238,13 @@ namespace Darklight
         {
             if(panel!="Weapons"||gothicWeaponSelection==selection)return;
             gothicWeaponSelection=selection;
+            if(EquippedCosmetic==2){
+                gothicWeaponTitle.text="MARTELO RÚNICO";
+                gothicWeaponArt.enabled=true;gothicWeaponArt.sprite=HammerIcon;gothicWeaponArt.material=null;
+                bodyText.text="DEUS DA TROVOADA\n\nO martelo libera a descarga dourada ao tocar o chão.\n\n"+
+                    lab.Input.BindingLabel("Heavy")+": GOLPE PESADO\n"+lab.Input.BindingLabel("Dodge")+": ESQUIVA ELÉTRICA";
+                return;
+            }
             if(selection>1)
             {
                 gothicWeaponTitle.text=selection==2?"COMBOS E ESPECIAIS":"ARSENAL";

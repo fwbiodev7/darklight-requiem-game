@@ -19,7 +19,7 @@ namespace Darklight
             styleRank.alignment=TextAnchor.MiddleCenter;
             styleHits=TextAt(styleRoot,"Acertos",43,7,63,12,6);
             styleCaption=TextAt(styleRoot,"Sequencia",43,21,64,10,4);
-            styleHits.resizeTextForBestFit=true;styleHits.resizeTextMinSize=4;styleHits.resizeTextMaxSize=7;
+            styleHits.resizeTextForBestFit=true;DarklightHUD4Bank.SetLogicalBestFit(styleHits,4,7);
             styleHits.horizontalOverflow=HorizontalWrapMode.Wrap;styleHits.verticalOverflow=VerticalWrapMode.Truncate;
             PixelLine(styleRoot,"Trilho",7,33,98,3,new Color(.16f,.14f,.23f));
             styleProgress=ImageAt(styleRoot,"Progresso",7,33,0,3,null);
@@ -27,16 +27,16 @@ namespace Darklight
         void TickStyleHUD()
         {
             if(styleRoot==null)return;
-            bool show=Active&&(Style.ComboHits>0||Style.Points>0);
+            bool show=Active&&DarklightSettings0662.Current.combo&&(Style.ComboHits>0||Style.Points>0);
             if(styleRoot.gameObject.activeSelf!=show) styleRoot.gameObject.SetActive(show);
             if(!show) { shownStyleRank=-1; stylePulse=0; return; }
             int rank=Style.RankIndex;if(rank>shownStyleRank&&shownStyleRank>=0)stylePulse=.18f;shownStyleRank=rank;
             stylePulse=Mathf.Max(0,stylePulse-Time.unscaledDeltaTime);styleRank.text=Style.Rank;styleRank.color=styleProgress.color=StyleColors[rank];
-            styleRank.transform.localScale=Vector3.one*(1+(ReducedFlashes?0:stylePulse*.28f));
+            DarklightHUD4Bank.SetLogicalScale(styleRank.rectTransform,Vector3.one*(1+(ReducedFlashes?0:stylePulse*.28f)));
             // "CONTINUE?" read as a button prompt in playtest captures; the caption describes the
             // combo, so it says so instead of asking the player for input.
             styleHits.text=Style.ComboHits+(Style.ComboHits==1?" ACERTO":" ACERTOS");styleCaption.text=Style.ComboHits>=3?"COMBO ATIVO":Style.ComboHits>0?"EM SEQUÊNCIA":"MELHOR "+(StageStats.Result?.bestCombo??0);
-            styleProgress.rectTransform.sizeDelta=new Vector2(Mathf.Round(98*Style.RankProgress),3);
+            DarklightHUD4Bank.SetLogicalSizeDelta(styleProgress.rectTransform,new Vector2(Mathf.Round(98*Style.RankProgress),3));
             if(styleSigil!=null)styleSigil.color=Color.Lerp(new Color(.5f,.46f,.56f),StyleColors[rank],.5f);
         }
         void BuildStageResults()
@@ -52,9 +52,9 @@ namespace Darklight
                 "MAIOR SEQUÊNCIA    "+result.bestCombo+"\n"+
                 "ESPECIAIS CONFIRMADOS    "+result.specials+"\n"+
                 "MELHOR ESTILO    "+DarklightStyleMeter.RankName(result.bestRank);
-            bodyText.fontSize=7;bodyText.lineSpacing=1.4f;bodyText.rectTransform.anchoredPosition=new Vector2(320,-151);bodyText.rectTransform.sizeDelta=new Vector2(250,150);
+            DarklightHUD4Bank.SetLogicalFontSize(bodyText,7);bodyText.lineSpacing=1.4f;bodyText.rectTransform.anchoredPosition=new Vector2(320,-151);DarklightHUD4Bank.SetLogicalSizeDelta(bodyText.rectTransform,new Vector2(250,150));
             portrait.gameObject.SetActive(true);portrait.sprite=Resources.Load<Sprite>("Darklight/HUD/StyleSigil");portrait.color=StyleColors[result.bestRank];
-            portrait.rectTransform.anchoredPosition=new Vector2(396,-59);portrait.rectTransform.sizeDelta=new Vector2(88,82);
+            portrait.rectTransform.anchoredPosition=new Vector2(396,-59);DarklightHUD4Bank.SetLogicalSizeDelta(portrait.rectTransform,new Vector2(88,82));
             if(resultRank==null){resultRank=TextAt(portrait.transform,"MelhorRank",0,20,88,42,26);resultRank.alignment=TextAnchor.MiddleCenter;}
             resultRank.text=DarklightStyleMeter.RankName(result.bestRank);resultRank.color=StyleColors[result.bestRank];resultRank.gameObject.SetActive(true);
             Button("CONTINUAR",Close);Button("COMBOS E ESPECIAIS",()=>Open("Weapons"));Button("VOLTAR AO MENU DE PAUSA",()=>Open("Pause"));

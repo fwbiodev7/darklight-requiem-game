@@ -29,7 +29,7 @@ namespace Darklight
         public float WalkMovementSpeed => (Form==1?1.08f:1f);
         public float IncomingMultiplier => (Form==2?.75f:Form==1?1.12f:1);
         public bool WearingHeadphones => false;
-        public bool Active => panel==""&&!deathMenuPending&&!screenTransitionBusy;
+        public bool Active => !CinemaPlaying&&panel==""&&!deathMenuPending&&!screenTransitionBusy;
         public string Objective {get;private set;}="";
         public DarklightEnemy CurrentBoss => enemies.Find(e=>e!=null&&!e.Health.IsDead&&!e.Resolved&&(e.Boss||e.IsLucius));
         readonly List<DarklightEnemy> enemies=new();
@@ -67,10 +67,12 @@ namespace Darklight
         }
         void Update()
         {
+            if(CinemaPlaying)return;
             if (luciusDialogueStaged && panel != "Dialogue") ClearLuciusCinematic();
             TickSaveIndicator();
             TickApprovedPresentation();
             if(MenuMusicSource!=null)MenuMusicSource.volume=MusicVolume;
+            if(TickWinterPrologue())return;
             if(TickGameOver())return;
             if(Active&&!Training&&health!=null&&health.IsDead){BeginGameOver();return;}
             FinishPendingChallengeDuel();ObserveAwards();TickUI(); if(!Active||MenuDismissedThisFrame)return;
@@ -192,7 +194,7 @@ namespace Darklight
         public void PreviewCampaign() { previewMode=true;ladyFollowing=false;Progress=new DarklightProgress();LoadMap(0);Close(); }
         public void PreviewChapter(int chapter) { previewMode=true;ladyFollowing=false;Progress=new DarklightProgress{chapter=Mathf.Clamp(chapter,0,DarklightStory.Chapters.Length-1)};LoadMap(Progress.chapter);Close(); }
         public void NewGame()
-        {if(phaseLoading)return;previewMode=false;var old=DarklightProgress.Load();StopMenuMusic();BeginPhaseTransition(0,()=>{ladyFollowing=false;atlas?.ResetCampaign();Progress=new DarklightProgress{difficulty=newGameDifficulty,extremeUnlocked=DarklightDifficultyProfile.ExtremeUnlocked(old)};LoadMap(0);},()=>{SaveCheckpoint();Speak(DarklightStory.Introductions[0]);});}
+        {if(phaseLoading)return;previewMode=false;var old=DarklightProgress.Load();StopMenuMusic();BeginPhaseTransition(0,()=>{ladyFollowing=false;atlas?.ResetCampaign();Progress=new DarklightProgress{difficulty=newGameDifficulty,extremeUnlocked=DarklightDifficultyProfile.ExtremeUnlocked(old)};LoadMap(0);},()=>{SaveCheckpoint();PlayStoryFilm(5,()=>Speak(DarklightStory.Introductions[0]));});}
         public void ContinueGame()
         {if(phaseLoading)return;previewMode=false;var data=DarklightProgress.Load();if(data==null){Notice("Nenhum save valido");return;}StopMenuMusic();if(data.completed){Progress=data;Open("Victory");return;}BeginPhaseTransition(data.chapter,()=>{ladyFollowing=false;Progress=data;LoadMap(Progress.chapter);},()=>SaveCheckpoint());}
         void StartMenuMusic() => StopMenuMusic();
@@ -400,7 +402,7 @@ namespace Darklight
         public void Notice(string message){notice=message;noticeTime=3.5f;}
         bool SaveCheckpoint()
         {
-            if(Training)return false;if(Progress.completed)Progress.extremeUnlocked=true;SaveMapExploration();
+            if(Training||WinterPrologueActive)return false;if(Progress.completed)Progress.extremeUnlocked=true;SaveMapExploration();
             if(health!=null&&!health.IsDead&&Map!=null&&!ExploringNewRegion&&!Progress.TryReturnPoint(Progress.chapter,Progress.checkpoint,out _,Map.LayoutRevision))
             {
                 Vector2 anchor=Progress.checkpoint==4?Map.Arenas[3]:Map.Checkpoints[Mathf.Clamp(Progress.checkpoint,0,3)];

@@ -32,7 +32,7 @@ namespace Darklight
             gameLogo=ImageAt(menuRoot,"LogoDarklight",28,32,260,87,mainLogo);gameLogo.material=null;gameLogo.preserveAspect=true;gameLogo.raycastTarget=false;
             menuTagline=TextAt(menuRoot,"FraseTematica",28,110,270,12,7);
             menuTagline.text="Entre o sangue e o eclipse.";
-            menuVersion=TextAt(menuRoot,"Versao",553,339,75,10,5);menuVersion.text="BETA 1.0";menuVersion.alignment=TextAnchor.MiddleRight;
+            menuVersion=TextAt(menuRoot,"Versao",553,339,75,10,5);menuVersion.text=Application.version;menuVersion.alignment=TextAnchor.MiddleRight;
             menuFade=menuRoot.gameObject.AddComponent<CanvasGroup>();
             menuReadingFont=Resources.Load<Font>("Darklight/Fonts/PixelifySans")??font;
             menuHeadingFont=Font.CreateDynamicFontFromOSFont(new[]{"Georgia","Times New Roman"},22)??font;
@@ -57,6 +57,7 @@ namespace Darklight
             Button("SKINS ESPECIAIS",()=>Open("Skins"));
             Button("CONQUISTAS",ShowAwards);
             Button("CRÉDITOS",()=>Open("Credits"));
+            Button("PRÓLOGO DE INVERNO",StartWinterPrologue);
             Button("SAIR",()=>Application.Quit());
         }
         static DarklightProgress ReadMenuSave(string path)
@@ -93,7 +94,7 @@ namespace Darklight
             cursor.text="›";cursor.alignment=TextAnchor.MiddleCenter;
             // The equipment icon occupies the same leading slot in the arsenal.
             cursor.gameObject.SetActive(!hasIcon);
-            label.alignment=TextAnchor.MiddleLeft;label.fontSize=7;
+            label.alignment=TextAnchor.MiddleLeft;DarklightHUD4Bank.SetLogicalFontSize(label,7);
             label.rectTransform.anchoredPosition=new Vector2(hasIcon?31:22,0);
             menuBorders[image]=cursor;
             menuHalos[image]=DarklightCrimsonMenu.FocusEffect(image.rectTransform);
@@ -112,25 +113,25 @@ namespace Darklight
             gameLogo.gameObject.SetActive(brandedMain);heading.gameObject.SetActive(!brandedMain);
             menuSubtitle.gameObject.SetActive(front&&panel=="Main"&&!brandedMain);
             menuSubtitle.text=paused?"DARKLIGHT: SEVERANCE":"S E V E R A N C E";
-            menuSubtitle.fontSize=paused?9:12;menuSubtitle.rectTransform.anchoredPosition=new Vector2(28,paused?-58:-90);menuSubtitle.rectTransform.sizeDelta=new Vector2(290,16);menuTagline.gameObject.SetActive(front&&panel=="Main");menuTagline.rectTransform.anchoredPosition=new Vector2(28,brandedMain?-122:-110);menuVersion.gameObject.SetActive(panel=="Credits");
+            DarklightHUD4Bank.SetLogicalFontSize(menuSubtitle,paused?9:12);menuSubtitle.rectTransform.anchoredPosition=new Vector2(28,paused?-58:-90);DarklightHUD4Bank.SetLogicalSizeDelta(menuSubtitle.rectTransform,new Vector2(290,16));menuTagline.gameObject.SetActive(front&&panel=="Main");menuTagline.rectTransform.anchoredPosition=new Vector2(28,brandedMain?-122:-110);menuVersion.gameObject.SetActive(panel=="Credits"||panel=="Main");
             SetHUDVisible(!themed);menuFade.alpha=themed?.7f:1;
             menuRoot.anchoredPosition=themed?Vector2.zero:new Vector2(24,-16);menuRoot.sizeDelta=themed?new Vector2(640,360):new Vector2(592,328);
             heading.rectTransform.anchoredPosition=themed?new Vector2(28,paused?-34:-58):new Vector2(22,-18);
-            heading.rectTransform.sizeDelta=themed?new Vector2(320,36):new Vector2(548,24);heading.fontSize=paused?18:front?14:10;
-            menuFooter.rectTransform.anchoredPosition=themed?new Vector2(28,-338):new Vector2(22,-305);menuFooter.rectTransform.sizeDelta=themed?new Vector2(505,12):new Vector2(548,12);menuFooter.fontSize=themed?4:6;
+            DarklightHUD4Bank.SetLogicalSizeDelta(heading.rectTransform,themed?new Vector2(320,36):new Vector2(548,24));DarklightHUD4Bank.SetLogicalFontSize(heading,paused?18:front?14:10);
+            menuFooter.rectTransform.anchoredPosition=themed?new Vector2(28,-338):new Vector2(22,-305);DarklightHUD4Bank.SetLogicalSizeDelta(menuFooter.rectTransform,themed?new Vector2(505,12):new Vector2(548,12));DarklightHUD4Bank.SetLogicalFontSize(menuFooter,themed?4:6);
             bodyText.gameObject.SetActive(panel!="Main");menuFooter.gameObject.SetActive(true);
             if(paused)
             {
-                bodyText.rectTransform.anchoredPosition=new Vector2(328,-137);bodyText.rectTransform.sizeDelta=new Vector2(278,175);bodyText.fontSize=6;bodyText.lineSpacing=1.7f;
+                bodyText.rectTransform.anchoredPosition=new Vector2(328,-137);DarklightHUD4Bank.SetLogicalSizeDelta(bodyText.rectTransform,new Vector2(278,175));DarklightHUD4Bank.SetLogicalFontSize(bodyText,6);bodyText.lineSpacing=1.7f;
                 bodyText.horizontalOverflow=HorizontalWrapMode.Wrap;bodyText.verticalOverflow=VerticalWrapMode.Truncate;
                 portrait.gameObject.SetActive(false);
             }
             if(front)
             {
-                bodyText.rectTransform.anchoredPosition=new Vector2(306,-125);bodyText.rectTransform.sizeDelta=new Vector2(146,156);bodyText.fontSize=6;bodyText.lineSpacing=1.7f;
+                bodyText.rectTransform.anchoredPosition=new Vector2(306,-125);DarklightHUD4Bank.SetLogicalSizeDelta(bodyText.rectTransform,new Vector2(146,156));DarklightHUD4Bank.SetLogicalFontSize(bodyText,6);bodyText.lineSpacing=1.7f;
                 bodyText.horizontalOverflow=HorizontalWrapMode.Wrap;bodyText.verticalOverflow=VerticalWrapMode.Truncate;
-                if(panel=="Main"){heading.text="DARKLIGHT";heading.fontSize=28;heading.rectTransform.anchoredPosition=new Vector2(28,-48);heading.rectTransform.sizeDelta=new Vector2(290,36);}
-                if(panel=="Skins"){bodyText.rectTransform.anchoredPosition=new Vector2(28,-224);bodyText.rectTransform.sizeDelta=new Vector2(276,102);}
+                if(panel=="Main"){heading.text="DARKLIGHT";DarklightHUD4Bank.SetLogicalFontSize(heading,28);heading.rectTransform.anchoredPosition=new Vector2(28,-48);DarklightHUD4Bank.SetLogicalSizeDelta(heading.rectTransform,new Vector2(290,36));}
+                if(panel=="Skins"){bodyText.rectTransform.anchoredPosition=new Vector2(28,-224);DarklightHUD4Bank.SetLogicalSizeDelta(bodyText.rectTransform,new Vector2(276,102));}
                 portrait.gameObject.SetActive(false);
             }
             for(int i=0;i<buttons.Count;i++)StyleCinematicButton(i,Mathf.Max(0,selection-7));
@@ -156,8 +157,8 @@ namespace Darklight
             switch(panel)
             {
                 case "Main":
-                    x=focused?233:246;width=focused?174:148;h=focused?23:17;
-                    y=(i==0?133:157+(i-1)*19)-(focused&&i>0?3:0);textX=4;textSize=focused?15:12;break;
+                    width=194;x=(640-width)*.5f;h=19;
+                    y=107+i*20;textX=4;textSize=focused?14:12;break;
                 case "Pause":
                     x=205;width=230;h=23;y=108+i*25;textX=32;rowFont=font;textSize=9;break;
                 case "LoadGames":
@@ -185,19 +186,19 @@ namespace Darklight
             if(!decorated){rowFont=font;textSize=7;}
             b.rect.anchoredPosition=new Vector2(x,-y);b.rect.sizeDelta=new Vector2(width,h);
             b.text.alignment=centered&&panel!="Training"?TextAnchor.MiddleCenter:TextAnchor.MiddleLeft;
-            b.text.font=rowFont;b.text.fontSize=textSize;
+            b.text.font=rowFont;DarklightHUD4Bank.SetLogicalFontSize(b.text,textSize);
             b.text.rectTransform.anchoredPosition=new Vector2(textX,saveSummary?-2:0);
-            b.text.rectTransform.sizeDelta=new Vector2(width-textX-4,saveSummary?19:h);
-            bool fitDivineName=panel=="Skins"||panel=="Transformations";
+            DarklightHUD4Bank.SetLogicalSizeDelta(b.text.rectTransform,new Vector2(width-textX-4,saveSummary?19:h));
+            bool fitDivineName=panel=="Main"||panel=="Skins"||panel=="Transformations";
             b.text.horizontalOverflow=fitDivineName?HorizontalWrapMode.Wrap:HorizontalWrapMode.Overflow;
             b.text.verticalOverflow=VerticalWrapMode.Overflow;
-            b.text.resizeTextForBestFit=fitDivineName;b.text.resizeTextMinSize=7;b.text.resizeTextMaxSize=textSize;
+            b.text.resizeTextForBestFit=fitDivineName;DarklightHUD4Bank.SetLogicalBestFit(b.text,7,textSize);
             if(b.text.TryGetComponent<UnityEngine.UI.Outline>(out var outline))outline.effectDistance=new Vector2(.45f,-.45f);
             if(b.rect.Find("IconeArma") is RectTransform icon&&panel=="Weapons")PlaceGothic(icon,8,3,24,22);
             var mark=b.rect.Find("MarcadorDaOpção");
             if(mark!=null)PlaceGothic((RectTransform)mark,width-19,(h-11)*.5f,11,11);
             LayoutAudioSlider(i,width);
-            if(panel=="Controls"||panel=="BindingSlot"||panel=="BindingConflict")b.text.fontSize=5;
+            if(panel=="Controls"||panel=="BindingSlot"||panel=="BindingConflict")DarklightHUD4Bank.SetLogicalFontSize(b.text,5);
             DarklightCrimsonMenu.Button(b.image,focused,b.enabled);
             if(menuHalos.TryGetValue(b.image,out var halo))
             {
@@ -210,7 +211,7 @@ namespace Darklight
                 cursor.gameObject.SetActive(b.rect.Find("IconeArma")==null&&
                     (panel=="Main"?focused:!(panel=="Options"&&i>=6&&i<buttons.Count-1)));
                 cursor.color=focused?new Color(1f,.82f,.68f):new Color(.68f,.55f,.55f);
-                cursor.rectTransform.sizeDelta=new Vector2(10,h);cursor.rectTransform.anchoredPosition=new Vector2(panel=="Main"?17:6,0);
+                DarklightHUD4Bank.SetLogicalSizeDelta(cursor.rectTransform,new Vector2(10,h));cursor.rectTransform.anchoredPosition=new Vector2(panel=="Main"?17:6,0);
             }
             if(panel=="Main" && titleTheme==2 && goldButtons!=null)
             {
@@ -220,13 +221,13 @@ namespace Darklight
                 b.image.type=UnityEngine.UI.Image.Type.Simple;
                 b.image.color=Color.white;
                 b.text.color=b.enabled?new Color(1,.87f,.6f):Color.gray;
-                b.text.fontSize=focused?13:11;
-                b.rect.sizeDelta=new Vector2(width,focused?27:22);
-                b.rect.anchoredPosition=new Vector2(x,-y+2);
+                DarklightHUD4Bank.SetLogicalFontSize(b.text,focused?13:11);
+                b.rect.sizeDelta=new Vector2(width,20);
+                b.rect.anchoredPosition=new Vector2(x,-y);
                 b.text.rectTransform.anchoredPosition=new Vector2(textX,-2);
             }
         }
-        void TickCinematicMenu(){if(CinematicFront||CinematicPause)menuFade.alpha=Mathf.MoveTowards(menuFade.alpha,1,Time.unscaledDeltaTime*3);UpdateGothicArsenal();UpdateGothicForm();TickObsidian();if(font.material.mainTexture!=null)font.material.mainTexture.filterMode=FilterMode.Point;}
+        void TickCinematicMenu(){if(CinematicFront||CinematicPause)menuFade.alpha=Mathf.MoveTowards(menuFade.alpha,1,Time.unscaledDeltaTime*3);UpdateGothicArsenal();UpdateGothicForm();TickObsidian();}
         void MenuSound()
         {
             if(DarklightAutomation.Silent||tones==null||InterfaceVolume<=0||Time.unscaledTime<menuSoundAt)return;

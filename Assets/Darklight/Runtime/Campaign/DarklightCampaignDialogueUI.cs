@@ -43,8 +43,7 @@ namespace Darklight
             dialogueName=TextAt(nameplate,"NomeNPC",3,1,61,13,7);
             dialogueName.alignment=TextAnchor.MiddleCenter;
             dialogueName.resizeTextForBestFit=true;
-            dialogueName.resizeTextMinSize=4;
-            dialogueName.resizeTextMaxSize=7;
+            DarklightHUD4Bank.SetLogicalBestFit(dialogueName,4,7);
 
             dialogueText=TextAt(speech,"Fala",23,13,273,42,10);
             dialogueText.supportRichText=false;
@@ -110,10 +109,10 @@ namespace Darklight
         }
         void RefreshDialogueCue()
         {
-            string key=lab.Input.BindingLabel("Interact");
-            if(!lab.Input.UsingGamepad)key+=" / ENTER / ESPAÇO";
+            string key=CampaignTouchHints?"TOQUE":lab.Input.BindingLabel("Interact");
+            if(!CampaignTouchHints&&!lab.Input.UsingGamepad)key+=" / ENTER / ESPAÇO";
             dialogueCue.text=key+": "+(DialogueTyping?"REVELAR":"CONTINUAR");
-            dialogueSkip.text=(lab.Input.UsingGamepad?"B":"ESC")+": PULAR";
+            dialogueSkip.text=(CampaignTouchHints?"VOLTAR":lab.Input.UsingGamepad?"B":"ESC")+": PULAR";
             dialoguePage.text=(dialogueIndex+1)+"/"+dialogue.Length;
         }
         public void AdvanceDialogue()

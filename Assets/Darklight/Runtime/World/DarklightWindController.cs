@@ -101,7 +101,7 @@ namespace Darklight
             {
                 impactTimer = Mathf.Max(0f, impactTimer - dt);
                 impactStrength = impactTimer / 0.28f;
-                Shader.SetGlobalVector(ImpactPulseId, new Vector4(impactPos.x, impactPos.y, impactStrength, 1f));
+                Shader.SetGlobalVector(ImpactPulseId, new Vector4(impactPos.x, impactPos.y, impactStrength*Mathf.Clamp01(DarklightSettings0662.Current.flashes), 1f));
                 hadImpact = true;
             }
             else if (hadImpact)
@@ -135,13 +135,14 @@ namespace Darklight
             }
         }
 
+        public void RefreshVideo() { if(profile!=null) PushWind(Time.unscaledTime); }
         void PushWind(float t)
         {
             if (profile == null) return;
             float gust = 1f + Mathf.Sin(t * 0.85f) * 0.35f * profile.GustStrength + Mathf.Sin(t * 2.13f + 0.7f) * 0.15f * profile.GustStrength;
             CurrentGust = gust;
-            CurrentWind = profile.WindDirection * (profile.WindSpeed * gust);
-            Shader.SetGlobalVector(GlobalWindId, new Vector4(CurrentWind.x, CurrentWind.y, t, profile.WindSpeed));
+            CurrentWind = DarklightSettings0662.Current.wind ? profile.WindDirection * (profile.WindSpeed * gust) : Vector2.zero;
+            Shader.SetGlobalVector(GlobalWindId, new Vector4(CurrentWind.x, CurrentWind.y, t, DarklightSettings0662.Current.wind ? profile.WindSpeed : 0));
         }
 
         void ResetTransientGlobals()

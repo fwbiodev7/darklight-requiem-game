@@ -36,7 +36,11 @@ namespace Darklight
             if (prefix == null) return false;
             return Play(prefix, category, gain, null, 1, interval, finishWhenInactive);
         }
-        public void PlayerDodge() => Preferred("PC01", "dl-power-dodge", DarklightAudioCategory.Character, .18f);
+        public void PlayerDodge()
+        {
+            if(game?.EquippedCosmetic==2){ThunderCue(ThunderDodgePrefix);return;}
+            Preferred("PC01", "dl-power-dodge", DarklightAudioCategory.Character, .18f);
+        }
         public void PlayerPain() => Preferred("PC02", "impact-impactPunch_heavy", DarklightAudioCategory.Character, .27f, null, 1, .25f);
         public void PlayerDeath() => Delivered("PC03", DarklightAudioCategory.Character, .3f, 1.2f, true);
         public void LowHealthBreath() => Preferred("PC04", "dl-heartbeat", DarklightAudioCategory.Character, .13f, null, 1, 7.2f);

@@ -3,6 +3,7 @@ namespace Darklight
 {
     public static class DarklightViewport
     {
+        public static Rect WorldFit(int width,int height,bool mobile) => mobile ? new Rect(0,0,Mathf.Max(1,width),Mathf.Max(1,height)) : Fit(width,height);
         public static Rect Fit(int width,int height)
         {
             width=Mathf.Max(1,width);height=Mathf.Max(1,height);

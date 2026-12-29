@@ -58,15 +58,15 @@ namespace Darklight
             menuRoot.Find("Moldura").gameObject.SetActive(false);
             menuRoot.anchoredPosition=Vector2.zero;menuRoot.sizeDelta=new Vector2(640,360);
             heading.font=font;
-            heading.fontSize=24;
+            DarklightHUD4Bank.SetLogicalFontSize(heading,24);
             heading.color = new Color(1f,.92f,.82f);
             heading.alignment = TextAnchor.MiddleCenter;
             heading.rectTransform.anchoredPosition = new Vector2(160,-101);
-            heading.rectTransform.sizeDelta = new Vector2(320,38);
+            DarklightHUD4Bank.SetLogicalSizeDelta(heading.rectTransform,new Vector2(320,38));
             bodyText.alignment=TextAnchor.MiddleCenter;bodyText.font=font;
-            bodyText.fontSize=8;
+            DarklightHUD4Bank.SetLogicalFontSize(bodyText,8);
             bodyText.rectTransform.anchoredPosition = new Vector2(140,-153);
-            bodyText.rectTransform.sizeDelta = new Vector2(360,27);
+            DarklightHUD4Bank.SetLogicalSizeDelta(bodyText.rectTransform,new Vector2(360,27));
             bodyText.lineSpacing = 1.25f;
             menuFooter.gameObject.SetActive(false);
             for(int i=0;i<buttons.Count;i++)
@@ -74,7 +74,7 @@ namespace Darklight
                 var button=buttons[i];
                 PlaceGothic(button.rect,194,197+i*36,252,29);
                 PlaceGothic(button.text.rectTransform,32,0,214,29);
-                button.text.font=font;button.text.fontSize=9;button.text.alignment=TextAnchor.MiddleLeft;
+                button.text.font=font;DarklightHUD4Bank.SetLogicalFontSize(button.text,9);button.text.alignment=TextAnchor.MiddleLeft;
                 menuHalos[button.image]=DarklightCrimsonMenu.FocusEffect(button.rect);
                 var arrow=TextAt(button.rect,"Indicador",11,0,15,29,9);
                 arrow.text="›";arrow.alignment=TextAnchor.MiddleCenter;

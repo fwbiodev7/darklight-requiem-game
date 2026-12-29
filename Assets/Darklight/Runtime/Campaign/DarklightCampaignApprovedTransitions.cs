@@ -83,7 +83,7 @@ namespace Darklight
         void ShowPresentationCue(string title,string note,bool boss)
         {
             EnsurePresentationCue();bossCue=boss;cueStarted=Time.unscaledTime;cueDuration=boss?1.5f:1.05f;
-            cueTitle.text=title;cueTitle.fontSize=boss?12:8;cueNote.text=note;
+            cueTitle.text=title;DarklightHUD4Bank.SetLogicalFontSize(cueTitle,boss?12:8);cueNote.text=note;
             cueShade.color=new Color(.025f,.008f,.035f,boss?(ReducedFlashes?.06f:.13f):0);
         }
         void BeginBattleSettle(){battleSettleUntil=Time.unscaledTime+1.2f;}

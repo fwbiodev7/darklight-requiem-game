@@ -19,7 +19,8 @@ namespace Darklight
         public float CombatDelta => Paused || Time.unscaledTime < hitstopUntil || Time.frameCount <= suppressThrough ? 0 : Time.deltaTime;
         public Rect Viewport=>DarklightViewport.Fit(Screen.width,Screen.height);
         RenderTexture world;
-        int pendingWorldHeight;
+        Vector2Int pendingWorldSize;
+        public Rect WorldViewport => DarklightViewport.WorldFit(Screen.width,Screen.height,DarklightMobileQuality.Active);
         float worldResizeAt;
         float hitstopUntil, rumbleUntil, nextNavigate;
         int menuSelection, suppressThrough;
@@ -32,48 +33,39 @@ namespace Darklight
         {
             Instance = this; Input = new DarklightInput();
             DarklightPresentation.Configure(WorldCamera);
-            SetWorldResolution(WorldRenderHeight());
-            WorldCamera.aspect = 1280f / 720f;WorldCamera.allowHDR=false;WorldCamera.allowMSAA=false;WorldCamera.allowDynamicResolution=false;QualitySettings.antiAliasing=0;QualitySettings.anisotropicFiltering=AnisotropicFiltering.Disable;
+            SetWorldResolution(WorldRenderSize());
+            WorldCamera.aspect = WorldViewport.width/WorldViewport.height;WorldCamera.allowHDR=false;WorldCamera.allowMSAA=false;WorldCamera.allowDynamicResolution=false;QualitySettings.antiAliasing=0;QualitySettings.anisotropicFiltering=AnisotropicFiltering.Disable;
             InputSystem.onDeviceChange += OnDeviceChange;
         }
         readonly DarklightMobileQuality mobileQuality=new();
-        int WorldRenderHeight()
+        Vector2Int WorldRenderSize()
         {
-            if (DarklightMobileQuality.Active)
-            {
-                int cap=mobileQuality.Sample(Time.unscaledDeltaTime,SystemInfo.systemMemorySize,DarklightMobileQuality.Limit,DarklightMobileQuality.Economy);
-                return 9*Mathf.Clamp(Mathf.FloorToInt(Viewport.height/9f),36,cap/9);
-            }
-            int maxHeight=DarklightRemaster.QualityLevel==3?1440:DarklightRemaster.QualityLevel==2?1080:720;
-            int steps=Mathf.Clamp(Mathf.RoundToInt(Viewport.height/9f),80,maxHeight/9);
-            return 9*steps;
+            int maximum=DarklightMobileQuality.Active ? Screen.height : DarklightRemaster.QualityLevel==3?1440:DarklightRemaster.QualityLevel==2?1080:720;
+            return DarklightVideo0662.WorldSize(Screen.width,Screen.height,DarklightSettings0662.Current.renderScale*(DarklightMobileQuality.Active?mobileQuality.AdaptiveScale:1f),DarklightMobileQuality.Active,maximum);
         }
-        void SetWorldResolution(int height)
+        void SetWorldResolution(Vector2Int size)
         {
-            int width=height/9*16;
-            var next=new RenderTexture(width,height,24)
+            var next=new RenderTexture(size.x,size.y,24)
             {
-                filterMode=FilterMode.Point,antiAliasing=1,name=$"DarklightWorld{width}x{height}"
+                filterMode=FilterMode.Point,antiAliasing=1,name=$"DarklightWorld{size.x}x{size.y}"
             };
             if(!next.Create()){Destroy(next);return;}
-            var previous=world;
-            world=next;
+            var previous=world; world=next;
             WorldCamera.targetTexture=world;
+            WorldCamera.aspect=WorldViewport.width/WorldViewport.height;
+            WorldCamera.rect=new Rect(0,0,1,1);
             if(previous!=null){previous.Release();Destroy(previous);}
         }
         void LateUpdate()
         {
-            int height=WorldRenderHeight();
-            if(pendingWorldHeight!=height)
+            if(DarklightMobileQuality.Active) mobileQuality.SampleLoad(Time.unscaledDeltaTime,DarklightSettings0662.Current.fps);
+            var size=WorldRenderSize();
+            if(pendingWorldSize!=size)
             {
-                pendingWorldHeight=height;
-                worldResizeAt=Time.unscaledTime+.2f;
+                pendingWorldSize=size; worldResizeAt=Time.unscaledTime+.2f;
             }
-            if(world!=null&&world.height!=height&&Time.unscaledTime>=worldResizeAt)
-            {
-                worldResizeAt=Time.unscaledTime+1f;
-                SetWorldResolution(height);
-            }
+            if(world!=null&&(world.height!=size.y||world.width!=size.x)&&Time.unscaledTime>=worldResizeAt)
+                SetWorldResolution(size);
         }
         public DarklightCombatCoach Coach {get;private set;}
         void Start()
@@ -191,7 +183,7 @@ namespace Darklight
             if (PixelHUD == null)
             {
                 GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.blackTexture);
-                GUI.DrawTexture(Viewport, world, ScaleMode.StretchToFill, false);
+                GUI.DrawTexture(WorldViewport, world, ScaleMode.StretchToFill, false);
             }
             Matrix4x4 previous = GUI.matrix;
             GUI.matrix = Matrix4x4.TRS(new Vector3(Viewport.x, Viewport.y, 0), Quaternion.identity, new Vector3(Viewport.width / 640, Viewport.height / 360, 1));

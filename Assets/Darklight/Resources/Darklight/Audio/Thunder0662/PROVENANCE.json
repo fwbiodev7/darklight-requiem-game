@@ -1,0 +1,92 @@
+{
+  "author": "DARKLIGHT project / Codex procedural sound design",
+  "origin": "Tools/audio/generate_thunder0662.py",
+  "license": "Original generated project sound effects; no third-party samples; project may use, modify and distribute.",
+  "processing": "Deterministic layered noise/inharmonic transient synthesis; 100 Hz high pass; fades; peak limited to 0.65 (-3.74 dBFS).",
+  "audition": "Not auditioned on headphones or physical mobile speakers in this session. No playback was started.",
+  "audit": "Existing rpg-metalLatch is mechanical only. Expansion dl-ambient-thunder is 1.6s environmental cue, unsuitable for repeated 0.8s hammer strikes. Dedicated originals added without replacing source assets.",
+  "events": "Physical hammer swing; pose6 contact/vertical bolt; dodge entry. No independent light attack or Thunder transformation exists in current profile.",
+  "clips": [
+    {
+      "file": "dl-thunder0662-swing-00.wav",
+      "sha256": "30854c2f89feea3b8c5b099ec1ec28fbeb21aa39c550612fad002f0d2a1df973",
+      "seconds": 0.28,
+      "sampleRate": 22050,
+      "channels": 1,
+      "peak": 0.65,
+      "rms": 0.200525
+    },
+    {
+      "file": "dl-thunder0662-swing-01.wav",
+      "sha256": "5dc43abbc1ac96252557a166655eac9529c8e21c58b3ffaf5fe82d0356957a3f",
+      "seconds": 0.28,
+      "sampleRate": 22050,
+      "channels": 1,
+      "peak": 0.65,
+      "rms": 0.193769
+    },
+    {
+      "file": "dl-thunder0662-swing-02.wav",
+      "sha256": "f803c5bc2e5ff1afd0b48943f1242e5d23aab80b0d1f72557411a1ce7c65add6",
+      "seconds": 0.28,
+      "sampleRate": 22050,
+      "channels": 1,
+      "peak": 0.65,
+      "rms": 0.20405
+    },
+    {
+      "file": "dl-thunder0662-impact-00.wav",
+      "sha256": "1337fab03a106a4c12a84545dc66814f7e2f97029a108f840253bb053ee01249",
+      "seconds": 0.64,
+      "sampleRate": 22050,
+      "channels": 1,
+      "peak": 0.65,
+      "rms": 0.051167
+    },
+    {
+      "file": "dl-thunder0662-impact-01.wav",
+      "sha256": "42a62afd2e0ef6990823a7e790895805a7cc4f5240074852cb381469ce08c703",
+      "seconds": 0.64,
+      "sampleRate": 22050,
+      "channels": 1,
+      "peak": 0.65,
+      "rms": 0.061912
+    },
+    {
+      "file": "dl-thunder0662-impact-02.wav",
+      "sha256": "081333adcc44e3eb3eabc9d29b79c8ce1101ea7230c42d7d64205a9078307231",
+      "seconds": 0.64,
+      "sampleRate": 22050,
+      "channels": 1,
+      "peak": 0.65,
+      "rms": 0.060093
+    },
+    {
+      "file": "dl-thunder0662-dodge-00.wav",
+      "sha256": "80af00d03ec97fd99ecae7a5e0bc6dfab297c4cf2cbd52e02508f3c4d0863ed6",
+      "seconds": 0.22,
+      "sampleRate": 22050,
+      "channels": 1,
+      "peak": 0.65,
+      "rms": 0.198526
+    },
+    {
+      "file": "dl-thunder0662-dodge-01.wav",
+      "sha256": "58aba2909bd702b8b3215c5a9cfcb94cb78c028b1259630ef5f7ac236fe22d64",
+      "seconds": 0.22,
+      "sampleRate": 22050,
+      "channels": 1,
+      "peak": 0.65,
+      "rms": 0.206464
+    },
+    {
+      "file": "dl-thunder0662-dodge-02.wav",
+      "sha256": "296f7662c2261ae8769cae59a03925ec7ebf40f3c357459aaa76e3bbcb6fdb84",
+      "seconds": 0.22,
+      "sampleRate": 22050,
+      "channels": 1,
+      "peak": 0.65,
+      "rms": 0.195012
+    }
+  ]
+}

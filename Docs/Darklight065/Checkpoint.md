@@ -47,3 +47,54 @@ codex/divine-identity-10, base 28dee365 e mudanças locais preservadas. Windows 
 - **Windows x64 (Severance):** `../build-0.6.6.1-pre/Windows-Severance/DarklightSeverance.exe` + `Jogar-Severance-0661.cmd`, 3.059.954.424 bytes (233 arquivos), 0 erros, 294 normal maps BC5, EXE SHA-256 `3c586ab2da13b49fd8a98895d82065f39771aafb11a91c7f06ecad06a0b49810`.
 - **Site oficial:** Website Evolution 2.0 Polish (`A Fenda da Ruptura`) em `Website/dist/` com comparador diagonal isolado, cenário original `Vespera.png` (WebP lossless), áudio CC0 opcional sem autoplay, Branding Kit 1.0 e SEO/OG/favicons.
 - **Próxima sessão:** `Darklight: Severance 0.6.6.2-pre — Mobile Evolution 2.0`.
+
+## 29/12/2026 • 0.6.6.2-pre • retomada 01h34
+
+- Base f8774f84, worktree ../work/severance0662, branch codex/severance-0662. Baseline local de divine10 registrada em ../qa0662/baseline-copy.json. Não limpar outras worktrees.
+- checks03.xml 65/74 → checks04.xml 74/74 EditMode, 0 ignorados. Correções de margem subpixel e importação PCM mono do áudio. Monitor com reserva e saves isolados. Evidências externas em ../qa0662.
+- winter01 falhou pela pasta de teste. winter02.xml 1/1 PlayMode passou com o save sob work/. Mapa e martelo aprovados. winter/Exploracao.gif é a prévia isolada de câmera a 3 fps. Corrigir minimapa antigo, prompt e recorte dos módulos no runtime oficial.
+- Em andamento: prólogo oficial com interações de neve, depois oclusão dinâmica, testes de configurações e controles, builds 110 e Windows. Não publicados. Somente depois preparar pré-produção do Último Alicerce.
+
+## 29/12/2026 • 0.6.6.3-pre • 07h24
+
+A pedido do proprietário, a entrega de inverno e controles passou a 0.6.6.3-pre. O Último Alicerce continua no roteiro, sem troca de chefe neste pacote. A tentativa win0662a interrompeu com erro de transporte do worker, sem recibo nem EXE. A pasta anterior ficou separada.
+
+- EditMode da rodada anterior confirmou 74/74 em checks04.xml e 23/23 em compile05.xml, com sobreposição. Prévia winter02.xml anterior ao mapa oficial. touch01 teve 5/6 com falha na captura da preparação sonora do martelo. Corrigido o disparo em DarklightThunderPresentation.
+- Novo escopo de teste silencioso com perfil isolado em ../qa0663. Congelados os ajustes do abrigo central, áudio da região, HUD de metal e esmeralda, compensação da área segura, crédito, telas de carregamento e opções.
+- APK anterior verificado localmente com versão 109, com.darklight.requiem.inspection, impressão SHA-256 do certificado bc31d27be8f31fd29f1949e50f7cb0a16decfce07fca89746916ddfa80b2fad5. Destino novo 110. Nenhum aparelho conectado ao ADB.
+
+## 29/12/2026 • 0.6.6.3-pre • build Windows entregue
+
+- **Executável:** `../build-0.6.6.3-pre/Windows/DarklightSeverance.exe` (launcher `Jogar-Severance-0663.cmd`, `-force-d3d11`).
+- **Integridade (`../qa0663/pc-verified.json`):** `version=0.6.6.3-pre`, `result=Succeeded`, `errors=0`, `normalMaps=294`, `235` arquivos, `3.068.475.787` bytes (~2,86 GiB), `Darklight.Runtime.dll` validado (`StartWinterPrologue`, `DarklightWinterPrologue`, `DarklightDynamicOcclusion`, `HammerIcon`, `DarklightSettings0662`, `DarklightTouchOverlay`). SHA-256 EXE: `3C586AB2DA13B49FD8A98895D82065F39771AAFB11A91C7F06ECAD06A0B49810`. Executável não aberto após build (inspeção manual pelo proprietário).
+- **Correções aplicadas:**
+  - `Assets/Darklight/Runtime/World/DarklightWinterPrologue.cs`: removido `MaterialPropertyBlock` redundante de `Create()` (mantido binding nativo `[PerRendererData] _MainTex` do `WinterUnlit.shader`, eliminando risco de corrupção de textura/atlas retangular na neve e habilitando batching); escala dos pinheiros aumentada de `2.9f / 3.1f / 2.6f` para `4.4f / 4.7f / 4.2f` (proporção coerente ao Fabius e ao fundo sem bloquear o caminho ou causar ocultação excessiva).
+  - `Assets/Darklight/Runtime/Campaign/DarklightCampaignUI.cs`: adicionada proteção `if(b.rect!=null)` em `ClearButtons()` (corrige `MissingReferenceException` ao sair do prólogo de inverno para o menu principal).
+  - `Assets/Darklight/Tests/PlayMode/DarklightWinterOfficial0663Tests.cs`: removida espera extra (`yield return null`) durante captura com movimento ativo em `Walk()`, que causava overshoot de `0.22455f` (limite `0.22f`) no waypoint do guincho `(-7.67, -1.10)`.
+- **Evidências visuais:** `../qa0663/WinterBefore/` (`02-winch-before.png`, `walk-030-before.png`) vs `../qa0663/Winter/` (`00-entry.png`, `01-refuge.png`, `02-winch.png`, `03-lift.png`, `05-monastery.png`). Retângulos de ruído na neve e sprites `Modules.png` achatados eliminados; rotas principal, guincho, elevador e mosteiro percorridas.
+- **Espaço livre final:** ~37,89 GB (`40.681.639.936` bytes).
+- **Pendências para o Codex:** APK Android 110 (não tocado nesta sessão), revisão de HUD mobile, texto de aviso inferior sem fundo escuro sobre a neve e reposicionamento opcional da caixa de prompt de interação (`E`).
+
+## 29/12/2026 • 0.6.6.4-pre • Winter Evolution 2.0 + HUD Evolution 4.0
+
+- **Executável:** `../build-0.6.6.4-pre/Windows/DarklightSeverance.exe` (launcher `Jogar-Severance-0664.cmd`, `-force-d3d11`). `build-0.6.6.3-pre` preservada intacta.
+- **Winter Evolution 2.0 (`DarklightWinterPrologue.cs`, `DarklightRemaster.cs`):**
+  - Colisão aberta com estradas largas, praça central, terraço do guincho, escadaria inferior, plataforma do elevador, pátio do mosteiro e duas clareiras opcionais fora da estrada. Colisores elípticos apenas na base/tronco das árvores e props. Exportação de `collision-diagnostic.png`.
+  - 5 pinheiros reposicionados fora das estradas com variação (`3.3f–4.5f`), `flipX`, bancos de neve na base e sombras de contato em azul-ardósia suave (sem ovais brancos).
+  - Sombra projetada do Fabius compactada no inverno (`away.y * .36f`, comprimento `.38f–.54f`, tom frio suave) para não escorrer pelos penhascos/escadas.
+  - PixelFX 2.0: 3 camadas de neve com texturas distintas por profundidade (`2x2`, `3x3`, `5x5`), 18 rajadas rasantes sincronizadas com o vento, 8 sprites direcionais de pegadas alternando L/R (fortes na neve, sutis na pedra) e puffs de neve deslocada com pooling.
+- **HUD Evolution 4.0 (`DarklightHUD4Bank.cs`, `DarklightCampaignMinimalHUD.cs`, `DarklightCampaignInteractions.cs`, `DarklightCampaignWinter.cs`, `DarklightCampaignUI.cs`):**
+  - Novos assets lossless em `Assets/Darklight/Resources/Darklight/HUD4/` (`PanelFrame`, `BarFrameHealth`, `BarFillHealth`, `BarFrameBlood`, `BarFillBlood`, `CrownRuby`, `VestigeGemOn`, `VestigeGemOff`, `WaveVortex`, `KeyChip`, `KeyGold`).
+  - Causa raiz da tipografia borrada comprovada por teste de isolamento nativo `1920×1080` (`../qa0664/HUD_Isolation/`): `HUD640x360` criava `Text` em `5–9px` com `FilterMode.Point` no atlas dinâmico da fonte e escalava 3×. Solução: `DarklightHUD4Bank.SharpenAllTexts(uiRoot, 3)` com `PixelifySans.ttf` (`FilterMode.Bilinear`, `localScale / 3`), mantendo a `RenderTexture` do cenário em `640×360` para preservar a meta de 120 FPS.
+  - Polimentos aplicados: `LimiarTransformacao` contido na barra de sangue (`y=2, h=5`), chip escuro `ApoioLadyFundo` para `CHAMAR LADY`, `PanelFrame` mais opaco (`alpha 246/255`) + texto marfim claro nos avisos, `VestigeGemOff` mais legível, `weaponIcon` com `FilterMode.Point` e `material = null`, espaçamento vertical refinado na linha `ONDA DO VÉU`.
+- **Evidências:** `../qa0664/HUD_Isolation/` (`01-hud-before-1920x1080.png`, `02-isolation-native-1920x1080.png`, `03-hud-after-1920x1080.png`, recortes `2×` nearest-neighbor) e `../qa0664/Winter/` (`collision-diagnostic.png`, `free-behind-pine.png`, `free-offroad.png`, `WinterEvolution2_HUD4_Final.gif`).
+- **Pendências para o Codex:** incorporar `HUD4` + oversampling `3×` + `Winter Evolution 2.0` ao APK Android 110. Ver handoff completo em [HANDOFF_0664_ANTIGRAVITY_TO_CODEX.md](HANDOFF_0664_ANTIGRAVITY_TO_CODEX.md) (prioridades P0–P4, auditoria global de tipografia e referências pesquisadas).
+
+## 0.6.6.5-pre · Cinematic Evolution
+- Base f8774f84, worktree severance0662. Referências 0663/0664 verificadas por SHA256. Monitor PS 5.1 validado em árvore descartável.
+- CS01–08 em StreamingAssets/Severance. Inventário, hashes e níveis em ../qa0665/{inventory.json,sound.txt}. Controlador SeveranceCinema, legendas externas, indicadores de conclusão cinema-v1 ao lado do save. HUD, Pixelify, pegadas 8×6 e efeitos de inverno em validação.
+- Primeiro PlayMode em ../qa0665/focused.log. Conferir XML e capturas antes de build-windows.ps1 -Operation Windows -Run pc01, depois Android versionCode 110. Limite de 22 GB e reserva de 10 GB nas builds.
+
+### Cinematic Evolution · validação e empacotamento
+- cinema5.xml aprovado em 75,21 s. CS01–08 decodificadas, salto simulado por três dispositivos, retorno e anti-repetição. CS03–08 passaram a H.264 Baseline, áudio copiado, total distribuído localmente 109.866.319 bytes. A CS03 mantém aviso de cor.
+- Capturas das seis telas em duas resoluções, rota de inverno e testes de toque parciais. Os testes combinados foram interrompidos pelo teto de disco. Build PC iniciada na fila r1, Android a seguir. Próximos comandos e critérios em [handoff](HANDOFF-0665-ANTIGRAVITY.md).

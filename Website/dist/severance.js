@@ -152,8 +152,8 @@
         b.classList.toggle("active", b === btn);
         b.setAttribute("aria-pressed", String(b === btn));
       });
-      if (beforeImg) beforeImg.src = m.before;
-      if (afterImg) afterImg.src = m.after;
+      if (beforeImg) { beforeImg.src = m.before; beforeImg.alt = m.left; }
+      if (afterImg) { afterImg.src = m.after; afterImg.alt = m.right; }
       if (leftLabel) leftLabel.textContent = m.left;
       if (rightLabel) rightLabel.textContent = m.right;
       if (caption) caption.textContent = m.text;
@@ -205,7 +205,10 @@
     btn.addEventListener("click", () => {
       const a = kitAssets[btn.dataset.kit];
       if (!a || !kitImg || !kitWrap) return;
-      document.querySelectorAll(".kit-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      document.querySelectorAll(".kit-btn").forEach((b) => {
+        b.classList.toggle("active", b === btn);
+        b.setAttribute("aria-pressed", String(b === btn));
+      });
       kitImg.src = a.src;
       kitImg.alt = a.alt;
       kitWrap.classList.toggle("light", a.light);

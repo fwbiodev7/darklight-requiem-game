@@ -248,3 +248,11 @@ body:has(dialog[open]){overflow:hidden}
 .lead066{max-width:780px;color:var(--muted)}.compare-tabs{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0}.compare-tabs button{border:1px solid var(--edge);border-radius:4px;padding:11px 18px;color:var(--muted)}.compare-tabs button.active{border-color:var(--gold);color:var(--ivory);background:var(--gold-soft)}
 .compare066{display:grid;grid-template-columns:1fr 1fr;gap:20px}.compare066 figure{margin:0;min-width:0}.compare066 figcaption{display:grid;gap:5px;margin-bottom:12px}.capture-status{font-size:12px;color:#9ed4b5}.capture-status.pending{color:var(--gold)}.compare066 .shot{width:100%}.feature066{display:grid;grid-template-columns:1.5fr 1fr;align-items:center;gap:32px}.portrait066 img{max-height:340px;object-fit:contain;background:#000}
 @media(max-width:720px){.compare066,.feature066{grid-template-columns:1fr}.compare-tabs button{flex:1;text-align:center}.compare066{gap:28px}}
+
+/* Keep keyboard destinations visible, including sections awaiting scroll reveal. */
+.reveal:focus-within{opacity:1;transform:none}
+@media(max-width:960px){
+  #menu-toggle{min-height:44px;min-width:54px}
+  nav.open{max-height:calc(100dvh - 66px);overflow-y:auto}
+  nav.open a{min-height:44px;display:flex;align-items:center}
+}

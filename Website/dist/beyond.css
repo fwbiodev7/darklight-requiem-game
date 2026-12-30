@@ -12,3 +12,5 @@
 .press-art img{width:100%;height:auto;max-width:100%}
 @media(max-width:850px){.press-grid{grid-template-columns:minmax(0,1fr)}.press-art img{max-width:min(100%,370px)}}
 @media(max-width:500px){.hero-art{background-position:83% top}.hero-meta{font:600 .79rem/1.5 system-ui,sans-serif;gap:7px;flex-wrap:wrap}.press-art{padding:24px}.press-facts{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+
+.legacy-display[data-tone=green] img,.legacy-display[data-tone=gold] img{padding:0;image-rendering:auto}.legacy-gameplay{display:block;width:fit-content;color:var(--gold);font-size:.85rem;text-decoration:underline;text-underline-offset:4px;margin-top:12px}.legacy-gameplay[hidden]{display:none}.anchor-alias{display:block;height:0;scroll-margin-top:90px}

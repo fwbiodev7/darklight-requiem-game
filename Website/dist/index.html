@@ -1,311 +1,82 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Atravesse o vale congelado e abra o portão de Vespera. Baixe DARKLIGHT: SEVERANCE 0.6.6.6-pre para Windows x64 e Android ARM64.">
-<title>DARKLIGHT: SEVERANCE — Prólogo de Inverno · 0.6.6.6-pre</title>
-<meta name="theme-color" content="#07060b">
-<meta property="og:site_name" content="DARKLIGHT: SEVERANCE">
-<meta property="og:description" content="Prólogo de Inverno, oito cinematográficas e dez capítulos. Versão 0.6.6.6-pre para Windows x64 e Android ARM64.">
-<meta property="og:title" content="DARKLIGHT: SEVERANCE · 0.6.6.6-pre">
-<meta property="og:image" content="https://darklightrequiemgame.vercel.app/assets/og-severance.jpg">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:description" content="Prólogo de Inverno, oito cinematográficas e dez capítulos. Versão 0.6.6.6-pre para Windows x64 e Android ARM64.">
-<meta name="twitter:title" content="DARKLIGHT: SEVERANCE · 0.6.6.6-pre">
-<meta name="twitter:image" content="https://darklightrequiemgame.vercel.app/assets/og-severance.jpg">
-<link rel="icon" type="image/x-icon" href="favicon.ico">
-<link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=0666-launch-qa">
-<link rel="stylesheet" href="severance.css?v=0666-launch-qa">
-<script src="app.js?v=0666-launch-qa" defer></script>
-<script src="severance.js?v=0666-launch-qa" defer></script>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DARKLIGHT: SEVERANCE — Além do Véu</title>
+<meta name="description" content="Darklight: Severance, RPG de ação em pixel art. Explore o Prólogo de Inverno, dez capítulos e os legados divinos. Disponível para Windows e Android.">
+<meta name="theme-color" content="#0b0c10"><meta property="og:title" content="DARKLIGHT: SEVERANCE"><meta property="og:description" content="Dois irmãos. Um destino partido. RPG de ação em pixel art."><meta property="og:image" content="/assets/og-severance.jpg">
+<link rel="icon" href="assets/severance-emblem.png"><link rel="preload" as="image" href="assets/beyond-veil.webp"><link rel="stylesheet" href="beyond.css"><script src="beyond.js" defer></script>
 </head>
 <body>
-<div class="rift-progress" aria-hidden="true"><i></i></div>
-<a class="skip" href="#conteudo">Pular para o conteúdo</a>
-<header><div class="wrap bar">
-<a href="#inicio" class="brand"><img class="px-art" src="assets/darklight-wordmark-compact.png" width="220" height="78" alt="Darklight: Severance"></a>
-<button id="menu-toggle" aria-expanded="false" aria-controls="nav">Menu ☰</button>
-<nav id="nav" aria-label="Navegação principal"><a href="#trailer">Trailer</a><a href="#ruptura">Comparador</a><a href="#formas-vivas">Formas</a><a href="#noticias">Evolução</a><a href="#jogar">Downloads</a><a href="#imprensa">Imprensa</a></nav>
-<a class="release" href="#jogar">Downloads ↓</a>
+<a class="skip" href="#content" data-en="Skip to content">Ir para o conteúdo</a>
+<header class="site-header">
+<div class="nav-wrap">
+<a class="brand" href="#inicio" aria-label="Darklight: Severance"><img src="assets/darklight-wordmark-compact.png" alt="Darklight: Severance" width="870" height="308"></a>
+<button class="menu-toggle" aria-expanded="false" aria-controls="nav" data-en="Menu">Menu</button>
+<nav id="nav" aria-label="Navegação"><a href="#historia" data-en="Story">História</a><a href="#combate" data-en="Combat">Combate</a><a href="#legados" data-en="Legacies">Legados</a><a href="#mundo" data-en="World">Mundo</a><a href="evolution.html" data-en="Evolution">Evolução</a><a href="#imprensa" data-en="Press">Imprensa</a></nav>
+<div class="nav-actions"><button id="language" aria-label="Switch to English" type="button">EN</button><a class="button primary small" href="#jogar" data-en="Play now">Jogar agora</a></div>
 </div></header>
-<main id="conteudo" tabindex="-1">
-<section id="inicio" class="sev-hero" aria-label="Darklight: Severance">
-<canvas id="rift-canvas" aria-hidden="true"></canvas>
-<div class="sev-hero-inner">
-  <div class="sev-hero-meta">
-    <span class="sev-tag">Pré-Oficial 0.6.6.6-pre</span>
-    <span class="sev-tag emerald">Prólogo de Inverno</span>
-    <span class="sev-tag">Windows x64 · Android ARM64</span>
-  </div>
-  <h1><img class="sev-hero-logo px-art" src="assets/darklight-logo-pixel.png" width="560" height="225" alt="Darklight: Severance"></h1>
-  <p class="sev-hero-lead">O frio avança. Para chegar a Vespera, Fabius precisa atravessar o vale congelado e descobrir o que separou os dois irmãos.</p>
-  <div class="sev-actions">
-    <a class="cta" href="#jogar">Baixar 0.6.6.6-pre <b>↓</b></a>
-    <a class="cta ghost" href="#trailer">Assistir ao trailer ▷</a>
-    <button type="button" id="sev-audio-toggle" class="sev-audio-btn" aria-pressed="false">Vento do vale · desligado</button>
-    <audio id="sev-ambient-audio" src="assets/vento-do-vale.wav" loop preload="none"></audio>
-  </div>
+<main id="content">
+<section class="hero" id="inicio">
+<div class="hero-art" aria-hidden="true"></div>
+<div class="hero-inner wrap">
+<p class="kicker"><span class="diamond"></span><span data-en="PIXEL ART ACTION RPG">RPG DE AÇÃO EM PIXEL ART</span></p>
+<h1><img src="assets/darklight-logo-pixel.png" alt="Darklight: Severance" width="956" height="384"></h1>
+<h2 data-en="Everything the veil has torn apart.">Tudo o que o véu separou.</h2>
+<p class="hero-desc" data-en="Cross the frozen valley. Confront a fractured past and uncover what separated two brothers.">Atravesse o vale congelado. Enfrente um passado partido e descubra o que separou dois irmãos.</p>
+<div class="actions"><a class="button primary" href="#jogar" data-en="Download the game">Baixar o jogo <span aria-hidden="true">↓</span></a><a class="button outline" href="#trailer" data-en="▶ Watch trailer">▶ Assistir trailer</a></div>
+<p class="hero-meta"><span class="status-dot"></span> 0.6.6.6-pre <span class="sep">·</span> Windows <span class="sep">/</span> Android</p>
 </div>
+<div class="art-credit" data-en="Promotional pixel art · Beyond the Veil">Arte promocional em pixel art · Além do Véu</div>
+<a href="#trailer" class="scroll-cue" aria-label="Trailer">⌄</a>
 </section>
-
-<section id="trailer" class="wrap film-sev" aria-labelledby="film-title">
-  <div class="eyebrow">Trailer oficial · 60 segundos</div>
-  <h2 id="film-title">Dois irmãos. <em>Um destino partido.</em></h2>
-  <figure>
-    <video id="severance-film" controls playsinline preload="none" width="1920" height="1080" poster="assets/severance-reveal.png" aria-label="Trailer de Darklight: Severance com legendas em português">
-      <source src="assets/severance-reveal.mp4" type="video/mp4">
-      <a href="assets/severance-reveal.mp4">Abrir o trailer em MP4</a>
-    </video>
-    <figcaption><span>Trilha original · <em>Fate of Brothers</em></span><a href="assets/severance-reveal.mp4" target="_blank" rel="noopener">Abrir em nova aba ↗</a></figcaption>
-  </figure>
+<div class="facts"><div class="wrap facts-grid"><div><strong>10</strong><span data-en="Campaign chapters">Capítulos da campanha</span></div><div><strong>8</strong><span data-en="Cinematics">Cinematográficas</span></div><div><strong>8</strong><span data-en="Combat directions">Direções de combate</span></div><div><strong>2</strong><span data-en="Playable platforms">Plataformas</span></div></div></div>
+<section class="section wrap trailer" id="trailer">
+<div class="section-head"><div><p class="kicker" data-en="OFFICIAL REVEAL">TRAILER OFICIAL</p><h2 data-en="Two brothers. One fractured destiny.">Dois irmãos.<br><em>Um destino partido.</em></h2></div><p data-en="Discover the world of Severance through official gameplay and cinematics.">Conheça o mundo de Severance por meio das cinematográficas e do gameplay oficial.</p></div>
+<figure class="film"><video controls playsinline preload="none" width="1920" height="1080" poster="assets/severance-reveal.png" aria-label="Trailer oficial"><source src="assets/severance-reveal.mp4" type="video/mp4"><a href="assets/severance-reveal.mp4">MP4</a></video><figcaption><span data-en="Official trailer · 60 seconds">Trailer oficial · 60 segundos</span><a href="assets/severance-reveal.mp4" target="_blank" rel="noopener" data-en="Open video ↗">Abrir vídeo ↗</a></figcaption></figure>
 </section>
-
-<section id="ruptura" class="wrap blade-section" aria-label="Comparador diagonal A Fenda da Ruptura">
-  <div class="blade-head">
-    <div>
-      <div class="eyebrow">Website Evolution 2.0 · A Fenda da Ruptura</div>
-      <h2>Arraste a <em>lâmina.</em></h2>
-    </div>
-    <div class="blade-tabs" role="group" aria-label="Escolher comparação real">
-      <button type="button" class="blade-tab active" data-blade-mode="thunder" aria-pressed="true">Trovoada 1.0 × 2.0</button>
-      <button type="button" class="blade-tab" data-blade-mode="lights" aria-pressed="false">Luzes Off × On</button>
-      <button type="button" class="blade-tab" data-blade-mode="hud" aria-pressed="false">HUD Wide 107 × 108</button>
-    </div>
-  </div>
-  <div id="blade-stage" class="blade-stage">
-    <img id="blade-before" class="blade-img px-art" src="assets/divine066/before-east.gif" alt="Captura real anterior">
-    <div class="blade-after-wrap">
-      <img id="blade-after" class="blade-img px-art" src="assets/divine066/after-east-lights-on.gif" alt="Captura real posterior">
-    </div>
-    <svg class="blade-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-      <line id="blade-line-path" x1="59" y1="0" x2="41" y2="100" stroke="#e0424c" stroke-width="0.65" />
-    </svg>
-    <div class="blade-handle" aria-hidden="true"></div>
-    <span id="blade-left-label" class="blade-label left">Antes · Divine 1.0</span>
-    <span id="blade-right-label" class="blade-label right">Depois · Trovoada 2.0</span>
-    <input id="blade-slider" class="blade-slider" type="range" min="4" max="96" value="50" aria-label="Mover corte diagonal entre antes e depois" aria-valuemin="4" aria-valuemax="96" aria-valuenow="50">
-  </div>
-  <div class="blade-caption">
-    <span id="blade-caption-text">Captura real da Unity (30 Hz): impacto dourado, luzes de contato e faíscas sincronizadas ao tick de dano.</span>
-    <span>Mouse, toque ou setas do teclado</span>
-  </div>
-</section>
-
-<section id="formas-vivas" class="wrap blade-section" aria-label="Vitrine compacta de formas e gameplay">
-  <div class="eyebrow">Gameplay em foco · Capturas reais</div>
-  <h2>Formas &amp; <em>combate.</em></h2>
-  <div class="forms-strip">
-    <article class="form-tile">
-      <img class="px-art" loading="lazy" src="assets/divine066/after-dodge-east.gif" alt="Deus da Trovoada em esquiva elétrica real na Unity">
-      <strong>Deus da Trovoada</strong>
-      <span>Martelo rúnico, raio dourado no impacto e esquiva elétrica.</span>
-    </article>
-    <article class="form-tile">
-      <img class="px-art" loading="lazy" src="assets/ultimate-loki-064.gif" alt="Deus das Linhas Temporais atacando com aura esmeralda">
-      <strong>Deus das Linhas Temporais</strong>
-      <span>Aura esmeralda, fios temporais e golpes arcanos nas 8 direções.</span>
-    </article>
-    <article class="form-tile">
-      <img class="px-art" loading="lazy" src="assets/divine066/mobile-wide-108.png" alt="Interface mobile simplificada em 1600 por 720">
-      <strong>HUD Mobile Pixel Art</strong>
-      <span>Controles touch independentes e safe area validada em tela larga.</span>
-    </article>
-  </div>
-</section>
-<section class="stats-bar" aria-label="Versão 0.6.6.6-pre">
-
-<div class="wrap stats-grid">
-  <div class="stat"><strong>2 identidades</strong><span>Temporal &amp; Trovoada</span></div>
-  <div class="stat"><strong>8 direções</strong><span>Figuras completas</span></div>
-  <div class="stat"><strong>8 cenas</strong><span>Cinematográficas da campanha</span></div>
-  <div class="stat"><strong>Windows</strong><span>0.6.6.6-pre · x64</span></div>
-  <div class="stat"><strong>10 capítulos</strong><span>Após o prólogo</span></div>
-</div>
-</section>
-
-<section id="noticias" class="wrap feature reveal">
-<div id="divine066"><div class="eyebrow">Windows · 0.6.6.6-pre</div>
-<h2>O silêncio <em>do vale.</em></h2>
-<p>Uma corrente rompida. Um elevador abandonado à beira do abismo. Sob a neve, a maquinaria ainda guarda o calor da última viagem.</p>
-<ul class="specs"><li><strong>Três selos</strong>Explore as ruínas para abrir o portão de Vespera.</li><li><strong>Calor</strong>Procure abrigo junto aos braseiros antes de seguir viagem.</li><li><strong>Oito cinematográficas</strong>Acompanhe a história de Fabius e Lucius ao longo da campanha.</li></ul>
-<a class="cta" href="#jogar">Baixar para Windows ↓</a>
-</div>
-<button type="button" class="shot" data-zoom data-caption="Prólogo de Inverno · captura na Unity"><img loading="lazy" src="assets/vale-de-inverno.png" alt="Fabius na entrada do vale congelado"><span>Prólogo de Inverno<small>Captura na Unity</small></span></button>
-</section>
-<section class="wrap feature flip reveal">
-<button type="button" class="shot" data-zoom data-caption="Interface touch · simulação na Unity, sem teste em aparelho Android"><img loading="lazy" src="assets/divine066/mobile-landscape.png" width="1280" height="720" alt="Interface móvel com controles de movimento, mira e ações na Unity"><span>O mesmo combate, ao toque<small>Simulação Unity · paisagem e safe area</small></span></button>
-<div><div class="eyebrow">Mobile Evolution · inspeção</div><h2>Espaço para <em>jogar.</em></h2><p>Dois polegares independentes, ações contextuais e menus por toque. A interface considera recortes de tela e reúne comandos secundários no painel MAIS.</p><p>O APK está disponível para teste. As imagens mostram a interface simulada na Unity. Desempenho e compatibilidade no aparelho ainda precisam de validação.</p><a class="link" href="divine066.html#mobile">Ver capturas da interface ↗</a></div>
-</section>
-<section id="audio0653" class="wrap feature reveal">
-<div>
-<div class="eyebrow">26 dez 2026 · Histórico · Pré-Oficial 0.6.5.3</div>
-<h2>Audio Evolution <em>1.0</em> &amp; HD 2.5 Configurável</h2>
-<p>Substituição completa de 101 efeitos sonoros e leitos ambientes por ativos <strong>100% CC0-1.0</strong> verificados e normalizados, reduzindo o pacote de áudio em <strong>56,3 MB</strong> sem perder qualidade. As trilhas musicais originais foram preservadas.</p>
-<ul class="specs">
-  <li><strong>Acústica Contextual</strong>Reverb automático por mapa (cavernas, ruínas, catedrais e exteriores) com música seca.</li>
-  <li><strong>Combate &amp; Impacto</strong>Identidade distinta para golpes leves, pesados, críticos, finalizadores e parry metálico.</li>
-  <li><strong>HD 2.5 no Menu Vídeo</strong>Novo ajuste <em>EFEITOS HD 2.5</em> (0–200%), sombras (0–180%) e relevo (0–200%).</li>
-  <li><strong>Rajada no Sul Corrigida</strong>Âncora validada pelo centro do tronco para projeção precisa nas 8 direções.</li>
-</ul>
-<a class="link" href="https://github.com/fwbiodev7/darklight-requiem-game/blob/codex/veil065/AUDIO-EVOLUTION-0653-SOURCES.md">Ver fontes CC0-1.0 e manifesto técnico ↗</a>
-</div>
-<button type="button" class="shot" data-zoom data-caption="Deus das Linhas Temporais · Antes × Gothic Eclipse HD 2.5 (0.6.5.x)"><img loading="lazy" src="assets/comparativo-0651.png" width="1026" height="508" alt="Comparativo antes e depois do Deus das Linhas Temporais com Gothic Eclipse HD 2.5"><span>Gothic Eclipse HD 2.5 · Deus das Linhas Temporais<small>Comparativo real · 0.6.5.1 → 0.6.5.3</small></span></button>
-</section>
-
-<section class="wrap feature flip reveal">
-<button type="button" class="shot" data-zoom data-caption="Interiores 02/08 e distinção 04/06 · Pré-Oficial 0.6.5"><img loading="lazy" src="assets/interiores-065.png" width="1280" height="720" alt="Comparativo de interiores e identidade dos mapas na Pré-Oficial 0.6.5"><span>Identidade dos 10 mapas<small>Captura de jogo · 0.6.5-pre</small></span></button>
-<div><div class="eyebrow">26 dez 2026 · Pré-Oficial 0.6.5</div>
-<h2>Efeitos <em>Artesanais</em>, Identidade &amp; Estabilidade</h2>
-<p>22 novas folhas pixel art (258 quadros distintos) para Rajada Arcana, Defesa com Runas, Deus das Linhas Temporais, portal e ambientação regional dos 10 mapas. A caminhada na entrada do portal agora usa passada e relógio de apresentação isolados, mantendo os 294 Normal Maps BC5 e os sprites canônicos intactos.</p>
-<p>Build completa Windows x64 validada (2,81 GiB, 0 erros) com liberação de VRAM entre capítulos (~−403 MB de pico em D3D11), testes PlayMode focados aprovados e campanha E2E dos 10 capítulos concluída em 1080p.</p>
-<a class="link" href="https://github.com/fwbiodev7/darklight-requiem-game/tree/codex/veil065">Ver código da 0.6.5 no GitHub ↗</a></div>
-</section>
-
-<section class="wrap feature reveal">
-<div><div class="eyebrow">22 dez 2026 · Pré-Oficial 0.6.4</div>
-<h2>Gothic Eclipse <em>HD 2.0</em> &amp; Deus das Linhas Temporais</h2>
-<p>Todos os 10 mapas e as 8 direções do Deus das Linhas Temporais receberam 294 Normal Maps (compressão BC5, −75% de VRAM), materiais diferenciados (metal, pedra molhada, tecido, vegetação e magia), vento global e água pixel art reativa.</p>
-<p>Deus das Linhas Temporais ganhou aura dinâmica com fios temporais e iluminação que reage com o cenário, mantendo a build mais leve (2,85 GB) e com menos VRAM que a 0.6.3 na RTX 3050 em 1080p.</p>
-<a class="link" href="https://github.com/fwbiodev7/darklight-requiem-game/tree/main">Ver código da 0.6.4 no GitHub ↗</a></div>
-<button type="button" class="shot" data-zoom data-caption="Deus das Linhas Temporais · Normal Maps &amp; HD 2.0 · 0.6.4-pre"><img loading="lazy" src="assets/ultimate-loki-064.gif" width="640" height="360" alt="Deus das Linhas Temporais atacando com normal maps na Pré-Oficial 0.6.4"><span>Deus das Linhas Temporais · HD 2.0<small>Captura de jogo · 0.6.4-pre</small></span></button>
-</section>
-
-<section class="wrap feature flip reveal">
-<button type="button" class="shot" data-zoom data-caption="Árvore de Conquistas 2.0 · 24/24 · 0.6.3-pre"><img loading="lazy" src="assets/conquistas-063.png" width="1280" height="720" alt="Nova Árvore de Conquistas 2.0 com 25 medalhões e coroa suprema"><span>Conquistas 2.0<small>Captura de jogo · 0.6.3-pre</small></span></button>
-<div><div class="eyebrow">21 dez 2026 · Pré-Oficial 0.6.3</div>
-<h2>Conquistas 2.0, <em>Profundidade</em> &amp; PixelFX</h2>
-<p>A nova árvore traz 25 medalhões exclusivos, 6 níveis de raridade com sons próprios, 3 conquistas secretas com pistas, zoom suave e datas de desbloqueio preservadas.</p>
-<p>Todos os 10 mapas ganharam profundidade 2.5D simulada com névoa abissal, parallax seletivo, oclusão real atrás de estruturas e 48 efeitos PixelFX exclusivos a 120 FPS (1% low de 105 FPS em combate).</p>
-<a class="link" href="https://github.com/fwbiodev7/darklight-requiem-game/tree/codex/depth-063-pilot-map08-20261221">Ver código da 0.6.3 no GitHub ↗</a></div>
-</section>
-
-<section class="wrap feature reveal">
-<div><div class="eyebrow">21 dez 2026 · 0.6.1 → 0.6.3</div>
-<h2>Combate limpo com <em>48 efeitos PixelFX</em></h2>
-<p>Os efeitos antigos de impacto, corte e faísca foram substituídos exclusivamente pelo PixelFX (MIT), com escala uniforme, profundidade por Y e pré-aquecimento para manter 120 FPS estáveis.</p>
-<p>A altura dos impactos foi calibrada ao ponto real de contato e o HUD foi reorganizado para leitura rápida em combate.</p>
-<a class="link" href="#jogar">Consultar versões para Windows ↓</a></div>
-<button type="button" class="shot" data-zoom data-caption="Mapa 08 · Véspera sob Eclipse · Depth Evolution 0.6.3"><img loading="lazy" src="assets/mapa08-depth-063.png" width="1280" height="720" alt="Fabius em Véspera sob Eclipse com névoa abissal e iluminação por patamar"><span>Véspera sob Eclipse<small>Depth Evolution · 0.6.3-pre</small></span></button>
-</section>
-
-<section id="universo" class="band"><div class="wrap feature reveal">
-<button type="button" class="shot" data-zoom data-caption="Nas ruas de Vespera · Gameplay"><img loading="lazy" src="assets/vespera-037.webp" alt="Nas ruas de Vespera"><span>Nas ruas de Vespera<small>Gameplay</small></span></button>
-<div><div class="eyebrow">O jogo</div><h2>Um eclipse.<br><em>Dois irmãos.</em></h2>
-<p>Quando a fronteira entre Vespera e o Véu se rompe, as sombras ganham forma. Na trilha dos Ecos, Fabius encontra sinais de Lucius, seu irmão.</p>
-<p>Alterne entre a katana e os punhos arcanos. Aprenda a ler os ataques, escolha quando aparar com runas e use as transformações para virar o combate.</p>
-<a class="link" href="#formas">Conhecer os irmãos ↓</a></div></div></section>
-
-<section class="wrap block reveal" id="interface">
-<div class="eyebrow">Galeria · Amplie as imagens</div><h2>Dentro do <em>jogo.</em></h2>
-<div class="gallery"><button type="button" class="shot" data-zoom data-caption="Arena de treinamento · Interface"><img loading="lazy" src="assets/arena-treinamento.webp" alt="Arena de treinamento"><span>Arena de treinamento<small>Interface</small></span></button>
-<button type="button" class="shot" data-zoom data-caption="Arsenal · Interface"><img loading="lazy" src="assets/arsenal-menu.webp" alt="Arsenal"><span>Arsenal<small>Interface</small></span></button>
-<button type="button" class="shot" data-zoom data-caption="Mapa · Interface"><img loading="lazy" src="assets/mapa-menu.webp" alt="Mapa"><span>Mapa<small>Interface</small></span></button>
-<button type="button" class="shot" data-zoom data-caption="Menu principal · Interface"><img loading="lazy" src="assets/menu-principal.webp" alt="Menu principal"><span>Menu principal<small>Interface</small></span></button>
-<button type="button" class="shot" data-zoom data-caption="Pausa · Interface"><img loading="lazy" src="assets/pausa-menu.webp" alt="Pausa"><span>Pausa<small>Interface</small></span></button>
-<button type="button" class="shot" data-zoom data-caption="Configurações · Interface"><img loading="lazy" src="assets/configuracoes-menu.webp" alt="Configurações"><span>Configurações<small>Interface</small></span></button></div></section>
-
-<section id="formas" class="band"><div class="wrap block reveal"><div class="eyebrow">Arquivo de personagens</div><h2>As faces do <em>Véu.</em></h2>
-<div class="portraits"><div id="fabius"><button type="button" class="shot" data-zoom data-caption="Fabius · Normal · Ruptura · Serafim Carmesim"><img loading="lazy" src="assets/fabius-formas-poster-20261119.avif" alt="Fabius"><span>Fabius<small>Normal · Ruptura · Serafim Carmesim</small></span></button></div>
-<div id="lucius"><button type="button" class="shot" data-zoom data-caption="Lucius · O irmão de Fabius · Arconte"><img loading="lazy" src="assets/lucius-formas-poster-20261119.avif" alt="Lucius"><span>Lucius<small>O irmão de Fabius · Arconte</small></span></button></div>
-<div id="viloes"><button type="button" class="shot" data-zoom data-caption="Antagonistas · Matriarca Rubra · Nero · Arconte"><img loading="lazy" src="assets/viloes-principais-20261119.avif" alt="Antagonistas"><span>Antagonistas<small>Matriarca Rubra · Nero · Arconte</small></span></button></div></div>
-<details><summary>Ver arte conceitual do duelo dos irmãos e tributo Doomsday</summary>
-<button type="button" class="shot" data-zoom data-caption="Fabius e Lucius · Arte conceitual"><img loading="lazy" src="assets/duelo-irmaos.webp" alt="Fabius e Lucius"><span>Fabius e Lucius<small>Arte conceitual</small></span></button>
-<button type="button" class="shot" data-zoom data-caption="Fabius e Lady · Cosplay para Doomsday"><img loading="lazy" src="assets/fabius-lady-doomsday.webp" width="1536" height="1024" alt="Fabius e Lady em seus cosplays para Doomsday"><span>Fabius e Lady<small>Arte especial · Doomsday</small></span></button>
-</details>
+<section class="section story" id="historia">
+<div class="wrap"><div class="section-head"><div><p class="kicker" data-en="THE STORY">A HISTÓRIA</p><h2 data-en="Blood binds. Fate divides.">O sangue une.<br><em>O destino separa.</em></h2></div><p data-en="Fabius and Lucius are at the heart of a campaign across a world scarred by the veil. Every confrontation brings them closer to the truth.">Fabius e Lucius estão no centro de uma campanha por um mundo marcado pelo véu. Cada confronto os aproxima da verdade.</p></div>
+<div class="brothers"><article class="character fabius"><img src="assets/fabius-normal-canonico.webp" alt="Arte oficial de Fabius" loading="lazy"><div><p class="kicker" data-en="THE PROTAGONIST">O PROTAGONISTA</p><h3>Fabius</h3><p data-en="Between katana and abyssal gauntlets, the warrior learns to wield powers far beyond his blade.">Entre a katana e os punhos abissais, o guerreiro aprende a dominar poderes que vão além da lâmina.</p></div></article><article class="character lucius"><img src="assets/lucius-arconte-site.webp" alt="Arte oficial de Lucius na forma Arconte" loading="lazy"><div><p class="kicker" data-en="THE OTHER BROTHER">O OUTRO IRMÃO</p><h3>Lucius</h3><p data-en="His path leads to the Archon. A power that places the bond between brothers at the center of the conflict.">Seu caminho leva ao Arconte. Um poder que coloca o laço entre os irmãos no centro do conflito.</p></div></article></div>
 </div></section>
-
-<section class="wrap block reveal" id="mundo"><div class="eyebrow">Atlas de Vespera</div><h2>Para além das <em>ruínas.</em></h2>
-<div class="gallery"><button type="button" class="shot" data-zoom data-caption="Pátio de pedra · Cenário 01"><img loading="lazy" src="assets/map1.png" alt="Pátio de pedra"><span>Pátio de pedra<small>Cenário 01</small></span></button>
-<button type="button" class="shot" data-zoom data-caption="Santuário rubro · Cenário 02"><img loading="lazy" src="assets/map2.png" alt="Santuário rubro"><span>Santuário rubro<small>Cenário 02</small></span></button>
-<button type="button" class="shot" data-zoom data-caption="Galerias em chamas · Cenário 03"><img loading="lazy" src="assets/map3.png" alt="Galerias em chamas"><span>Galerias em chamas<small>Cenário 03</small></span></button>
-<button type="button" class="shot" data-zoom data-caption="Salão violeta · Cenário 04"><img loading="lazy" src="assets/map4.png" alt="Salão violeta"><span>Salão violeta<small>Cenário 04</small></span></button>
-<button type="button" class="shot" data-zoom data-caption="Bosque gelado · Cenário 05"><img loading="lazy" src="assets/map5.png" alt="Bosque gelado"><span>Bosque gelado<small>Cenário 05</small></span></button>
-<button type="button" class="shot" data-zoom data-caption="Câmara astral · Cenário 06"><img loading="lazy" src="assets/map6.png" alt="Câmara astral"><span>Câmara astral<small>Cenário 06</small></span></button></div></section>
-
-<section class="band" id="jogar"><div class="wrap block reveal">
-<div class="dl-card">
-<div class="dl-grid">
-<div>
-<div class="eyebrow pill"><i></i>Pré-oficial · 0.6.6.6-pre</div>
-<h2>Escolha sua <em>plataforma.</em></h2>
-<div class="platform-grid">
-  <section class="platform-card" id="windows">
-    <h3>Windows x64</h3>
-    <p>Direct3D 11 · 3,07 GB<br>Baixe as duas partes na mesma pasta.</p>
-    <div class="package-links">
-      <a class="cta" href="https://github.com/fwbiodev7/darklight-requiem-game/releases/download/v0.6.6.6-pre/Darklight-Severance-0.6.6.6-pre-Windows-x64.zip.001">Parte 1 · 1,60 GB ↓</a>
-      <a class="cta" href="https://github.com/fwbiodev7/darklight-requiem-game/releases/download/v0.6.6.6-pre/Darklight-Severance-0.6.6.6-pre-Windows-x64.zip.002">Parte 2 · 1,47 GB ↓</a>
-    </div>
-    <p>Abra o arquivo .001 com 7-Zip, extraia a pasta e execute <strong>Jogar-Severance-0666.cmd</strong>. A segunda parte será lida automaticamente.</p>
-    <a class="link" href="https://github.com/fwbiodev7/darklight-requiem-game/releases/download/v0.6.6.6-pre/SHA256SUMS.txt">Hashes das duas partes ↓</a>
-    <button type="button" class="copy-hash" data-hash="97288f180b178e7375fcc8af2714055764b57c073013c985b56b5099c04085aa">Copiar SHA-256 do ZIP reunido</button>
-  </section>
-  <section class="platform-card" id="android">
-    <h3>Android ARM64</h3>
-    <p>Android 8 ou superior · 816,6 MB<br>Um único APK · versão interna 111</p>
-    <div class="package-links">
-      <a class="cta" href="https://github.com/fwbiodev7/darklight-requiem-game/releases/download/v0.6.6.6-pre/Darklight-Severance-0.6.6.6-pre.apk">Baixar APK ↓</a>
-    </div>
-    <p>Abra o APK no celular. Se já tiver a versão anterior, escolha <strong>Atualizar</strong> e mantenha os dados do aplicativo.</p>
-    <p>Assinatura v2 verificada. Teste em aparelho físico pendente.</p>
-    <a class="link" href="https://github.com/fwbiodev7/darklight-requiem-game/releases/download/v0.6.6.6-pre/SHA256-Android.txt">Hash do APK ↓</a>
-    <button type="button" class="copy-hash" data-hash="33a8fca7eff96ce7f3605fbca886f99b275eb043003fca5e3e860d04e1f1658a">Copiar SHA-256 do APK</button>
-  </section>
-</div>
-<p class="continuity-note"><strong>Identidade oficial:</strong> Darklight: Severance (anteriormente Darklight: Requiem). Migração automática e idempotente de saves, conquistas, relíquias, skins e Legados Divinos aprovada (2/2 testes em EditMode).</p>
-<div class="downloads">
-<a class="cta" href="https://github.com/fwbiodev7/darklight-requiem-game/releases"><span>Consultar versões publicadas <small>Histórico completo no GitHub</small></span><b aria-hidden="true">↗</b></a>
-<a class="cta ghost" href="https://github.com/fwbiodev7/darklight-requiem-game/tree/main"><span>Código no GitHub <small>Branch main</small></span><b aria-hidden="true">↗</b></a>
-</div>
-<div class="dl-note">Versões anteriores para Windows</div>
-<div class="download-info">
-<a class="link" href="https://github.com/fwbiodev7/darklight-requiem-game/releases/download/v0.4.2-pre/Darklight-Requiem-0.4.2-Windows-x64.zip.001">Legado 0.4.2 Parte 1 (1,61 GB) ↓</a>
-<a class="link" href="https://github.com/fwbiodev7/darklight-requiem-game/releases/download/v0.4.2-pre/Darklight-Requiem-0.4.2-Windows-x64.zip.002">Legado 0.4.2 Parte 2 (1,28 GB) ↓</a>
-<a class="link" href="https://github.com/fwbiodev7/darklight-requiem-game/releases/download/v0.4.2-pre/SHA256SUMS.txt">SHA-256 (0.4.2) ↓</a>
-</div>
-</div>
-<aside class="req-box" aria-label="Requisitos e informações da build">
-<h3>Requisitos para PC</h3>
-<dl>
-  <dt>Versão</dt><dd>0.6.6.6-pre</dd>
-  <dt>Plataforma</dt><dd>Windows 10/11 (x64)</dd>
-  <dt>API Gráfica</dt><dd>Direct3D 11</dd>
-  <dt>Engine</dt><dd>Unity 6000.6 / URP 2D</dd>
-  <dt>Resolução-alvo</dt><dd>1920 × 1080 · 120 FPS</dd>
-  <dt>GPU de ref.</dt><dd>RTX 3050 6 GB</dd>
-  <dt>Espaço livre</dt><dd>7 GB para extrair</dd>
-  <dt>Pacote</dt><dd>ZIP em duas partes</dd>
-  <dt>Download</dt><dd>3,07 GB</dd>
-  <dt>Áudio</dt><dd>101 SFX CC0-1.0</dd>
-</dl>
-</aside>
-</div>
-<details id="roadmap"><summary>Histórico anterior e arte Gothic Eclipse 2.0</summary>
-<p>Na 0.4.2, o rastro das lâminas passou a seguir o arco desenhado em cada quadro. Na 0.4.1, o Deus das Linhas Temporais ganhou 64 quadros de ataque leve e o menu passou a refletir o progresso da campanha.</p>
-<div id="gothic-eclipse-2"><button type="button" class="shot" data-zoom data-caption="Gothic Eclipse 2.0 · Arte promocional · Novembro de 2026"><img loading="lazy" src="assets/gothic-eclipse-2-20261120.avif" alt="Gothic Eclipse 2.0"><span>Gothic Eclipse 2.0<small>Arte promocional · Novembro de 2026</small></span></button></div>
-<a class="link" href="https://github.com/fwbiodev7/darklight-requiem-game/releases/tag/v0.4.2-pre">Notas da 0.4.2 ↗</a>
-</details>
-</div>
-</div></section>
-<section id="imprensa" class="wrap kit-section" aria-label="Branding Kit 1.0 para imprensa e comunidade">
-  <div class="eyebrow">Imprensa &amp; Comunidade · Branding Kit 1.0</div>
-  <h2>Identidade <em>Darklight: Severance</em></h2>
-  <div class="kit-controls" role="group" aria-label="Alternar variação de marca">
-    <button type="button" class="kit-btn active" data-kit="main" aria-pressed="true">Logo principal</button>
-    <button type="button" class="kit-btn" data-kit="compact" aria-pressed="false">Wordmark compacto</button>
-    <button type="button" class="kit-btn" data-kit="emblem" aria-pressed="false">Emblema</button>
-    <button type="button" class="kit-btn" data-kit="white" aria-pressed="false">Mono branco</button>
-    <button type="button" class="kit-btn" data-kit="black" aria-pressed="false">Mono preto</button>
-  </div>
-  <div id="kit-preview-wrap" class="kit-preview">
-    <img id="kit-preview-img" class="px-art" loading="lazy" src="assets/darklight-logo-pixel.png" alt="Logo principal Darklight: Severance">
-  </div>
+<section class="section wrap" id="combate"><div class="section-head"><div><p class="kicker" data-en="COMBAT">COMBATE</p><h2 data-en="Every strike matters.">Cada golpe.<br><em>Uma decisão.</em></h2></div><p data-en="Light and heavy combos, dodges, defense and counterattacks. Wield two distinct weapons in eight directions.">Combos leves e pesados, esquiva, defesa e contra-ataque. Domine duas armas distintas em oito direções.</p></div>
+<div class="combat-grid"><button class="image-shot combat-shot" data-zoom="assets/combate-063.png" data-caption="Gameplay real · Combate" type="button"><img src="assets/combate-063.png" alt="Captura real de combate" loading="lazy"><span data-en="Actual gameplay · Expand ↗">Gameplay real · Ampliar ↗</span></button><div class="weapons"><article><img src="assets/katana-aprovada.webp" alt="Katana oficial" loading="lazy"><div><h3>Katana</h3><p data-en="Precision, speed and reach.">Precisão, velocidade e alcance.</p></div></article><article><img src="assets/punhos-grevas-aprovados.webp" alt="Punhos e grevas abissais" loading="lazy"><div><h3 data-en="Abyssal gauntlets">Punhos Abissais</h3><p data-en="Close-range impacts and direct pressure.">Impacto e pressão a curta distância.</p></div></article></div></div>
 </section>
+<section class="section legacies" id="legados"><div class="wrap"><div class="section-head"><div><p class="kicker" data-en="FORMS & DIVINE LEGACIES">FORMAS E LEGADOS DIVINOS</p><h2 data-en="Power beyond the blade.">Poder além<br><em>da lâmina.</em></h2></div><p data-en="Discover the identities of Fabius and Lucius, from their transformations to the divine legacies.">Conheça as identidades de Fabius e Lucius, das transformações aos legados divinos.</p></div>
+<div class="legacy-layout"><div class="legacy-tabs" role="group" aria-label="Formas">
+<button class="legacy-tab active" type="button" data-form="ruptura" aria-pressed="true"><span>01</span><b data-en="Rupture">Ruptura</b><i>›</i></button>
+<button class="legacy-tab" type="button" data-form="serafim" aria-pressed="false"><span>02</span><b data-en="Crimson Seraph">Serafim Carmesim</b><i>›</i></button>
+<button class="legacy-tab" type="button" data-form="temporal" aria-pressed="false"><span>03</span><b data-en="God of Timelines">Deus das Linhas Temporais</b><i>›</i></button>
+<button class="legacy-tab" type="button" data-form="trovoada" aria-pressed="false"><span>04</span><b data-en="God of Thunder">Deus da Trovoada</b><i>›</i></button>
+<button class="legacy-tab" type="button" data-form="arconte" aria-pressed="false"><span>05</span><b data-en="Archon">Arconte</b><i>›</i></button></div>
+<article class="legacy-display" data-tone="red"><img id="legacy-img" src="assets/fabius-ruptura-limpo.webp" alt="Fabius — Ruptura" loading="lazy"><div class="legacy-copy"><span id="legacy-kind" class="kicker">FABIUS · FORMA</span><h3 id="legacy-title">Ruptura</h3><p id="legacy-description">O poder da ruptura irrompe em uma nova identidade de combate.</p><span id="legacy-evidence" class="micro">Arte oficial do personagem</span></div></article></div></div></section>
+<section class="section wrap" id="mundo"><div class="section-head"><div><p class="kicker" data-en="ATLAS OF SEVERANCE">ATLAS DE SEVERANCE</p><h2 data-en="Beyond the frozen valley.">Além do<br><em>vale congelado.</em></h2></div><p data-en="Explore real captures from the winter prologue and eight locations in the campaign.">Explore capturas reais do prólogo de inverno e de oito locais da campanha.</p></div>
+<div class="atlas"><button id="atlas-shot" class="image-shot atlas-main" data-zoom="assets/vale-de-inverno.png" type="button"><img id="atlas-image" src="assets/vale-de-inverno.png" alt="Prólogo de Inverno" loading="lazy"><span id="atlas-caption">Prólogo de Inverno · Gameplay real ↗</span></button><div class="atlas-list" aria-label="Escolher local" role="group">
+<button class="atlas-tab active" data-map="winter" aria-pressed="true" type="button"><span>00</span><b data-en="Winter Prologue">Prólogo de Inverno</b></button>
+<button class="atlas-tab" data-map="1" aria-pressed="false" type="button"><span>01</span><b data-en="Stone Courtyard">Pátio de Pedra</b></button>
+<button class="atlas-tab" data-map="2" aria-pressed="false" type="button"><span>02</span><b data-en="Crimson Sanctuary">Santuário Rubro</b></button>
+<button class="atlas-tab" data-map="3" aria-pressed="false" type="button"><span>03</span><b data-en="Burning Galleries">Galerias em Chamas</b></button>
+<button class="atlas-tab" data-map="4" aria-pressed="false" type="button"><span>04</span><b data-en="Violet Hall">Salão Violeta</b></button>
+<button class="atlas-tab" data-map="5" aria-pressed="false" type="button"><span>05</span><b data-en="Frozen Woods">Bosque Gelado</b></button>
+<button class="atlas-tab" data-map="6" aria-pressed="false" type="button"><span>06</span><b data-en="Astral Chamber">Câmara Astral</b></button>
+<button class="atlas-tab" data-map="7" aria-pressed="false" type="button"><span>07</span><b data-en="Chapter 07">Capítulo 07</b></button>
+<button class="atlas-tab" data-map="8" aria-pressed="false" type="button"><span>08</span><b data-en="Vespera under Eclipse">Véspera sob Eclipse</b></button>
+</div></div></section>
+<section class="section comparison" id="ruptura"><div class="wrap"><div class="section-head"><div><p class="kicker" data-en="VISUAL EVOLUTION">EVOLUÇÃO VISUAL</p><h2 data-en="The rift between versions.">A fenda<br><em>entre versões.</em></h2></div><p data-en="Drag the blade to compare real Unity captures. Choose an evolution below.">Arraste a lâmina para comparar capturas reais da Unity. Escolha uma evolução abaixo.</p></div>
+<div class="compare-modes" role="group" aria-label="Comparações"><button data-mode="thunder" class="active" type="button" aria-pressed="true" data-en="Thunder 1.0 × 2.0">Trovoada 1.0 × 2.0</button><button data-mode="lights" type="button" aria-pressed="false" data-en="Lights off × on">Luzes off × on</button><button data-mode="hud" type="button" aria-pressed="false" data-en="Mobile HUD 107 × 108">HUD Mobile 107 × 108</button></div>
+<div class="compare-stage" style="--cut:50%"><img class="compare-before" src="assets/divine066/before-east.gif" alt="Captura anterior" loading="lazy"><img class="compare-after" src="assets/divine066/after-east-lights-on.gif" alt="Captura posterior" loading="lazy"><div class="compare-line" aria-hidden="true"></div><span class="compare-handle" aria-hidden="true">‹ ›</span><span id="before-label" class="compare-label left">Divine 1.0</span><span id="after-label" class="compare-label right">Trovoada 2.0</span><input id="compare-range" type="range" min="9" max="91" value="50" aria-label="Posição da lâmina"></div>
+<div class="compare-foot"><span data-en="Mouse, touch or keyboard arrows">Mouse, toque ou setas do teclado</span><a href="divine066.html" data-en="Technical breakdown ↗">Detalhes técnicos ↗</a></div>
+<a class="archive-link" href="evolution.html"><span><b data-en="Evolution archive">Arquivo de evolução</b><small data-en="Previous versions, visual upgrades and development history.">Versões anteriores, melhorias visuais e história do desenvolvimento.</small></span><strong>↗</strong></a></div></section>
+<section class="section download" id="jogar"><div class="wrap"><div class="section-head"><div><p class="kicker"><span class="status-dot"></span> 0.6.6.6-pre</p><h2 data-en="Enter Severance.">Entre em<br><em>Severance.</em></h2></div><p data-en="Choose your platform. Current pre-release build for Windows and Android.">Escolha sua plataforma. Build pré-oficial atual para Windows e Android.</p></div>
+<div class="platforms"><article id="windows"><p class="kicker">PC · x64</p><h3>Windows</h3><p>3,07 GB · Direct3D 11</p><div class="actions"><a class="button primary" href="https://github.com/fwbiodev7/darklight-requiem-game/releases/download/v0.6.6.6-pre/Darklight-Severance-0.6.6.6-pre-Windows-x64.zip.001" data-en="Part 1 · 1.60 GB ↓">Parte 1 · 1,60 GB ↓</a><a class="button outline" href="https://github.com/fwbiodev7/darklight-requiem-game/releases/download/v0.6.6.6-pre/Darklight-Severance-0.6.6.6-pre-Windows-x64.zip.002" data-en="Part 2 · 1.47 GB ↓">Parte 2 · 1,47 GB ↓</a></div><p class="install" data-en="Download both parts to the same folder. Open .001 with 7-Zip, extract and run Jogar-Severance-0666.cmd.">Baixe as duas partes na mesma pasta. Abra .001 no 7-Zip, extraia e execute Jogar-Severance-0666.cmd.</p><div class="integrity"><a href="https://github.com/fwbiodev7/darklight-requiem-game/releases/download/v0.6.6.6-pre/SHA256SUMS.txt" data-en="SHA-256 files ↗">Hashes SHA-256 ↗</a><button data-hash="97288f180b178e7375fcc8af2714055764b57c073013c985b56b5099c04085aa" data-en="Copy assembled ZIP hash">Copiar hash do ZIP reunido</button></div></article>
+<article id="android"><p class="kicker">MOBILE · ARM64</p><h3>Android</h3><p>816,6 MB · Android 8+ · v111</p><div class="actions"><a class="button primary" href="https://github.com/fwbiodev7/darklight-requiem-game/releases/download/v0.6.6.6-pre/Darklight-Severance-0.6.6.6-pre.apk" data-en="Download APK ↓">Baixar APK ↓</a></div><p class="install" data-en="Open the APK and choose Update if already installed. Signature v2 verified; physical device testing pending.">Abra o APK e escolha Atualizar se já tiver instalado. Assinatura v2 verificada; teste em aparelho físico pendente.</p><div class="integrity"><a href="https://github.com/fwbiodev7/darklight-requiem-game/releases/download/v0.6.6.6-pre/SHA256-Android.txt" data-en="SHA-256 file ↗">Hash SHA-256 ↗</a><button data-hash="33a8fca7eff96ce7f3605fbca886f99b275eb043003fca5e3e860d04e1f1658a" data-en="Copy APK hash">Copiar hash do APK</button></div></article></div>
+<details class="requirements"><summary data-en="PC requirements and technical information">Requisitos de PC e informações técnicas</summary><dl><dt data-en="Platform">Plataforma</dt><dd>Windows 10/11 x64</dd><dt>Engine</dt><dd>Unity 6000.6 / URP 2D</dd><dt data-en="Graphics API">API gráfica</dt><dd>Direct3D 11</dd><dt data-en="Target">Alvo</dt><dd>1920 × 1080 · 120 FPS</dd><dt data-en="Reference GPU">GPU de referência</dt><dd>RTX 3050 6 GB</dd><dt data-en="Free space to extract">Espaço livre para extrair</dt><dd>7 GB</dd></dl></details>
+<p class="micro" data-en="Formerly Darklight: Requiem. Automatic save migration was validated in EditMode (2/2 tests).">Anteriormente Darklight: Requiem. Migração automática de saves validada em EditMode (2/2 testes).</p>
+<a class="text-link" href="https://github.com/fwbiodev7/darklight-requiem-game/releases" data-en="All published releases ↗">Todas as versões publicadas ↗</a></div></section>
+<section class="section wrap" id="imprensa"><div class="section-head"><div><p class="kicker" data-en="PRESS & COMMUNITY">IMPRENSA E COMUNIDADE</p><h2 data-en="Press kit.">Press kit.</h2></div><p data-en="Official materials for journalists, creators and festival curators.">Materiais oficiais para imprensa, criadores de conteúdo e curadores de festivais.</p></div><div class="press-grid"><div class="press-art"><img src="assets/darklight-logo-pixel.png" alt="Logo oficial DARKLIGHT: SEVERANCE" loading="lazy"></div><div><h3>DARKLIGHT: SEVERANCE</h3><p data-en="An indie dark fantasy pixel-art action RPG about two brothers separated by fate, set in a world of ruined sanctuaries and divine powers.">Um RPG de ação indie de fantasia sombria em pixel art sobre dois irmãos separados pelo destino, em um mundo de santuários em ruínas e poderes divinos.</p><dl class="press-facts"><dt data-en="Genre">Gênero</dt><dd data-en="2D action RPG · Dark fantasy">RPG de ação 2D · Fantasia sombria</dd><dt data-en="Platforms">Plataformas</dt><dd>Windows / Android</dd><dt data-en="Status">Estado</dt><dd data-en="Pre-release · 0.6.6.6-pre">Pré-oficial · 0.6.6.6-pre</dd></dl><div class="press-links"><a href="assets/darklight-logo-pixel.png" download data-en="Official logo ↓">Logo oficial ↓</a><a href="assets/logo-mono-white.png" download data-en="Monochrome logo ↓">Logo monocromático ↓</a><a href="assets/severance-emblem.png" download data-en="Emblem ↓">Emblema ↓</a><a href="assets/vespera.webp" download data-en="Vespera artwork ↓">Arte de Vespera ↓</a><a href="assets/combate-063.png" download data-en="Gameplay capture ↓">Captura de gameplay ↓</a><a href="assets/severance-reveal.mp4" download data-en="Trailer ↓">Trailer ↓</a></div></div></div></section>
 </main>
-<footer class="wrap"><span>© 2026 DARKLIGHT: SEVERANCE (ex-Requiem)</span><a href="https://github.com/fwbiodev7/darklight-requiem-game">GitHub ↗</a><a href="https://github.com/fwbiodev7/darklight-requiem-game/releases">Releases ↗</a><a href="#inicio">Início ↑</a></footer>
-<dialog id="lightbox" aria-labelledby="lightbox-title"><div><strong id="lightbox-title"></strong><button id="lightbox-close" aria-label="Fechar imagem">Fechar ✕</button></div><img id="lightbox-image" alt=""></dialog>
-</body></html>
+<footer><div class="wrap footer-inner"><a href="#inicio"><img src="assets/darklight-wordmark-compact.png" alt="Darklight: Severance" width="870" height="308"></a><span>© 2026 DARKLIGHT: SEVERANCE</span><div><a href="https://github.com/fwbiodev7/darklight-requiem-game">GitHub ↗</a><a href="evolution.html" data-en="Archive">Arquivo</a><a href="#inicio" data-en="Back to top ↑">Topo ↑</a></div></div></footer>
+<dialog id="lightbox"><button id="close-lightbox" type="button" aria-label="Fechar">×</button><img alt=""><p id="lightbox-caption"></p></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

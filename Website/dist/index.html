@@ -19,9 +19,9 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css?v=0666-severance">
-<link rel="stylesheet" href="severance.css?v=2.2-menu-hero">
+<link rel="stylesheet" href="severance.css?v=0666-cinema">
 <script src="app.js?v=0666-severance" defer></script>
-<script src="severance.js?v=2.1-polish" defer></script>
+<script src="severance.js?v=0666-cinema" defer></script>
 </head>
 <body>
 <div class="rift-progress" aria-hidden="true"><i></i></div>
@@ -29,7 +29,7 @@
 <header><div class="wrap bar">
 <a href="#inicio" class="brand"><img class="px-art" src="assets/darklight-wordmark-compact.png" width="220" height="78" alt="Darklight: Severance"></a>
 <button id="menu-toggle" aria-expanded="false" aria-controls="nav">Menu ☰</button>
-<nav id="nav"><a href="#ruptura">Comparador</a><a href="#formas-vivas">Formas</a><a href="#noticias">Evolução</a><a href="#jogar">Downloads</a><a href="#imprensa">Imprensa</a></nav>
+<nav id="nav"><a href="#trailer">Trailer</a><a href="#ruptura">Comparador</a><a href="#formas-vivas">Formas</a><a href="#noticias">Evolução</a><a href="#jogar">Downloads</a><a href="#imprensa">Imprensa</a></nav>
 <a class="release" href="#jogar">Downloads ↓</a>
 </div></header>
 <main id="conteudo">
@@ -45,11 +45,23 @@
   <p class="sev-hero-lead">O frio avança. Para chegar a Vespera, Fabius precisa atravessar o vale congelado e descobrir o que separou os dois irmãos.</p>
   <div class="sev-actions">
     <a class="cta" href="#jogar">Baixar 0.6.6.6-pre <b>↓</b></a>
-    <a class="cta ghost" href="#ruptura">Arrastar a lâmina ↘</a>
+    <a class="cta ghost" href="#trailer">Assistir ao trailer ▷</a>
     <button type="button" id="sev-audio-toggle" class="sev-audio-btn" aria-pressed="false">Vento do vale · desligado</button>
     <audio id="sev-ambient-audio" src="assets/vento-do-vale.wav" loop preload="none"></audio>
   </div>
 </div>
+</section>
+
+<section id="trailer" class="wrap film-sev" aria-labelledby="film-title">
+  <div class="eyebrow">Trailer oficial · 60 segundos</div>
+  <h2 id="film-title">Dois irmãos. <em>Um destino partido.</em></h2>
+  <figure>
+    <video id="severance-film" controls playsinline preload="none" width="1920" height="1080" poster="assets/severance-reveal.png" aria-label="Trailer de Darklight: Severance com legendas em português">
+      <source src="assets/severance-reveal.mp4" type="video/mp4">
+      <a href="assets/severance-reveal.mp4">Abrir o trailer em MP4</a>
+    </video>
+    <figcaption><span>Trilha original · <em>Fate of Brothers</em></span><a href="assets/severance-reveal.mp4" target="_blank" rel="noopener">Abrir em nova aba ↗</a></figcaption>
+  </figure>
 </section>
 
 <section id="ruptura" class="wrap blade-section" aria-label="Comparador diagonal A Fenda da Ruptura">

@@ -163,6 +163,15 @@
   // 4. Optional game ambient audio (NO autoplay)
   const audioBtn = document.getElementById("sev-audio-toggle");
   const audioEl = document.getElementById("sev-ambient-audio");
+  const film = document.getElementById("severance-film");
+  if (film && audioEl && audioBtn) {
+    film.addEventListener("play", () => {
+      audioEl.pause();
+      audioBtn.setAttribute("aria-pressed", "false");
+      audioBtn.textContent = "Vento do vale · desligado";
+    });
+    audioEl.addEventListener("play", () => film.pause());
+  }
   if (audioBtn && audioEl) {
     audioEl.volume = 0.28;
     audioBtn.addEventListener("click", async () => {

@@ -170,14 +170,14 @@
         try {
           await audioEl.play();
           audioBtn.setAttribute("aria-pressed", "true");
-          audioBtn.textContent = "Chuva de Vespera: Ligada";
+          audioBtn.textContent = "Vento do vale · ligado";
         } catch {
           audioBtn.textContent = "Áudio indisponível";
         }
       } else {
         audioEl.pause();
         audioBtn.setAttribute("aria-pressed", "false");
-        audioBtn.textContent = "Chuva de Vespera: Desligada";
+        audioBtn.textContent = "Vento do vale · desligado";
       }
     });
   }

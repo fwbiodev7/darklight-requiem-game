@@ -423,3 +423,13 @@
   #rift-canvas { display: none; }
   .rift-progress > i { transition: none; }
 }
+
+#jogar .dl-grid { grid-template-columns: minmax(0, 1.7fr) minmax(250px, 1fr); }
+#jogar .platform-card, #jogar .dl-grid > div { min-width: 0; overflow-wrap: anywhere; }
+#jogar .downloads .cta { flex: 1 1 215px; min-width: 0; }
+@media (max-width: 960px) {
+  #jogar .dl-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 680px) {
+  #jogar .platform-grid { grid-template-columns: minmax(0, 1fr); }
+}

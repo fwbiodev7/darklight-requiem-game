@@ -12,7 +12,7 @@
 
 *Atravesse o Véu e enfrente seu irmão nas ruínas de Vespera.*
 
-[![Status](https://img.shields.io/badge/Vers%C3%A3o-Pr%C3%A9--Oficial%200.6.6.1--pre%20%E2%80%A2%20Branding%201.0-2bb89c?style=flat-square)](https://github.com/fwbiodev7/darklight-requiem-game/releases)
+[![Status](https://img.shields.io/badge/Vers%C3%A3o-Pr%C3%A9--Oficial%200.6.6.6--pre%20Windows-2bb89c?style=flat-square)](https://github.com/fwbiodev7/darklight-requiem-game/releases)
 [![Engine](https://img.shields.io/badge/Unity-6000.6%20URP%202D-1f2937?style=flat-square&logo=unity)](https://unity.com/)
 [![Normal Maps](https://img.shields.io/badge/Normal%20Maps-294%20BC5%20%28-75%25%20VRAM%29-16a34a?style=flat-square)](Docs/GOTHIC_ECLIPSE_HD_20_RESEARCH.md)
 [![PixelFX](https://img.shields.io/badge/PixelFX-48%20efeitos%20MIT-7c3aed?style=flat-square)](Docs/Darklight/ThirdParty/PixelFX-MIT.txt)
@@ -22,9 +22,13 @@
 
 ---
 
-## Pré-Oficial 0.6.6 — Divine & Mobile Evolution
+## Windows x64 · 0.6.6.6-pre
 
-Versão em validação. Deus da Trovoada e Deus das Linhas Temporais preservam a identidade de Fabius; a interface touch reúne movimento, mira, combate, menus e safe area. O polimento elétrico da 0.6.6 possui um comparador preparado para novas capturas reais.
+[Parte 1 · 1,60 GB](https://github.com/fwbiodev7/darklight-requiem-game/releases/download/v0.6.6.6-pre/Darklight-Severance-0.6.6.6-pre-Windows-x64.zip.001) · [Parte 2 · 1,47 GB](https://github.com/fwbiodev7/darklight-requiem-game/releases/download/v0.6.6.6-pre/Darklight-Severance-0.6.6.6-pre-Windows-x64.zip.002) · [SHA-256](https://github.com/fwbiodev7/darklight-requiem-game/releases/download/v0.6.6.6-pre/SHA256SUMS.txt) · [Release](https://github.com/fwbiodev7/darklight-requiem-game/releases/tag/v0.6.6.6-pre)
+
+Salve as duas partes juntas. Abra a extensão .001 no 7-Zip, extraia a pasta e execute `Jogar-Severance-0666.cmd`. Reserve 7 GB para baixar e extrair o jogo.
+
+O novo jogo começa no Prólogo de Inverno. Encontre os três selos e procure calor junto aos braseiros para abrir o portão de Vespera. A versão inclui oito cinematográficas e os dez capítulos da campanha. Esta publicação é para Windows.
 
 [Comparador e galeria local](Website/dist/divine066.html) · [Website preparado](Website/dist/index.html)
 

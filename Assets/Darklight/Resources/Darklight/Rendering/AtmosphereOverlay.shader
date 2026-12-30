@@ -33,6 +33,7 @@ Shader "Darklight/AtmosphereOverlay"
         struct V { float4 vertex:SV_POSITION; float2 uv:TEXCOORD0; float2 world:TEXCOORD1; fixed4 color:COLOR; };
         sampler2D _MainTex,_LutTexA,_LutTexB; float4 _MainTex_TexelSize;
         float4 _Relief; float _DropDensity; float _AshProp; float4 _SkyView; float _RainVeil; float _Mirror,_FootY,_DLSurfaceLevel; float4 _DLWetLamp, _DLWetTint, _DLWetLamp2, _DLWetTint2;
+        float _DLVideoFogOff,_DLVideoShaftsOff,_DLVideoReflectionsOff;
         float _GroundFilter,_Strength,_Wetness,_LampReflection,_SurfaceClock,_ClimatePalette; fixed4 _FilterColor;
         float _LutContribA,_LutContribB,_LutTransition,_LutSaturation,_LutContrast,_LutExposureEV;
         float3 SampleLutStrip(sampler2D lut, float3 c) {
@@ -106,10 +107,11 @@ Shader "Darklight/AtmosphereOverlay"
                 veil+=.044*(1-smoothstep(.01,.084,abs(uv.y-.66-.047*sin(drift*.72+time*.34))));
                 float rain=rainLine(v.world,time,3.14)*.42+rainLine(v.world*1.48,time*1.22,9.8)*.21;
                 float focus=smoothstep(.06,.27,length((uv-.5)*float2(1.6,1)));
-                float amount=(shafts*.76+veil*mist*mist*.28+rain*_DropDensity*(.5+.72*focus))*_DLSurfaceLevel;
+                float amount=(shafts*.76*(1-_DLVideoShaftsOff)+veil*mist*mist*.28*(1-_DLVideoFogOff)+rain*_DropDensity*(.5+.72*focus))*_DLSurfaceLevel;
                 return float4(.31,.54,.87,saturate(amount));
             }
             if(_Mirror>.5) {
+                if(_DLVideoReflectionsOff>.5) return 0;
                 // The south stair flight breaks the wet surface of the landing.
                 float2 steps=abs(v.world-float2(0,-23.48));
                 float risers=(1-smoothstep(3.86,4.12,steps.x))*(1-smoothstep(1.10,1.22,steps.y));
@@ -222,10 +224,11 @@ Shader "Darklight/AtmosphereOverlay"
                     float amber=saturate(1-length(dl*float2(.43,.36)));
                     lamp+=float3(.9,.31,.045)*amber*amber*(.08+.42*chip+.1*ridge);
                     c.rgb*=1-.40*cavity*_DLSurfaceLevel;
-                    c.rgb+=floor((sky*.57+lamp*2.5+float3(.1,.2,.35)*(water*ring*_DropDensity+.035*shafts))*48+.5)/48*stone*_Wetness*_DLSurfaceLevel;
+                    c.rgb+=floor((sky*.57+lamp*2.5+float3(.1,.2,.35)*(water*ring*_DropDensity+.035*shafts*(1-_DLVideoShaftsOff)))*48+.5)/48*stone*_Wetness*_DLSurfaceLevel;
                 }
                 c.a*=_Strength*(1-emissive*.88);
             } else if (_LampReflection>.5) {
+                if(_DLVideoReflectionsOff>.5) return 0;
                 float2 pixel=floor(v.world*48)/48;
                 float stripe=sin(pixel.y*43+1.9*sin(pixel.x*4+_SurfaceClock*.6));
                 c.a*=lerp(.09,.95,smoothstep(.38,.98,stripe));

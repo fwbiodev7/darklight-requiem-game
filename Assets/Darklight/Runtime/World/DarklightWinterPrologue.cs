@@ -21,7 +21,7 @@ namespace Darklight
   readonly Light2D[] lamps=new Light2D[6];
   Sprite farFlake,midFlake,nearFlake,streakSprite,shadowSprite;
   Vector2[] route,lift,winch;Vector2 valid,lastStep,lastPos;int cursor,puffCursor,stepIndex,lastAttack=-1;
-  float clock,nextSnowfall,nextMetal,nextStepSound,prevSpeed;bool dodging,halted,wasMoving;
+  float clock,nextSnowfall,nextMetal,nextStepSound,prevSpeed,warmth=100f;bool dodging,halted,wasMoving;
   AudioSource gust,steps,metal;AudioClip[] stepClips;
   readonly List<AudioSource> pausedSources=new();TodayCampaignSoundDesign oldSound;bool oldSoundEnabled;
   readonly struct Obstacle{public readonly Vector2 center;public readonly float rx,ry;public Obstacle(Vector2 c,float rx,float ry){center=c;this.rx=rx;this.ry=ry;}}
@@ -29,6 +29,9 @@ namespace Darklight
   Memory memory=new();string message="",hint="";float messageUntil;
   string Journal=>Path.Combine(Path.GetDirectoryName(DarklightProgress.VideoProfile),"winter-discoveries-v1.json");
   public int Discoveries=>(memory.winch?1:0)+(memory.lift?1:0)+(memory.rune?1:0);
+  public bool GateUnlocked=>Discoveries>=3;
+  public float Warmth=>warmth;
+  public bool NearHeatSource{get{if(body==null)return true;Vector2 p=body.position;if(Vector2.Distance(p,Pixel(720,580))<2.0f)return true;for(int i=0;i<lamps.Length;i++)if(i!=4&&lamps[i]!=null&&Vector2.Distance(p,lamps[i].transform.position)<2.8f)return true;return false;}}
   public int Footprints{get{int n=0;foreach(var t in tracks)if(t!=null&&t.enabled)n++;return n;}}
   public Vector2[] MainRoute=>route;
   public Vector2[] LiftRoute=>lift;
@@ -303,10 +306,14 @@ namespace Darklight
   public void Interact()
   {
    int before=Discoveries;Vector2 p=body.position;
-   if(Vector2.Distance(p,Pixel(400,565))<1.7f){memory.winch=true;Say("GUINCHO ROMPIDO · As correntes cederam de dentro para fora. Sob o gelo, o tambor ainda guarda calor.");}
-   else if(Vector2.Distance(p,Pixel(1260,590))<1.7f){memory.lift=true;Say("ELEVADOR DO ABISMO · A última carga era gente. O contrapeso desceu depois que os sinos pararam.");}
-   else if(Vector2.Distance(p,Pixel(720,580))<1.3f){memory.rune=true;memory.refuge=true;lab.Player.GetComponent<HealthSystem>().FullHeal();Say("ABRIGO ATIVADO · VIDA RECUPERADA. RUNA PARTIDA · Não foi o inverno que apagou o fogo. A cidade extraiu mais energia do que o alicerce suportava.");}
-   else if(Vector2.Distance(p,route[^1])<1.7f){game.ExitWinterPrologue(true);return;}
+   if(Vector2.Distance(p,Pixel(400,565))<1.7f){memory.winch=true;warmth=Mathf.Min(100f,warmth+25f);Say("GUINCHO ROMPIDO · As correntes cederam sob a carga do Projeto Eclipse. Sob o gelo, o tambor ainda guarda calor.");}
+   else if(Vector2.Distance(p,Pixel(1260,590))<1.7f){memory.lift=true;warmth=Mathf.Min(100f,warmth+25f);Say("ELEVADOR DO ABISMO · A última carga era gente, levada para o Véu Profundo depois que os sinos do Vinil pararam.");}
+   else if(Vector2.Distance(p,Pixel(720,580))<1.3f){memory.rune=true;memory.refuge=true;warmth=100f;lab.Player.GetComponent<HealthSystem>().FullHeal();Say("ABRIGO ATIVADO · RUNA PARTIDA · Os condutores ao norte levam a assinatura de Lucius. O alicerce não suportou a drenagem.");}
+   else if(Vector2.Distance(p,route[^1])<1.7f)
+   {
+    if(!GateUnlocked){Say("PORTÃO SELADO · Ative os 3 vestígios do Vale ("+Discoveries+"/3) para abrir a passagem até Vespera.");return;}
+    game.ExitWinterPrologue(true);return;
+   }
    else if(Vector2.Distance(p,route[0])<1.2f){game.ExitWinterPrologue();return;}else return;
    if(Discoveries>before && Vector2.Distance(p,winch[^1])<1.7f)game.PlayStoryFilm(2);
    if(Discoveries>before && Vector2.Distance(p,lift[^1])<1.7f)game.PlayStoryFilm(3);
@@ -385,12 +392,23 @@ namespace Darklight
     lamps[i].enabled=DarklightSettings0662.Current.lighting>0;
     lamps[i].intensity=(i==4?.42f:.62f)*(1+Mathf.Sin(clock*2.2f+i)*.04f);
    }
+   if(NearHeatSource)warmth=Mathf.MoveTowards(warmth,100f,dt*35f);
+   else
+   {
+    warmth=Mathf.MoveTowards(warmth,0f,dt*(3.0f+gustWave*2.2f));
+    if(warmth<=0f)
+    {
+     var hp=lab.Player.GetComponent<HealthSystem>();
+     if(hp!=null&&!hp.IsDead&&hp.CurrentHealth>1f)hp.TakeDamage(dt*1.5f);
+    }
+   }
    hint="";
-   if(Vector2.Distance(p,Pixel(400,565))<1.7f)hint="INTERAGIR · Examinar o guincho rompido";
-   else if(Vector2.Distance(p,Pixel(1260,590))<1.7f)hint="INTERAGIR · Examinar o elevador congelado";
-   else if(Vector2.Distance(p,Pixel(720,580))<1.3f)hint="INTERAGIR · Salvar abrigo, recuperar vida e ler a runa";
-   else if(Vector2.Distance(p,route[^1])<1.7f)hint="INTERAGIR · Atravessar o portão para a campanha";
+   if(Vector2.Distance(p,Pixel(400,565))<1.7f)hint="INTERAGIR · Examinar o guincho do Projeto Eclipse";
+   else if(Vector2.Distance(p,Pixel(1260,590))<1.7f)hint="INTERAGIR · Examinar o elevador do Véu Profundo";
+   else if(Vector2.Distance(p,Pixel(720,580))<1.3f)hint="INTERAGIR · Aquecer, salvar abrigo e ler a assinatura de Lucius";
+   else if(Vector2.Distance(p,route[^1])<1.7f)hint=GateUnlocked?"INTERAGIR · Entrar em Vespera (Capítulo 1)":"PORTÃO SELADO · Reúna os 3 vestígios ("+Discoveries+"/3)";
    else if(Vector2.Distance(p,route[0])<1.2f)hint="INTERAGIR · Retornar ao menu";
+   else if(warmth<28f)hint="FRIO INTENSO · Aproxime-se de uma tocha ou do abrigo central";
   }
 
   public void Burst(Vector2 p,Vector2 direction,int count,float strength)

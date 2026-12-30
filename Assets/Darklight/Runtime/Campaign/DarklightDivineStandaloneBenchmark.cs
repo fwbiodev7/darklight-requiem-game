@@ -131,7 +131,7 @@ namespace Darklight
             UnityEngine.Random.InitState(66000+chapter);float load=Time.realtimeSinceStartup;
             if(winterOnly)
             {
-                game.StartWinterPrologue();
+                game.StartWinterPrologue(false,false);
                 Require(game.WinterPrologueActive,"Winter entry failed");
             }
             else

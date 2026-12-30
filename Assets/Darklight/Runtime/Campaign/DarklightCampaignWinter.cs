@@ -13,14 +13,20 @@ namespace Darklight
         Vector2 winterCameraOffset;
         Rect winterCameraBounds;
         float winterCameraSize;
-        bool winterAtmosphere,winterPreview;
+        bool winterAtmosphere,winterPreview,winterMandatoryNewGame,winterExtremeUnlocked;
+        int winterNewGameDifficulty;
         readonly List<(GameObject obj,bool active)> winterHidden=new();
         readonly List<Collider2D> winterHiddenColliders=new();
         public bool WinterPrologueActive => winter!=null;
+        public bool WinterPrologueMandatory => winterMandatoryNewGame;
         public DarklightWinterPrologue WinterPrologue => winter;
-        public void StartWinterPrologue()
+        public void StartWinterPrologue()=>StartWinterPrologue(true,false,newGameDifficulty,false);
+        public void StartWinterPrologue(bool playIntroFilm,bool mandatoryNewGame,int difficulty=0,bool extremeUnlocked=false)
         {
             if(winter!=null||phaseLoading||levelRoot==null)return;
+            winterMandatoryNewGame=mandatoryNewGame;
+            winterNewGameDifficulty=difficulty;
+            winterExtremeUnlocked=extremeUnlocked;
             StopPower();StopCampaignAlly();StopMenuMusic();AudioDirector?.StopCombat();
             winterReturnProgress=Progress;Progress=JsonUtility.FromJson<DarklightProgress>(JsonUtility.ToJson(Progress));
             winterReturnPosition=lab.Player.transform.position;winterPreview=previewMode;previewMode=true;
@@ -44,8 +50,10 @@ namespace Darklight
             follow.bounds=new Rect(-16,-10.6667f,32,21.3334f);follow.followOffset=new Vector2(0,.7f);
             var root=new GameObject("WinterPrologue");winter=root.AddComponent<DarklightWinterPrologue>();
             winter.Initialize(lab,this);Close();
-            PlayStoryFilm(1);
-            Notice("O gelo apagou as estradas. As runas ainda lembram o caminho.");
+            if(playIntroFilm)PlayStoryFilm(1);
+            Notice(mandatoryNewGame
+                ?"PRÓLOGO OBRIGATÓRIO · Reúna os 3 selos do Vale para destrancar o portão de Vespera."
+                :"O gelo apagou as estradas. As runas ainda lembram o caminho.");
         }
         bool TickWinterPrologue()
         {
@@ -77,9 +85,9 @@ namespace Darklight
         {
             if(winter==null)return;
             objectiveText.text=winter.Objective;
-            chapterText.text="PRÓLOGO DE INVERNO";
+            chapterText.text=winterMandatoryNewGame?"PRÓLOGO · VALE":"PRÓLOGO DE INVERNO";
             messageText.text=noticeTime>0?notice:winter.Hint;
-            statusText.text="FUNDAÇÕES · "+winter.Discoveries+"/3 VESTÍGIOS";
+            statusText.text="CALOR "+Mathf.RoundToInt(winter.Warmth)+"% · "+winter.Discoveries+"/3";
             if(winterVestigeGems!=null)
                 for(int i=0;i<winterVestigeGems.Length;i++)
                     if(winterVestigeGems[i]!=null)
@@ -97,7 +105,7 @@ namespace Darklight
             Check(DarklightWinterPrologue.Pixel(400,565),1.7f,"EXAMINAR GUINCHO");
             Check(DarklightWinterPrologue.Pixel(1260,590),1.7f,"EXAMINAR ELEVADOR");
             Check(DarklightWinterPrologue.Pixel(720,580),1.3f,"SALVAR ABRIGO E RECUPERAR VIDA");
-            Check(winter.MainRoute[^1],1.7f,"ENTRAR NO MOSTEIRO");
+            Check(winter.MainRoute[^1],1.7f,winter.GateUnlocked?"ENTRAR EM VESPERA (CAP. 1)":"PORTÃO SELADO ("+winter.Discoveries+"/3)");
             Check(winter.MainRoute[0],1.2f,"VOLTAR AO MENU");
             if(label==null)return false;
             target=new DarklightInteractionTarget("winter",label,at);return true;
@@ -116,7 +124,10 @@ namespace Darklight
             lab.Player.GetComponent<Rigidbody2D>().linearVelocity=Vector2.zero;
             previewMode=winterPreview;StopPower();
             Progress=winterReturnProgress;RestoreVampire();
-            if(enterCampaign&&DarklightProgress.Load()==null)NewGame();
+            bool runChapterOne=winterMandatoryNewGame;
+            winterMandatoryNewGame=false;
+            if(enterCampaign&&runChapterOne)BeginChapterOneAfterPrologue(winterNewGameDifficulty,winterExtremeUnlocked);
+            else if(enterCampaign&&DarklightProgress.Load()==null)BeginChapterOneAfterPrologue(winterNewGameDifficulty,winterExtremeUnlocked);
             else {Open("Main");if(enterCampaign)Notice("A trilha alcança a campanha. Continue seu save pelo menu.");}
             if(winterVestigeGems!=null)foreach(var g in winterVestigeGems)if(g!=null)g.gameObject.SetActive(false);
         }

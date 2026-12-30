@@ -194,7 +194,20 @@ namespace Darklight
         public void PreviewCampaign() { previewMode=true;ladyFollowing=false;Progress=new DarklightProgress();LoadMap(0);Close(); }
         public void PreviewChapter(int chapter) { previewMode=true;ladyFollowing=false;Progress=new DarklightProgress{chapter=Mathf.Clamp(chapter,0,DarklightStory.Chapters.Length-1)};LoadMap(Progress.chapter);Close(); }
         public void NewGame()
-        {if(phaseLoading)return;previewMode=false;var old=DarklightProgress.Load();StopMenuMusic();BeginPhaseTransition(0,()=>{ladyFollowing=false;atlas?.ResetCampaign();Progress=new DarklightProgress{difficulty=newGameDifficulty,extremeUnlocked=DarklightDifficultyProfile.ExtremeUnlocked(old)};LoadMap(0);},()=>{SaveCheckpoint();PlayStoryFilm(5,()=>Speak(DarklightStory.Introductions[0]));});}
+        {
+            if(phaseLoading)return;
+            previewMode=false;
+            var old=DarklightProgress.Load();
+            StopMenuMusic();
+            StartWinterPrologue(true,true,newGameDifficulty,DarklightDifficultyProfile.ExtremeUnlocked(old));
+        }
+        internal void BeginChapterOneAfterPrologue(int difficulty,bool extremeUnlocked)
+        {
+            if(phaseLoading)return;
+            previewMode=false;
+            StopMenuMusic();
+            BeginPhaseTransition(0,()=>{ladyFollowing=false;atlas?.ResetCampaign();Progress=new DarklightProgress{difficulty=difficulty,extremeUnlocked=extremeUnlocked};LoadMap(0);},()=>{SaveCheckpoint();PlayStoryFilm(5,()=>Speak(DarklightStory.Introductions[0]));});
+        }
         public void ContinueGame()
         {if(phaseLoading)return;previewMode=false;var data=DarklightProgress.Load();if(data==null){Notice("Nenhum save valido");return;}StopMenuMusic();if(data.completed){Progress=data;Open("Victory");return;}BeginPhaseTransition(data.chapter,()=>{ladyFollowing=false;Progress=data;LoadMap(Progress.chapter);},()=>SaveCheckpoint());}
         void StartMenuMusic() => StopMenuMusic();

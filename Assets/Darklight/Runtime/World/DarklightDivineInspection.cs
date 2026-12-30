@@ -31,7 +31,7 @@ namespace Darklight
         {
             deadline=Time.realtimeSinceStartup+180;
             for(int i=0;i<8;i++)yield return null;
-            Require(Application.version=="0.6.6.5-pre","version "+Application.version);
+            Require(Application.version=="0.6.6.6-pre","version "+Application.version);
             Require(!game.Active && UnityEngine.Object.FindFirstObjectByType<DarklightTouchOverlay>()==null,"desktop startup without touch");
             DarklightNativeCapture.Screen(Path.Combine(output,"menu.png"));
             game.NewGame();

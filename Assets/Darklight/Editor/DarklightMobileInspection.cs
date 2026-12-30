@@ -49,8 +49,8 @@ namespace Darklight.Editor
             try
             {
                 PlayerSettings.SetApplicationIdentifier(target,"com.darklight.requiem.inspection");
-                PlayerSettings.bundleVersion="0.6.6.5-pre";
-                PlayerSettings.Android.bundleVersionCode=110;
+                PlayerSettings.bundleVersion="0.6.6.6-pre";
+                PlayerSettings.Android.bundleVersionCode=111;
                 PlayerSettings.Android.targetSdkVersion=AndroidSdkVersions.AndroidApiLevel36;
                 PlayerSettings.defaultInterfaceOrientation=UIOrientation.LandscapeLeft;
                 PlayerSettings.SetScriptingBackend(target,ScriptingImplementation.IL2CPP);
@@ -61,13 +61,13 @@ namespace Darklight.Editor
                 EditorUserBuildSettings.buildAppBundle=false;
                 EditorUserBuildSettings.exportAsGoogleAndroidProject=false;
                 PlayerSettings.Android.splitApplicationBinary=false;
-                string apk=Path.Combine(output,"Darklight-Severance-0.6.6.5-pre.apk");
+                string apk=Path.Combine(output,"Darklight-Severance-0.6.6.6-pre.apk");
                 var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions {
                     scenes=scenes,target=BuildTarget.Android,locationPathName=apk,options=BuildOptions.CompressWithLz4HC
                 });
                 if(report.summary.result!=BuildResult.Succeeded || !File.Exists(apk))
                     throw new InvalidOperationException("APK failed: "+report.summary.result);
-                Debug.Log("DARKLIGHT MOBILE 0.6.6.5-pre ARM64 "+new FileInfo(apk).Length+" bytes");
+                Debug.Log("DARKLIGHT MOBILE 0.6.6.6-pre ARM64 "+new FileInfo(apk).Length+" bytes");
             }
             finally
             {

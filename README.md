@@ -28,7 +28,13 @@
 
 Salve as duas partes juntas. Abra a extensão .001 no 7-Zip, extraia a pasta e execute `Jogar-Severance-0666.cmd`. Reserve 7 GB para baixar e extrair o jogo.
 
-O novo jogo começa no Prólogo de Inverno. Encontre os três selos e procure calor junto aos braseiros para abrir o portão de Vespera. A versão inclui oito cinematográficas e os dez capítulos da campanha. Esta publicação é para Windows.
+O novo jogo começa no Prólogo de Inverno. Encontre os três selos e procure calor junto aos braseiros para abrir o portão de Vespera. A versão inclui oito cinematográficas e os dez capítulos da campanha.
+
+## Android ARM64 · 0.6.6.6-pre
+
+[Baixar APK · 816,6 MB](https://github.com/fwbiodev7/darklight-requiem-game/releases/download/v0.6.6.6-pre/Darklight-Severance-0.6.6.6-pre.apk) · [SHA-256](https://github.com/fwbiodev7/darklight-requiem-game/releases/download/v0.6.6.6-pre/SHA256-Android.txt) · [Trailer oficial](https://darklightrequiemgame.vercel.app/#trailer)
+
+Android 8 ou posterior, ARM64, IL2CPP, versionCode 111. Para manter o progresso, instale sobre a versão anterior. Assinatura v2 e oito cinematográficas verificadas no pacote. Teste físico pendente.
 
 [Comparador e galeria local](Website/dist/divine066.html) · [Website preparado](Website/dist/index.html)
 

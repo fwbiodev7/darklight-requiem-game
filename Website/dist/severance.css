@@ -441,3 +441,9 @@
 .film-sev figcaption { margin-top: 12px; display: flex; gap: 8px 22px; flex-wrap: wrap; justify-content: space-between; color: var(--sev-muted); font-size: .9rem; }
 .film-sev figcaption a { color: var(--gold); }
 .film-sev figcaption a:hover { text-decoration: underline; }
+
+#jogar .platform-card { align-content: start; scroll-margin-top: 90px; }
+#jogar .package-links { display: grid; gap: 10px; margin: 8px 0; }
+#jogar .package-links .cta { width: 100%; padding: 12px 10px; justify-content: center; font-size: 1rem; }
+#jogar .platform-card .copy-hash { white-space: normal; }
+@media(max-width: 680px) { #jogar #android { order: -1; } }

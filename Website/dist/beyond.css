@@ -14,3 +14,26 @@
 @media(max-width:500px){.hero-art{background-position:83% top}.hero-meta{font:600 .79rem/1.5 system-ui,sans-serif;gap:7px;flex-wrap:wrap}.press-art{padding:24px}.press-facts{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 
 .legacy-display[data-tone=green] img,.legacy-display[data-tone=gold] img{padding:0;image-rendering:auto}.legacy-gameplay{display:block;width:fit-content;color:var(--gold);font-size:.85rem;text-decoration:underline;text-underline-offset:4px;margin-top:12px}.legacy-gameplay[hidden]{display:none}.anchor-alias{display:block;height:0;scroll-margin-top:90px}
+
+/* Compact mobile hero: preserve the eclipse without repeating the artwork. */
+@media(max-width:500px){
+ .hero{min-height:0;align-items:stretch}
+ .hero-art{background-repeat:no-repeat;background-size:cover;background-position:79% top}
+ .hero:before{background:linear-gradient(0deg,#0c0d11 0%,#0c0d11ed 25%,#0c0d11b0 52%,#0c0d1120 100%)}
+ .hero-inner{padding:clamp(76px,22vw,110px) 0 52px}
+ .hero h1 img{width:min(100%,350px);margin-inline:auto}
+ .hero h2{font-size:clamp(1.7rem,7vw,2.05rem);line-height:1.08}
+ .hero .kicker{font-size:clamp(.58rem,2.8vw,.75rem);letter-spacing:.07em;gap:7px}
+ .hero-desc{font-size:.92rem;line-height:1.55;margin:12px 0 18px}
+ .hero .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .hero .button{min-width:0;min-height:44px;padding:.65rem .45rem;font-size:.75rem}
+ .hero-meta{margin-top:14px}
+ .art-credit{bottom:10px;right:16px}
+ .nav-wrap{height:58px;gap:6px}
+ .nav-wrap nav{top:58px}
+ .brand{width:clamp(76px,24vw,100px)}
+ .nav-actions{gap:5px}
+ .menu-toggle,#language{min-height:36px}
+ html{scroll-padding-top:64px}
+}
+@media(max-width:350px){.nav-wrap{width:calc(100% - 16px)}.button.small{padding:.5rem .4rem;font-size:.65rem}.menu-toggle{padding:5px 6px}.hero .button{font-size:.68rem}}
